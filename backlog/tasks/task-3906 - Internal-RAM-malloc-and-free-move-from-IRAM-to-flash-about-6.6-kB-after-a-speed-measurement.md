@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T15:28:51Z'
+updated_date: '2026-12-27T17:06:33Z'
 field_updated_at:
   status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T15:28:51.753Z'
+  content: '2026-12-27T17:06:33.140Z'
 labels:
   - heap
   - build
@@ -40,6 +40,8 @@ workflow_history:
     checked: {ac: [1, 8]}
   - at: '2026-12-27T15:28:51Z'
     checked: {ac: [5]}
+  - at: '2026-12-27T17:06:30Z'
+    unchecked: {ac: [5]}
 ---
 
 ## Description
@@ -60,7 +62,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [x] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
 - [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
 - [x] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
-- [x] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
 - [x] #7 python evaluate.py --quick shows no new FAIL
 - [x] #8 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
@@ -100,4 +102,8 @@ ADR-426 accepted by Robert together with ADR-424, interactive in the coordinator
 Criterion 8. 2026-12-27, free internal memory at rest on an OTGW32 without PSRAM, nothing connected, beta.1023 against beta.1022, three starts per build in turns, median of 5 minutes per start: 139884 to 146472 B, so 6588 B more (6656 B computed from the builds). Largest spread between starts of one build in the series 28 B. No unasked restart, crash log empty. Measured on the measuring builds, not on the commits as they stand on the new base. Evidence: OTGW-field-data/bench-unit2/ram/rest (results.json, run.out) and the ledger, 16:07.
 
 Criterion 5 ticked again on 2026-12-27. The limit in scripts/static_ram_baseline.json went from 199544 to 181776 B in 4e8192a7e, measured on beta.1042+754da91 with everything of RC5 in it. TASK-3905 and TASK-3906 together are 16800 B of that (beta.1033, 198576 B, to beta.1042). This task is beta.1042, 0c01be07a, in the same set of commits on lane/rc5, which goes to dev as a whole; on this date it is still local. When one of the two is taken out before that, this tick has to go again.
+
+2026-12-27, 18:06: this change does not go into RC5. Limit 3 of ADR-426 (the extra time of malloc and free may take at most 1 % of one core) is passed. Measured on an OTGW32 without PSRAM in the order before, after, before, after: 1.242 and 1.199 % at rest, 5.918 and 6.006 % under load. One malloc plus free at p99 stayed under its limit of 1 ms: at most 0.887 ms. The mean malloc at rest went from about 2250 to 26000 and 25000 cycles, the mean free from about 1000 to 32500. Measured with probe images 2.0.0-beta.9822+bee3cd7 (before) and 2.0.0-beta.9823+cc0afbd (after), which hold the same change, not with beta.1039 or beta.1042 themselves.
+
+The coordinator took beta.1042 back as candidate for RC5 for this reason; the next one comes without this change. ADR-426 stays Accepted: its text says that this result stops the change. Criterion 5 is open again, because the limit of 181776 B in 4e8192a7e no longer holds. Criterion 3 stays open: the cost of malloc and free is measured, but no result for the web page, REST and the OpenTherm timing is in these notes. The gain (criterion 8) was measured and stays true. What happens with this task is not decided. Evidence: OTGW-field-data/bench-unit2/ram/cost/run.out and the ledger of beta.1039+2b300d1, 18:05.
 <!-- SECTION:NOTES:END -->
