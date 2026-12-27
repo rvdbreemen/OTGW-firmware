@@ -401,5 +401,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-423 | Accepted | - | A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off. |
 | ADR-424 | Accepted | - | The generated linker script places the FreeRTOS functions that ESP-IDF 5.5.1 lists for CONFIGFREERTOSPLACEFUNCTIONSIN... |
 | ADR-425 | Accepted | - | The two tables of the connection measurement are allocated on the heap when a measurement starts and freed after its... |
+| ADR-426 | Accepted | - | The generated linker script places all code of libheap.a in flash, and the build refuses an image in which an interru... |
 | ADR-428 | Accepted | - | Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and... |
 | ADR-429 | Accepted | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |
