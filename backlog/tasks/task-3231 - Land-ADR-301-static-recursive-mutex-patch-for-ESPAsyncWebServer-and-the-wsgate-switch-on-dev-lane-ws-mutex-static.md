@@ -3,15 +3,15 @@ id: TASK-3231
 title: >-
   Land ADR-301 static recursive mutex patch for ESPAsyncWebServer and the wsgate
   switch on dev (lane/ws-mutex-static)
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-27T15:30:39Z'
+updated_date: '2026-12-27T15:31:50Z'
 field_updated_at:
-  status: '2026-12-27T04:27:15.697Z'
+  status: '2026-12-27T15:31:50.994Z'
   assignee: '2026-12-26T09:39:33.906Z'
-  content: '2026-12-27T15:30:39.533Z'
+  content: '2026-12-27T15:31:50.994Z'
 labels:
   - firmware
   - websocket
@@ -29,6 +29,9 @@ workflow_history:
     checked: {ac: [1, 2, 3]}
   - at: '2026-12-27T15:30:39Z'
     checked: {ac: [4]}
+  - at: '2026-12-27T15:31:50Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -98,3 +101,13 @@ Evidence: OTGW-field-data/bench-unit2/1029/h/holds.jsonl and holds.out, and the 
 
 Criterion 4 ticked with a limit. Robert, interactive in the coordinator session, answer read back from the session log of 2026-12-27 15:28 UTC: "Ja, met beperking (Recommended)". The question named the limit: no connection attempt reached the gateway, and on the Original OTGW WiFi went away in 20 of the 21 holds and came back each time, so a hold with an open /ws connection is not shown. This replaces the sentence above that the criterion waits for his word.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The lock of a live log connection (/ws) now holds its semaphore inside itself, so it can no longer fail to be made when memory is short (ADR-301). It is a patch of ESPAsyncWebServer 3.11.2 at build time.
+
+#1: on dev in cb46d74c6 as one commit, f07e5796e (beta.1014), with the content of both old commits; in the public beta.1017. #2: tests/test_espasyncws_mutex_patch.py 8 of 8 green, red on the commit before it because the patch is not there; evaluate.py --quick 115 passed, 0 failed. #3: the same test runs the real class from the patched header while every heap request fails; the build log names the patch. #4: bench-only image 2.0.0-beta.1029+6782b45 on both boards, 20 valid holds in 21 tries on an OTGW32 without PSRAM and 20 in 21 on an Original OTGW with an ESP32-S3 module (PSRAM); no restart, crash log empty.
+
+Limits. Robert accepted #4 with a limit (interactive, 2026-12-27 15:28 UTC: "Ja, met beperking (Recommended)"): two programs kept trying, but no try reached the gateway, so a hold with an open /ws connection is not shown. The crash of 2026-11-27 was seen once and never repeated, so it is not proven that this patch ends it. On 2026-12-07 an earlier version of the repair restarted in 2 of 15 tries without crash data; the cause was never found, and the 42 tries of 2026-12-27 gave no restart. WiFi goes away for up to about 4 minutes after such a memory shortage and comes back by itself: TASK-3918.
+<!-- SECTION:FINAL_SUMMARY:END -->
