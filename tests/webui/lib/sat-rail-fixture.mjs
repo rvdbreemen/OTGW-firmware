@@ -28,9 +28,9 @@ export const TOPICS = [
     ['Weather', ['satweatherenable', 'satweatherinterval']],
     ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']],
     ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']]] },
-  { id: 'heating', short: 'Heating', title: 'Heating curve & burner', count: 17, cards: [
+  { id: 'heating', short: 'Heating', title: 'Heating curve & burner', count: 18, cards: [
     ['Heating curve', ['satcoefficient', 'satcurveselftune']],
-    ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'satinterval', 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
+    ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'satafterstop', 'satinterval', 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
     ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac', 'satpvboostmaxindoorc', 'satpvboostmaxdurationmin', 'satpvsurplusmaxage']]] },
   { id: 'extras', short: 'Extras', title: 'Extras', count: 3, cards: [
     ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]] },

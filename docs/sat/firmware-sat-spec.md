@@ -3694,6 +3694,7 @@ MemberIDs used for detection: Atag, Baxi, Brotge, DeDietrich and Geminox 4, Ferr
 | `iHeatingMode` | 0 (comfort) | 0..1 | SATtypes.h:654, settingStuff.ino:1592 |
 | `fValveOffset` | 0.0 | -1..1 | SATtypes.h:656, settingStuff.ino:1594 |
 | `iCyclesPerHour` | 3 | 3 or 4 | SATtypes.h:655, settingStuff.ino:1593 |
+| `iAfterStop` (`SATafterstop`), experimental | 0 (go on in PWM after a heating stop) | 0..1; 1 = the first heating tick after the stop changes to continuous (`satPwmResumeAfterHeaterOff()`, ADR-374, TASK-3738) | SATtypes.h, settingStuff.ino |
 | `iRoomSource` | 0 | see section 6 | SATtypes.h:684 |
 | `bWindowDetection` / `iWindowMinOpenSec` | false / 60 s | - / 10..600 | SATtypes.h:603-604, settingStuff.ino:1505-1506 |
 | `bWeatherEnable` / `iWeatherInterval` | false / 900 s | - / 900..3600 | SATtypes.h:613-615, settingStuff.ino:1514, settingStuff.ino:1531-1535 |

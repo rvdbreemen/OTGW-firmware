@@ -127,6 +127,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "satboilerefficiency":"Efficiency used to estimate gas input from heat output, 0.5 to 1.0. Default 0.92.",
 "satminconsumption":"Boiler gas use in m3/h at minimum modulation, 0 to 8. With the max value it drives sat/consumption; 0 = off.",
 "satmaxconsumption":"Boiler gas use in m3/h at full modulation, 0 to 8. sat/consumption needs min and max both above 0.",
+"satafterstop":"Experimental. How SAT goes on after a heating stop that paused PWM: continue in PWM after its off time (default), or start in continuous. Counts for every stop: no heat needed, valves closed, summer, boiler fault, missing temperature or OpenTherm loss.",
 "satcyclesperhour":"PWM cycle for gas boilers in minutes: 20 (3 cycles per hour, default) or 15 (4 cycles per hour). Also sets the hourly start limit for hybrids. Heat pumps and hybrids take their PWM period from the heat-pump cycle.",
 "satvalveoffset":"Valve offset, -1 to 1. Stored and published; the control loop does not use it.",
 "satsensormaxage":"Seconds an MQTT or REST indoor temperature stays valid, 60 to 86400. Default 300 (5 minutes). Let your sensor repeat its value, for example every minute.",

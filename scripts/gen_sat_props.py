@@ -113,6 +113,7 @@ DESC = {
  "error_monitoring": "Error monitoring enabled",
  "heating_mode": "Heating mode label (comfort/eco/etc.)",
  "cycles_per_hour": "Target maximum boiler cycles per hour",
+ "after_stop": "Experimental (ADR-374). After a heating stop that paused PWM: 0 = continue in PWM (default), 1 = start in continuous",
  "valve_offset": "Valve compensation offset (C)",
  "solar_freeze_integral": "Freeze the PID integral during solar gain",
  "multi_area": "Multi-area control enabled",

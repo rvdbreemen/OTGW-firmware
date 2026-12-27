@@ -469,7 +469,7 @@ def build(wd: Path):
 def extract_tick_gate(src: str) -> str:
     """The real `if (... SAT_MODE_PWM ...) { satPwmSchedule(pidOutput); }` statement of satControlLoopRun()."""
     src = src.replace("\r\n", "\n")
-    m = re.search(r"^  if \(state\.sat\.eControlMode == SAT_MODE_PWM[^\n]*\) \{\n(?:    satPwmResumeAfterHeaterOff\(\);[^\n]*\n)?    satPwmSchedule\(pidOutput\);\n  \}", src, re.M)
+    m = re.search(r"^  if \(state\.sat\.eControlMode == SAT_MODE_PWM[^\n]*\) \{\n(?:    satPwmResumeAfterHeaterOff\(\);[^\n]*\n)?    (?:if \(state\.sat\.eControlMode == SAT_MODE_PWM\) )?satPwmSchedule\(pidOutput\);[^\n]*\n  \}", src, re.M)
     assert m, "PWM schedule gate not found in satControlLoopRun()"
     return m.group(0)
 

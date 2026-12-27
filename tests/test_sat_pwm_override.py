@@ -66,7 +66,7 @@ static void satNarratef_P(const char *fmt, ...) {   // SAT log sink: one "N <tex
 #define SAT_QUIRK_IMMERGAS_TP 0x02
 enum { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 typedef int SATControlMode;
-struct SatSettings { @FORCEFIELD@ @AUTOFIELD@ float fPwmSwitchMargin=3.0f; float fMinStartSetpoint=22.0f; /* TASK-3269 */ bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
+struct SatSettings { uint8_t iAfterStop=0; /* TASK-3738 */ @FORCEFIELD@ @AUTOFIELD@ float fPwmSwitchMargin=3.0f; float fMinStartSetpoint=22.0f; /* TASK-3269 */ bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
                      int iMaxRelModulation=80; float fModSupDelay=20, fModSupOffset=1, fFlameOffOffset=18, fSolarSetpointOffset=2;
                      int iHeatingMode=0; };   // TASK-1440: ECO gate on the zones and the solar offset
 struct Settings { SatSettings sat; };

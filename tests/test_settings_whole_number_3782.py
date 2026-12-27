@@ -204,7 +204,7 @@ class WholeNumber(unittest.TestCase):
         return got
 
     def test_the_scan_finds_the_setters(self):
-        self.assertEqual(len(self.keys), 41, self.keys)
+        self.assertEqual(len(self.keys), 42, self.keys)   # 42 with satafterstop (TASK-3738)
 
     def test_every_setting_keeps_its_value_when_the_text_is_not_a_whole_number(self):
         rows = [("set", k, 42, t) for k in self.keys for t in BAD]
@@ -214,6 +214,16 @@ class WholeNumber(unittest.TestCase):
         rows = [("set", k, 42, t) for k in self.keys for t, _ in GOOD]
         self.check(rows, [lambda g, v=v: g[1] == v and g[2] == 1 for _ in self.keys for _, v in GOOD])
 
+    def test_after_stop_takes_0_and_1_and_refuses_other_text(self):
+        """TASK-3738: both choices still get through on every route; an empty or broken text never sets the default. 42 = untouched."""
+        k = "satafterstop"
+        good = [(r, k, 42, t, v) for v in (0, 1) for r, t in (("set", "%d" % v), ("post", "%d" % v), ("post", '"%d"' % v),
+                                                             ("sat:after_stop", "%d" % v), ("ini", "%d," % v))]
+        self.check([g[:4] for g in good], [lambda g, v=g[4]: g[0] in (0, 200) and g[1] == v and g[2] == 1 for g in good])
+        bad = [("set", k, 42, ""), ("set", k, 42, "5abc"), ("post", k, 42, '""'), ("post", k, 42, '"5abc"'),
+               ("sat:after_stop", k, 42, "5abc"), ("ini", k, 42, '"",'), ("ini", k, 42, '"5abc",')]
+        self.check(bad, [lambda g: g[0] in (0, 400) and g[1] == 42 and g[2] == 0] * len(bad))
+
     def test_a_switch_and_a_text_setting_are_not_checked(self):
         rows = [("set", k, 42, "true") for k in ("satpvboostenabled", "satroomsource", "mqttenable", "hostname")]
         self.check(rows, [lambda g: g[2] == 1] * len(rows))
@@ -221,7 +231,7 @@ class WholeNumber(unittest.TestCase):
     def test_rest_answers_400_and_stores_nothing(self):
         known = no_comments(text(RESTAPI)); known = known[known.index("knownSettings[] = {"):]; known = known[:known.index("};")]
         keys = [k for k in self.keys if '"%s"' % k in known]
-        self.assertEqual(len(keys), 37, keys)
+        self.assertEqual(len(keys), 38, keys)   # 38 with satafterstop (TASK-3738)
         rows = [("post", k, 42, t) for k in keys for t in ('""', '"abc"', '"5abc"', '"5.7"', "5.7", "true")]
         for g in self.check(rows, [lambda g: g[0] == 400 and g[1] == 42 and g[2] == 0] * len(rows)):
             self.assertEqual(g[4], "value must be a whole number, such as 30; 5.7 and 1.000 are refused")

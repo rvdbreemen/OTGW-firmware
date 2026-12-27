@@ -1539,6 +1539,7 @@
         "satboilerratedkw": "Boiler rated input",
         "satcoefficient": "Heating curve slope",
         "satcurveselftune": "Heating curve self-tune",
+        "satafterstop": "After a heating stop (experimental)",
         "satcyclesperhour": "PWM cycle length",
         "satdhwcapacity": "DHW capacity",
         "satdhwenable": "DHW enable (HW= master)",
@@ -2205,6 +2206,8 @@
       "enum_board_classic_pro": "OTGW Classic (LOLIN S3 Mini Pro)",
       "enum_board_otgw32": "OTGW32",
       "enum_board_diyless": "DIYLESS shields on LOLIN S3 Mini",
+      "enum_after_pwm": "Continue in PWM (default)",
+      "enum_after_cont": "Start in continuous",
       "enum_comfort": "Comfort",
       "enum_eco": "Eco",
       "enum_other": "Other",
@@ -5429,6 +5432,7 @@
     satmaxconsumption:   { cat: 'sat', label: 'Gas use at max modulation', hint: 'm³/h (0 = off)' },
     // TASK-933 P2: keys that already had GET + dispatch but lacked a whitelist token
     // (now POST-able).
+    satafterstop:        { cat: 'sat', label: 'After a heating stop (experimental)' },   // TASK-3738 (ADR-374)
     satcyclesperhour:    { cat: 'sat', label: 'PWM cycle length', hint: 'Minutes' },   // TASK-1550: gas / Auto; stored as cycles per hour
     satvalveoffset:      { cat: 'sat', label: 'Valve offset', hint: '°C' },
     satroomsource:       { cat: 'sat', label: 'Room temperature source' },   // TASK-3011: 0 auto, 1 thermostat, 2 external, 3 ble, 4 areas
@@ -5525,7 +5529,7 @@
       ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']]]],
     ['heating', '🔥', 'h_mon.sat_topic_heating', 'h_mon.sat_topic_heating_short', 'h_mon.sat_topic_heating_desc', [
       ['Heating curve', ['satcoefficient', 'satcurveselftune']],
-      ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'sathpcycle', 'satinterval',
+      ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'sathpcycle', 'satafterstop', 'satinterval',
                                 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
       ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
                     'satpvboostmaxindoorc', 'satpvboostmaxdurationmin', 'satpvsurplusmaxage']]]],
@@ -7039,6 +7043,7 @@
     // (OT MsgID 0), so bits 0-7 are the boiler status and bits 8-15 the thermostat status (OT v4.2).
     gpiooutputstriggerbit: TRIGGER_BITS,
     webhooktriggerbit: TRIGGER_BITS,
+    satafterstop: [[0, enumLabel('values.enum_after_pwm')], [1, enumLabel('values.enum_after_cont')]],   // TASK-3738
     satheatingmode: [[0, enumLabel('values.enum_comfort')], [1, enumLabel('values.enum_eco')]],
     // OT-Direct gateway mode — labels from OTDirecttypes.h (NOT the mockup's
     // Off/On-Off/PID list, which was a different, wrong concept).

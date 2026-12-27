@@ -542,6 +542,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/error_monitoring` | `"true"` / `"false"` | Error-monitoring setting. It has no other effect today |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Heating mode. Stored and published; the control loop does not use it today |
 | `sat/cycles_per_hour` | `"3"` | Target PWM cycles per hour |
+| `sat/after_stop` | `"0"` / `"1"` | Experimental setting (ADR-374): after a heating stop that paused PWM, `0` = continue in PWM, `1` = start in continuous |
 | `sat/valve_offset` | `"0.00"` | Valve offset. Stored and published; the control loop does not use it today |
 | `sat/solar_freeze_integral` | `"true"` / `"false"` | Freeze the PID integral during solar gain |
 
@@ -1193,6 +1194,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/error_monitoring` | `SATerrormon` | Error-monitoring flag. Stored and published as `sat/error_monitoring`; it has no other effect today |
 | `sat/heating_mode` | `SATheatingmode` | Heating mode: `"eco"`, `"comfort"`, or numeric |
 | `sat/cycles_per_hour` | `SATcyclesperhour` | PWM cycles per hour for gas boilers and hybrids: 3 or 4, default 3 (2 and lower store 3, 5 and higher store 4) |
+| `sat/after_stop` | `SATafterstop` | Experimental (ADR-374): after a heating stop that paused PWM, `0` = continue in PWM (default), `1` = start in continuous |
 | `sat/valve_offset` | `SATvalveoffset` | Valve offset (-1 to 1). Stored and published; the control loop does not use it today |
 | `sat/solar_freeze_integral` | `SATsolarfreezeint` | Freeze PID integral during solar gain |
 

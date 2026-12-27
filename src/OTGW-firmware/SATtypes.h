@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1019
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -679,6 +679,7 @@ struct SATSection {
   bool     bErrorMonitoring   = false; // Enable detailed error stats tracking
   uint8_t  iHeatingMode       = 0;     // 0=COMFORT, 1=ECO
   uint8_t  iCyclesPerHour     = 3;     // Target cycles per hour (3 or 4)
+  uint8_t  iAfterStop         = 0;     // TASK-3738 (ADR-374), experimental: after a stop that paused PWM, 0 = continue in PWM, 1 = start in continuous
   float    fValveOffset       = 0.0f;  // Offset for TRV valve position detection (-1 to 1)
   bool     bSolarFreezeIntegral = true; // Freeze PID integral during solar gain compensation
   // LittleFS persistence (Task #237)

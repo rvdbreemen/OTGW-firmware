@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- SAT, experimental: a setting for what happens after a heating stop that paused PWM. The default stays as it was: SAT continues in PWM. The other choice starts in continuous mode. It counts for every stop: no heat needed, valves closed, summer, a boiler fault, a missing temperature or a lost OpenTherm link (TASK-3738)
+
 ## [2.0.0-beta.1017] - 2026-12-27
 
 Fourth release candidate (RC4) of 2.0.0.

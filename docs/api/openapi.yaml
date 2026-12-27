@@ -5319,6 +5319,10 @@ components:
           type: integer
           description: "PWM cycles per hour for gas boilers and hybrids: 3 or 4, default 3 (other values are stored as the nearer of the two). Heat pumps use the heat-pump PWM cycle."
           enum: [3, 4]
+        after_stop:
+          type: integer
+          description: "Experimental (TASK-3738, ADR-374). After a heating stop that paused PWM: 0 = continue in PWM (default), 1 = start in continuous"
+          enum: [0, 1]
         valve_offset:
           type: number
           description: "Valve compensation offset (C)"
@@ -5484,6 +5488,7 @@ components:
         error_monitoring: false
         heating_mode: "comfort"
         cycles_per_hour: 3
+        after_stop: 0
         valve_offset: 0.0
         solar_freeze_integral: true
         multi_area: false

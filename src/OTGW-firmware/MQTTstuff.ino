@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1019
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -839,6 +839,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "sensor_max_age",         "SATsensormaxage",      nullptr },
   { "error_monitoring",       "SATerrormon",          nullptr },
   { "cycles_per_hour",        "SATcyclesperhour",     nullptr },
+  { "after_stop",             "SATafterstop",         nullptr },   // TASK-3738: 0 = PWM, 1 = continuous
   { "valve_offset",           "SATvalveoffset",       nullptr },
   { "solar_freeze_integral",  "SATsolarfreezeint",    nullptr },
   { "zone_count",             "SATzonecount",         nullptr },

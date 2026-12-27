@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1019
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1915,6 +1915,8 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       updateSetting("SATerrormon", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("cycles_per_hour")) == 0) {
       updateSetting("SATcyclesperhour", val); handled = true;
+    } else if (strcasecmp_P(settingName, PSTR("after_stop")) == 0) {   // TASK-3738
+      updateSetting("SATafterstop", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("valve_offset")) == 0) {
       updateSetting("SATvalveoffset", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("solar_freeze_integral")) == 0) {
@@ -2825,6 +2827,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.error_monitoring"), settings.sat.bErrorMonitoring);
     je.field(F("settings.sat.heating_mode"), snap->heatingMode);
     je.field(F("settings.sat.cycles_per_hour"), (uint32_t)settings.sat.iCyclesPerHour);
+    je.field(F("settings.sat.after_stop"), (uint32_t)settings.sat.iAfterStop);   // TASK-3738
     je.field(F("settings.sat.valve_offset"), settings.sat.fValveOffset);
     je.field(F("settings.sat.solar_freeze_i"), settings.sat.bSolarFreezeIntegral);
     je.field(F("settings.sat.flush_threshold_h"), (uint32_t)settings.sat.iSatFlushThresholdH);
@@ -5175,6 +5178,7 @@ void sendDeviceSettings()
   addBool(F("saterrormon"), settings.sat.bErrorMonitoring, "b");
   addInt(F("satheatingmode"), live->heatingMode, "i", 0, 1);
   addInt(F("satcyclesperhour"), settings.sat.iCyclesPerHour, "i", 3, 4);
+  addInt(F("satafterstop"), settings.sat.iAfterStop, "i", 0, 1);   // TASK-3738: 0 PWM, 1 continuous
   {
     char tmpBuf[8];
     dtostrf(settings.sat.fValveOffset, 1, 2, tmpBuf);
@@ -5401,7 +5405,7 @@ static const char* const PROGMEM knownSettings[] = {
   // whitelist (POST-blocked). isKnownSetting is a
   // linear scan so position is cosmetic; grouped here for traceability.
   "sat_onboarded",   // TASK-1012: SAT onboarding wizard persist flag (POST-writable)
-  "satcyclesperhour", "saterrormon", "satheatingmode", "sathpcycle",
+  "satafterstop", "satcyclesperhour", "saterrormon", "satheatingmode", "sathpcycle",
   "satmaxmodulation", "satsensormaxage", "satsolarfreezeint", "satvalveoffset",
   "ui_onboarded",
   "updatecheck", "updatecheckasked", "updatecheckbeta",   // TASK-2023

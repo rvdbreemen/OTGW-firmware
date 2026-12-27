@@ -115,6 +115,7 @@ static void dumpDebugInfo() {
     Debugf(PSTR("error_monitoring: %s\r\n"), settings.sat.bErrorMonitoring ? "true" : "false");
     Debugf(PSTR("heating_mode: %u\r\n"), (unsigned)settings.sat.iHeatingMode);
     Debugf(PSTR("cycles_per_hour: %u\r\n"), (unsigned)settings.sat.iCyclesPerHour);
+    Debugf(PSTR("after_stop: %u\r\n"), (unsigned)settings.sat.iAfterStop);
     Debugf(PSTR("valve_offset: %.2f\r\n"), settings.sat.fValveOffset);
     Debugf(PSTR("solar_freeze_integral: %s\r\n"), settings.sat.bSolarFreezeIntegral ? "true" : "false");
     Debugf(PSTR("flush_threshold_h: %u\r\n"), (unsigned)settings.sat.iSatFlushThresholdH);

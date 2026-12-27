@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1019
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -486,6 +486,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("SATerrormon"), settings.sat.bErrorMonitoring);
   writeJsonIntKV(file, F("SATheatingmode"), settings.sat.iHeatingMode);
   writeJsonIntKV(file, F("SATcyclesperhour"), settings.sat.iCyclesPerHour);
+  writeJsonIntKV(file, F("SATafterstop"), settings.sat.iAfterStop);   // TASK-3738
   writeJsonFloatKV(file, F("SATvalveoffset"), settings.sat.fValveOffset);
   writeJsonBoolKV(file, F("SATsolarfreezeint"), settings.sat.bSolarFreezeIntegral);
   writeJsonIntKV(file, F("SATflushtreshold"), settings.sat.iSatFlushThresholdH);
@@ -1049,7 +1050,7 @@ static const char* const PROGMEM intSettings[] = {
   "mqttbrokerport", "mqttinterval", "nightlyrestarthour",
   "otddhwoverride", "otdmode", "otdmsginterval", "otdventsetpoint",
   "s0counterdebouncetime", "s0counterinterval", "s0counterpin", "s0counterpulsekw",
-  "satbleinterval", "satblerostercount", "satcyclesperhour", "satflushtreshold", "satheatingmode", "sathpcycle",
+  "satafterstop", "satbleinterval", "satblerostercount", "satcyclesperhour", "satflushtreshold", "satheatingmode", "sathpcycle",
   "satinterval", "satmanufacturer", "satmaxmodulation", "satmultiareacount", "satpresatdhwset", "satpresatmaxtset",
   "satpvboostholds", "satpvboostmaxdurationmin", "satpvboostthresholdw", "satpvsurplusmaxage", "satsensormaxage", "satsource",
   "satsummerminhours", "satsystem", "satweatherinterval", "satwindowminsec", "satzonecount", "satzonetimeout",
@@ -1631,6 +1632,7 @@ void updateSetting(const char *field, const char *newValue)
     if (g_loadingSettingsFile) g_sawSatPvAgeKey = true;
   }
   else if (strcasecmp_P(field, PSTR("SATerrormon")) == 0)      settings.sat.bErrorMonitoring = EVALBOOLEAN(newValue);
+  else if (strcasecmp_P(field, PSTR("SATafterstop")) == 0)     settings.sat.iAfterStop = constrain(atoi(newValue), 0, 1);   // TASK-3738
   else if (strcasecmp_P(field, PSTR("SATheatingmode")) == 0)   settings.sat.iHeatingMode = constrain(atoi(newValue), 0, 1);
   else if (strcasecmp_P(field, PSTR("SATcyclesperhour")) == 0) settings.sat.iCyclesPerHour = (atoi(newValue) >= 4) ? 4 : 3;  // gas boilers and hybrids: 3 or 4 PWM cycles per hour only (entries 30/52); 2 and lower snap to 3, 5 and higher to 4
   else if (strcasecmp_P(field, PSTR("SATvalveoffset")) == 0)   settings.sat.fValveOffset = clampSettingFloat(newValue, settings.sat.fValveOffset, -1.0f, 1.0f);

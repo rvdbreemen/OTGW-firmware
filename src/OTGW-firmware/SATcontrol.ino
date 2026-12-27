@@ -2048,7 +2048,8 @@ static void satPwmPauseOnHeaterOff(bool handBack = false)
         state.sat.bPwmFlameRequested = false;
         _pwm_lastUpdateMs = millis();   // pwm.py:132-143: an ON phase becomes OFF with the anchor at the suspend time
       }
-      if (handBack) satNarrate_P(PSTR("PWM paused (boiler handed back), resumes after its off time"));   // TASK-3312 (ADR-338)
+      if (settings.sat.iAfterStop == 1) satNarrate_P(PSTR("PWM paused (heating stop), SAT starts in continuous after it"));   // TASK-3738 (ADR-374)
+      else if (handBack) satNarrate_P(PSTR("PWM paused (boiler handed back), resumes after its off time"));   // TASK-3312 (ADR-338)
       else satNarrate_P(_pwm_entryPending ? PSTR("PWM paused (heating off), the first ON phase follows when heating is back")   // TASK-3260 L2: entered just before, no off wait yet
                                           : PSTR("PWM paused (heating off), resumes after its off time"));
     }
@@ -2069,9 +2070,17 @@ static void satPwmPauseOnHeaterOff(bool handBack = false)
 }
 
 // The first control tick with heating on again ends the pause (the heater-off paths above and the valves and summer returns come before it).
+// TASK-3738 (entry 697, ADR-374, experimental): the setting "After a heating stop" is read here, at the end of the pause, for every stop that
+// paused PWM. 1 = continuous: the mode change ends the pause (satPwmReset()), the caller skips the PWM schedule and this same tick sends the
+// continuous setpoint. The per-hour PWM start counter is kept.
 static void satPwmResumeAfterHeaterOff()
 {
   if (!_pwm_paused) return;
+  if (settings.sat.iAfterStop == 1) {
+    satSetControlMode(SAT_MODE_CONTINUOUS);
+    satNarrate_P(PSTR("Heating on after a stop: SAT starts in continuous (setting After a heating stop)"));
+    return;
+  }
   _pwm_paused = false;
   satNarrate_P(_pwm_entryPending ? PSTR("PWM resumes (heating on), the first ON phase starts at once")   // TASK-3260 L2: the entry skips the off wait (pwm.py:154-155)
                                  : PSTR("PWM resumes (heating on), the next ON phase follows the off time"));
@@ -5141,6 +5150,7 @@ static void satRestartNotePidLoad(uint8_t result)
 static void satFlowResumeWithFlame()
 {
   if (state.sat.eControlMode != SAT_MODE_PWM || !_pwm_paused) return;
+  if (settings.sat.iAfterStop == 1) return;                  // TASK-3738: the pause ends in continuous, there is no off time to wait for
   if (!(OTcurrentSystemState.SlaveStatus & 0x08)) return;   // MsgID 0 slave status, bit 3: flame on
   satNarrate_P(PSTR("Flame burning at the takeover: the paused PWM cycle decides, its off time still applies"));
 }
@@ -6007,6 +6017,7 @@ void satSendStatusJSON()
     je.field(F("error_monitoring"),     settings.sat.bErrorMonitoring);
     je.field(F("heating_mode"),         snap->setHeatingMode == 1 ? "eco" : "comfort");
     je.field(F("cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour);
+    je.field(F("after_stop"),           (int32_t)settings.sat.iAfterStop);   // TASK-3738: 0 = PWM, 1 = continuous
     je.field(F("valve_offset"),         settings.sat.fValveOffset);
     je.field(F("solar_freeze_integral"), settings.sat.bSolarFreezeIntegral);
     // Multi-area (Task #25)
@@ -6215,7 +6226,7 @@ void satPublishMQTT()
   static SATShadowS s_room_temp_source;   // TASK-3015
   static SATShadowS s_outside_src;        // TASK-3254
   static SATShadowS s_curve_recommendation, s_modulation_state, s_pwm_state;
-  static SATShadowS s_heating_mode;
+  static SATShadowB s_heating_mode, s_after_stop;   // two values each, so a yes/no record is enough (TASK-3738)
   static SATShadowF s_setpoint, s_heating_curve, s_pid_output, s_target;
   static SATShadowF s_error, s_pid_p, s_pid_i, s_pid_d, s_raw_derivative;
   static SATShadowF s_pwm_duty, s_duty_ratio, s_overshoot_fraction;
@@ -6578,8 +6589,9 @@ void satPublishMQTT()
   // ---------------------------------------------------------------------------
   publishIfChangedI(F("sat/sensor_max_age"),       (int32_t)settings.sat.iSensorMaxAgeS,  s_sensor_max_age,       true);
   publishIfChangedB(F("sat/error_monitoring"),     settings.sat.bErrorMonitoring,         s_error_monitoring,     true);
-  publishIfChangedS(F("sat/heating_mode"),         settings.sat.iHeatingMode == 1 ? "eco" : "comfort", s_heating_mode, true);
+  publishIfChangedBStr(F("sat/heating_mode"),      settings.sat.iHeatingMode == 1, s_heating_mode, "eco", "comfort", true);
   publishIfChangedI(F("sat/cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour,  s_cycles_per_hour,      true);
+  publishIfChangedBStr(F("sat/after_stop"),        settings.sat.iAfterStop == 1, s_after_stop, "1", "0", true);   // TASK-3738: 0 = PWM, 1 = continuous
   publishIfChangedI(F("sat/zone_count"),           (int32_t)settings.sat.iZoneCount,      s_zone_count,           true);   // TASK-3102: retained state of the zone_count command
   publishIfChangedF(F("sat/valve_offset"),         settings.sat.fValveOffset,             s_valve_offset,         SAT_EPS_FRACTION, 2, true);
   publishIfChangedB(F("sat/solar_freeze_integral"), settings.sat.bSolarFreezeIntegral,    s_solar_freeze_integral, true);
@@ -9868,7 +9880,7 @@ static void satControlLoopRun()
   // so a cold-cutoff tick begins no ON phase and records no start in the sliding-hour ring (satPwmBeginOn; the ring stays, entry 127).
   if (state.sat.eControlMode == SAT_MODE_PWM && !satColdCutActive()) {
     satPwmResumeAfterHeaterOff();   // TASK-3255: heating is on again, the schedule below decides the next ON phase
-    satPwmSchedule(pidOutput);
+    if (state.sat.eControlMode == SAT_MODE_PWM) satPwmSchedule(pidOutput);   // TASK-3738: not when the resume changed to continuous
   }
 
   // --- Sustained underheat and saturation: PWM -> continuous (Tasks #42/#43) ---
