@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3908",
+  "bytes": 361,
+  "reason": "The settings of the PIC are read again on request while a client uses port 25238, at most once in 5 minutes. About 318 B in code: queryNextPICsetting() 293 B, the PIC page and the end of a PIC upgrade 25 B. Read from the symbols in the .elf files of beta.1021+71cc6eb and beta.1030+293500f. The image grew 1056 B (2371408 B against 2370352 B) with TASK-3852 and TASK-3908 in one build; beta.1027 and beta.1030 changed only web files. 929 B is found in functions of the two tasks, the other 127 B is divided in proportion, so the split per task is an estimate.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

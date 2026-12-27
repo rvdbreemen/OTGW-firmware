@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3852",
+  "bytes": 695,
+  "reason": "GET /api/v2/otgw/overrides also returns boot_id and control_revision, so a program can see that somebody else gave a command or that the gateway restarted (PR #750, beta.1026), and the number also goes up when the thermostat ends a TT= or TC= (beta.1028). About 611 B in code: the check on the frames of MsgID 9 and 16 on a PIC (printAndPublishOTframe) 212 B, the lines of the PIC that are no frame 120 B, the count per command (controlCommand) 84 B, the REST answer 60 B, the rest in the places where a command is sent. Read from the symbols in the .elf files of beta.1021+71cc6eb and beta.1030+293500f. The image grew 1056 B (2371408 B against 2370352 B) with TASK-3852 and TASK-3908 in one build; beta.1027 and beta.1030 changed only web files. 929 B is found in functions of the two tasks, the other 127 B is divided in proportion, so the split per task is an estimate.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}
