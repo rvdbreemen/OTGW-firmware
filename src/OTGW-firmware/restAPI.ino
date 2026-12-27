@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1026
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1091,6 +1091,10 @@ static void handleOtgw(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod 
       if (strm) {
         JsonEmit je(*strm);
         je.beginObject();                 // root {
+        char bootId[9];
+        snprintf_P(bootId, sizeof(bootId), PSTR("%08lx"), (unsigned long)controlBootId);
+        je.field(F("boot_id"), bootId);
+        je.field(F("control_revision"), controlRevision());
         je.beginArray(F("overrides"));    // "overrides":[
         const uint32_t now = millis();
         for (int i = 0; i < OVERRIDE_STORE_MAX; i++) {

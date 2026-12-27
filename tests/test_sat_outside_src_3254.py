@@ -53,7 +53,7 @@ def patched_program():
     d = d.replace(old, "  settings.mqtt.bEnable = true; state.mqtt.bConnected = true;\n" + old)
     src = B.assemble(driver=d)
     sig = "const __FlashStringHelper*, const char*, SATShadowS&, bool"
-    m = re.search(r"static bool publishIfChangedS\(" + re.escape(sig) + r"\) \{ g_mqttPublishes\+\+; return false; \}", src)
+    m = re.search(r"\b(?:static|inline) bool publishIfChangedS\(" + re.escape(sig) + r"\) \{ g_mqttPublishes\+\+; return false; \}", src)
     assert m, "string publish stub not found"
     text = m.group(0)
     new = text.replace("(" + sig + ")", "(const __FlashStringHelper* t_, const char* v_, SATShadowS&, bool r_)", 1).replace(

@@ -123,6 +123,7 @@ int main() {
     else if (line == "RUN") handlePICSerial();
     else if (line == "DISCONNECT") { OTGWstream.connected = false; handlePICSerial(); OTGWstream.connected = true; }
     else if (line == "PRINT") {
+      printf("revision=%u\n", controlRevision());
       printf("pic="); for (unsigned char c : g_pic) printf("%02x", c);
       printf("\nqueue="); for (int i = 0; i < cmdQueueSize; i++) printf("%s;", cmdqueue[i].cmd);
       printf("\nrefused=%d dropped=%d triggers=%d ws=%d resets=%d\n", g_refused, g_dropped, g_readoutTriggers, g_ws, g_resets);
@@ -151,7 +152,7 @@ def setUpModule():
     global EXE, WORK
     WORK = tempfile.TemporaryDirectory()
     cpp = Path(WORK.name) / "bridge.cpp"
-    cpp.write_text(build_source(), encoding="utf-8")
+    cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + build_source(), encoding="utf-8")
     EXE = compile_cpp(cpp, Path(WORK.name) / "bridge.exe")
 
 
@@ -178,6 +179,11 @@ class Bridge25238SatFilter(unittest.TestCase):
     def setUp(self):
         if EXE is None:
             self.skipTest("no host C++ compiler")
+
+    def test_control_revision_forwarded_only(self):
+        self.assertEqual(run("SAT 0", *feed(b"TT=18\r\nTT=18\rTC=0\rGW=1\rPR=M\r"))["revision"], "4")
+        self.assertEqual(run("SAT 1", *feed(b"TT=18\rTC=0\r"))["revision"], "0")
+        self.assertEqual(run("SIM 1", *feed(b"GW=1\r"))["revision"], "0")
 
     def test_1_sat_off_is_byte_transparent(self):
         blob = bytes([0x00, 0x0D, 0x01, 0xFF, 0x0D, 0x0A, 0x80]) + bytes(range(256))
