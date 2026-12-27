@@ -430,18 +430,18 @@ def braced(src, head):
 
 
 SAT_INO = alt.REPO / "src" / "OTGW-firmware" / "SATcontrol.ino"   # also when OTGW_OTD_INO names older code
-THERMOSTAT_SEEN = "  in.thermostat  = state.otBus.bThermostatState;\n"
+THERMOSTAT_SEEN = "  in.thermostatAsks = asks;\n"
 
 
 def frost(otd, blind=False):
     """The real frost guard of SATcontrol.ino and the real CS= branch of OT-Direct, for the build with FROST.
     Not real here: the bus presence (a T line within 30 s, the rule of evaluateOTBusLiveness()), the text of the CS= value
-    and the room, which stays at 5 C. blind: a guard that does not see the thermostat, to show that the check can go red."""
+    and the room, which stays at 5 C. What the thermostat asks is not fed here, so it counts as asking (ADR-379 point 1). blind: a guard that does not see the thermostat, to show that the check can go red."""
     import test_sat_frost_guard as fg
     sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
     service = braced(sat, "static void satFrostGuardService()\n")
     if blind:
-        service = swap(service, THERMOSTAT_SEEN, "  in.thermostat  = false;\n")
+        service = swap(service, THERMOSTAT_SEEN, "  in.thermostatAsks = false;\n")
     return ("""
 #define SATDebugTf(...)  ((void)0)
 #define SATDebugTln(...) ((void)0)
@@ -450,9 +450,15 @@ static bool _sat_releasePending = false, _sat_frostUserCsSeen = false;
 static float _sat_frostUserCsValue = 0; static uint32_t _sat_frostUserCsMs = 0;
 static bool isFlashing() { return false; }
 static uint32_t platformUptimeSeconds() { return g_now / 1000UL; }   // the boot clock; no wrap within these runs
-static float satFrostRoomTemp() { return 5.0f; }
+static float satFrostRoomTemp(uint8_t* srcOut) { *srcOut = 3; return 5.0f; }
+static uint8_t _sat_frostRoomSrc = 0; static bool _sat_frostUserCsReplaced = false;
 static bool satFrostRoomSourceOff() { return false; }
+// TASK-3780: SAT is off here, so its own silence, its edge and a boiler fault play no part
+static bool satBootSilenceOver() { return true; }
+static bool satBoilerFaultNow() { return false; }
+static void satFrostSatEdge() {}
 """ + fg.cut_block(sat) + """
+static SatFrostThermostat _sat_frostTh;
 static bool     _sat_frostActive  = false;
 static uint32_t _sat_frostRoomMs = 0;
 static uint32_t _sat_frostSendMs  = 0;
@@ -472,7 +478,7 @@ static bool satFrostSend(const char* cmd) {
   if (!strcmp(cmd, "CH=1")) { otChModeOff = false; return true; }
   fprintf(stderr, "unexpected command %s\\n", cmd); exit(3);
 }
-""" + service + """
+""" + braced(sat, "static bool satFrostSendHeat()\n") + "\n" + service + """
 static void frostStep() { state.otBus.bThermostatState = g_lastT != 0 && g_now - g_lastT < 30000; satFrostGuardService(); }
 #define FROST
 #define FROST_STEP() frostStep()
@@ -492,7 +498,7 @@ def source(ino, naive=False, with_frost=None):
     p = swap(p, "struct { bool bOnline; SatBoilerFeed feedTret; } otBus;",
              "struct { bool bOnline; SatBoilerFeed feedTret; bool bGatewayModeKnown = false, bGatewayMode = false, bThermostatState = false; } otBus;")
     p = swap(p, "struct { bool bActive; } sat; } state;",
-             "struct { bool bActive; bool bOutsideTempMissing = false, bFlowTempMissing = false, bFrostGuardActive = false; } sat; } state;")
+             "struct { bool bActive; bool bOutsideTempMissing = false, bFlowTempMissing = false, bSafetyTripped = false, bOtLinkLost = false, bFrostGuardActive = false; int eFrostGuardState = 0, iFrostGuardRoomSrc = 0; float fFrostGuardRoom = 0; } sat; } state;")
     p = swap(p, "static void bridgeFrameToParser(char prefix, unsigned long frame) { ",
              "static uint32_t g_lastT = 0;\nstatic void bridgeFrameToParser(char prefix, unsigned long frame) { if (prefix == 'T') g_lastT = g_now; ")
     have = p + s + extra(src, s)

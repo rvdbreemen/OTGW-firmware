@@ -17888,6 +17888,48 @@
       }
     },
     {
+      "id": "ADR-398",
+      "title": "The page gets the room temperature of the frost guard, and a user CS= below 8 is answered within 5 seconds (amends ADR-379)",
+      "path": "ADR-398-the-page-gets-the-room-temperature-of-the-frost-guard-and-a-user-cs-below-8-is-answered-within-5-seconds-amends-adr-379.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "/api/v2/sat/status gets two more read-only fields, a thermostat that asks for heat is not a reason for off, a user CS...",
+      "topics": [
+        "frost protection",
+        "rest api"
+      ],
+      "aliases": [
+        "frost guard state fields"
+      ],
+      "components": [
+        "frost guard",
+        "SAT"
+      ],
+      "symbols": [
+        "satFrostGuardStateOf",
+        "satFrostRoomTemp"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-399",
       "title": "On the cable, a gateway without memory that answers no web request restarts after 8 checks (amends ADR-364 and ADR-330)",
       "path": "ADR-399-on-the-cable-a-gateway-without-memory-that-answers-no-web-request-restarts-after-8-checks-amends-adr-364-and-adr-330.md",
@@ -18667,6 +18709,238 @@
       }
     },
     {
+      "id": "ADR-411",
+      "title": "The body of a web request is kept only when 4096 bytes in one block stay free (amends ADR-406)",
+      "path": "ADR-411-the-body-of-a-web-request-is-kept-only-when-4096-bytes-in-one-block-stay-free-amends-adr-406.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The gateway keeps the body of a web request only when 4096 bytes in one block stay free after it; otherwise it breaks...",
+      "topics": [
+        "memory",
+        "rest-api",
+        "web-server"
+      ],
+      "aliases": [
+        "free memory for the answer",
+        "TASK-3859"
+      ],
+      "components": [
+        "The memory check before a request body is kept"
+      ],
+      "symbols": [
+        "REST_BUSY_MIN_MAXBLOCK",
+        "WEB_BODY_ROOM_LEFT",
+        "webCaptureBody"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Check the largest free block before the allocation, with the size of that allocation included.",
+          "Break the connection off when the check fails, and do nothing else for that request."
+        ],
+        "must_not": [
+          "Refuse a request without a body in this check."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "test/host/testrestbodystale.py, cases M1 to M4: exactly enough memory, one byte less, a second body, and a request without a body."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-412",
+      "title": "The self-tune does not count the hours in which the room settles after a target change (amends ADR-234)",
+      "path": "ADR-412-the-self-tune-does-not-count-the-hours-in-which-the-room-settles-after-a-target-change-amends-adr-234.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "After a target change of 0.5 C or more, no tick counts for the self-tune until 2 hours have passed and the room is wi...",
+      "topics": [
+        "clean hour exclusions",
+        "heating curve self-tune",
+        "sat",
+        "target change"
+      ],
+      "aliases": [
+        "night setback and the self-tune",
+        "settle gate",
+        "TASK-3575"
+      ],
+      "components": [
+        "The rule that decides which hours the self-tune counts"
+      ],
+      "symbols": [
+        "SATT_TARGET_CHANGE",
+        "satTuneSettling",
+        "satTuneTickReason"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge the settle time once per control tick, from the regulated target, the room error and the clock.",
+          "Count the times in hours of the self-tune, so that they shrink with the short hours of the SAT simulation.",
+          "Skip the judgement on a hot-water tick, because that tick carries no target."
+        ],
+        "must_not": [
+          "Change a command to the boiler, the coefficient or the control error.",
+          "Mark the whole hour as not counted."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatcurveselftune.py: the rule itself, on the real code.",
+          "tests/testsattunersettlegate3575.py: the closed loop with a night setback. The same run without the rule must fail."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-413",
+      "title": "While SAT is on it also refuses the MQTT room setpoint of the OTGW32 and clears an old one when it is switched on (amends ADR-380)",
+      "path": "ADR-413-while-sat-is-on-it-also-refuses-the-mqtt-room-setpoint-of-the-otgw32-and-clears-an-old-one-when-it-is-switched-on-amends-adr-380.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "While SAT is enabled it also refuses the MQTT topic otgw32/roomsetpoint, and when SAT is switched on it clears a room...",
+      "topics": [
+        "external commands",
+        "room setpoint",
+        "sat"
+      ],
+      "aliases": [
+        "BS=0 when SAT is switched on",
+        "TASK-3781"
+      ],
+      "components": [
+        "MQTT commands of the OTGW32",
+        "SAT"
+      ],
+      "symbols": [
+        "otdMqttSetRoomSetpoint",
+        "satClearOutsideRoomSetpointStep",
+        "satOwnsControlSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use the same test for the topic as for the commands of ADR-380.",
+          "Count and name a refused message.",
+          "Send BS=0 through the command queue, not straight to the PIC or the OpenTherm code."
+        ],
+        "must_not": [
+          "Refuse or clear otgw32/roomtemp. That is a room temperature, not a setpoint.",
+          "Clear summer mode, cooling or the operating mode. Robert was not asked about those.",
+          "Send BS=0 while SAT is off."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatonclearsroomsetpoint3781.py: once at each switch-on, once after a restart, not while SAT is off, and again after a full queue. Red on the code before.",
+          "tests/testotgw32roomtext3808.py: the topic is refused with SAT on and accepted with SAT off.",
+          "tests/testotdttpicparity.py: what BS=0 clears on OT-Direct."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-415",
+      "title": "A failed registration is tried again with growing waits, and the browser remembers an accepted one (amends ADR-407)",
+      "path": "ADR-415-a-failed-registration-is-tried-again-with-growing-waits-and-the-browser-remembers-an-accepted-one-amends-adr-407.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "After a failure the page waits 1, 3, 5 and 10 minutes and then 15 minutes each time, and a report that the server acc...",
+      "topics": [
+        "registration",
+        "statistics",
+        "web-ui"
+      ],
+      "aliases": [
+        "back-off of the registration",
+        "registration remembered in the browser"
+      ],
+      "components": [
+        "Setup wizard and Settings of the web page"
+      ],
+      "symbols": [
+        "maybeRegister",
+        "regSend",
+        "statisticsreported"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Compare both the ID and the version. One of the two is not enough.",
+          "Keep one timer and one attempt at a time per page, for sending and for storing together.",
+          "Read the switch before every attempt, also when only the storing is left (ADR-407).",
+          "Write the text of the card without a number of minutes, in every language: \"Your browser keeps trying while this page is open\"."
+        ],
+        "must_not": [
+          "Send because the gateway did not store the version, when the browser knows that the server has it.",
+          "Treat the entry in the browser as permission to share. Only the switch in the gateway decides.",
+          "Store anything else of the report in the browser, such as the location.",
+          "Store the version in the gateway before the server accepted the report."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Six failures in a row: the waits are 1, 3, 5, 10, 15 and 15 minutes. After a new page load the first wait is 1 minute again.",
+          "The server accepts and the gateway does not store: one report. After a new page load no second report, and the version is stored in the gateway.",
+          "The same browser with another ID, or with another version: a report is sent.",
+          "localStorage throws an error: the report still goes out, and the page does not repeat it while it is open.",
+          "A failed report leaves nothing in the browser."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-416",
       "title": "The MQTT topics for pump control and remote water filling say ON when the boiler supports it, and supports_remote_reset is renamed (amends ADR-106)",
       "path": "ADR-416-the-mqtt-topics-for-pump-control-and-remote-water-filling-say-on-when-the-boiler-supports-it-and-supports-remote-reset-is-renamed-amends-adr-106.md",
@@ -19033,6 +19307,57 @@
           "Host test: the allocation fails. The replay is off, there is one log line, and the PIC task runs on.",
           "Start and stop a replay a number of times: the free heap comes back to the same value."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-423",
+      "title": "The frost guard also acts after a safety stop of SAT (amends ADR-334)",
+      "path": "ADR-423-the-frost-guard-also-acts-after-a-safety-stop-of-sat-amends-adr-334.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off.",
+      "topics": [
+        "frost guard",
+        "safety stop",
+        "sat"
+      ],
+      "aliases": [
+        "frost protection after a safety stop",
+        "TASK-3780"
+      ],
+      "components": [
+        "SAT"
+      ],
+      "symbols": [
+        "bSafetyTripped",
+        "satFrostGuardService",
+        "satFrostOwnerInput"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Feed the safety stop into the owner input of the guard, next to the two hand-back flags."
+        ],
+        "must_not": [
+          "Change satOwnsControlSetpoint(): commands from outside stay refused while SAT is enabled (ADR-179).",
+          "Clear the safety stop from the guard."
+        ],
+        "exceptions": [
+          "A lost OpenTherm link stays outside this (ADR-334): without a link no command reaches the boiler."
+        ],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -24449,6 +24774,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-179",
+      "target": "ADR-413",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-180",
       "target": "ADR-004",
       "type": "related",
@@ -25445,6 +25776,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-205",
+      "target": "ADR-412",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-206",
       "target": "ADR-051",
       "type": "related",
@@ -26371,6 +26708,18 @@
     {
       "source": "ADR-234",
       "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-234",
+      "target": "ADR-412",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-234",
+      "target": "ADR-412",
       "type": "related",
       "resolved": true
     },
@@ -27887,6 +28236,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-300",
+      "target": "ADR-411",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-301",
       "target": "ADR-147",
       "type": "related",
@@ -28811,6 +29166,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-320",
+      "target": "ADR-412",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-321",
       "target": "ADR-056",
       "type": "related",
@@ -29267,6 +29628,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-334",
+      "target": "ADR-423",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-423",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-335",
       "target": "ADR-017",
       "type": "related",
@@ -29569,6 +29942,12 @@
     {
       "source": "ADR-344",
       "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-423",
       "type": "related",
       "resolved": true
     },
@@ -30827,6 +31206,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-379",
+      "target": "ADR-398",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-423",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-380",
       "target": "ADR-179",
       "type": "related",
@@ -30841,6 +31232,18 @@
     {
       "source": "ADR-380",
       "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-413",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-413",
       "type": "related",
       "resolved": true
     },
@@ -30877,6 +31280,12 @@
     {
       "source": "ADR-381",
       "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-423",
       "type": "related",
       "resolved": true
     },
@@ -31343,6 +31752,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-398",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-398",
+      "target": "ADR-390",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-399",
       "target": "ADR-258",
       "type": "related",
@@ -31511,6 +31932,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -31655,6 +32082,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-406",
+      "target": "ADR-411",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-407",
       "target": "ADR-318",
       "type": "related",
@@ -31663,6 +32096,18 @@
     {
       "source": "ADR-407",
       "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-407",
+      "target": "ADR-415",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-407",
+      "target": "ADR-415",
       "type": "related",
       "resolved": true
     },
@@ -31711,6 +32156,60 @@
     {
       "source": "ADR-410",
       "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-411",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-411",
+      "target": "ADR-406",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-412",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-412",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-412",
+      "target": "ADR-320",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-413",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-413",
+      "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-415",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-415",
+      "target": "ADR-407",
       "type": "related",
       "resolved": true
     },
@@ -31831,6 +32330,30 @@
     {
       "source": "ADR-421",
       "target": "ADR-247",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-381",
       "type": "related",
       "resolved": true
     }

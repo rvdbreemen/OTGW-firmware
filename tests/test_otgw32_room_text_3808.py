@@ -6,6 +6,7 @@ atof() made 0 of "unavailable" (Home Assistant, when a sensor drops out) and of 
 HOST evidence, on the REAL code cut out of the sources and compiled: the otgw32 branch of handleMQTTcallback() and, when present,
 mqttPayloadNumber() (MQTTstuff.ino); otdMqttSetRoomTemp(), otdMqttSetRoomSetpoint() and floatToF88() (OTDirect.ino).
 The message comes in through the real onMqttMessage(), which hands on the retained flag (TASK-3771: a retained room_temp is ignored).
+While SAT is enabled room_setpoint is refused like BS= (TASK-3781, Robert 2026-12-26); satOwnsControlSetpoint() and satNoteExternalRefused() are stubs.
 enqueueWriteCommand() is a stub that records what would go to the boiler. NOT run here: the MQTT library and the broker, the OpenTherm bus.
 
 Red on the old code: OTGW_MQTT_INO and OTGW_OTDIRECT_INO point at older copies.
@@ -59,7 +60,10 @@ static std::string g_dbg, g_queue;
 static void dbgf(const char* fmt, ...) { char b[300]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap); g_dbg += b; }
 #define MQTTDebugTf(...) dbgf(__VA_ARGS__)
 #define MQTTDebugTln(x) dbgf("%s", x)
+#define snprintf_P snprintf
 static bool isOTDirectEnabled() { return true; }
+static bool g_sat; static bool satOwnsControlSetpoint() { return g_sat; }
+static void satNoteExternalRefused(const char* c, int n) { g_dbg += "NOTED<" + std::string(c, n) + "> "; }
 static bool readMQTTTopicToken(const char*& cur, char* out, size_t n) { snprintf(out, n, "%s", cur); cur += strlen(cur); return out[0] != 0; }
 enum { OTD_MODE_GATEWAY, OTD_MODE_MASTER, OT_OVERRIDE_NONE, OT_OVERRIDE_TEMPORARY };
 static int otCurrentMode; static bool otRemoteOvrWritten; static struct { int mode; } otRemoteOverride;
@@ -81,7 +85,7 @@ static void handleMQTTcallback(char* topicCursorBuf, byte* payload, unsigned int
 @@BRANCH@@
 }
 @@SHIM@@
-// stdin: <sub-command>|<m when TT= holds the slot in master mode, else -; + keeps the state of the line before; r the message is retained>|<message to the end of the line>, with \n and \t written as such
+// stdin: <sub-command>|<m when TT= holds the slot in master mode, else -; + keeps the state of the line before; r the message is retained; s SAT is enabled>|<message to the end of the line>, with \n and \t written as such
 int main() {
   char line[400];
   while (fgets(line, sizeof line, stdin)) {
@@ -90,6 +94,7 @@ int main() {
     std::string msg; for (size_t i = b + 1; i < l.size(); i++) { if (l[i] == '\\' && i + 1 < l.size()) { i++; msg += l[i] == 'n' ? '\n' : '\t'; } else msg += l[i]; }
     const bool held = l[a + 1] == 'm', keep = l.substr(a + 1, b - a - 1).find('+') != std::string::npos, kept = l.substr(a + 1, b - a - 1).find('r') != std::string::npos;
     if (!keep) { otdRoom16CacheSet = otdRoom16OvrSet = false; otdRoom16CacheF88 = otdRoom16OvrF88 = 0; otdRoom24MqttMs = g_now = 0; }
+    g_sat = l.substr(a + 1, b - a - 1).find('s') != std::string::npos;
     otCurrentMode = held ? OTD_MODE_MASTER : OTD_MODE_GATEWAY; otRemoteOverride.mode = held ? OT_OVERRIDE_TEMPORARY : OT_OVERRIDE_NONE; otRemoteOvrWritten = held;
     g_dbg.clear(); g_queue.clear();
     onMqttMessage({0, false, kept, 0}, l.substr(0, a).c_str(), (const uint8_t*)msg.c_str(), msg.size(), 0, msg.size());
@@ -173,6 +178,22 @@ class RoomText(unittest.TestCase):
 
     def test_a_retained_room_setpoint_is_taken_as_before(self):
         self.assertEqual(self.send_all([("room_setpoint", "-r", "20.5")])[0][0], "16:20.5")
+
+    def test_with_sat_on_a_room_setpoint_is_refused_like_bs(self):
+        """TASK-3781, Robert 2026-12-26 10:19: MQTT otgw32/room_setpoint writes the same MsgID 16 as BS=, which SAT refuses."""
+        for state in ("-", "m"):       # m: a TT= holds the slot in master mode, the value would be stored for later
+            with self.subTest(override_held=state == "m"):
+                out = self.send_all([("room_setpoint", state, "19"), ("room_setpoint", state + "+s", "20.5"), ("room_setpoint", state + "+", "21")])
+                self.assertEqual((out[1][0], out[1][3]), ("", "19 19"), "nothing for the boiler, and the value from before SAT stays")
+                self.assertIn("NOTED<BS=20.50>", out[1][2])
+                self.assertIn("room_setpoint refused, SAT is enabled", out[1][2])
+                self.assertEqual(out[2][3], "21 21", "with SAT off again it is taken")
+
+    def test_with_sat_on_a_room_temperature_and_text_go_as_before(self):       # green on both
+        out = self.send_all([("room_temp", "-s", "20.5"), ("room_setpoint", "-s", "unavailable")])
+        self.assertEqual(out[0][0], "24:20.5")
+        self.assertIn("room_setpoint ignored, not one number", out[1][2])
+        self.assertNotIn("NOTED", out[0][2] + out[1][2])
 
     def test_the_debug_line_names_the_command(self):
         for cmd, _ in TOPICS:

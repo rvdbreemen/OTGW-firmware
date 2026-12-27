@@ -262,7 +262,8 @@
       "card_title": "Gateway registration",
       "card_hint": "Your browser sends a short list of details after each firmware update. No heating data.",
       "st_done": "Registered with {{version}}",
-      "st_wait": "Not sent yet. Your browser tries again at your next visit.",
+      "st_wait": "Not sent yet. Your browser keeps trying while this page is open.",
+      "st_held": "Not sent yet.",
       "st_off": "Off. Nothing is sent.",
       "remove": "Turning this off stops new reports. To remove earlier ones, turn this off first, then send the gateway ID to the maintainer in a private message on Discord.",
       "keep": "A registration is deleted 24 months after its last report."
@@ -1918,6 +1919,18 @@
       "sat_room_src_simulation": "simulation",
       "sat_room_src_estimate": "estimate",
       "sat_room_src_none": "none",
+      "frost_on": "Frost protection is on.",
+      "frost_on_room": "The room is {{temp}} ({{src}}). The gateway asks the boiler for heat until the room is 7 °C.",
+      "frost_on_noval": "The gateway asks the boiler for heat until the room is 7 °C.",
+      "frost_lost": "Frost protection is on, but the room temperature is missing.",
+      "frost_lost_more": "It stops at most 6 hours after the last reading. Check the room sensor or the thermostat. Switching a sensor off can stop it at once.",
+      "frost_none": "The gateway gives no frost protection now: it has no room temperature that it can use. It needs a reading of at most 5 minutes old from a BLE sensor, an MQTT/REST sensor or the thermostat.",
+      "kv_frost": "Frost protection",
+      "kv_frost_active": "On, room {{temp}}",
+      "kv_frost_lost": "On, no room temperature",
+      "kv_frost_ready": "Ready, room {{temp}}",
+      "kv_frost_none": "No room temperature",
+      "kv_frost_off": "Not active now",
       "sat_ble_pin": "SAT uses BLE sensor {{name}} for the room temperature. Confirm it, or choose another sensor.",
       "sat_ble_pin_confirm": "Confirm",
       "sat_ble_pin_change": "Change",
@@ -2119,6 +2132,7 @@
       "sat_tune_r_no_clock_legacy": "no clock, simple rule",
       "sat_tune_r_pwm": "PWM",
       "sat_tune_r_sun": "sun too high",
+      "sat_tune_r_target_change": "target changed recently",
       "sat_tune_title": "Self-tune",
       "send_failed": "Send failed",
       "yes": "Yes"
@@ -2455,7 +2469,7 @@
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
      function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
      locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
-     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner,
+     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
      function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
     ].forEach(function (f) { try { f(); } catch (e) { } });
   }
@@ -5051,20 +5065,20 @@
   }
   // TASK-1681: a write override is a value the gateway itself writes to the boiler, set by a
   // command. Each row names that command; Clear sends the firmware's own clear command for it.
-  // sat: the firmware refuses this command from other channels while SAT is enabled (TASK-1695),
+  // sat: the firmware refuses this command from other channels while SAT is enabled (TASK-1695, TASK-3781),
   // so a Clear would only be refused; the row says so instead (GET overrides: sat_owns).
   // The table holds the ids of otOverrides[] in OTDirect.ino; no other id can be a write override.
   var OTD_WRITE_CMD = {
     1: { cmd: 'CS', what: 'graph.otd_what_cs', clear: 'CS=0', sat: true },
     // TASK-1958: CL=0 holds a cooling level of 0 (PIC SetCoolLevel, gateway.asm 6.8:4454-4464; OT-Direct the same);
     // only a value that is not a number clears 7, answered "CL: -". CC= has no clear of its own.
-    7: { cmd: 'CC/CL', what: 'graph.otd_what_cooling', clear: 'CL=-' },
+    7: { cmd: 'CC/CL', what: 'graph.otd_what_cooling', clear: 'CL=-', sat: true },
     8: { cmd: 'C2', what: 'graph.otd_what_ch2', clear: 'C2=0', sat: true },
     14: { cmd: 'MM', what: 'graph.otd_what_mm', clear: 'MM=T', sat: true },   // a non-numeric MM= clears
     // 16 is set by BS= and the MQTT room_setpoint route (TT=/TC= only in master mode); BS=0 clears it whatever set it.
-    16: { cmd: 'BS or MQTT', cmdKey: 'graph.otd_cmd_bs_or_mqtt', what: 'graph.otd_what_room_setpoint', clear: 'BS=0' },
+    16: { cmd: 'BS or MQTT', cmdKey: 'graph.otd_cmd_bs_or_mqtt', what: 'graph.otd_what_room_setpoint', clear: 'BS=0', sat: true },
     56: { cmd: 'SW', what: 'graph.otd_what_dhw', clear: 'SW=0' },
-    57: { cmd: 'SH', what: 'graph.otd_what_max_ch', clear: 'SH=0' }
+    57: { cmd: 'SH', what: 'graph.otd_what_max_ch', clear: 'SH=0', sat: true }
   };
   function otdOvrReason(row, text) {
     var r = document.createElement('div'); r.style.color = 'var(--muted)'; r.textContent = text;
@@ -7393,7 +7407,51 @@
       sat.roomLost = !!(st.enabled && st.room_temp_lost);   // TASK-1546
       applyApplianceToggle();
       if (activeDesign() === 'a') renderA();
-    }).catch(function () { });
+      homeFrostData = st;
+    }).catch(function () { }).then(renderHomeFrost);   // also after a failed request: an old answer must not stay on the page
+  }
+  // TASK-3772 (ADR-379 point 6): frost protection. State, temperature and source are the guard's own fields, never SAT's room temperature.
+  // A firmware without the fields, or a state this page does not know, shows nothing.
+  var homeFrostData = null;
+  function frostTexts(d) {
+    if (d.frost_guard_state === 'active_no_room_temp') return [t('tools.frost_lost'), t('tools.frost_lost_more')];
+    if (d.frost_guard_state !== 'active') return null;
+    var temp = d.frost_guard_room_temp, src = d.frost_guard_room_temp_source;
+    var known = typeof temp === 'number' && !isNaN(temp) && (src === 'ble' || src === 'external' || src === 'thermostat');
+    return [t('tools.frost_on'), known ? t('tools.frost_on_room', { temp: satFmt(temp, 1, ' °C'), src: t('tools.sat_room_src_' + src) }) : t('tools.frost_on_noval')];
+  }
+  // sayId: a role="status" element that stays in the page and holds only the first sentence, so a change of 0.1 °C is not read aloud.
+  function frostDraw(box, sayId, texts) {
+    var say = document.getElementById(sayId), first = texts ? texts[0] : '';
+    if (say && say.textContent !== first) say.textContent = first;
+    var sig = texts ? texts.join('|') : '';
+    if (box.getAttribute('data-sig') === sig) return;
+    box.setAttribute('data-sig', sig);
+    box.textContent = '';
+    if (!texts) return;
+    var b = document.createElement('b'); b.setAttribute('aria-hidden', 'true');
+    b.textContent = (texts[2] ? texts[2] + ' ' : '') + texts[0];
+    box.appendChild(b); box.appendChild(document.createTextNode(' ' + texts[1]));
+  }
+  function renderHomeFrost() {
+    var box = document.getElementById('homeFrost'); if (!box) return;
+    var x = homeFrostData && satFresh() ? frostTexts(homeFrostData) : null;
+    if (x) x.push(homeFrostData.frost_guard_state === 'active' ? '❄' : '⚠');
+    frostDraw(box, 'homeFrostSay', x);
+    box.hidden = !x;
+  }
+  function satRenderFrost(d) {
+    var box = document.getElementById('satFrost'); if (!box) return;
+    var x = frostTexts(d), none = d.frost_guard_state === 'no_room_temp';
+    if (x) x.push(d.frost_guard_state === 'active' ? '❄' : '⚠');
+    frostDraw(box, 'satFrostSay', x);
+    if (none) { box.textContent = t('tools.frost_none'); box.removeAttribute('data-sig'); }
+    box.className = x ? 'pic-banner warn' : 'sat-hint';
+    box.hidden = !x && !none;
+  }
+  function frostRow(d) {
+    var v = { active: 'kv_frost_active', active_no_room_temp: 'kv_frost_lost', ready: 'kv_frost_ready', no_room_temp: 'kv_frost_none', off: 'kv_frost_off' }[d.frost_guard_state];
+    return v ? [t('tools.kv_frost'), t('tools.' + v, { temp: satFmt(d.frost_guard_room_temp, 1, ' °C') })] : null;
   }
 
   // TASK-954: wire the OUTSIDE reading to the actual weather-data API. When
@@ -9322,6 +9380,7 @@
     satRenderAge('satRoomAge', d.room_temp_age_s);
     satRenderRoomSource(d);   // TASK-3011
     satRenderBlePin(d);
+    satRenderFrost(d);
     txt('satTargetT', satFmt(d.target_temp, 1, '°'));
     satRenderDhw(d);
     satRenderMaxTSet(d);
@@ -9365,6 +9424,7 @@
     satKv('satSmartKv', [
       [t('tools.kv_solar_gain'), d.solar_gain_active ? t('tools.active') : t('tools.inactive')],
       [t('tools.kv_summer_mode'), summer],
+      frostRow(d),   // TASK-3772; no row on older firmware
       [t('tools.kv_thermal_learning'), thermal],
       [t('tools.kv_pv_boost'), d.pv_boost_active ? t('tools.sat_pv_boost_active', { value: satFmt(d.pv_boost_applied_c, 1, ' °C') }) : t('tools.off')],
       [t('tools.kv_window_detection'), d.window_detection ? t('tools.on') : t('tools.off')]
@@ -11617,8 +11677,23 @@
   // while the gateway says that sharing is on. The page picks named fields and never forwards a whole answer. Never sent: chip id,
   // MAC address, host name, network name, IP address, login secret.
   var REG_URL = 'https://telemetry.vandenbreemen.net/api/collections/registrations/records';
-  var REG_TIMEOUT_MS = 6000, REG_START_MS = 10000, REG_AGAIN_MS = 15000, REG_TRIES = 8, REG_ANSWER_MS = 60000;
-  var regSent = false, regTries = 0;   // regSent: one attempt per page load, and one more after each time the user turns it on
+  var REG_TIMEOUT_MS = 6000, REG_START_MS = 10000, REG_AGAIN_MS = 15000, REG_TRIES = 8, REG_ANSWER_MS = 60000,
+    REG_LIMIT_MS = 90000,   // a gateway that never answers does not hold an attempt for ever
+    REG_WAITS_MS = [60000, 180000, 300000, 600000, 900000];   // TASK-3870, ADR-415: 1, 3, 5 and 10 minutes after a failure, and then every 15
+  // TASK-3870 (ADR-407): one timer, and at most one attempt at a time (regRun is its number, 0 = none).
+  var regTimer = null, regRun = 0, regRuns = 0, regTries = 0, regFails = 0;   // regFails: which of REG_WAITS_MS is next
+  var regRetry = false, regAgain = false;   // regRetry: an attempt has failed. regAgain: turned on while an attempt was under way
+  // What the server has accepted, as '<ID> <version>': only storing it on the gateway is left, it is not sent again. It is kept in the
+  // browser, so also after a new page load (ADR-415). localStorage belongs to the address, so the ID says which gateway it was.
+  // regGot is for a browser that blocks localStorage. Known limit: another browser reported a newer version and the gateway went back to
+  // the one held here; then nothing is sent and the server keeps the newer one until the next version.
+  var REG_GOT_KEY = 'otgw-reg-accepted', regGot = '';
+  function regAccepted(rec) {
+    var k = rec.uid + ' ' + rec.fw;
+    if (regGot === k) return true;
+    try { return localStorage.getItem(REG_GOT_KEY) === k; } catch (e) { return false; }
+  }
+  function regKeep(rec) { regGot = rec.uid + ' ' + rec.fw; try { localStorage.setItem(REG_GOT_KEY, regGot); } catch (e) { } }
   var regForce = false, regSending = false, regSource = 'card';   // regForce: the user has just turned it on, so do not wait for a wizard that is still open
   // The last choice given on this page is off. A settings answer from just before that choice still says on, so this counts too: it only holds a report back.
   var regOff = false;
@@ -11667,31 +11742,97 @@
       } catch (e) { fin(false); }   // no plain fetch instead: that would send the address
     });
   }
-  // The settings of this moment, without a redraw: the switch can have changed in another browser.
+  // The settings of this moment, without a redraw: the switch can have changed in another browser. A gateway that leaves a key out
+  // cannot read its choice, or has older firmware: that is no answer, never the "on" that this page read before.
   function regReadSettings() {
     return locReadBack().then(function (src) {
-      ['statistics', 'statisticsasked', 'statisticsreported'].forEach(function (k) { if (src[k]) setData[k] = src[k]; });
+      var keys = ['statistics', 'statisticsasked', 'statisticsreported'];
+      if (!keys.every(function (k) { return !!src[k]; })) throw { net: true };
+      keys.forEach(function (k) { setData[k] = src[k]; });
     });
   }
-  // The report after a firmware change: no question, and quiet when it fails (the next page load tries again).
-  function maybeRegister() {
-    if (regSent || regOff) return;
-    function again() { if (++regTries < REG_TRIES) setTimeout(maybeRegister, REG_AGAIN_MS); }
-    if (!regForce && (document.hidden || document.getElementById('onbBack'))) { setTimeout(maybeRegister, REG_AGAIN_MS); return; }   // waiting, no request
-    if (!setData.ui_onboarded) { again(); return; }   // the settings are not in yet
-    if (!regShared(setData)) return;
-    withDeviceInfo(function (d) {
-      if (d && !regDue(setData, d)) return;
-      if (!regRecord(d, setData, rtel)) { again(); return; }
-      regReadSettings().then(function () {
-        var rec = regRecord(d, setData, rtel);
-        if (regSent || regOff || !rec || !regDue(setData, d)) return;
-        regSent = regSending = true; regForce = false;
-        return regSend(rec).then(function (ok) {
-          return ok ? regPost('statisticsreported', rec.fw, regSource).then(function () { setData.statisticsreported.value = rec.fw; }) : null;
-        }).then(function () { regSending = false; refreshRegCard(); }, function () { regSending = false; refreshRegCard(); });
-      }).catch(function () { if (!regSent) again(); });
+  // An answer that was read for this attempt. withDeviceInfo gives its old answer when a read fails, and that can name the version
+  // from before an update, so an old answer counts as none here.
+  function regReadDevice() {
+    return new Promise(function (resolve, reject) {
+      withDeviceInfo(function (d) { if (d && Date.now() - devInfoTs <= 8000) resolve(d); else reject({ net: true }); });
     });
+  }
+  // The ID and the consent for remote telemetry. The health poll can be old by the time of a later attempt.
+  function regReadHealth() {
+    return fetchWithRetry(APIGW + 'v2/health', undefined, 2).then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); }).then(function (j) {
+      var rt = j && j.health && j.health.remote_telemetry;
+      if (!rt) throw { net: true };
+      return rt;
+    });
+  }
+  // The gateway answers a POST at once and stores the value later, so the settings answer decides (as in regStored).
+  function regStoreVersion(fw) {
+    function look(i) {
+      return new Promise(function (r) { setTimeout(r, REG_READ_MS[i]); }).then(regReadSettings).catch(function () { }).then(function () {
+        if (setData.statisticsreported && '' + setData.statisticsreported.value === fw) return 'done';
+        return i + 1 < REG_READ_MS.length ? look(i + 1) : 'retry';
+      });
+    }
+    return regPost('statisticsreported', fw, regSource).then(function () { return look(0); }, function (e) { return e && e.http ? 'retry' : look(0); });   // a lost answer: it may be stored
+  }
+  // One attempt. It reads the gateway again first, one request after the other, with the switch last. live() is false when this
+  // attempt has been given up. Resolves 'done', 'stop' (no report is due), 'look' (not ready, or no answer) or 'retry' (failed).
+  function regAttempt(live, limit) {
+    var rt = rtel;
+    return (regRetry ? regReadHealth().then(function (x) { rt = x; }) : Promise.resolve()).then(regReadDevice).then(function (d) {
+      regRel = regRelease(d);   // the card compares with the version that runs now
+      if (!regDue(setData, d)) return 'stop';
+      if (!regRecord(d, setData, rt)) return 'look';
+      return regReadSettings().then(function () {
+        if (!live() || regOff || !regDue(setData, d)) return 'stop';
+        var rec = regRecord(d, setData, rt);
+        if (!rec) return 'look';
+        limit('retry');
+        if (regAccepted(rec)) return regStoreVersion(rec.fw);
+        regSending = true;
+        return regSend(rec).then(function (ok) {
+          if (!ok) return 'retry';
+          regKeep(rec); limit('retry');   // first the browser, then the gateway
+          return regStoreVersion(rec.fw);
+        });
+      });
+    }).catch(function () { return 'look'; });
+  }
+  function regPlan(ms) { clearTimeout(regTimer); regTimer = setTimeout(maybeRegister, ms); }
+  // The report after a firmware change: no question, and quiet when it fails. After a failure it tries again, with growing waits,
+  // while the page is open, also in a hidden tab; the first attempt waits for a page in view and a closed wizard.
+  function maybeRegister() {
+    clearTimeout(regTimer); regTimer = null;
+    if (regRun || regOff) return;
+    function later() { regPlan(REG_WAITS_MS[Math.min(regFails++, REG_WAITS_MS.length - 1)]); }
+    function lookAgain() {
+      if (!regRetry && ++regTries >= REG_TRIES) regRetry = true;   // still not ready after the quick looks counts as a failure (ADR-407)
+      if (regRetry) later(); else regPlan(REG_AGAIN_MS);
+    }
+    if (!regForce && !regRetry && (document.hidden || document.getElementById('onbBack'))) { regPlan(REG_AGAIN_MS); return; }   // waiting, no request
+    if (!setData.ui_onboarded) {   // the settings are not in yet; the page itself stops asking for them after a few seconds
+      if (document.hidden && !regForce) { regPlan(REG_AGAIN_MS); return; }   // fetchSettings() also asks for the sensors: only for a page in view
+      if (regTries >= REG_TRIES && !Object.keys(setData).length) fetchSettings();
+      lookAgain(); return;
+    }
+    if (!regShared(setData)) return;
+    var run = regRun = ++regRuns, guard;
+    function live() { return regRun === run; }
+    // how: what it means when the time is over. The next attempt then asks for the device info itself, instead of waiting for a dead request.
+    function limit(how) { clearTimeout(guard); guard = setTimeout(function () { devInfoInflight = null; end(how); }, REG_LIMIT_MS); }
+    function end(how) {
+      if (!live()) return;
+      clearTimeout(guard);
+      var again = regAgain; regRun = 0; regSending = regAgain = false;
+      if (how === 'done' || how === 'retry') { regForce = false; regRetry = how === 'retry'; }
+      if (how === 'retry') later();
+      else if (how === 'look') lookAgain();
+      else if (how === 'stop' && again) maybeRegister();   // off and on again while this attempt was reading
+      if (how !== 'look') refreshRegCard();
+    }
+    limit('look');
+    regAttempt(live, limit).then(end);
   }
   // The gateway takes these two keys only with a source, so a posted settings dump cannot switch sharing on.
   function regPost(name, value, source) {
@@ -11718,7 +11859,7 @@
     }
     return look(0).then(function () {
       var chip = document.getElementById('regAsk'); if (chip) chip.parentNode.removeChild(chip);   // answered in another place
-      if (on && !regSending) { regSent = false; regTries = 0; regForce = true; regSource = source; maybeRegister(); }
+      if (on) { regTries = regFails = 0; regRetry = false; regForce = true; regSource = source; if (regRun) regAgain = true; else maybeRegister(); }
     });
   }
   function regAnswer(on, source) {
@@ -11816,8 +11957,9 @@
     card.appendChild(el('p', 'cat-desc', t('reg.card_hint')));
     if (regErr) { var er = el('p', 'sim-err', regErr); er.setAttribute('role', 'alert'); card.appendChild(er); }
     if (!regRel) withDeviceInfo(function (d) { var r = regRelease(d); if (r && !regRel) { regRel = r; setTimeout(refreshRegCard, 0); } });
+    // st_held: no attempt is planned, for example when the gateway refused to store "off". The page does not send against that wish.
     // an older release in rep means that the report of this release still has to go out
-    row(t('rtel.status_label'), el('span', 'rtel-v', !on ? t('reg.st_off') : rep && (!regRel || rep === regRel) ? t('reg.st_done', { version: rep }) : regSending ? t('rtel.state_on') : t('reg.st_wait'), 'regStatus'));
+    row(t('rtel.status_label'), el('span', 'rtel-v', !on ? t('reg.st_off') : rep && (!regRel || rep === regRel) ? t('reg.st_done', { version: rep }) : regSending ? t('rtel.state_on') : t(!regOff && (regTimer || regRun) ? 'reg.st_wait' : 'reg.st_held'), 'regStatus'));
     if (id) {
       var v = el('span', 'rtel-v');
       if (id === '-') v.appendChild(el('span', '', t('rtel.id_none'), 'regIdNone'));
@@ -12200,7 +12342,7 @@
     setTimeout(maybeUpdateCheck, 30000);
     setTimeout(fetchOtSupport, 2600);   // TASK-3489: the persisted support map, once, through the single-flight queue; the DHW fallback waits for it
     setTimeout(maybeRegAsk, REG_ASK_MS);   // TASK-3835: the one-time question, after the other two chips
-    setTimeout(maybeRegister, REG_START_MS);   // TASK-3835: the report after a firmware change, after the boot burst
+    regPlan(REG_START_MS);   // TASK-3835: the report after a firmware change, after the boot burst
     setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
     // TASK-984: close the floating override panel on an outside click. The two triggers

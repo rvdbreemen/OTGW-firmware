@@ -541,7 +541,7 @@ If the body is not valid JSON with a `command` field, the raw body text is used 
 **Error responses**:
 - `400` - Missing command, or invalid format (must be `LL=value`)
 - `413` - Command too long
-- `409` - Refused: SAT is enabled and controls the boiler, so an external CV control command (`CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`) is not sent (ADR-179). It stays refused while SAT is enabled; other commands are not affected (TASK-1970)
+- `409` - Refused: SAT is enabled and controls the boiler, so an external heating command (`CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=`, `BS=`) is not sent (ADR-179, ADR-380). It stays refused while SAT is enabled; other commands are not affected (TASK-1970)
 - `503` - Not queued: the command queue or the OT-Direct command ring is full; retry later
 
 #### `POST /api/v2/otgw/command/{cmd}` | `PUT /api/v2/otgw/command/{cmd}`
@@ -997,6 +997,8 @@ Names: `otmsg`, `restapi`, `mqtt`, `sensors`, `sat`, `otdirect`, `satble` (build
 
 **Beta builds only** (not in a release build): the names `pacesat`, `pacedrip`, `paceconn` and `pacetail` switch the held MQTT steps (telnet keys `x`, `y`, `c`, `k`; a reboot switches them back on), and the number `restcap` (2 to 8, default 2, telnet key `R`) raises the REST in-flight limit for a test; a value outside 2 to 8 gets `400`. The GET answer then also lists them (`restcap` as a number next to the flags).
 
+**Beta builds only**: the name `wsgate` (telnet key `e`, default on, a reboot switches it back on) switches the handshake gate of the `/ws` live log off for a bench run; a release build always gates.
+
 #### `GET /api/v2/debug`
 
 Returns a flat JSON map of build identifiers, runtime counters, every persistent setting (sensitive fields masked), and the full transient state struct. Intended for bug reports and field-support triage; the shape is not part of the long-term stable contract and may gain new keys between releases. OT-direct sub-sections appear only on OTGW32 builds; SAT BLE and weather sub-sections only on ESP32 builds.
@@ -1207,7 +1209,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `safety_tripped` | boolean | Whether safety shutdown is active |
 | `sun_elevation_source` | string | Where the sun elevation comes from: `"external"` (`sat/sun_elevation` over MQTT, younger than 1 h), `"local"` (computed from the weather latitude and longitude) or `"none"` (TASK-2015) |
 | `sun_elevation` | float | Sun elevation in degrees; present only when `sun_elevation_source` is not `"none"` |
-| `curve_tune` | object | Heating curve self-tune progress: `running`, `window_hours`, `window_hours_needed` (12), `last_decision` (`"raise"`, `"lower"`, `"hold"`, `"none"`), `last_reason`, `steps` (TASK-3508, diagnostics only: `count`, `run` = signed count of consecutive same-direction steps, `sign_flips`, `band_hours`, `settled`, `stable`, `confidence` = settled x stable (TASK-3518), `history` = the last 16 steps oldest first with `at`, `old`, `new`, `step`, `dir`), `excluded_hours` (hours kept out of the window, per reason) |
+| `curve_tune` | object | Heating curve self-tune progress: `running`, `window_hours`, `window_hours_needed` (12), `last_decision` (`"raise"`, `"lower"`, `"hold"`, `"none"`), `last_reason`, `steps` (TASK-3508, diagnostics only: `count`, `run` = signed count of consecutive same-direction steps, `sign_flips`, `band_hours`, `settled`, `stable`, `confidence` = settled x stable (TASK-3518), `history` = the last 16 steps oldest first with `at`, `old`, `new`, `step`, `dir`), `excluded_hours` (hours kept out of the window, per reason; `target_change` = the room had not settled yet after a change of the target, TASK-3575) |
 
 **BREAKING (TASK-1889, ADR-260):** the self-tune decides every counted hour on a 12-hour window. The `curve_tune` fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed; `window_hours` and `window_hours_needed` replace them. The MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
 
@@ -1525,7 +1527,7 @@ Returns all active write overrides and response overrides in the OT-direct engin
 
 **Authentication**: Not required
 
-**Response** `200 OK`: JSON object with override lists (structure defined by `getOTDirectOverridesJSON()`). `overrides.sat_owns` (boolean, TASK-1681) is `true` while SAT owns the heating commands (`satOwnsControlSetpoint()`: SAT enabled, or its MQTT-loss fallback active). The firmware then refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=` and `TC=` from every other channel (TASK-1695), so the write overrides those commands set (MsgID 1, 8, 14, 16, 100) cannot be cleared by a command until SAT is off.
+**Response** `200 OK`: JSON object with override lists (structure defined by `getOTDirectOverridesJSON()`). `overrides.sat_owns` (boolean, TASK-1681) is `true` while SAT owns the heating commands (`satOwnsControlSetpoint()`: SAT enabled, or its MQTT-loss fallback active). The firmware then refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from every other channel (TASK-1695, TASK-3781), so the write overrides those commands set (MsgID 1, 7, 8, 14, 16, 57, 100) cannot be cleared by a command until SAT is off.
 
 `overrides.remote` (TASK-1749) is `null` when no `TT=`/`TC=` remote override is active, else an object: `mode` (`"temporary"` for `TT=`, `"constant"` for `TC=`), `value` (setpoint in degrees Celsius), `msgid9_answered` (boolean, the thermostat has read MsgID 9 since it was set), `accepted` (boolean, a thermostat MsgID 16 frame matched the value) and `mismatches` (integer, thermostat frames that did not match). In gateway mode `TT=`/`TC=` are answer state (ADR-223), not entries of `overrides.write`; `TT=0` clears the remote override.
 

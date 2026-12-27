@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -653,6 +653,7 @@ enum WifiState_t {
   WIFI_FAILED,       // too many retries — trigger reboot
   WIFI_AP_FALLBACK,  // SoftAP active, retry WiFi every 5 min
   WIFI_AP_RETRY,     // attempting WiFi reconnect from AP mode
+  WIFI_AP_JOINED,    // TASK-3881: that attempt joined the network, its address is still to come
 };
 static WifiState_t wifiState = WIFI_IDLE;
 static int wifiRetryCount = 0;
@@ -2082,7 +2083,11 @@ void loopWifi() {
 
     case WIFI_AP_FALLBACK:
       // Periodically attempt to reconnect to the configured WiFi network
-      if (DUE(timerAPRetry)) {
+      if (WiFi.status() == WL_CONNECTED) {   // TASK-3881: the WiFi core also tries by itself, until our first disconnect()
+        DebugTln(F("WiFi AP: WiFi is back"));
+        wifiState = WIFI_RECONNECTED;
+        wifiRetryCount = 0;
+      } else if (DUE(timerAPRetry)) {
         DebugTln(F("WiFi AP: 5-min timer — attempting WiFi reconnect"));
         platformSetHostname(CSTR(settings.sHostname));
         platformWifiPreferStrongestAp();
@@ -2093,11 +2098,19 @@ void loopWifi() {
       break;
 
     case WIFI_AP_RETRY:
+    case WIFI_AP_JOINED:
       if (WiFi.status() == WL_CONNECTED) {
         DebugTln(F("WiFi AP: WiFi reconnected from AP mode"));
         wifiState = WIFI_RECONNECTED;
         wifiRetryCount = 0;
       } else if (DUE(timerAPConnWait)) {
+        // TASK-3881: status() says connected only when the address is in, and 30 s can end between the join and the address.
+        if (wifiState == WIFI_AP_RETRY && WiFi.STA.connected()) {
+          DebugTln(F("WiFi AP: joined, waiting 30 s more for an address"));
+          RESTART_TIMER(timerAPConnWait);
+          wifiState = WIFI_AP_JOINED;
+          break;
+        }
         DebugTln(F("WiFi AP: WiFi reconnect timed out, staying in AP fallback"));
         wifiLinkMarkSelf(WIFI_SELF_AP_RETRY);   // TASK-1446: only applies if the link came up (connect without IP)
         WiFi.disconnect();

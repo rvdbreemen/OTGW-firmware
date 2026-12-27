@@ -415,6 +415,8 @@ On hardware without a PIC (OT-Direct) the firmware answers these commands itself
 | `SR=18:1,230` | `SR: 18:1/230`: the stored response as `<id>:<high byte>/<low byte>`, whatever form the argument had |
 | `FT=X` | `FT: D`: the selected model (`C`, `I`, `S` or `D`), not the argument |
 
+While SAT is enabled the gateway refuses the heating commands `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from MQTT, the REST API (answer 409), the stored boot commands and port 25238. The MQTT topic `otgw32/room_setpoint` is refused too. Turn SAT off to send them. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) and all other commands stay free. A room setpoint from `BS=` or `otgw32/room_setpoint` that was set before SAT was turned on is cleared when SAT is turned on. The other values from before stay in force until SAT is off (TASK-3781).
+
 On OT-Direct the numbers in these commands are read as PIC firmware 6.8 reads them, so the boiler gets the same bytes and a wrong value gets the same answer:
 
 - Two decimals count and the third rounds (`CS=49.72` sends 49.72, `OT=9.999` sends 10.00); one decimal is tenths (`RT=25.4` is 25.40). The reply prints the stored value with two decimals.

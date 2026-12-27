@@ -133,7 +133,7 @@ static void feedWatchDog() {}
 static void enterPSMode(const char*, const char*, bool) {}
 static void updateDHWWaterMeter(float, uint32_t) {}
 static void satNoteSlaveConfig(uint8_t) {} static void satDetectManufacturer(uint8_t) {} static void satSetHeatingSourceHint(bool) {}
-static void satOnThermostatSetpoint(float) {} static void satOnBoilerCsFrame() {} static void pmChainOnBoilerResponse(uint8_t) {}
+static void satFrostOnThermostatFrame(uint8_t, uint8_t, uint16_t) {} static void satOnThermostatSetpoint(float) {} static void satOnBoilerCsFrame() {} static void pmChainOnBoilerResponse(uint8_t) {}
 static bool otOverrideOnThermostatSetpoint(float) { return false; }
 enum class SatFeedEvent { None }; static SatFeedEvent satFeedEventForFrame(bool, bool, bool, bool, bool) { return SatFeedEvent::None; } static void satFeedNote(int&, SatFeedEvent, uint32_t) {}
 enum class SatShVerdict : uint8_t { Unknown = 0 }; static SatShVerdict satShVerdictForFrame(bool, bool, bool, bool, bool) { return SatShVerdict::Unknown; }

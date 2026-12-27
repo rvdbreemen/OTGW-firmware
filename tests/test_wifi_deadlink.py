@@ -117,6 +117,7 @@ struct FakeWiFi {
   bool disconnect(bool = false, bool = false, unsigned long = 100) { g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; return true; }
   FakeIp localIP() { return FakeIp(); }
   int softAPgetStationNum() { return g_apClients; }
+  struct { bool connected() const { return g_wifiStatus == WL_CONNECTED; } } STA;   // one step here, two in test_wifi_late_return_3881.py
 };
 static FakeWiFi WiFi;
 static int g_gwReads = 0;

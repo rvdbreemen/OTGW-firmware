@@ -17,6 +17,7 @@ related:
   - "ADR-337"
   - "ADR-362"
   - "ADR-407"
+  - "ADR-415"
 topics:
   - "registration"
   - "statistics"

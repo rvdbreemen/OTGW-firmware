@@ -292,6 +292,7 @@ def extract_cycles(src: str) -> str:
     # Entries 428/429: the per-flame helpers that satCycleOnFlameChange() calls (absent in older copies)
     burn = "\n".join(m.group(0) for m in re.finditer(
         r"^(?:void satCycleNoteBurnEnd\(\)|bool satCycleCountPwmStartThisFlame\(bool flameOn\))\s*\{.*?^\}", src, re.S | re.M))
+    globs = [g for g in globs if g not in src[a:b]]   # TASK-3780: a global declared inside the block comes with the block
     return ("\n".join(consts) + "\n" + rec + "\n" + "\n".join(globs) + "\n" + burn + "\n" + guards + "\n" + win + "\n"
             + src[a:b] + "\n")
 

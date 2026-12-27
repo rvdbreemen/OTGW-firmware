@@ -374,6 +374,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-395 | Accepted | - | A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B. |
 | ADR-396 | Accepted | - | An external room temperature is valid for 5 minutes by default (SATsensormaxage, 300 s), and the solar surplus has it... |
 | ADR-397 | Accepted | - | We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec... |
+| ADR-398 | Accepted | - | /api/v2/sat/status gets two more read-only fields, a thermostat that asks for heat is not a reason for off, a user CS... |
 | ADR-399 | Accepted | - | When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer... |
 | ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |
 | ADR-401 | Accepted | - | The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist... |
@@ -386,9 +387,14 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-408 | Accepted | - | This record decides nothing new. |
 | ADR-409 | Accepted | - | While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run. |
 | ADR-410 | Accepted | - | The status message that OT-Direct makes by itself gets its bits from the same function and the same command state as... |
+| ADR-411 | Accepted | - | The gateway keeps the body of a web request only when 4096 bytes in one block stay free after it; otherwise it breaks... |
+| ADR-412 | Accepted | - | After a target change of 0.5 C or more, no tick counts for the self-tune until 2 hours have passed and the room is wi... |
+| ADR-413 | Accepted | - | While SAT is enabled it also refuses the MQTT topic otgw32/roomsetpoint, and when SAT is switched on it clears a room... |
+| ADR-415 | Accepted | - | After a failure the page waits 1, 3, 5 and 10 minutes and then 15 minutes each time, and a report that the server acc... |
 | ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |
 | ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |
 | ADR-418 | Accepted | - | The upload ticks a record off only when the collection point proves that it has it; after a refusal the upload waits... |
 | ADR-419 | Accepted | - | No wait of the remote telemetry upload is longer than 10 minutes, whatever the reason, and the random part never goes... |
 | ADR-420 | Accepted | - | On a boot where the large PSRAM ring cannot be allocated, graphHistoryInit() takes the small ring as one block of 226... |
 | ADR-421 | Accepted | - | The line buffer of the OpenTherm replay is allocated on the heap when a replay starts and freed when that replay ends. |
+| ADR-423 | Accepted | - | A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off. |

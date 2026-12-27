@@ -908,7 +908,7 @@ static void remoteTelemetryEvBoot() {
   RemoteTelemetryEv e;
   e.u(state.uptime.iRebootCount);
   e.textz(reason);
-  e.textz("");
+  e.textz(bootRestartReason());   // TASK-3901
   e.send(rtel::EV_REBOOT);
 }
 

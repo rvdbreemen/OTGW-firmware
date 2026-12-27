@@ -138,7 +138,7 @@ def sat_part():
     if "satOnThermostatSetpoint(" not in block:
         raise RuntimeError("the OTGW-Core.ino block no longer calls satOnThermostatSetpoint()")
     return ("\n#include <cmath>\n#ifndef _MSC_VER\n#include <strings.h>\n#endif\n#undef F\n#undef PSTR\nnamespace satpart {\n"
-            + s + "static bool _sat_tcPushed = false;\n" + GLUE + follow.extract(sat) + "\n"
+            + s + GLUE + follow.extract(sat) + "\n"
             + dial.fn(sat, "static void satTCNoteAdopted(float target) {") + dial.fn(sat, "static bool satEnqueueIfChangedTC(float tc) {")
             + dial.CORE_GLUE.replace("@CORE_BLOCK@", block)
             + "}\n#undef F\n#undef PSTR\n#define F(s) ((const __FlashStringHelper*)(s))\n#define PSTR(s) (s)\n")

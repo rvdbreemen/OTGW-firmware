@@ -72,6 +72,8 @@ static float satGetColdSetpoint() { return 28.2f; }
 // TASK-1547: latched cold cutoff (SATcontrol.ino satColdThreshold/_sat_coldCut, outside the cut block); never cut here.
 static const float SAT_COLD_HYSTERESIS_C = 0.5f;
 static float satGetColdHysteresis() { return SAT_COLD_HYSTERESIS_C; }   // TASK-3253: per heating system in the firmware; the harness has radiators
+static bool satFrostLifts() { return false; }   // TASK-3780: no frost guard here, tests/test_sat_frost_sat_on_3780.py runs the real one
+static bool satOwnChOn() { return state.sat.iLastSentCH != 0; }
 @COLDCUT@
 static float satGetBaseOffset() { return 27.2f; }
 static float satGetMaxSetpoint() { return 62.0f; }

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -176,14 +176,34 @@ struct SatDiagIn {
 // --- satFrostTypes begin
 enum SatFrostAction : uint8_t { SAT_FROST_NONE = 0, SAT_FROST_ENTER, SAT_FROST_REPEAT, SAT_FROST_RELEASE, SAT_FROST_DROP };
 
+// What the page says about the guard (ADR-379 point 6), REST field frost_guard_state.
+enum SatFrostState : uint8_t { SAT_FROST_ST_OFF = 0, SAT_FROST_ST_ACTIVE, SAT_FROST_ST_ACTIVE_NO_ROOM, SAT_FROST_ST_READY, SAT_FROST_ST_NO_ROOM };
+
 struct SatFrostIn {
   bool     active;        // the guard holds CS=30 now
   float    room;          // a measured room temperature, NaN when none
-  bool     mayAct;        // SAT off, no hand-back pending, past the boot grace, not in monitor mode, not flashing
-  bool     thermostat;    // a thermostat frame within the bus window (state.otBus.bThermostatState)
-  bool     otherOwner;    // SAT controls the setpoint or a user CS= is in force
+  bool     mayAct;        // past the boot wait, not in monitor mode, not flashing
+  bool     thermostatAsks;   // a connected thermostat asks for heat, or what it asks is not known yet (satFrostThermostatAsks())
+  bool     otherOwner;    // a user CS= of 8 C or more is in force
+  bool     satControls;   // SAT controls the setpoint (ADR-381): the guard only keeps its state, SAT sends
+  bool     fault;         // the boiler reports a fault; counts only while SAT controls
+  bool     hold;          // nobody can send now (a hand-back waits, or SAT is on but has had no tick yet): keep the state
+  bool     userLowCs;     // a user CS= below 8 C is in force: it overrules the thermostat, and the guard overrules it
+  bool     csReplaced;    // a user CS= came in after the guard's last CS=30
   uint32_t sinceSendMs;   // time since the guard's last CS=30
   uint32_t sinceRoomMs;   // time since the last evaluation with a valid room temperature; counts only while active
+};
+
+// What a connected thermostat itself sends (ADR-379 points 1, 2 and 4): from its own frames, never from the stored bus values, which can
+// hold what the gateway sent instead (CS=, RT=). satFrostOnThermostatFrame() writes it, the guard reads it.
+struct SatFrostThermostat {
+  volatile bool     statusSeen = false;     // MsgID 0
+  volatile bool     chOn = false;           // CH enable, bit 0 of the master status
+  volatile bool     setpointSeen = false;   // MsgID 1
+  volatile bool     roomSeen = false;       // MsgID 24
+  volatile float    setpoint = 0.0f;
+  volatile float    room = 0.0f;
+  volatile uint32_t roomMs = 0;
 };
 // --- satFrostTypes end
 
@@ -192,6 +212,19 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   SATControlMode  eControlMode   = SAT_MODE_OFF;
   SATBoilerStatus eBoilerStatus  = SAT_BS_OFF;
   bool            bBoilerStatusKnown = false;  // set by the first satUpdateBoilerStatus(); false = thermo-nova INSUFFICIENT_DATA (TASK-1485)
+  // One-byte fields of the parts below, together so that they need no padding (TASK-3780)
+  bool  bHeatingOff              = false; // TASK-3311 (entry 604): fFinalSetpoint holds the heating-off 10 C of the last control tick (cold cutoff, summer simmer, valves closed); the end-of-cycle verdict leaves those seconds out
+  SATCycleClass eLastCycleClass  = SAT_CYCLE_NONE;
+  uint8_t  iCyclesThisHour       = 0;      // PWM ON-phase starts in the rolling 60-min window (TASK-1401; not flame-on edges)
+  SATCycleKind eLastCycleKind    = SAT_CK_UNKNOWN; // Kind of last completed cycle
+  bool     bExternalPvSurplusValid  = false;  // PV surplus value is fresh and valid
+  bool     bPvBoostActive           = false;  // Boost currently applied
+  bool     bPressureAlarm         = false;
+  bool     bPressureHealthy       = true;  // binary sensor: true=healthy
+  uint8_t  i4hCycles             = 0;      // Number of complete cycles in last 4h
+  uint8_t  iPreWindowPreset       = 0;   // SATPreset before window opened
+  bool     bSunElevationValid     = false; // Whether we have valid sun elevation data
+  bool     bLastSentValid         = false;  // false until first emit, or after offline->online reset
   // Heating curve + PID
   float fHeatingCurveValue       = 0.0f;
   float fPidOutput               = 0.0f;  // = curve + P + I + D
@@ -199,28 +232,23 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   float fPidI                    = 0.0f;
   float fPidD                    = 0.0f;
   float fFinalSetpoint           = 0.0f;
-  bool  bHeatingOff              = false; // TASK-3311 (entry 604): fFinalSetpoint holds the heating-off 10 C of the last control tick (cold cutoff, summer simmer, valves closed); the end-of-cycle verdict leaves those seconds out
   float fError                   = 0.0f;  // target - room temp
   float fKp                      = 0.0f;
   float fKi                      = 0.0f;
   float fKd                      = 0.0f;
   float fRawDerivative           = 0.0f;  // filtered derivative (for diagnostics)
   // Cycle tracking
-  SATCycleClass eLastCycleClass  = SAT_CYCLE_NONE;
   uint32_t iLastCycleEndMs       = 0;      // millis() when eLastCycleClass was recorded (TASK-1352)
   uint32_t iCycleCount           = 0;
-  uint8_t  iCyclesThisHour       = 0;      // PWM ON-phase starts in the rolling 60-min window (TASK-1401; not flame-on edges)
   float    fCycleMaxFlow         = 0.0f;
   float    fCycleOvershootSec    = 0.0f;
   float    fLastCycleDuration     = 0.0f;   // Duration of last completed cycle (sec)
-  SATCycleKind eLastCycleKind    = SAT_CK_UNKNOWN; // Kind of last completed cycle
   float    fLastCycleFractionCH  = 0.0f;   // Fraction of last cycle that was CH (0-1)
   float    fLastCycleFractionDHW = 0.0f;   // Fraction of last cycle that was DHW (0-1)
   float    fDutyRatio            = 0.0f;   // EMA flame-on fraction
   float    fOvershootFraction    = 0.0f;   // EMA overshoot cycle fraction
   float    fUnderheatFraction    = 0.0f;   // EMA underheat cycle fraction
   // Rolling 4-hour cycle window statistics (Task #227)
-  uint8_t  i4hCycles             = 0;      // Number of complete cycles in last 4h
   float    f4hAvgOnSec           = 0.0f;   // Average flame-on duration in last 4h (seconds)
   float    f4hAvgOffSec          = 0.0f;   // Average flame-off duration in last 4h (seconds)
   float    f4hAvgFlow            = 0.0f;   // Average p90 flow temp in last 4h (°C)
@@ -271,9 +299,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   uint32_t iLastControlMs        = 0;
   // PV-surplus boost runtime state (TASK-640)
   float    fExternalPvSurplusW      = 0.0f;   // Last received PV surplus power (W)
-  bool     bExternalPvSurplusValid  = false;  // PV surplus value is fresh and valid
   uint32_t iExternalPvSurplusLastMs = 0;      // millis() of last PV surplus update
-  bool     bPvBoostActive           = false;  // Boost currently applied
   uint32_t iPvBoostStartedMs        = 0;      // millis() when current hold/active period started
   float    fPvBoostAppliedC         = 0.0f;   // Current boost applied (0 when inactive)
   uint32_t iPvBoostCooldownMs       = 0;      // millis() when cooldown expires (0 = no cooldown)
@@ -296,16 +322,13 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bWindowOpen            = false;
   uint32_t iWindowOpenSinceMs     = 0;
   float    fPreWindowTarget       = 0.0f;
-  uint8_t  iPreWindowPreset       = 0;   // SATPreset before window opened
   // Pre-temperature tracking (Task #67)
   float    fPreCustomTemp         = 0.0f;  // target temp before last preset change (0 = not set)
   float    fPreActivityTemp       = 0.0f;  // target temp before last window-open event (0 = not set, mirrors fPreWindowTarget)
   // Pressure monitoring
   float    fSmoothedPressure      = 0.0f;
   float    fPressureDropRate      = 0.0f; // bar/hour (linear regression), negative when suspended
-  bool     bPressureAlarm         = false;
   uint32_t iPressureAlarmSinceMs  = 0;
-  bool     bPressureHealthy       = true;  // binary sensor: true=healthy
   float    fLastPressure          = 0.0f;  // last raw pressure reading
   uint32_t iLastPressureMs        = 0;     // millis() of last pressure reading
   uint32_t iLastSeenPressureMs    = 0;     // millis() of last non-zero pressure seen
@@ -426,7 +449,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   SatTuneProgress tuneProgress   = {};
   // Sun elevation (Task #68)
   float    fSunElevation          = 0.0f;  // Current sun elevation (degrees): external MQTT value, else computed (TASK-1410)
-  bool     bSunElevationValid     = false; // Whether we have valid sun elevation data
   uint32_t iSunElevLastMs         = 0;     // Timestamp of last sun elevation update
   uint32_t iSunElevExtMs          = 0;     // TASK-1410: time of the last external (MQTT) value; 0 = never
   bool     bSunElevationLocal     = false; // TASK-1410: fSunElevation was computed from lat/lon + NTP time
@@ -442,7 +464,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   // unchanged value is not re-enqueued every 30 s. Refreshed every
   // SAT_CMD_REFRESH_MS even when unchanged so a rebooted PIC / boiler
   // re-syncs to current SAT state. Transient runtime state per ADR-051.
-  bool     bLastSentValid         = false;  // false until first emit, or after offline->online reset
   float    fLastSentCS            = 0.0f;   // CS=<float> last emitted (rounded to .1)
   uint8_t  iLastSentMM            = 0;      // MM=<uint> last emitted
   uint8_t  iLastSentCH            = 0;      // CH=<0|1> last emitted
@@ -452,7 +473,11 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bOtLinkLost            = false;  // no boiler reply for 30 s: SAT handed the boiler back once and sends nothing until a reply returns (TASK-1365)
   // TASK-1882: diagnostic events, no control action (satDiagEventsStep in SATcontrol.ino)
   bool     bNoIgnition            = false;  // CH asked (PWM ON phase or CS above the cold cutoff) for 180 s, flow below CS, no flame
-  bool     bFrostGuardActive      = false;  // TASK-3021: the frost guard holds CS=30 (SAT off, no thermostat, room <= 6 C until 7 C)
+  bool     bFrostGuardActive      = false;  // TASK-3021: the frost guard holds CS=30 (nobody asks for heat, room <= 6 C until 7 C)
+  SatFrostState eFrostGuardState  = SAT_FROST_ST_OFF;   // TASK-3772 (ADR-379 point 6)
+  uint8_t  iFrostGuardRoomSrc     = 0;      // SAT_ROOMSRC_*, 0 = no room temperature
+  float    fFrostGuardRoom        = NAN;    // the room temperature the guard looks at
+  bool     bNoHeatAsked           = false;  // TASK-3780 (ADR-381 point 2): the last control tick of SAT asked for no heat (cold cutoff, tolerance band, summer simmer, valves closed)
   bool     bHeatingFailure        = false;  // SAT at the maximum (setpoint or PWM duty) for 15 min while the room rose < 0.5 C
   float    fHfRoomStart           = 0.0f;   // last heating-failure window: room at its start
   float    fHfRoomEnd             = 0.0f;   //   and at its end (the window is 15 min)

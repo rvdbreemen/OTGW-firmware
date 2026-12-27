@@ -103,7 +103,7 @@ FAULT_COND = "  if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault 
 DHW_HEAD = "  if (state.sat.bDhwActive) {\n    // DHW has priority"
 LOST_CALL = "    satDisable(persistPid, true);          // the one hand-back of a loss: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (ADR-371, entry 657)\n"
 KEEPALIVE_CALL = "\n  satPicCSKeepalive();\n"
-FROST_GLUE = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,"
+FROST_GLUE = "satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped)"
 
 MUTANTS = {
     # AC4a answer B or C: another fault source stops the boiler too (the diagnostic bit; the MsgID 5 flags)
@@ -120,7 +120,7 @@ MUTANTS = {
     # AC7: the fault block does not send CS=10 itself (only the stale keepalive CS would reach the boiler)
     "t7_own": [("      satSendCS(10.0f);   // TASK-1370, TASK-1924: called every tick, an unchanged CS goes out again after about 30 s\n", "      // mutant: no own CS=10\n")],
     # AC8 answer B: a fault bit makes SAT stop counting as the owner of the setpoint for the frost guard
-    "t8": [(FROST_GLUE, "satFrostOwnerInput(satOwnsControlSetpoint() && !(OTcurrentSystemState.SlaveStatus & 0x01), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,")],
+    "t8": [(FROST_GLUE, "satFrostOwnerInput(satOn && !(OTcurrentSystemState.SlaveStatus & 0x01), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped)")],
 }
 
 

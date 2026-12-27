@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3781",
+  "bytes": 300,
+  "reason": "Eight more commands are refused while SAT is on, and the MQTT room setpoint too: satBlocksExternalCommand +103 B, onMqttMessage +116 B; the rest is text. Read from the symbols of the .elf files of beta.1000+03650ea and the trial build beta.1007+7cb9180. The whole image grew 1920 B (2365840 B against 2363920 B) with TASK-3859, TASK-3781, TASK-3772, TASK-3780, TASK-3870 and TASK-3901 in one build, so the split per task is an estimate.",
+  "agreed": "otgw-dev-2; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

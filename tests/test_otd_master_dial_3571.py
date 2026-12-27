@@ -143,7 +143,6 @@ static void rec_clear(uint8_t id) { logv("X", id, 0); clearWriteOverride(id); }
 """
 
 SAT_GLUE = r"""
-static bool _sat_tcPushed = false;
 enum class CmdQueueResult : uint8_t { Queued, Replaced, Sent, Dropped };
 static CmdQueueResult addCommandToQueue(const char* buf, size_t, bool, int, bool) {   // SAT's TC= text to what the TC= command calls
   otdWriteRefused = false;

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1428,6 +1428,8 @@ void updateSetting(const char *field, const char *newValue)
   // --- SAT settings ---
   else if (strcasecmp_P(field, PSTR("SATenabled")) == 0) {
     bool wasEnabled = settings.sat.bEnabled;
+    // TASK-3900: before bEnabled, because the control loop runs on another task and may send at once
+    if (!wasEnabled && EVALBOOLEAN(newValue) && state.bSetupComplete) satPushHoldAtSwitchOn();
     settings.sat.bEnabled = EVALBOOLEAN(newValue);
     if (wasEnabled != settings.sat.bEnabled) satClimateBridgeForce();   // TASK-1979 / ADR-248: the HA card's target and temperature topics change meaning
     // TASK-1345: a user switch-off also ends and blocks an MQTT-loss takeover, even when the setting was already off

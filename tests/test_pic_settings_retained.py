@@ -95,7 +95,7 @@ def build(transform=None, tag="x"):
     end = core.index("\n}\n", start) + 3
     tail = core[start:end]
     publish_all = "void publishAllPICsettings() " + body(core, "void publishAllPICsettings()")
-    text = (read("picSettingValue.h").replace("#pragma once", "") + "\n" + struct + "\nstatic struct { PicSettingsSection picSettings; } state;\n"
+    text = (read("picSettingValue.h").replace("#pragma once", "") + "\n" + struct + "\nstatic struct { PicSettingsSection picSettings; } state;\nstatic bool picSettingsMqttDirty = false;\n"
             + publish_all + "\nstatic void prTail(char reg, const char* value) {\n" + tail)
     if transform:
         new = transform(text)
@@ -164,7 +164,7 @@ class PicSettingsRetained(unittest.TestCase):
                     lambda o: o["all"]["retained"] != "15")
 
     def test_mutant_pr_handler_not_retained(self):
-        self.mutant("prplain", lambda t: t.replace("sendMQTTData(mqttTopic, stateField, true);", "sendMQTTData(mqttTopic, stateField);"),
+        self.mutant("prplain", lambda t: t.replace("sendMQTTData(mqttTopic, stateField, true)", "sendMQTTData(mqttTopic, stateField)"),
                     lambda o: o["pr"]["retained"] != "15")
 
 

@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-18T13:23:00Z'
-updated_date: '2026-12-26T07:31:45Z'
+updated_date: '2026-12-26T13:44:54Z'
 field_updated_at:
   assignee: '2026-12-26T07:31:43.126Z'
-  content: '2026-12-26T07:31:45.157Z'
+  content: '2026-12-26T13:44:54.660Z'
 labels:
   - sat
   - self-tune
@@ -64,4 +64,12 @@ Side finding, separate defect: the day-parts of the self-tune follow UTC, not th
 The answer is B, for 2.0.0, from Sergeant D and Robert, 2026-12-26, 07:24 to 08:10 local (register entry 707; it supersedes entry 706). After a target change of 0.5 C or more, hours do not count until 2 hours have passed and the room is within 0.3 C of the target, for at most 4 hours. Entry 340 is narrowed by this: the morning heat-up after a night setback no longer counts.
 
 Robert, interactive in the coordinator session, 2026-12-26, 08:17, passed on by the coordinator: this goes into RC3. Built by otgw-heap, design by otgw-architect, version beta.957. #4 stays open until the gate is built and tested. Not in the answer and for the design: how an hour counts that is only partly inside the gate, and what a second target change within the 4 hours does. The limit of 4 hours is not simulated.
+
+Built as option B of the register entry 707 and ADR-412, beta.992. After a change of the target of 0.5 C or more, an hour does not count until 2 hours have passed and the room is within 0.3 C of the target, at most 4 hours. New reason target_change with its own counter on REST and MQTT.
+
+Static RAM: SatTune 472 to 476 B, measured with the ESP32-S3 compiler; the table of the MQTT counters keeps its size, because the reason "none" has no topic and lost its slot. Without this layout the task cost 24 B, more than the 16 B that were left under the limit. The size of the image follows from the build of the release candidate.
+
+Closed-loop simulation: without the rule 219 to 227 steps and a coefficient of 1.90 to 2.00, with the rule 4 to 8 steps and 1.72 to 1.80; the true value is 1.8. The new tests are red on beta.944.
+
+Criterion 4 stays open: the bench soak line of a build with this code is still missing.
 <!-- SECTION:NOTES:END -->

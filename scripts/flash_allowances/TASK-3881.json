@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3881",
+  "bytes": 270,
+  "reason": "A WiFi connection that comes back while our own access point is open is taken at once. About 180 B: two log lines 72 B and a new state in the WiFi state machine. The other 90 B is its share of what belongs to no single task. Read from the symbols and the exception tables in the .elf files of beta.1009+40ad2f0 and beta.1014+f07e579. The image grew 1664 B (2369344 B against 2367680 B) with TASK-3777, TASK-3881, TASK-3900, TASK-3901 and TASK-3231 in one build. About 580 B of that belongs to no single task (560 B in the exception tables, the rest is alignment), and it is divided here in proportion, so the split per task is an estimate. TASK-3231 does not grow the image: the new lock is about 40 B smaller than the old one.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

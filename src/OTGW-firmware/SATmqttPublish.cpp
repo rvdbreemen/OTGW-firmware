@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.cpp
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -13,6 +13,8 @@
 **  not yield and doAutoConfigure runs async, so sendMQTTData no longer re-enters
 **  doBackgroundTasks cooperatively; the shadow-before-publish ordering is kept so
 **  any future yielding path still cannot observe a stale shadow and double-publish.
+**  A publish that sendMQTTData() refuses puts the old shadow back (TASK-3705), so the
+**  value stays due.
 **
 ***************************************************************************
 */
@@ -94,6 +96,38 @@ static inline bool satOutboxFull() {
   return true;
 }
 
+// TASK-3705: sendMQTTData() can refuse a publish (low heap, link just lost). The value then stays due: the old shadow comes
+// back and the pass is repeated. After a refusal no SAT publish is tried for SAT_REFUSED_PAUSE_MS, longer than the 500 ms retry
+// pass, so low memory does not give a refused publish and a log line twice a second. After that pause the topics behind the
+// refused one get the first turn: a large one that keeps being refused must not hold up the rest. Loop task only.
+static constexpr uint16_t SAT_REFUSED_PAUSE_MS = 2000;
+static const void* s_satRefusedShadow = nullptr;   // shadow of the last refused publish, nullptr = the last one was accepted
+static uint16_t    s_satRefusedMs     = 0;         // low 16 bits of millis(): after the wrap at 65 s at most one more pause
+static bool        s_satRefusedPassed = false;     // its turn was skipped after the pause: the ones behind it may go
+
+static bool satRefusedWait(const void* shadow) {
+  if (s_satRefusedShadow == nullptr) return false;
+  const uint16_t age = (uint16_t)((uint16_t)millis() - s_satRefusedMs);
+  if (age >= 2 * SAT_REFUSED_PAUSE_MS) return false;               // nothing behind it was due
+  if (age >= SAT_REFUSED_PAUSE_MS) {
+    if (shadow == s_satRefusedShadow) s_satRefusedPassed = true;
+    else if (s_satRefusedPassed) return false;
+  }
+  s_satPublishDeferred = true;
+  return true;
+}
+
+template <typename Shadow>
+static bool satPublishSettle(bool sent, Shadow& shadow, const Shadow& before) {
+  if (sent) { s_satRefusedShadow = nullptr; return true; }
+  shadow = before;
+  s_satRefusedShadow = &shadow;
+  s_satRefusedMs     = (uint16_t)millis();
+  s_satRefusedPassed = false;
+  s_satPublishDeferred = true;
+  return false;
+}
+
 // ---------------------------------------------------------------------------
 // const char* topic overloads — body is identical to the F() overloads. We
 // duplicate (rather than template) because PROGMEM topic strings should stay
@@ -110,15 +144,15 @@ bool publishIfChangedF(const char* topic, float current,
   const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowF before = shadow;
   shadow.last            = current;
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
   char buf[16];
   dtostrf(current, 1, decimals, buf);
-  sendMQTTData(topic, buf, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, buf, retained), shadow, before);
 }
 
 bool publishIfChangedI(const char* topic, int32_t current,
@@ -129,15 +163,15 @@ bool publishIfChangedI(const char* topic, int32_t current,
   const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowI before = shadow;
   shadow.last            = current;
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
   char buf[16];
   snprintf_P(buf, sizeof(buf), PSTR("%ld"), (long)current);
-  sendMQTTData(topic, buf, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, buf, retained), shadow, before);
 }
 
 bool publishIfChangedB(const char* topic, bool current,
@@ -148,12 +182,12 @@ bool publishIfChangedB(const char* topic, bool current,
   const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowB before = shadow;
   shadow.last            = (int8_t)(current ? 1 : 0);
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
-  sendMQTTData(topic, current ? "true" : "false", retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, current ? "true" : "false", retained), shadow, before);
 }
 
 bool publishIfChangedS(const char* topic, const char* current,
@@ -164,13 +198,13 @@ bool publishIfChangedS(const char* topic, const char* current,
   const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowS before = shadow;
   strlcpy(shadow.last, current, sizeof(shadow.last));
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
-  sendMQTTData(topic, current, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, current, retained), shadow, before);
 }
 
 // ---------------------------------------------------------------------------
@@ -207,7 +241,8 @@ bool publishIfChangedF(const __FlashStringHelper* topic, float current,
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowF before = shadow;
 
   // Update shadow FIRST (re-entrancy safety — sendMQTTData may feedWatchDog/yield).
   shadow.last            = current;
@@ -218,8 +253,7 @@ bool publishIfChangedF(const __FlashStringHelper* topic, float current,
   // dtostrf matches the formatting convention used throughout satPublishMQTT().
   char buf[16];
   dtostrf(current, 1, decimals, buf);
-  sendMQTTData(topic, buf, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, buf, retained), shadow, before);
 }
 
 // ---------------------------------------------------------------------------
@@ -235,7 +269,8 @@ bool publishIfChangedI(const __FlashStringHelper* topic, int32_t current,
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowI before = shadow;
 
   shadow.last            = current;
   shadow.valid           = true;
@@ -244,8 +279,7 @@ bool publishIfChangedI(const __FlashStringHelper* topic, int32_t current,
 
   char buf[16];
   snprintf_P(buf, sizeof(buf), PSTR("%ld"), (long)current);
-  sendMQTTData(topic, buf, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, buf, retained), shadow, before);
 }
 
 // ---------------------------------------------------------------------------
@@ -273,14 +307,14 @@ bool publishIfChangedB(const __FlashStringHelper* topic, bool current,
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowB before = shadow;
 
   shadow.last            = (int8_t)(current ? 1 : 0);
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
 
-  sendMQTTData(topic, current ? "true" : "false", retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, current ? "true" : "false", retained), shadow, before);
 }
 
 // ---------------------------------------------------------------------------
@@ -296,15 +330,15 @@ bool publishIfChangedS(const __FlashStringHelper* topic, const char* current,
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowS before = shadow;
 
   strlcpy(shadow.last, current, sizeof(shadow.last));
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
 
-  sendMQTTData(topic, current, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, current, retained), shadow, before);
 }
 
 // ---------------------------------------------------------------------------
@@ -322,12 +356,12 @@ bool publishIfChangedBStr(const __FlashStringHelper* topic, bool current,
   const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
-  if (satOutboxFull()) return false;   // TASK-1339: shadow untouched, retried next pass
+  if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
+  const SATShadowB before = shadow;
   shadow.last            = (int8_t)(current ? 1 : 0);
   shadow.epoch           = g_satShadowEpoch;
   shadow.nextRepublishMs = satNextDeadline(firstSeen);
-  sendMQTTData(topic, current ? onLabel : offLabel, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, current ? onLabel : offLabel, retained), shadow, before);
 }
 
 // ---------------------------------------------------------------------------
@@ -346,14 +380,15 @@ bool publishJsonAttrIfChanged(const __FlashStringHelper* topic, const char* json
   const bool heartbeatDue = !firstSeen && satHeartbeatDue(nextRepublishMs);
 
   if (!firstSeen && !anyChanged && !heartbeatDue) return false;
-  if (satOutboxFull()) {
+  if (satRefusedWait(&nextRepublishMs) || satOutboxFull()) {
     // TASK-1339: the caller's change signal is gone next pass (its source shadows are
     // already updated), so mark the blob due now; a first-seen blob stays first-seen.
     if (anyChanged && nextRepublishMs != 0) nextRepublishMs = millis();
     return false;
   }
 
+  // TASK-3705: a refused blob is due again at once (a first-seen one stays first-seen), like in the branch above.
+  const uint32_t before = (anyChanged && !firstSeen) ? millis() : nextRepublishMs;
   nextRepublishMs = satNextDeadline(firstSeen);
-  sendMQTTData(topic, json, retained);
-  return true;
+  return satPublishSettle(sendMQTTData(topic, json, retained), nextRepublishMs, before);
 }

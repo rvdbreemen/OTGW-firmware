@@ -219,7 +219,7 @@ def export(rev, out_dir):
            construct(mino, r"^DripStepResult doAutoConfigureMsgidStep\(byte OTid, bool isFirst, "
                            r"DiscoveryDripCursor &cursor, bool \*success,\s*$")]
           if has_drip_step(mino) else []),
-        construct(mino, r"^void sensorAutoConfigure\(byte dataid, bool finishflag, const char \*cfgSensorId = nullptr\) \{"),
+        construct(mino, r"^(?:void|bool) sensorAutoConfigure\(byte dataid, bool finishflag, const char \*cfgSensorId = nullptr\) \{"),
     ])
     write(out_dir, "gen_override_ids.inc", origin,
           [f"static const uint8_t kOverrideIds[] = {{ {', '.join(map(str, override_ids(mino)))} }};"])

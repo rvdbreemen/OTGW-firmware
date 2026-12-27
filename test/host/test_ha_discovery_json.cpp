@@ -79,7 +79,8 @@ static struct { IPAddress localIP() const { return IPAddress(192, 0, 2, 10); } }
 static struct { IPAddress localIP() const { return IPAddress(198, 51, 100, 20); } } Ethernet;
 static IPAddress MQTTbrokerIP;
 static bool isValidIP(const IPAddress &) { return true; }
-static void configSensors() {}       // part B: no 1-Wire sensors; part A runs the Dallas path
+static bool configSensors(uint16_t &) { return true; }   // part B: no 1-Wire sensors; part A runs the Dallas path
+[[maybe_unused]] static bool configSensors() { return true; }   // the firmware before TASK-3705, which the payload diff also compiles
 uint8_t satGetMaxZones() { return 4; }                                    // SAT_MAX_ZONES
 static uint8_t g_zonesInUse = 4;    // part F changes it mid-drip
 bool satShouldDiscoverZone(uint8_t zoneIndex) { return zoneIndex < g_zonesInUse; }   // default: all four zones in use

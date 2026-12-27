@@ -169,6 +169,7 @@ class CeilingPaths(unittest.TestCase):
             ("satSendCS", "cs, true"),                                    # flood step: satPwmFlameOffHold(satEffectiveMaxSetpoint()) (forced, TASK-1924)
             ("satSendCS", "satCapRepeatCS(state.sat.fLastSentCS)"),       # 30 s repeat (TASK-1924)
             ("satSendCS", "cs"),                                          # retry of a dropped CS: capped by satEffectiveMaxSetpoint() just above (TASK-1924)
+            ("satSendCS", "satCapRepeatCS(state.sat.fFinalSetpoint)"),    # edge of the frost guard (TASK-3780), capped like the 30 s repeat
             ("satSendCS", "10.0f"),                                       # summer simmer: SAT_MIN_SETPOINT, below any ceiling
             ("satSendCS", "10.0f"),                                       # valves closed
             ("satSendCS", "10.0f"),                                       # boiler fault stop (TASK-3328, entry 629): SAT_MIN_SETPOINT, below any ceiling

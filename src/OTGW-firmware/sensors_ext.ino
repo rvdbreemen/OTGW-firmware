@@ -1,6 +1,6 @@
 /*
 **  Program  : output_ext.ino
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Contributed by Sjorsjuhmaniac
@@ -356,21 +356,25 @@ void initSensors() {
 }
 
 // Send the sensor device address to MQ for Autoconfigure
-void configSensors() 
+// Sends the discovery config of the Dallas sensors from index `next` on. TASK-3705: a refused config stops the call with
+// `next` at that sensor and returns false; the ID is marked done after the last one. The drip passes a
+// sensor that stays refused (DRIP_MAX_TRIES), so "done" can leave that one out until the next full discovery.
+bool configSensors(uint16_t &next)
 {
 if (settings.mqtt.bEnable) {
     DEBUG_GATED(bSensors, DBGREC_SENSORS, DebugTfX, PSTR("Sensor Device MQ configuration started \r\n"));
 
-    for (int i = 0; i < DallasrealDeviceCount ; i++) 
+    for (int i = next; i < DallasrealDeviceCount ; i++)
     {
-      // Now configure the MQ interface, it will return immediatly when already configured
       const char * strDeviceAddress = getDallasAddress(DallasrealDevice[i].addr);
       DEBUG_GATED(bSensors, DBGREC_SENSORS, DebugTfX, PSTR("Sensor Device MQ configuration for device no[%d] addr[%s] \r\n"), i, strDeviceAddress);
-      sensorAutoConfigure(OTGWdallasdataid, false, strDeviceAddress) ;     // Configure sensor with the Dallas Deviceaddress
+      if (!sensorAutoConfigure(OTGWdallasdataid, false, strDeviceAddress)) return false;
+      next = (uint16_t)(i + 1);
     }
     // after last sensor set the ConfigDone flag
     setMQTTConfigDone(OTGWdallasdataid);
   }
+  return true;
 } // configSensors()
 
 // begin dallas-read record (sliced by tests/test_dallas_first_reading.py)

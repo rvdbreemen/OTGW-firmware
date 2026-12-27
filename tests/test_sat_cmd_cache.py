@@ -43,9 +43,9 @@ static bool _sat_bootBoilerLogged = false;
 static bool _sat_bootOutsideLogged = false;
 #define SATDebugTln(x) ((void)0)
 #define snprintf_P snprintf
-struct SatState { bool bActive=true; bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0; bool bTCAccountedValid=false;
+struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; /* TASK-3780 */ bool bActive=true; bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0; bool bTCAccountedValid=false;
                   uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0;
-                  uint32_t iTCPushMs=0; bool bPushRefused=false; uint8_t iShVerdict=0; };   // TASK-1343; TASK-1412.13 (satDisable() and satMaxTSetSendStep() reset the SH= verdict)
+                  uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false, bFollowAdoptPending=false; uint8_t iShVerdict=0; };   // TASK-1343; TASK-1412.13 (satDisable() and satMaxTSetSendStep() reset the SH= verdict)
 struct State { SatState sat; };
 static State state;
 static uint32_t g_ms = 0;
@@ -254,7 +254,7 @@ class CmdCacheReset(unittest.TestCase):
         full = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         extra = ("#define SAT_QUIRK_MIN_MOD_10 0x01\n"
                  "enum SATHeatingSource : uint8_t { SAT_SRC_AUTO = 0, SAT_SRC_GAS_BOILER = 1, SAT_SRC_HEAT_PUMP = 2, SAT_SRC_HYBRID = 3 };\n"
-                 "struct { struct { uint8_t iMaxRelModulation = 80; } sat; } settings;\n"
+                 "struct { struct { uint8_t iMaxRelModulation = 80; bool bPushSetpoint = true, bFollowThermostat = false; float fTargetTemp = 20.0f; } sat; } settings;\n"
                  "static uint8_t g_src = SAT_SRC_GAS_BOILER, g_quirks = 0;\n"
                  "static uint8_t satGetEffectiveHeatingSource() { return g_src; }\n"
                  "static uint8_t satGetManufacturerQuirks() { return g_quirks; }\n")
@@ -455,7 +455,8 @@ class TickPaths(unittest.TestCase):
             # one definition (+ the resend helper's own call) + four control-tick paths for CS, MM and CH (TASK-3328: the boiler-fault stop is one of them; TASK-3386, ADR-347: it sends the configured maximum MM too; TASK-3871: the fixed 45 C path is gone)
             # TASK-1570: the resend calls satSendCS only (MM/CH are on change, entry 237); TASK-1924: twice (retry, 30 s repeat), Part 2: the 5 s continuous recompute
             # TASK-1539: satSendMM also has the call in satSendMMDuringDhw()
-            self.assertEqual(len(re.findall(r"\b%s\(" % name, self.code)), 1 + 4 + (5 if name == "satSendCS" else 0) + (1 if name == "satSendMM" else 0), name)   # + the start-up flood CS and its hand-over to the suppression (TASK-1371)
+            self.assertEqual(len(re.findall(r"\b%s\(" % name, self.code)), 1 + 4 + (6 if name == "satSendCS" else 1), name)   # TASK-3780: CS and CH also go out at an edge of the frost guard (satFrostSatEdge)
+              # + the start-up flood CS and its hand-over to the suppression (TASK-1371)
         for old in ("satEnqueueIfChangedMM", "satEnqueueIfChangedCH"):
             self.assertNotIn(old, self.code)
         # the only change-checked CS callers left: its definition and the suppression refresh

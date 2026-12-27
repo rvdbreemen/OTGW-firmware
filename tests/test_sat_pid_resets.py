@@ -91,6 +91,7 @@ static void satSyncPresetTopic(SATPreset) {}
 static void satClearSafetyTrip() {}
 static int g_disable = 0;
 static void satDisable(bool = true) { g_disable++; }
+static void satPushHoldAtSwitchOn() {}   // STUB: TASK-3900, the push to the thermostat is not part of the PID reset path
 static void satClimateBridgeForce() {}   // STUB: TASK-1979 HA climate bridge (SATcontrol.ino), not part of the PID reset path; called by updateSetting("SATenabled")
 void satResetControlState();   // the source declares it before satHandlePreset (defined after satZones there)
 #define DebugTf(...) ((void)0)   // TASK-3340 AC4: the SATenabled branch logs its enabled-once decision

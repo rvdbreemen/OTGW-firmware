@@ -194,9 +194,10 @@ class Bridge25238SatFilter(unittest.TestCase):
         self.assertEqual(out["refused"], "1")
         out = run("SAT 1", *feed(b"PR=A\r"), *feed(b"HW=1\r"))
         self.assertEqual(out["pic"], b"PR=A\rHW=1\r".hex())
-        for cmd in (b"CS=60\r", b"cs=60\r", b"MM=50\r", b"C2=1\r", b"H2=1\r", b"TT=20\r", b"TC=20\r"):
+        for cmd in (b"CS=60\r", b"cs=60\r", b"MM=50\r", b"C2=1\r", b"H2=1\r", b"TT=20\r", b"TC=20\r",
+                    b"SH=60\r", b"SM=1\r", b"CE=1\r", b"CL=50\r", b"CC=50\r", b"MH=1\r", b"M2=1\r", b"BS=20\r", b"sh=60\r"):   # TASK-3781
             self.assertEqual(run("SAT 1", *feed(cmd))["pic"], "", cmd)
-        for cmd in (b"HW=1\r", b"SW=60\r", b"SH=60\r"):
+        for cmd in (b"HW=1\r", b"SW=60\r", b"BW=1\r", b"MW=1\r", b"OT=5\r", b"VS=50\r", b"RT=20\r", b"SB=16\r"):
             self.assertEqual(run("SAT 1", *feed(cmd))["pic"], cmd.hex(), cmd)
 
     def test_2b_sat_on_holds_the_line_until_cr(self):

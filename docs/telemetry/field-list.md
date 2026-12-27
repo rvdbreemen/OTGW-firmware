@@ -5,6 +5,7 @@ Status: draft for the otgw-architect review (TASK-3135, ADR-302 decision 2). Wri
 record, which sentence of the approved English consent text covers it, and what changed in the privacy fixes of 2026-11-27.
 A field that is not in this file is not sent. A new category raises `consent_ver` (ADR-302 decision 1).
 Version of this list: 2026-12-12, TASK-3341 (ADR-337) added the device record location (section 1). `consent_ver` does not move: same category, same rounding as the weather location.
+Changed 2026-12-26, TASK-3901: the third field of EV_REBOOT holds the reason of a restart by the firmware itself; it was empty. `consent_ver` does not move: same event, same category.
 
 Consent text: `OTGW-field-data/_comms/telemetry_optin_text.md`, draft 2, approved by Robert (relayed, 2026-11-26 ~23:30).
 Sentences are quoted by their lead words: "What is sent", "Not removed today", "Removed or masked", "Where and how long".
@@ -44,7 +45,7 @@ event type exists in the encoder but the firmware does not write it in the first
 | EV_MQTT_CONN 33 | up or down, reason code | numbers | SENT | "MQTT ... traffic" |
 | EV_WEBHOOK 37 | state, HTTP status | numbers; no URL | SENT | "gateway events" |
 | EV_FW 38 | kind (PIC flash start or done, OTA start or end, file upload or delete), result, text = the file extension only (".hex", ".bin", else empty) | `diagFwClass`: the file name and the directory never leave (F2) | CHANGED (name removed) | "gateway events" |
-| EV_REBOOT 21 | boot count, reset reason text (platform string), crash text (empty) | none needed | SENT | "gateway events" |
+| EV_REBOOT 21 | boot count, reset reason text (platform string), reason of a restart by the firmware itself: one of the fixed texts of the firmware (TASK-3901), empty after any other reset | none needed: no name, address or setting is in these texts | SENT | "gateway events" |
 | EV_TIME_SYNC 23 | unix time | number | SENT | not named; time stamp |
 | EV_HEALTH 39 | free heap, largest block, minimum free heap, signal strength, uptime | numbers | SENT | "diagnostic recording" |
 | EV_MODE 40 | kind, value (simulation flags, central telemetry mode) | numbers | SENT | "gateway events" |

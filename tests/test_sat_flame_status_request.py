@@ -77,6 +77,7 @@ static int satReportedLastCycleClass(const SatState&, uint32_t) { return g_cycle
 static float satColdThreshold() { return g_cold; }
 // TASK-1570: the per-command CH validity flag satResetCmdCache() clears and a satSendCH() sets
 static bool _sat_chSentValid = true;
+static bool satOwnChOn() { return state.sat.iLastSentCH != 0; }   // TASK-3780: no frost guard here
 """
 
 MAIN = r"""

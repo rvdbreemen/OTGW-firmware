@@ -259,8 +259,32 @@ class Wiring(unittest.TestCase):
         self.assertNotIn("if (publishEmptyRetained(topic)) cleared++;", body)
         self.assertEqual(len(re.findall(r"\bemitEmpty\(topic\);", body)), 9)
         self.assertIn("bool *ok = nullptr);", read("MQTTstuff.h"))
-        # the TASK-648 migration keeps its move-on behaviour: it passes no flag
-        self.assertNotIn("&ok", fn(read("MQTTstuff.ino"), "static void runTopologyCleanupStep() {"))
+
+    def migration_moves_on(self, step):
+        """The TASK-648 migration must always end: an ID that keeps being refused may not hold it for ever.
+        Without the flag the ID is passed after one try; with it (TASK-3705) only a bounded number of retries is allowed."""
+        clear_bit = "g_topoCleanup.bitmap[otId >> 5] &= ~(1UL << (otId & 31));"
+        if clear_bit not in step:
+            return False
+        if "&ok" not in step:
+            return True
+        after = step[step.index("&ok"):step.index(clear_bit)]
+        limit = re.search(r"constexpr uint8_t\s+TOPO_MAX_TRIES = (\d+);", step)
+        bounded = "if (!ok && ++g_topoCleanup.tries < TOPO_MAX_TRIES) {"
+        return bool(limit) and int(limit.group(1)) <= 60 and bounded in after and after.count("return;") == 1
+
+    def test_topology_migration_never_waits_for_ever(self):
+        step = fn(read("MQTTstuff.ino"), "static void runTopologyCleanupStep() {")
+        self.assertTrue(self.migration_moves_on(step))
+        if "&ok" not in step:
+            return
+        bounded = "if (!ok && ++g_topoCleanup.tries < TOPO_MAX_TRIES) {"
+        for name, old, new in (("retry without a limit", bounded, "if (!ok) {"),
+                               ("limit out of reach", "TOPO_MAX_TRIES = 30;", "TOPO_MAX_TRIES = 255;"),
+                               ("second way to wait", bounded, "if (!ok && cleared == 0) return;\n  " + bounded)):
+            with self.subTest(mutant=name):
+                self.assertEqual(step.count(old), 1, "mutant changed nothing")
+                self.assertFalse(self.migration_moves_on(step.replace(old, new)))
 
     def test_rest_and_docs(self):
         r = read("restAPI.ino")

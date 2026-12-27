@@ -122,8 +122,8 @@ static void satPreSatPersist(int16_t, int16_t) {}
 static bool satIsEnabled() { return true; }
 """
 
-SAT_STATE = ("struct SatState { bool bActive=true; bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;"
-             " bool bTCAccountedValid=false; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0; uint32_t iTCPushMs=0; bool bPushRefused=false;"
+SAT_STATE = ("struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; bool bActive=true; bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;"
+             " bool bTCAccountedValid=false; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false, bFollowAdoptPending=false;"
              " uint8_t iShVerdict=0; };\n")
 
 MAIN = r"""
@@ -205,7 +205,7 @@ int main(int argc, char** argv) {
   } else if (sc == "full") {       // 20 ordinary writes fill the queue; SAT's tick is refused; the queue drains; the NEXT tick carries the new value
     muteAll = true;
     char c[8];
-    for (int k = 0; k < 20; k++) { snprintf(c, sizeof c, "%c%c=1", 'A' + k / 6, 'A' + k % 6); userCmd(c); }
+    for (int k = 0; k < 20; k++) { snprintf(c, sizeof c, "%c%c=1", 'U' + k / 6, 'A' + k % 6); userCmd(c); }
     qdump();
     tick(40.0f, 80, 1);                                  // refused: CS, MM, CH all Dropped (the writes are not reads, nothing is evicted)
     printf("STATE after_drop valid=%d last_cs_ms=%lu mm_valid=%d\n", (int)state.sat.bLastSentValid, (unsigned long)state.sat.iLastSentCSMs, (int)_sat_mmSentValid);
@@ -292,18 +292,27 @@ int main(int argc, char** argv) {
   } else if (sc == "deep") {       // CS behind 19 echoed ordinary writes (the worst case of TASK-1571 AC3), echo latency argv[3]
     echoLat = argc > 3 ? (uint32_t)atoi(argv[3]) : 25;
     char c[8];
-    for (int k = 0; k < 19; k++) { snprintf(c, sizeof c, "%c%c=1", 'A' + k / 6, 'A' + k % 6); userCmd(c); }
+    for (int k = 0; k < 19; k++) { snprintf(c, sizeof c, "%c%c=1", 'U' + k / 6, 'A' + k % 6); userCmd(c); }
     intent("CS=45.0"); satSendCS(45.0f);
     run(100000, 110000);
   } else if (sc == "ext") {        // TASK-1695: external CV control commands against SAT on/off; SAT's own senders (own = true) always pass
     g_satOwns = argc > 3 && !strcmp(argv[3], "on");
-    static const char* kExternal[] = {"CS=40.0", "CH=0", "ch=0", "MM=50", "mm=50", "C2=40", "H2=1", "TT=20", "TC=20", "tc=20",
-                                      "HW=1", "SW=50", "SH=70", "GW=1", "PR=A"};
+    static const char* kExternal[] = {"CS=40.0", "CH=0", "ch=0", "MM=50", "mm=50", "C2=40", "H2=1", "TT=20", "TC=20",
+                                      "SH=60", "SM=1", "CE=1", "CL=50", "CC=50", "MH=1", "M2=1", "BS=20", "sh=60", "m2=1", "tc=20",
+                                      "HW=1", "SW=50", "BW=1", "MW=1", "OT=5", "VS=50", "SC=12:00/1", "RT=20", "SB=16", "GW=1", "PR=A"};
     static const char* kOwn[] = {"CS=40.0", "CH=1", "MM=50", "TC=20", "SH=70", "SW=50", "TP=50", "TC=0", "MM=T"};
     uint32_t t = 100000;
     for (const char* c : kExternal) { const CmdQueueResult r = userCmd(c); printf("EXT %s %s\n", c, rname(r)); t += 1000; run(t, t + 100); }
     for (const char* c : kOwn) { const CmdQueueResult r = addCmdLogged(c, strlen(c), false, 0, true); printf("OWN %s %s\n", c, rname(r)); t += 1000; run(t, t + 100); }
     printf("STATE refused=%d last=%s\n", g_extRefused, g_extLast);
+  } else if (sc == "extcr") {      // TASK-3781: one command per text
+    g_satOwns = argc > 3 && !strcmp(argv[3], "on");
+    static const char* kTwo[] = {"HW=1\rSW=50", "PR=A\r\nHW=1", "HW=1\r\rSW=50"};
+    static const char* kOne[] = {"HW=1\r", "HW=1\r\n", "SW=5\n0"};
+    uint32_t t = 100000;
+    for (const char* c : kTwo) { printf("CR two %s\n", rname(userCmd(c))); t += 1000; run(t, t + 100); }
+    for (const char* c : kOne) { printf("CR one %s\n", rname(userCmd(c))); t += 1000; run(t, t + 100); }
+    printf("CR refused %d\n", g_extRefused);
   } else {
     return 2;
   }
@@ -335,6 +344,7 @@ def build_source() -> str:
     # the part of the prelude before the Core body (prototypes), the Core body, the SAT stubs, the SAT body, the main
     pre_proto, _, _ = pre.partition("@BODY@")
     head, _, rest = MAIN.partition("// ---- the PIC and the clock")
+    head += "static struct { struct { bool bPushSetpoint = false, bFollowThermostat = false; float fTargetTemp = 20.0f; } sat; } settings;   // satPushAgainStep(), TASK-3777\n"
     return "#define HAS_SAT_OWN_PARAM\n" + pre_proto + core + "\n" + SAT_STUBS + "\n" + head + sat + "\n// ---- the PIC and the clock" + rest
 
 
@@ -602,12 +612,13 @@ class OtDirectRefusal(unittest.TestCase):
 
 
 class ExternalCvCommandsRefused(unittest.TestCase):
-    """TASK-1695 part A: while SAT is enabled no other channel may send CV control commands (CS CH MM C2 H2 TT TC); SAT's own senders (satOwn)
-    and the free set (HW SW SH and everything else) pass; with SAT off everything passes. Both the PIC queue (addCommandToQueue) and the
+    """TASK-1695 part A and TASK-3781 (ADR-380): while SAT is enabled no other channel may send a heating command (CS CH MM C2 H2 TT TC and
+    SH SM CE CL CC MH M2 BS); SAT's own senders (satOwn) and the free set (hot water HW SW BW MW and everything else) pass; with SAT off everything passes. Both the PIC queue (addCommandToQueue) and the
     OT-Direct handler run for real; against the old code (only CS= refused) the SAT-on tests fail."""
 
-    BLOCKED = ("CS=40.0", "CH=0", "ch=0", "MM=50", "mm=50", "C2=40", "H2=1", "TT=20", "TC=20", "tc=20")
-    FREE = ("HW=1", "SW=50", "SH=70", "GW=1", "PR=A")
+    BLOCKED = ("CS=40.0", "CH=0", "ch=0", "MM=50", "mm=50", "C2=40", "H2=1", "TT=20", "TC=20",
+               "SH=60", "SM=1", "CE=1", "CL=50", "CC=50", "MH=1", "M2=1", "BS=20", "sh=60", "m2=1", "tc=20")
+    FREE = ("HW=1", "SW=50", "BW=1", "MW=1", "OT=5", "VS=50", "SC=12:00/1", "RT=20", "SB=16", "GW=1", "PR=A")
     OWN = ("CS=40.0", "CH=1", "MM=50", "TC=20", "SH=70", "SW=50", "TP=50", "TC=0", "MM=T")
 
     @classmethod
@@ -662,6 +673,17 @@ class ExternalCvCommandsRefused(unittest.TestCase):
             for c in self.BLOCKED + self.FREE:
                 self.assertNotEqual(res["EXT"][c], "Dropped", f"{path}: {c} must pass with SAT off")
             self.assertEqual(res["STATE"]["refused"], "0", path)
+
+    def test_sat_on_a_text_holds_one_command(self):
+        if not self.exe:
+            self.skipTest("no host C++ compiler")
+        for sat, two, refused in (("on", True, "3"), ("off", False, "0")):
+            r = subprocess.run([str(self.exe), "extcr", "pic", sat], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            got = [line.split()[1:] for line in r.stdout.splitlines() if line.startswith("CR ")]
+            self.assertEqual([v == "Dropped" for k, v in got if k == "two"], [two] * 3, sat)
+            self.assertEqual([v == "Dropped" for k, v in got if k == "one"], [False] * 3, sat)
+            self.assertIn(["refused", refused], got, sat)
 
     def test_source_shape_every_sat_call_is_marked_and_no_other_caller_claims_satown(self):
         src = REPO / "src" / "OTGW-firmware"

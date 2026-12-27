@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-26T19:23:30Z'
+updated_date: '2026-12-26T22:06:39Z'
 field_updated_at:
   status: '2026-12-26T09:40:02.253Z'
   assignee: '2026-12-26T09:39:59.888Z'
-  content: '2026-12-26T19:23:30.562Z'
+  content: '2026-12-26T22:06:39.263Z'
 labels:
   - wifi
   - network
@@ -69,4 +69,14 @@ Robert, interactive in the coordinator session, 2026-12-26, asked between about 
 Robert, interactive in the coordinator session, 2026-12-26, before 20:17, passed on by the coordinator: "Ik ben niet thuis. Dus sla over of test zonder mij.", to the question about the trial of this task. Earlier that evening, about the bench: "Ja, allebei (Recommended)", which includes blocking the WiFi of the OTGW32 on the bench.
 
 2026-12-26 otgw-docs: #6 is now TASK-3902 for 2.0.1, on the order of the coordinator, because the trial with a phone that it needs is skipped (words of Robert above). #6 stays in the list here, not ticked; #1 to #5 are what 2.0.0 needs.
+
+beta.1011 (note of otgw-dev, 2026-12-26). What it does. A try from our own access point that has joined the network but has no address after its 30 s waits 30 s more, once (new state WIFI_AP_JOINED), and is then broken off. While the access point is open, loopWifi() also looks between two tries whether the WiFi core has made the connection by itself: the access point then closes in the next pass instead of at the next try. That is also what TASK-2933 asks for.
+
+How long a join without an address can last. A join during a try: at most 60 s after the start of that try. A join that the core makes before the first try: until the end of that first try, so at most about 6 minutes after the access point opened. It is not broken off earlier, because a router whose DHCP server starts late then still gives the address and the gateway sees it at once.
+
+Not in this commit. Criterion 6, searching without a pause while nobody is on the access point, went to TASK-3902 (2.0.1): it needs a trial with a real phone first.
+
+Evidence. Old code = beta.944, the same state machine as beta.999. tests/test_wifi_late_return_3881.py runs the real loopWifi(). 7 tests green, one of them with 5 wrong variants that must fail; on the old code 2 of its 4 scenes fail. All 48 test files that touch the WiFi code green with the same network code on beta.999; on this base again: this test, test_wifi_clear_3759 (9) and test_wifi_deadlink (63). evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
+
+Not proven. The real driver and router: criteria 3 and 4 need the bench unit without a cable and a router that blocks or drops it.
 <!-- SECTION:NOTES:END -->

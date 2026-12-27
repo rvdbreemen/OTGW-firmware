@@ -554,7 +554,7 @@ bool streamSatSwitchDiscovery(uint8_t switchIdx,
 // (TASK-1332), so Home Assistant drops them. Called once per SAT discovery pass.
 // TASK-1699: one entry at a time, so the drip can send them one tick apart.
 size_t retiredSatEntityCount();
-bool clearRetiredSatEntityAt(size_t index, const HaDiscoveryContext &ctx);   // true when it published something
+bool clearRetiredSatEntityAt(size_t index, const HaDiscoveryContext &ctx);   // false when a clear was refused (TASK-3705)
 void clearRetiredSatEntities(const HaDiscoveryContext &ctx);
 
 // SAT select entities (dropdowns). selectIdx = 0 (sat_heating_system), 1 (sat_preset, TASK-1490).

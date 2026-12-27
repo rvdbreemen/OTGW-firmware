@@ -14,6 +14,12 @@ Patch 4 — AsyncTCP 3.4.10 + upstream 7befe25 (ADR-232):
   ERR_ABRT after tcp_abort) through scripts/asynctcp_patch.py, hash-checked; the
   build stops when the file is neither 3.4.10 nor already patched. A second patch in
   the same file reserves the event "connection broken" (TASK-3235).
+
+Patch 7: ESPAsyncWebServer 3.11.2 static recursive mutex (ADR-301):
+  Replaces `typedef std::recursive_mutex mutex_type` in the libdeps ESPAsyncWebServer.h with a mutex whose
+  RTOS semaphore lives in the object (no heap, cannot fail to be created) through scripts/espasyncws_patch.py,
+  hash-checked like patch 4. Source: 3.11.2 src/ESPAsyncWebServer.h:256-264 (the typedef), src/AsyncWebSocket.cpp:998-1005 (the new
+  /ws client that holds one). Upstream status (2026-12-26): v3.12.1 and main still use std::recursive_mutex, no report of it.
 """
 
 Import("env")  # noqa: F821  (SCons variable injected by PlatformIO)
@@ -85,4 +91,18 @@ if env.get("PIOENV", "").startswith("esp32"):
         print(f"patch_pio_libs: ESPAsyncWebServer accept nothrow (ADR-393): {_astate}")
     except espasyncws_accept_patch.PatchError as _aerr:
         print(f"patch_pio_libs: ESPAsyncWebServer accept nothrow (ADR-393): FAILED: {_aerr}")
+        env.Exit(1)
+
+# --- Patch 7: ESPAsyncWebServer 3.11.2 static recursive mutex (ADR-301) ---
+# At a critical heap pthread_mutex_init() inside std::recursive_mutex fails silently and the first lock() of a new /ws client
+# panics async_tcp. scripts/espasyncws_patch.py swaps the typedef for a mutex with a static semaphore buffer and stops the
+# build when the file is neither 3.11.2 nor already patched, so a moved pin can never build unpatched.
+if env.get("PIOENV", "").startswith("esp32"):
+    import espasyncws_patch
+    _h = espasyncws_patch.libdeps_h(env["PROJECT_DIR"], env["PIOENV"])
+    try:
+        _mstate = espasyncws_patch.ensure_patched(_h)
+        print(f"patch_pio_libs: ESPAsyncWebServer static mutex (ADR-301): {_mstate}")
+    except espasyncws_patch.PatchError as _merr:
+        print(f"patch_pio_libs: ESPAsyncWebServer static mutex (ADR-301): FAILED: {_merr}")
         env.Exit(1)

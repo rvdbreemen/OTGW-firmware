@@ -87,6 +87,7 @@ static void updateSetting(const char* field, const char* value) {
 }
 static void satSyncPresetTopic(SATPreset) { g_syncCalls++; }
 static void satTCNoteAdopted(float) { }
+static uint8_t _sat_tcAgain = 0; static int16_t _sat_tcOwn = 0; static bool _sat_tcPushed = false;   // TASK-3777: used in satOnThermostatSetpoint()
 """
 
 MAIN = r"""

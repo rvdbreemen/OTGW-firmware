@@ -16,6 +16,7 @@ related:
   - "ADR-376"
   - "ADR-379"
   - "ADR-381"
+  - "ADR-423"
 topics:
   - "sat"
   - "frost-guard"
@@ -43,6 +44,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-10. Guideline-level (ADR-080): checked by the host test in `tests/test_sat_frost_guard.py` (Verification), no `evaluate.py` gate.
+
+Amended by ADR-423 (Accepted 2026-12-26): a safety stop of SAT counts as a hand-back too, so after it the guard acts as with SAT switched off.
 
 ## Status History
 

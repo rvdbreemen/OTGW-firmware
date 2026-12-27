@@ -276,6 +276,8 @@ Op hardware zonder PIC (OT-Direct) beantwoordt de firmware deze commando's zelf,
 | `SR=18:1,230` | `SR: 18:1/230`: het opgeslagen antwoord als `<id>:<hoge byte>/<lage byte>`, in welke vorm het argument ook kwam |
 | `FT=X` | `FT: D`: het gekozen model (`C`, `I`, `S` of `D`), niet het argument |
 
+Zolang SAT aan staat, weigert de gateway de verwarmingscommando's `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` en `BS=` via MQTT, de REST API (antwoord 409), de opgeslagen opstartcommando's en poort 25238. Het MQTT-topic `otgw32/room_setpoint` wordt ook geweigerd. Zet SAT uit om ze te sturen. Warm water (`HW=`, `SW=`, `BW=`, `MW=`) en alle andere commando's blijven vrij. Een kamersetpoint van `BS=` of `otgw32/room_setpoint` dat is ingesteld voordat SAT aanging, wordt gewist als SAT aangaat. De andere waarden van daarvoor blijven gelden tot SAT uit is (TASK-3781).
+
 Op OT-Direct leest de firmware de getallen in deze commando's zoals PIC-firmware 6.8 ze leest. De ketel krijgt daardoor dezelfde bytes, en een verkeerde waarde krijgt hetzelfde antwoord:
 
 - Twee decimalen tellen mee en de derde rondt af (`CS=49.72` stuurt 49,72, `OT=9.999` stuurt 10,00); één decimaal is tienden (`RT=25.4` is 25,40). Het antwoord toont de opgeslagen waarde met twee decimalen.

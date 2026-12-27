@@ -51,7 +51,7 @@ Er is geen AP-fallback:
 - **MQTT**: uitgeschakeld in fallbackmodus
 - **OTA-update**: beschikbaar vanuit fallbackmodus, zodat u een gecorrigeerde firmware kunt flashen zonder serieel toegang
 
-In AP-fallbackmodus probeert de firmware elke 5 minuten opnieuw verbinding te maken met het geconfigureerde WiFi-netwerk. Zodra WiFi beschikbaar is, worden alle services automatisch hersteld en wordt de AP afgesloten. Dat gebeurt bij de volgende controle van 5 minuten, dus het access point kan tot 5 minuten naast de herstelde verbinding open blijven (TASK-2933).
+In AP-fallbackmodus probeert de firmware elke 5 minuten opnieuw verbinding te maken met het geconfigureerde WiFi-netwerk. Zodra WiFi beschikbaar is, worden alle services automatisch hersteld en wordt de AP afgesloten. De AP sluit zodra de gateway weer een adres op je netwerk heeft. De gateway zoekt zonder pauze naar je netwerk tot de eerste poging vanuit het access point voorbij is, ongeveer vijf en een halve minuut nadat het access point openging. Daarna zoekt hij elke 5 minuten 30 seconden, dus een netwerk dat later terugkomt kan pas na 5 minuten gevonden worden. Een poging die al op het netwerk zit maar nog geen adres heeft, krijgt 30 seconden extra (TASK-3881).
 
 **Herstelstappen:**
 1. Verbind met de SSID `OTGW-XXXXXX` met wachtwoord `otgw1234`.

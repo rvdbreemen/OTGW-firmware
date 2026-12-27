@@ -651,7 +651,7 @@ class ColdCutMinBurn(unittest.TestCase):
         print("\nMUTANT hot-water-setter-dropped RED: cuts at %r and %r instead of 180 and 150" % (self.first_cut(rows), self.first_cut(rows2)))
 
     def test_mutant_last_ch_guard_dropped(self):
-        exe = self.mutant("c8", "  if (!state.sat.iLastSentCH || !satIsFlameOn() ||", "  if (!satIsFlameOn() ||")
+        exe = self.mutant("c8", "  if (!satOwnChOn() || !satIsFlameOn() ||", "  if (!satIsFlameOn() ||")
         rows = self.run_sc(self.HP_CONT + [(60, "stop", 1), (85, "pid", 20), (85, "stop", 0)], 300, exe=exe, period=1)
         self.assertEqual(rows[85]["ch"], "1", rows[85])          # CH raised from 0 to 1 at a cold request
         rows2 = self.run_sc(self.HP_CONT + [(85, "pid", 20), (100, "stop", 1), (110, "stop", 0)], 300, exe=exe, period=1)
@@ -661,7 +661,7 @@ class ColdCutMinBurn(unittest.TestCase):
         print("\nMUTANT last-ch-guard-dropped RED: CH=%s at tick 85 after a stop path, CH=%s at 110 after one during the wait, CS=%s at 641 after a band stop" % (rows[85]["ch"], rows2[110]["ch"], rows3[641]["cs"]))
 
     def test_mutant_dark_flame_exit_dropped(self):
-        exe = self.mutant("c9", "  if (!state.sat.iLastSentCH || !satIsFlameOn() || state.sat.bDhwActive ||", "  if (!state.sat.iLastSentCH || state.sat.bDhwActive ||")
+        exe = self.mutant("c9", "  if (!satOwnChOn() || !satIsFlameOn() || state.sat.bDhwActive ||", "  if (!satOwnChOn() || state.sat.bDhwActive ||")
         rows = self.run_sc(self.HP_CONT + [(85, "pid", 20), (200, "flame", 0)], 400, exe=exe, period=1)
         self.assertNotEqual(self.first_cut(rows), 200)
         print("\nMUTANT dark-flame-exit-dropped RED: first cut at %r instead of 200" % self.first_cut(rows))

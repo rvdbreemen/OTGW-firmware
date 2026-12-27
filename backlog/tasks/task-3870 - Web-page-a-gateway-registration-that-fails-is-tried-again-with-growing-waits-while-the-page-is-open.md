@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-25T20:48:49Z'
-updated_date: '2026-12-26T09:43:09Z'
+updated_date: '2026-12-27T00:46:41Z'
 field_updated_at:
   status: '2026-12-25T21:17:35.299Z'
   assignee: '2026-12-25T21:17:35.299Z'
-  content: '2026-12-26T09:43:09.359Z'
+  content: '2026-12-27T00:46:41.377Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -70,4 +70,18 @@ Old criterion 1: After a failed report the page tries again every 5 minutes as l
 Old criterion 6: A new ADR by otgw-architect that amends ADR-401 (one attempt per page load, no report on a timer) is Accepted by Robert before the code lands. That was ADR-407, Accepted on 2026-12-25.
 
 For ADR-415 to settle: localStorage belongs to the address in the browser and not to the gateway, so the kept value needs something that tells which gateway it is; what the page does when the browser has no localStorage; and which waits hold for the writing to the gateway.
+
+2026-12-26 otgw-webui, page change, version in the commit of this note. ADR-415 lands with it, text unchanged. #1: R10 (404, 403, 429, 500 and no answer; the page ends its own wait after 6 s, so no answer and a timeout are the same case) and R19 (waits 1, 3, 5, 10, 15, 15; a new page load starts at 1). #2: R10, R12 and S9. #3: R12, R13 and R23. #4: S9 (on during a wait) and S12 (on during a report). #7: R11, R20, R21, R22 and R26.
+
+#5, green on the change: registration-3835 28 of 28 cases (22 at 18:31; in the other 6 Chrome did not start, and those 6 were green at 18:48) and registration-ui-3835 27 of 27 (18:42). Red: on the page of beta.999 17 of the 18 retry cases (19:06); R15 is green there because waiting for a page in view is old behaviour.
+
+An independent review before the landing found that the page could send without consent: a gateway that cannot read its choice, or that runs older firmware, leaves the three keys out, and the page kept the "on" of before. Missing keys now count as no answer (R23). Also repaired: a gateway that is still not ready after the 8 quick looks now follows the rules for a failure (R24); a device info request that never gets an answer no longer blocks later attempts (R25); storing that gets no answer follows the same waits (R26). R23 to R26 are red on the page before the repair; S12 is red on a copy without the rule of one attempt at a time.
+
+Known limit of ADR-415 point 4: browser A reported 900, browser B reported 901, then the gateway goes back to 900. Browser A still holds 900 and sends nothing, so the server keeps showing 901 until a version is reported again. Found in a simulation, not on a gateway. Accepted by otgw-architect: rare, and the number of gateways stays right.
+
+Known limit, older than this change: when the gateway stores "on" later than 10 seconds after the click, the page says that saving failed and does not report until it is loaded again. Not tested: a real gateway, the real server, a browser other than Chrome.
+
+2026-12-27 otgw-webui, repair in beta.1017 of a fault of beta.1005, never in a public beta. When the settings did not load at the start, the page asked for them again after 8 tries, also in a hidden tab. That answer starts the requests for the Bluetooth sensors and the 1-Wire labels, two at the same time; a hidden tab may have one. Now a hidden tab waits without a request, and asks again once it is in view.
+
+Found by otgw-heap in the test round of RC4. Red: hidden-tab-keeps-data-3854 on f07e5796e, 4 of 11 cases, log OTGW-field-data/_evidence/rc4-full/hidden-tab-keeps-data-3854.test.mjs.log (01:19). Green on the repair: 11 of 11 (01:44), and in registration-3835 R18, R24 and the new case R27 (01:45). R27 is red on f07e5796e: 3 requests for the settings while hidden (01:46). The other Chrome tests on beta.1017 are run by otgw-heap in the round of RC4. I had not repeated that test after the change of beta.1005. otgw-heap read the repair and agreed. Not tested on a real gateway.
 <!-- SECTION:NOTES:END -->

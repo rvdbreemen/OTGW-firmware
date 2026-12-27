@@ -84,6 +84,11 @@ static void run(const char* tag, const char* cmd, bool sat, bool full) {
 int main() {
   run("satcs", "CS=40", true, false);
   run("satmm", "MM=50", true, false);
+  for (const char* c : {"SH=60", "SM=1", "CE=1", "CL=50", "CC=50", "MH=1", "M2=1", "BS=20"}) {   // TASK-3781
+    run((std::string("on_") + c).c_str(), c, true, false);
+    run((std::string("off_") + c).c_str(), c, false, false);
+  }
+  for (const char* c : {"SW=50", "BW=1", "MW=1"}) run((std::string("on_") + c).c_str(), c, true, false);
   run("sathw", "HW=1", true, false);
   run("satpr", "PR=A", true, false);
   run("freecs", "CS=40", false, false);
@@ -121,7 +126,15 @@ class SatRefusal(unittest.TestCase):
             self.assertIn("noted=1", line)
             self.assertIn("SAT is in control", line)
 
+    def test_the_eight_of_adr_380(self):
+        for c in ("SH=60", "SM=1", "CE=1", "CL=50", "CC=50", "MH=1", "M2=1", "BS=20"):
+            with self.subTest(c):
+                self.assertIn("status=409 queued=0 noted=1", self.r["on_" + c])
+                self.assertIn("status=202", self.r["off_" + c])
+
     def test_free_commands_pass_while_sat_runs(self):
+        for c in ("SW=50", "BW=1", "MW=1"):
+            self.assertIn("status=202", self.r["on_" + c])
         self.assertIn("status=202", self.r["sathw"])
         self.assertIn("status=202", self.r["satpr"])
 

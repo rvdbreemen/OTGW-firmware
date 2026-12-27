@@ -45,11 +45,12 @@ static bool _sat_bootBoilerLogged = false;
 static bool _sat_bootOutsideLogged = false;
 #define SATDebugTln(x) ((void)0)
 #define snprintf_P snprintf
-struct SatState { bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;
-                  bool bTCAccountedValid=false; uint32_t iTCPushMs=0; bool bPushRefused=false;
+struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; /* TASK-3780 */ bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;
+                  bool bTCAccountedValid=false; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false, bFollowAdoptPending=false;
                   bool bActive=true; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iLastSentTCMs=0; };  // iLastSentTCMs: only HEAD still has it
 struct State { SatState sat; };
 static State state;
+static struct { struct { bool bPushSetpoint = true, bFollowThermostat = false; float fTargetTemp = 20.0f; } sat; } settings;   // satPushAgainStep(), TASK-3777
 struct OTSys { uint8_t SlaveStatus = 0; }; static OTSys OTcurrentSystemState;   // read by satCmdResend() (TASK-1370)
 static int16_t satPreSatPersisted(bool) { return 0; }   // TASK-1541
 static void satPreSatPersist(int16_t, int16_t) {}

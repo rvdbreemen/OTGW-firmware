@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1083,6 +1083,11 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
                 MQTTDebugTf(PSTR("OTGW32: %s ignored, not one number\r\n"), otgw32Cmd);
               } else if (isRoomTemp) {
                 otdMqttSetRoomTemp(val);
+              } else if (satOwnsControlSetpoint()) {   // the same as BS=, which SAT refuses too (TASK-3781, Robert 2026-12-26)
+                char cmd[12];
+                snprintf_P(cmd, sizeof(cmd), PSTR("BS=%.2f"), (double)val);
+                satNoteExternalRefused(cmd, (int)strlen(cmd));
+                MQTTDebugTln(F("OTGW32: room_setpoint refused, SAT is enabled"));
               } else {
                 otdMqttSetRoomSetpoint(val);
               }
@@ -1978,6 +1983,7 @@ void PrintMQTTError(){
 // goes anyway, so nothing is skipped. Runs in the loop task (espMqttClient is
 // pumped from handleMQTT(), UseInternalTask::NO), like onMqttConnect itself.
 static void mqttV2MigrationOnConnect();
+static bool discoveryCanPublishNow();   // TASK-3705: the Dallas branch of the drip asks it too
 constexpr uint32_t CONN_STAGE_MAX_OUTBOX   = 2;        // packets still queued from the previous portion
 constexpr uint32_t CONN_STAGE_MIN_BLOCK    = 20480U;   // bytes; bulk only, single publishes: mqttPublishRaw()
 constexpr uint32_t CONN_STAGE_GAP_MS       = 200;      // a send dip lasted 50-150 ms in the trace
@@ -1989,6 +1995,7 @@ static bool     sConnPaceOn = false;  // post-connect pace window for the SAT pu
 static uint32_t sConnPaceMs = 0;      // millis() of the CONNACK that opened it
 static void connStageStart() { sConnStage = 1; sConnStageMs = millis(); sConnPaceOn = true; sConnPaceMs = sConnStageMs; startStaleOverrideClear(); }
 static void connStageReset() { sConnStage = 0; sConnPaceOn = false; }
+bool mqttConnectPortionsBusy() { return sConnStage != 0; }   // TASK-3705: the PIC settings still go out as portion 3
 
 // True when the next portion may go now.
 static bool connStageReady(uint32_t nowMs, uint32_t outbox, uint32_t maxBlock) {
@@ -2044,8 +2051,9 @@ static void connStageTick() {
       break;
     case 4:
       publishCommandDroppedState();      // TASK-1439: replaces a retained ON left from before a reboot
-      publishBoilerUnsupportedMsgids();  // TASK-692 port: republish the retained CSV after every reconnect
-      clearBoilerUnsupportedDirty();
+      // TASK-692 port: republish the retained CSV after every reconnect. TASK-3705: refused = the minute tick retries.
+      if (publishBoilerUnsupportedMsgids()) clearBoilerUnsupportedDirty();
+      else markBoilerUnsupportedDirty();
       break;
     default: {
       // TASK-3000: the two support lists (up to a few hundred bytes each) in a portion of their own, after the outbox drained.
@@ -2584,8 +2592,9 @@ static void publishStatU32(const __FlashStringHelper *topic, unsigned long value
 // Empty bitmap -> "". Single 256-byte stack buffer: realistic boilers flag <20
 // msgIDs so the buffer is comfortably large. The (pos + 6 > sizeof) guards
 // truncate silently rather than overflow on pathological inputs.
-void publishBoilerUnsupportedMsgids() {
-  if (!settings.mqtt.bEnable || !state.mqtt.bConnected) return;
+// Returns true when the publish was accepted; otherwise the caller keeps the dirty flag (TASK-3705).
+bool publishBoilerUnsupportedMsgids() {
+  if (!settings.mqtt.bEnable || !state.mqtt.bConnected) return false;
   // TASK-696: single PSTR format string with a sep prefix ("" or ",") replaces
   // the previous pos==0 dual-format pattern — one fewer PSTR literal per loop.
   char csv[256] = {0};
@@ -2606,7 +2615,7 @@ void publishBoilerUnsupportedMsgids() {
     if (n < 0) break;
     pos += (size_t)n;
   }
-  sendMQTTData(F("otgw-firmware/boiler/unsupported_msgids"), csv, true);  // retained
+  return sendMQTTData(F("otgw-firmware/boiler/unsupported_msgids"), csv, true);  // retained
 }
 
 // TASK-3000 (gruijter, Robert released it): the rest of GET /api/v2/otgw/ot-support as retained CSV, same shape as
@@ -3232,10 +3241,29 @@ void loopMQTTDiscovery()
 
       // Dallas sensors use a separate path (configSensors)
       if (msgId == OTGWdallasdataid) {
+        if (!discoveryCanPublishNow()) return;   // TASK-3705: no room or no broker now: wait like the other ids, not a try
         MQTTDebugTln(F("[drip] publishing Dallas sensor discovery"));
         const uint32_t heapTopics0 = heapDripTickBegin();  // TASK-1339 diagnostics
-        configSensors();
-        heapDripTickEnd(msgId, true, heapTopics0);
+        // TASK-3705: a refused config is retried next tick from that sensor on, DRIP_MAX_TRIES times in all; then it is
+        // passed (always logged), so it cannot hold up the ids behind it. It returns with the next full discovery.
+        if (sDripCursor.otid != (int16_t)msgId) {
+          sDripCursor = DiscoveryDripCursor();
+          sDripCursor.otid = (int16_t)msgId;
+        }
+        const uint16_t first = sDripCursor.next;
+        const bool sent = configSensors(sDripCursor.next);
+        heapDripTickEnd(msgId, sent, heapTopics0);
+        if (!sent) {
+          if (sDripCursor.next != first) sDripCursor.tries = 0;   // got further: the refusals were about an earlier sensor
+          if (++sDripCursor.tries >= DRIP_MAX_TRIES) {
+            DebugTf(PSTR("[drip] Dallas sensor %u refused %u times, waits for the next full discovery\r\n"),
+                    (unsigned)sDripCursor.next, (unsigned)sDripCursor.tries);
+            sDripCursor.next++;
+            sDripCursor.tries = 0;
+          }
+          return;  // same id next tick
+        }
+        sDripCursor = DiscoveryDripCursor();
         bitClear(MQTTautoCfgPendingMap[group], bit);
         return;  // one per tick
       }
@@ -3411,7 +3439,7 @@ static bool discSlot(DiscoveryEmitGate *g) {
 static bool discNote(DiscoveryEmitGate *g, bool ok, bool isConfig = true) {
   if (g == nullptr) return ok;
   const bool refused = state.heapdiag.iMqttDropsTotal != g->drops;
-  if (refused && !(ok && isConfig)) {         // an empty clear reports ok even when it was refused
+  if (refused && !(ok && isConfig)) {         // a clear is two publishes: one refused is enough to do it again
     if (g->tries + 1 >= DRIP_MAX_TRIES) {     // passed like a slot that was sent, so the rest of the id still goes out
       g->gaveUp = true;
       g->published = true;
@@ -3730,8 +3758,8 @@ bool doAutoConfigureMsgidImpl(byte OTid, bool isFirst, DiscoveryEmitGate *gate)
   // Dallas sensors have their own discovery path
   if (OTid == OTGWdallasdataid) {
     if (gate != nullptr) gate->ran = true;
-    configSensors();
-    return true;
+    uint16_t first = 0;
+    return configSensors(first);
   }
 
   MQTTAutoConfigSessionLock sessionLock;
@@ -3945,11 +3973,12 @@ DripStepResult doAutoConfigureMsgidStep(byte OTid, bool isFirst, DiscoveryDripCu
   return lost ? DripStepResult::Incomplete : DripStepResult::Done;
 }
 
-void sensorAutoConfigure(byte dataid, bool finishflag, const char *cfgSensorId = nullptr) {
+// Returns false only when a config was refused (TASK-3705).
+bool sensorAutoConfigure(byte dataid, bool finishflag, const char *cfgSensorId = nullptr) {
   // Dallas temperature sensor discovery via streaming API.
   // cfgSensorId is the Dallas device address string (e.g. "28FF1234567890").
-  if (getMQTTConfigDone(dataid) && finishflag) return;
-  if (!cfgSensorId || cfgSensorId[0] == '\0') return;
+  if (getMQTTConfigDone(dataid) && finishflag) return true;
+  if (!cfgSensorId || cfgSensorId[0] == '\0') return true;
 
   HaDiscoveryContext ctx = buildDiscoveryContext();
   ctx.device = HaDevice::Sensors;  // ADR-124: Dallas temps are physical hardware sensors (was Esp)
@@ -3960,6 +3989,7 @@ void sensorAutoConfigure(byte dataid, bool finishflag, const char *cfgSensorId =
   } else {
     MQTTDebugTf(PSTR("Dallas discovery failed for [%s]\r\n"), cfgSensorId);
   }
+  return success;
 }
 
 #if HAS_SAT_BLE
@@ -4548,9 +4578,11 @@ constexpr uint8_t TOPO_CLEANUP_MODE_CLEAR_LEGACY  = 2;  // was legacy → enteri
 
 struct TopoCleanupState {
   uint8_t  mode;
+  uint8_t  tries;       // TASK-3705: refused tries of the current ID, 0 = not refused (tries and refusedMs fill the padding)
+  uint16_t refusedMs;   // low 16 bits of millis() at the last refusal
   uint32_t bitmap[8];   // 256 bits, one per OT ID
 };
-static TopoCleanupState g_topoCleanup = {TOPO_CLEANUP_MODE_IDLE, {0,0,0,0,0,0,0,0}};
+static TopoCleanupState g_topoCleanup = {TOPO_CLEANUP_MODE_IDLE, 0, 0, {0,0,0,0,0,0,0,0}};
 
 // Arm: populate the bitmap with every OT ID that has sensor or binary_sensor
 // table entries — the only component types whose config-topic format changes
@@ -4564,6 +4596,7 @@ static TopoCleanupState g_topoCleanup = {TOPO_CLEANUP_MODE_IDLE, {0,0,0,0,0,0,0,
 static void armTopologyCleanup(bool staleIsLegacy) {
   g_topoCleanup.mode = staleIsLegacy ? TOPO_CLEANUP_MODE_CLEAR_LEGACY
                                      : TOPO_CLEANUP_MODE_CLEAR_MODERN;
+  g_topoCleanup.tries = 0;
   memset(g_topoCleanup.bitmap, 0, sizeof(g_topoCleanup.bitmap));
   // Walk all 256 OT IDs and set bits for those with sensor or binsensor entries.
   // The same walk as markAllMQTTConfigPending() — consistent set of IDs.
@@ -4600,18 +4633,27 @@ static void runTopologyCleanupStep() {
     return;
   }
 
+  // TASK-3705: a refused clear keeps the ID and is tried again after a pause; this step runs on every loop pass.
+  // Each try sends the clears of the ID from the start, so an ID that never fits as a whole is passed after TOPO_MAX_TRIES;
+  // otherwise the cleanup would never end and never be stamped.
+  constexpr uint16_t TOPO_RETRY_MS  = 1000;
+  constexpr uint8_t  TOPO_MAX_TRIES = 30;
+  if (g_topoCleanup.tries > 0 && (uint16_t)((uint16_t)millis() - g_topoCleanup.refusedMs) < TOPO_RETRY_MS) return;
+
   const bool staleIsLegacy = (g_topoCleanup.mode == TOPO_CLEANUP_MODE_CLEAR_LEGACY);
+  bool ok = true;
   uint8_t cleared = clearTopologyDiscoveryForOTId(
     static_cast<uint8_t>(otId),
     staleIsLegacy,
     CSTR(settings.mqtt.sHaprefix),
     CSTR(settings.mqtt.sUniqueid),
-    settings.mqtt.bSeparateSources);
+    settings.mqtt.bSeparateSources,
+    &ok);
 
-  // Clear the bit and move on regardless of cleared count.
-  // A cleared==0 on a real ID means MQTT was not ready for this specific
-  // topic; the canPublishMQTT() gate above already guards the session, so
-  // this is an internal skip (no-sensor match for this ID). Move on.
+  if (!ok && ++g_topoCleanup.tries < TOPO_MAX_TRIES) { g_topoCleanup.refusedMs = (uint16_t)millis(); return; }
+  if (!ok) DebugTf(PSTR("[TASK-648] OT ID %d refused %u times, stale configs may remain\r\n"), (int)otId, (unsigned)g_topoCleanup.tries);
+  g_topoCleanup.tries = 0;
+  // This ID is finished; cleared==0 means that it had no topic under the stale scheme.
   g_topoCleanup.bitmap[otId >> 5] &= ~(1UL << (otId & 31));
   if (cleared > 0) feedWatchDog();
 }

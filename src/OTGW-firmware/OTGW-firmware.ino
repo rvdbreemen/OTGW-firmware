@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1017
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1142,9 +1142,9 @@ void doTaskMinuteChanged(){
   // the dirty flag fires a handful of times then stays clean, so this is at
   // most one extra publish per minute and zero in steady state.
   if (getBoilerUnsupportedDirty()) {
-    publishBoilerUnsupportedMsgids();
-    clearBoilerUnsupportedDirty();
+    if (publishBoilerUnsupportedMsgids()) clearBoilerUnsupportedDirty();   // TASK-3705: refused = next minute again
   }
+  if (getPicSettingsMqttDirty() && state.mqtt.bConnected && !mqttConnectPortionsBusy()) publishAllPICsettings();   // TASK-3705
   // TASK-3000: the same for the boiler/supported_msgids and thermostat/sent_msgids lists, only the one that changed.
   if (const uint8_t lists = getOtSupportListsDirty()) clearOtSupportListsDirty(publishOtSupportMsgidLists(lists));
 

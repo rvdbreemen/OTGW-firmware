@@ -64,6 +64,8 @@ MIN_TIMEOUT = {
     "test_dhw_water_meter.py": 1800,
     # TASK-3020: the tuner convergence simulations ran past 900 s on the NAS (g++, -j 2), 33 s on the laptop (MSVC).
     "test_sat_tuner_convergence.py": 2400,
+    # TASK-3870: 21 cases that wait for the timers of the page; 655 s for 22 cases on the laptop (2026-12-26).
+    "registration-3835.test.mjs": 1200,
 }
 
 # Words too generic to link a changed file to a test by name.

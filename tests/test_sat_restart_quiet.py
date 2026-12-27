@@ -72,7 +72,7 @@ enum SATControlMode { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 
 struct Weather { bool bValid = false; uint32_t iLastUpdateMs = 0; float fTemperature = 0.0f; };
 struct SatSettings { bool bSimulation = false; bool bEnabled = true; bool bPushSetpoint = false; float fTargetTemp = 15.0f; };
 struct Settings { SatSettings sat; };
-struct SatState { bool bModSuppressed=false; bool bHeatingOff=false; /* TASK-3311 */ unsigned iModSuppressionSinceMs=0; bool bSlaveCfgValid=false, bSlaveLowOffDenied=false;   // TASK-1412.4: slave config fields of the SAT state
+struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; /* TASK-3780 */ bool bModSuppressed=false; bool bHeatingOff=false; /* TASK-3311 */ unsigned iModSuppressionSinceMs=0; bool bSlaveCfgValid=false, bSlaveLowOffDenied=false;   // TASK-1412.4: slave config fields of the SAT state
                   bool bLastSentValid=false, bTCAccountedValid=false, bActive=false, bSafetyTripped=false, bFallbackActive=false,
                   bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bFlowTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0; uint32_t iFlowHandBacks=0; bool bCsNotDelivered=false; uint32_t iCsWatchSinceMs=0;   /* TASK-1412.13, TASK-1653, TASK-3601 */
                   uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iTCPushMs=0;
@@ -116,7 +116,10 @@ static bool _sat_flameOffSeen = false;   // TASK-1942
 static void satMaxTSetSendStep() {}   // TASK-1373: the user MaxTSet SH= step is tested in test_sat_max_tset.py
 static void satPidService(uint32_t) {}
 static void satDhwSetpointSync() {}   // TASK-1376: SW= is covered by test_sat_dhw_sw_sync.py
+static void satClearOutsideRoomSetpointStep() {}   // TASK-3781: tested in test_sat_on_clears_room_setpoint_3781.py
 static void satMiStep() {}   // TASK-1371: MI=500 is tested in test_sat_no_return_ignition.py
+static void satPushAgainStep() {}   // TASK-3777: tested in test_sat_push_after_return_3777.py
+static bool satPushWaits() { return false; }   // TASK-3900: tested in test_sat_switch_on_push_follow_3900.py
 static void satPm25PollStep() {}   // TASK-1653: own PM=25 is tested in test_sat_pm25_poll.py
 static void satCsDeliveryWatch() {}   // TASK-3601: tested in test_sat_cs_delivery.py
 static void satPm28PollStep() {}   // TASK-1759 part C: own PM=28 is tested in test_sat_pm28_poll.py

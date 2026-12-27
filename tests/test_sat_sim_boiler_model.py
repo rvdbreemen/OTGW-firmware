@@ -45,6 +45,7 @@ static void satNarrate_P(const char*) {}
 static uint32_t g_ms = 1000;
 static uint32_t millis() { return g_ms; }
 static int g_flameChanges = 0;
+static float satFrostLiftCS(float own) { return own; }   // TASK-3780: no frost guard here
 static void satCycleOnFlameChange(bool) { g_flameChanges++; }
 static float g_out = 8.0f;
 static float satSimOutdoorTemp() { return g_out; }
