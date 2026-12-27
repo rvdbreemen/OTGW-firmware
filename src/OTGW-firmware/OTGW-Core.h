@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : Header file: OTGW-Core.h
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1018
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -538,7 +538,8 @@ void confirmMQTTPublishByteSlot();         // confirm pending status-byte slot u
 // localAnswer=true marks a frame the gateway made itself (queue source
 // OTFRAME_SRC_OTDIRECT_LOCAL): it neither sets nor retracts a
 // boiler-unsupported verdict (TASK-1086).
-void processOT(const char *buf, int len, bool suppressOutput = false, bool localAnswer = false, bool replayed = false);
+void processOT(const char *buf, int len, bool suppressOutput = false, bool localAnswer = false,
+               bool replayed = false, uint32_t picRxMs = 0, bool picGapBefore = true);
 
 // ===== ADR-123 Phase-1 concurrency foundation (TASK-865.5) ================
 //
@@ -581,6 +582,8 @@ struct OTFrameMsg {
   uint16_t len;                    // payload length (excludes terminator); up to 511
   bool     suppressOutput;         // PIC path: false; OTDirect path: otHideReports
   uint8_t  source;                 // OTFrameSource: who produced this line
+  uint32_t picRxMs = 0;            // live PIC: producer time, before any queue delay
+  bool     picGapBefore = true;    // no continuity across a dropped line or a non-PIC source
   uint32_t idealMs;                // replay: the line's ideal dispatch time (millis()), 0 = when processed (TASK-2901)
 };
 // TASK-2901: the ideal time of the frame processOT() is decoding now (0 = live frame); set by drainOTFrameQueue().

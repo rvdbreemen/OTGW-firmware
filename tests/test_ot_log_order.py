@@ -16,9 +16,9 @@ REPO = Path(__file__).resolve().parent.parent
 CORE = Path(os.environ.get("OTGW_CORE_INO", REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"))
 
 
-def region(text):
+def region(text, *, stub_sat_ack=True):
     text = text.replace("\r\n", "\n")
-    p = text.index("void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, bool replayed){")
+    p = text.index("void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, bool replayed")
     a = text.find("static bool bOTframeDelayed")
     a = p if a < 0 else min(a, p)
     end = text.index("\n}\n", p) + 3
@@ -26,7 +26,13 @@ def region(text):
     q = text.find("static void processOTnonFrameLine(const char *buf, int len, bool replayed){", end)
     if q >= 0:
         end = text.index("\n}\n", q) + 3
-    return text[a:end]
+    # The log, deferred-line and frost tests call the parser directly, outside the PIC queue.
+    # Supply the defaults normally provided by OTGW-Core.h and stub the SAT notification.
+    prefix = ""
+    if stub_sat_ack and "bool picGapBefore" in text[p:end]:
+        prefix = ("void processOT(const char*, int, bool, bool, bool, uint32_t = 0, bool = true);\n"
+                  "static void satOnSetpointAck(float) {}\n")
+    return prefix + text[a:end]
 
 
 PRE = r'''
@@ -66,7 +72,7 @@ enum OTtype_t { ot_f88, ot_s16, ot_s8s8, ot_u16, ot_u8u8, ot_flag8, ot_flag8flag
 struct OTlookup_t { int id; OTmsgcmd_t msgcmd; OTtype_t type; const char* label; const char* friendlyname; const char* unit; bool pubOnChange; };
 struct OpenthermData_t {
   char buf[10]; byte len; uint32_t value; byte masterslave; byte type; byte id; byte valueHB; byte valueLB; byte rsptype;
-  byte skipthis; byte bGatewaySubstituted; byte bAnswerOverride; byte bLocalAnswer; byte bReplayed; time_t time; char logts[16]; float f88() const { return 0; } uint16_t u16() const { return 0; }
+  byte skipthis; byte bGatewaySubstituted; byte bAnswerOverride; byte bLocalAnswer; byte bReplayed; time_t time; char logts[16]; float f88() const { return (int16_t)value / 256.0f; } uint16_t u16() const { return 0; }
 };
 struct OTdataStruct { uint32_t error01 = 0, error02 = 0, error03 = 0, error04 = 0; };
 static OTdataStruct OTcurrentSystemState;

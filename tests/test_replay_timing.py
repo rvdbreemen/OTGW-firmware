@@ -74,7 +74,10 @@ static void enqueueOTFrame(const char* b, size_t n, bool, int) { g_rec.push_back
 // TASK-2901: the replay enqueues through the real enqueueOTFrameAt() (in the cut-out body). STUB: the frame queue is a
 // recorder: platformQueueSend() records (dispatch time, line); the FreeRTOS queue and its consumer are not modelled.
 // OTFrameMsg mirrors the field layout of OTGW-Core.h (line size here 512, MAX_BUFFER_READ is not in this program).
-struct OTFrameMsg { char line[512]; uint16_t len; bool suppressOutput; uint8_t source; uint32_t idealMs; };
+struct OTFrameMsg {
+  char line[512]; uint16_t len; bool suppressOutput; uint8_t source;
+  uint32_t picRxMs = 0; bool picGapBefore = true; uint32_t idealMs;
+};
 typedef void* PlatformQueue;
 static int g_queueTag = 0;
 static PlatformQueue otFrameQueue = &g_queueTag;

@@ -7248,6 +7248,26 @@ static void satUpdateModulationReliability()
 //=====================================================================
 //=== OT Setpoint Sync Sensor (Task #40) ===
 //=====================================================================
+static void satClearSetpointMismatch() {
+  state.sat.iMismatchSinceMs = 0;
+  state.sat.bSetpointMismatch = false;
+}
+
+// A confirmed write between control ticks interrupts a continuous mismatch.
+// Only clear on the current heating command. Leave starting and raising the
+// diagnostic to the periodic check, including its original 1 C tolerance.
+void satOnSetpointAck(float written) {
+  if (!isPICEnabled() || !state.sat.bActive || settings.sat.bSimulation ||
+      !state.sat.bLastSentValid || !_sat_chSentValid || state.sat.iLastSentCH != 1) return;
+
+  const float target = satFrostLiftCS(state.sat.fFinalSetpoint);
+  const float sent = state.sat.fLastSentCS;
+  // An unchanged CS keepalive is still the same target. Allow F8.8 conversion of the wire tenth.
+  if (target >= 1.0f && satQuantizeTenths(target) == sent && fabsf(written - sent) <= 0.01f) {
+    satClearSetpointMismatch();
+  }
+}
+
 static void satCheckSetpointSync()
 {
   // Compare what we sent (fFinalSetpoint, or the CS of the frost guard) vs what boiler reports (Tset)
@@ -7269,8 +7289,7 @@ static void satCheckSetpointSync()
       state.sat.bSetpointMismatch = true;
     }
   } else {
-    state.sat.iMismatchSinceMs = 0;
-    state.sat.bSetpointMismatch = false;
+    satClearSetpointMismatch();
   }
 }
 

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1018
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -498,17 +498,23 @@ bool enqueueOTFrame(const char *buf, size_t len, bool suppressOutput, uint8_t so
   if (otFrameQueue == nullptr || buf == nullptr || len == 0) return false;
   OTFrameMsg msg;
   msg.idealMs = 0;
+  // Only the PIC producer reads/writes this flag. Carry a gap with the first
+  // surviving line, even if it is a command echo rather than an OT frame.
+  static bool picGap = false;
+  if (source == OTFRAME_SRC_PIC) {
+    msg.picRxMs = millis();
+    msg.picGapBefore = picGap;
+  }
   if (len > sizeof(msg.line) - 1) len = sizeof(msg.line) - 1;  // clamp (defensive)
   memcpy(msg.line, buf, len);
   msg.line[len] = '\0';                       // processOT's non-OT branches need a terminator
   msg.len = (uint16_t)len;
   msg.suppressOutput = suppressOutput;
   msg.source = source;
-  if (!platformQueueSend(otFrameQueue, &msg)) {
-    otFrameQueueDrops++;
-    return false;
-  }
-  return true;
+  const bool queued = platformQueueSend(otFrameQueue, &msg);
+  if (source == OTFRAME_SRC_PIC) picGap = !queued;
+  if (!queued) otFrameQueueDrops++;
+  return queued;
 }
 
 // Forward decl: reportPendingPICRxErrors() is defined after picSerialDrainOnce
@@ -609,7 +615,7 @@ void drainOTFrameQueue() {
     // here too: the lock is non-recursive and would self-deadlock.
     otFrameIdealMs = msg.idealMs;              // TASK-2901: read by the remote telemetry recorder in processOT()
     processOT(msg.line, msg.len, msg.suppressOutput, msg.source == OTFRAME_SRC_OTDIRECT_LOCAL,
-              msg.source == OTFRAME_SRC_REPLAY);
+              msg.source == OTFRAME_SRC_REPLAY, msg.picRxMs, msg.picGapBefore);
     otFrameIdealMs = 0;
     feedWatchDog();                            // bound worst-case drain time
   }
@@ -6336,6 +6342,25 @@ static void flushDelayedOTframe(){
   printAndPublishOTframe();
 }
 
+// Pair adjacent bus frames before delaying them for publication. PIC echoes are not bus frames.
+// ID 1 does not require the boiler to echo the value (ADR-097). Use the R
+// payload and only the type of the B, even when A replaces that B upstream.
+static float pendingSatWrite = 0.0f;  // protected by OTStateLock in processOT
+static void noteSatSetpointFrame(uint32_t frameMs) {
+  static uint32_t writeMs = 0;
+  const float written = pendingSatWrite;
+  pendingSatWrite = 0.0f;  // any intervening OT frame consumes the candidate
+  if (OTdata.id != OT_TSet || OTdata.bLocalAnswer || OTdata.bReplayed) return;
+
+  if (OTdata.rsptype == OTGW_REQUEST_BOILER && OTdata.type == OT_WRITE_DATA) {
+    pendingSatWrite = OTdata.f88();
+    writeMs = frameMs;
+  } else if (OTdata.rsptype == OTGW_BOILER && OTdata.type == OT_WRITE_ACK &&
+             written > 0.0f && frameMs - writeMs < 500U) {
+    satOnSetpointAck(written);
+  }
+}
+
 //Print, decode and publish the frame in OTdata. Called for the frame that was delayed by one
 //message, and for a frame that is flushed because a line that is no OT frame arrived (flushDelayedOTframe).
 static void printAndPublishOTframe(){
@@ -6710,7 +6735,8 @@ void serviceDeferredOTlines(){
   drainDeferredOTlines();
 }
 
-void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, bool replayed){
+void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, bool replayed,
+               uint32_t picRxMs, bool picGapBefore){
   // TASK-865.5 (ADR-123 Phase-1): processOT() is THE writer of the decoded
   // OTGWState snapshot (OTcurrentSystemState.*, state.otBus.*). Acquire the
   // OTStateLock here — covering ALL processOT call sites uniformly: the queue
@@ -6723,6 +6749,7 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
   // Non-recursive: processOT's callees must NOT re-take OTStateLock (verified:
   // only sendOTmonitorV2 acquires it, and processOT does not call it).
   OTStateLock stateLock;
+  if (picGapBefore) pendingSatWrite = 0.0f;
 
   // suppressOutput (TASK-293): when true, skip per-frame output paths and the
   // auto-leave-PS-mode heuristic. State updates, decoded value publishing,
@@ -6838,6 +6865,7 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
     OTdata.bAnswerOverride = false;                   // ADR-103: default proxy A (no preceding B)
     OTdata.bLocalAnswer = localAnswer;                // TASK-1086: made by the gateway itself, not by the boiler
     OTdata.bReplayed = replayed;                      // TASK-1185: injected by the /otgw_simulation.log replay
+    noteSatSetpointFrame(picRxMs);
 
     if (!bOTframeDelayed) {                  //first message (or the delayed one was flushed): only store it
       // Boot-time one-shot: the very first OT frame has no prior delayed frame to pair
