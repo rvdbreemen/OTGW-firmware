@@ -1,7 +1,7 @@
 ---
 id: "ADR-426"
 title: "The code of malloc and free runs from flash while the firmware only scans over Bluetooth (extends ADR-373)"
-status: "Accepted"
+status: "Deprecated"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -23,11 +23,13 @@ context_scope: "selective"
 
 ## Status
 
-Accepted, 2026-12-27.
+Deprecated, 2026-12-27: withdrawn by Robert on the day it was accepted, after the measurement. It was never in a public release.
 
-**Not in the firmware (2026-12-27, 21:28).** Robert typed in the coordinator session (2026-12-27T20:28:36Z): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." The change was taken out and is not in a public release; RC5 (2.0.0-beta.1043) goes out without it. The status stays Accepted for now: what happens with this decision is up to Robert.
+**Not in the firmware (2026-12-27, 21:28).** Robert typed in the coordinator session (2026-12-27T20:28:36Z): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." The change was taken out and is not in a public release; RC5 (2.0.0-beta.1043) goes out without it. Asked what to do with this decision and its task, he answered, interactive (2026-12-27T20:31:15Z): "Intrekken, taak sluiten (Recommended)". The option said that nobody tries this again without seeing the figures; they are below.
 
-The measurement passed limit 3 of Verification, which stops the change. At 18:14 Robert first let that limit go (2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." That waiver no longer holds. In between, a test on an OTGW32 wrote files for 10 minutes: 96 and 102 OpenTherm messages later than 1.15 s with the change, 98 and 96 without it, in fewer uploads with it (436 and 435 against 502 and 485). An effect of the change on the late messages was not shown and is not ruled out.
+The measurement passed limit 3 of Verification, which stops the change. At 18:14 Robert first let that limit go (2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." That waiver no longer holds. In between, a test on an OTGW32 wrote files for 10 minutes: 96 and 102 OpenTherm messages later than 1.15 s with the change, 98 and 96 without it, in fewer uploads with it (436 and 435 against 502 and 485). So there were about 12 % fewer uploads with the change; the computer was busy with other tests, and what caused the difference was not measured. An effect of the change on the late messages was not shown and is not ruled out.
+
+The mean time of a `malloc` or `free` became about 8 to 35 times as long.
 
 Extra time of `malloc` and `free`, on an OTGW32 without PSRAM, in the order before, after, before, after, windows of 5 minutes:
 
@@ -53,6 +55,11 @@ status_history:
     status: Accepted
     changed_by: "User: Robert van den Breemen"
     reason: "Robert accepted it together with ADR-424, interactive in the coordinator session on 2026-12-27 at 16:15 (2026-12-27T15:15:03Z): 'Beide nu accepteren'. The question said that the gain is proven on an OTGW32, that the load trial passed on an Original OTGW (541 writes, no crash), and that three things are open: whether it gets slower, the load trial on an OTGW32, and that the safety on the OTGW32 rests on the analysis of the code for now. The advice, to measure first, was not chosen. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-27
+    status: Deprecated
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive in the coordinator session on 2026-12-27 (2026-12-27T20:31:15Z): 'Intrekken, taak sluiten (Recommended)'. The measured cost was 1.2 % of one core at rest and 6.0 % under load, against a limit of 1 %. The change is not in the firmware; malloc and free run from internal memory again"
     changed_via: adr-kit lifecycle
 ```
 

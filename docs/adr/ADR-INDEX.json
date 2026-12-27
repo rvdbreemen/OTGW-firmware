@@ -19528,7 +19528,7 @@
       "title": "The code of malloc and free runs from flash while the firmware only scans over Bluetooth (extends ADR-373)",
       "path": "ADR-426-the-code-of-malloc-and-free-runs-from-flash-while-the-firmware-only-scans-over-bluetooth-extends-adr-373.md",
       "format": "canonical",
-      "status": "Accepted",
+      "status": "Deprecated",
       "date": "2026-12-27",
       "decision_summary": "The generated linker script places all code of libheap.a in flash, and the build refuses an image in which an interru...",
       "topics": [],
