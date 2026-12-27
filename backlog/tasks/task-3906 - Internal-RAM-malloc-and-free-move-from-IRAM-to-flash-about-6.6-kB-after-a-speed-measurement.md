@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T10:19:02Z'
+updated_date: '2026-12-27T10:21:49Z'
 field_updated_at:
-  assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T10:18:59.273Z'
   status: '2026-12-27T10:19:02.471Z'
+  assignee: '2026-12-27T08:28:31.960Z'
+  content: '2026-12-27T10:21:49.852Z'
 labels:
   - heap
   - build
@@ -32,6 +32,8 @@ workflow_history:
   - at: '2026-12-27T10:19:02Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T10:21:49Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -49,7 +51,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 An ADR for this change is accepted by Robert before it goes to dev
-- [ ] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
+- [x] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
 - [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
 - [x] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
 - [x] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
@@ -78,4 +80,6 @@ otgw-heap, 2026-12-27: AC7: evaluate.py --quick 115 passed, 0 failed; 76 affecte
 otgw-heap, 2026-12-27: The speed is not measured yet; when it passes a stop limit in ADR-426, the commit goes out.
 
 Read back by otgw-docs, 2026-12-27: check_heap_flash.py, run on the images of beta.1020, 1021, 1022 and 1023, gives 65, 65, 65 and 0 errors; the free memory starts at 0x3fcb28b8 in 1022 and at 0x3fcb0eb8 in 1023, 6656 B lower. evaluate.py was not run again. Evidence: OTGW-field-data/_evidence/ram-20261227.
+
+otgw-heap, 2026-12-27, for #2: evidence isr_heap_proof.txt and isr_roles.txt in OTGW-field-data/_evidence/ram-20261227/, reviewed by otgw-docs on 2026-12-27: shown for firmware that only scans over Bluetooth; scripts/check_heap_flash.py refuses an image that can advertise, connect or synchronise. Limit: this is an analysis of code, not a trial on a unit.
 <!-- SECTION:NOTES:END -->
