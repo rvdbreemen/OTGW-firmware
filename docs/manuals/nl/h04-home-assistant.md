@@ -324,7 +324,9 @@ Beide waarden worden ook als twee zelfstandige, discoverable Home Assistant-sens
 
 #### Number-entiteit
 
-Voor het overschrijven van de buitentemperatuur wordt een number-entiteit gepubliceerd; hiermee kan Home Assistant een waarde pushen alsof die van een bekabelde buitensensor komt. De entiteit stuurt `OT=` naar de gateway (commando-topic `<pub>/outside`). Op een board met een PIC telt SAT die waarde als verse buitentemperatuur: de PIC beantwoordt de vraag van de thermostaat naar de buitentemperatuur zelf, en SAT accepteert dat antwoord (TASK-2040, vanaf 2.0.0-beta.381).
+Voor het overschrijven van de buitentemperatuur wordt een number-entiteit gepubliceerd; hiermee kan Home Assistant een waarde pushen alsof die van een bekabelde buitensensor komt. De entiteit stuurt `OT=` naar de gateway (commando-topic `{TopTopic}/set/{UniqueId}/outside`). Op een board met een PIC telt SAT die waarde als verse buitentemperatuur: de PIC beantwoordt de vraag van de thermostaat naar de buitentemperatuur zelf, en SAT accepteert dat antwoord (TASK-2040, vanaf 2.0.0-beta.381).
+
+**De gateway onthoudt de laatste waarde (TASK-3916).** Dit geldt voor de Original OTGW en de OTGW32, en voor de topics `{TopTopic}/set/{UniqueId}/outside` en `{TopTopic}/set/{UniqueId}/outside_temp`. Stopt u met sturen, dan blijft de gateway de laatste waarde gebruiken en kan SAT op die oude temperatuur blijven stoken. Die waarde gaat dan ook vóór de weerdienst. Wis de waarde daarom één keer als u stopt: stuur `99` naar `{TopTopic}/set/{UniqueId}/outside`, of geef het commando `OT=99`. Het getal in Home Assistant gaat niet hoger dan 50, dus daar kan het niet. SAT kan de oude waarde daarna nog hooguit 1 uur gebruiken. Is de waarde alleen voor SAT, gebruik dan liever het topic `{TopTopic}/set/{UniqueId}/sat/outdoor_temp`: een waarde die u daarheen stuurt, verloopt vanzelf na 1 uur.
 
 #### Override-sensoren van de gateway
 

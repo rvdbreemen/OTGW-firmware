@@ -310,7 +310,9 @@ Both values are also exposed as two standalone, discoverable Home Assistant sens
 
 #### Number Entity
 
-A number entity is published for the outside-temperature override, letting HA push a value as if it came from a wired outdoor sensor. It sends `OT=` to the gateway (command topic `<pub>/outside`). On a board with a PIC, SAT counts that value as a fresh outside temperature: the PIC answers the thermostat's request for the outside temperature itself, and SAT accepts that answer (TASK-2040, from 2.0.0-beta.381).
+A number entity is published for the outside-temperature override, letting HA push a value as if it came from a wired outdoor sensor. It sends `OT=` to the gateway (command topic `{TopTopic}/set/{UniqueId}/outside`). On a board with a PIC, SAT counts that value as a fresh outside temperature: the PIC answers the thermostat's request for the outside temperature itself, and SAT accepts that answer (TASK-2040, from 2.0.0-beta.381).
+
+**The gateway keeps the last value (TASK-3916).** This holds for the Original OTGW and the OTGW32, and for the topics `{TopTopic}/set/{UniqueId}/outside` and `{TopTopic}/set/{UniqueId}/outside_temp`. When you stop sending, the gateway goes on using the last value, and SAT can go on heating with that old temperature. It then also goes before the weather service. To stop, clear the value once: send `99` to `{TopTopic}/set/{UniqueId}/outside`, or the command `OT=99`. The number in Home Assistant goes no higher than 50, so you cannot do it there. SAT can still use the old value for up to 1 hour after that. For SAT alone the topic `{TopTopic}/set/{UniqueId}/sat/outdoor_temp` is the better choice: a value sent there expires by itself after 1 hour.
 
 #### Gateway Override Sensors
 
@@ -508,6 +510,8 @@ automation:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/outside"
           payload: "{{ states('sensor.openweathermap_temperature') }}"
 ```
+
+The gateway keeps the last value it got this way. When you switch this automation off, send `99` to the same topic once (see "The gateway keeps the last value" above). For SAT alone, use the topic that ends in `/sat/outdoor_temp` and repeat the value within the hour; chapter 5 has an example.
 
 ---
 
