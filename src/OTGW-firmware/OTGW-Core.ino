@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1021
+**  Version  : v2.0.0-beta.1024
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1127,7 +1127,8 @@ void getpicfwversion(){
   firmware's periodic PR=M, PIC settings readout and PR=E sensor poll break its
   command matching. While a client is connected these own polls pause; the PR:
   answers to the client's own queries still pass through processOT() and update
-  the cached PIC state.
+  the cached PIC state. Exception: a PIC settings readout that somebody asks for,
+  see requestPICsettingsReadout().
 */
 static bool otgwStreamClientHoldsPIC() {
   const bool held = settings.mqtt.bLegacyPort25238Enabled && OTGWstream.connectedCount() > 0;
@@ -1312,6 +1313,33 @@ void triggerPICsettingsReadout() {
   OTDebugTln(F("PIC settings readout cycle triggered"));
 }
 
+/*
+  GET /api/v2/pic/settings asks for a readout (TASK-3908, GH #715, port of 1.x TASK-3444). With a port 25238 client connected the
+  cycle above only waits, so the PIC page kept its old values. A readout that somebody asks for runs all the same; the
+  client then sees up to 15 PR: answers it did not ask for. The PIC page repeats its GET every 5 s, so with a client
+  connected a new readout starts at most once per 5 minutes. The web server runs in another task than the loop: this
+  function only sets a flag, startRequestedPICreadout() decides in the loop.
+*/
+static volatile bool picSettingsAsked     = false;   // set by the web server, cleared by the loop
+static bool          picSettingsOnRequest = false;   // loop only: the running cycle does not wait for the client
+void requestPICsettingsReadout() { picSettingsAsked = true; }
+
+static void startRequestedPICreadout() {
+  constexpr uint32_t REQUEST_MIN_INTERVAL_MS = 300000UL;
+  static uint32_t lastRequestMs = 0;   // 0 = no readout on request yet
+  if (!picSettingsAsked) return;
+  picSettingsAsked = false;
+  triggerPICsettingsReadout();         // without a client this is all; with one, that cycle waits until the client leaves
+  if (picSettingsOnRequest || !isPICEnabled() || !otgwStreamClientHoldsPIC()) return;
+  const uint32_t now = millis();
+  if (lastRequestMs != 0 && (uint32_t)(now - lastRequestMs) < REQUEST_MIN_INTERVAL_MS) return;
+  lastRequestMs = now ? now : 1;
+  picSettingsOnRequest   = true;
+  picSettingsQueryIdx    = 0;          // also when an automatic cycle was waiting halfway: read all 15 again
+  picSettingsCycleActive = true;
+  OTDebugTln(F("PIC settings readout on request, with a port 25238 client connected"));
+}
+
 //===================[ queryNextPICsetting ]======================
 /*
   Polls one PIC setting via a PR= command and advances to the next.
@@ -1350,13 +1378,15 @@ bool queryNextPICsetting() {
   // drip window amplifies heap pressure. pollPICsettingsQuery() retries on the next loop pass.
   if (isStatusBurstActive()) return false;
   if (dripDueWithinMs(500)) return false;
-  // TASK-3584: the cycle stays pending (index not advanced) while a port 25238 client is connected.
-  if (otgwStreamClientHoldsPIC()) return false;
+  // TASK-3584: the cycle stays pending (index not advanced) while a port 25238 client is connected, except when
+  // somebody asked for this readout (GH #715).
+  if (!picSettingsOnRequest && otgwStreamClientHoldsPIC()) return false;
 
   const uint8_t idx = picSettingsQueryIdx;
   picSettingsQueryIdx++;
   if (picSettingsQueryIdx >= kPICSettingsCount) {
     picSettingsCycleActive = false;
+    picSettingsOnRequest   = false;
     OTDebugTln(F("PIC settings readout cycle complete"));
   }
 
@@ -1402,6 +1432,7 @@ bool queryNextPICsetting() {
 */
 void pollPICsettingsQuery() {
   static uint32_t lastQueryMs = 0;
+  startRequestedPICreadout();
   if (!picSettingsCycleActive) return;
   if ((uint32_t)(millis() - lastQueryMs) < 3000UL) return;
   if (queryNextPICsetting()) lastQueryMs = millis();
@@ -7547,6 +7578,7 @@ void fwupgradedone(OTGWError result, short errors = 0, short retries = 0) {
     // Re-read every PR= value from the new PIC firmware. Restart the cycle at the
     // first index, also when the flash paused a cycle part-way through.
     picSettingsCycleActive = false;
+    picSettingsOnRequest   = false;   // GH #715: this readout is automatic, so it waits for a port 25238 client
     triggerPICsettingsReadout();
   } else {
     DebugTln(F("*** UPGRADE FAILED ***"));

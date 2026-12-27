@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1021
+**  Version  : v2.0.0-beta.1024
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -325,6 +325,7 @@ struct CmdQueueSnap {
 };
 void cmdQueueSnapshot(CmdQueueSnap* out);
 void triggerPICsettingsReadout();
+void requestPICsettingsReadout();
 void sendMQTTheapdiag();
 void loopMQTTStatsPacer();                       // TASK-2004: one hourly stat per loop pass
 // TASK-692 / TASK-693 port (dev TASK-686 / TASK-688): OT-bus support-map

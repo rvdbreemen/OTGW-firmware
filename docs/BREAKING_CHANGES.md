@@ -18,6 +18,7 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 - **Default hostname `OTGW2`** for a fresh install (1.x: `OTGW`). A restored `settings.ini` keeps its hostname.
 - **Web UI.** The v2 web UI replaces the classic web UI of 1.x (ADR-192); the File Manager stays as the recovery page.
 - **SAT is new and off by default.** While SAT is enabled, the gateway refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from MQTT, REST and the serial bridge (see below). With SAT off, the gateway behaves as in 1.x.
+- **The gateway pauses most of its own `PR=` queries while a client is connected to port 25238** (GH #715). In that time it does not refresh the gateway mode, the PIC temperature sensor and the PIC settings by itself. Opening the PIC page or `GET /api/v2/pic/settings` still reads the PIC settings, at most once per 5 minutes; during such a readout the client can see answers it did not ask for.
 - **Your own scripts: check the status code.** When an answer does not fit in memory, a read gets status 503 and an action gets status 500, or the connection is closed (see below).
 - **Your own scripts: send a plain number for a decimal setting.** A value with a unit or other text gets status 400 (see below).
 - **Licence:** GNU GPLv3 (1.x: MIT).

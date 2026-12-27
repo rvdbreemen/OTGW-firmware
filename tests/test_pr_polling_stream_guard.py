@@ -49,6 +49,10 @@ class StreamGuard(unittest.TestCase):
         fn = self._guard_before("void pollPicTempSensor()\n{", 'addCommandToQueue("PR=E"')
         self.assertLess(fn.index("otgwStreamClientHoldsPIC()"), fn.index("DUE(timerPicTempSensor)"))
 
+    def test_the_return_water_poll_is_not_paused(self):
+        # The maintainer's decision of 2026-12-19 (TASK-3584): SAT needs this value, so PR=D and PR=E go on with a client connected.
+        self.assertNotIn("otgwStreamClientHoldsPIC()", body(self.src, "void pollPicReturnSensor()\n{"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - SAT on the OTGW32 now also works with a thermostat that never asks the boiler for the flow temperature. The gateway asks it itself, in the place of a question that the thermostat repeats; that question gets the boiler's last answer, less than 30 seconds old. When no question can be used, the SAT page says so. (TASK-3779)
 - Return temperature on the OTGW32: a question with an entry number, such as a fault history, always goes to the boiler. The gateway could answer it with the value of another entry. A question about a ventilation unit or a solar storage goes there too, because the thermostat sends its own on/off settings in it. (TASK-3779)
+- The PIC page and `GET /api/v2/pic/settings` read the settings of the PIC again while a client, for example the OpenTherm Gateway integration of Home Assistant, is connected to port 25238. Before, they kept the old values until that client left. With a client connected a new readout starts at most once per 5 minutes; it takes about 45 seconds, and the client can then see answers it did not ask for. (GH #715, TASK-3908)
 
 ## [2.0.0-beta.1017] - 2026-12-27
 
