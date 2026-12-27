@@ -1,7 +1,7 @@
 ---
 id: "ADR-426"
 title: "The code of malloc and free runs from flash while the firmware only scans over Bluetooth (extends ADR-373)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -23,7 +23,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-27.
+Accepted, 2026-12-27.
 
 ## Status History
 
@@ -34,6 +34,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-heap)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-27
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it together with ADR-424, interactive in the coordinator session on 2026-12-27 at 16:15 (2026-12-27T15:15:03Z): 'Beide nu accepteren'. The question said that the gain is proven on an OTGW32, that the load trial passed on an Original OTGW (541 writes, no crash), and that three things are open: whether it gets slower, the load trial on an OTGW32, and that the safety on the OTGW32 rests on the analysis of the code for now. The advice, to measure first, was not chosen. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -57,9 +62,9 @@ The generated linker script places all code of `libheap.a` in flash, and the bui
 3. **The firmware only scans over Bluetooth.** It does not advertise, connect or synchronise while this decision stands.
 4. **Every build is checked** on the finished image (`scripts/check_heap_flash.py`).
 
-**Gain:** 6,656 B of internal memory on every board, measured on the builds of beta.1022 and beta.1023: the free memory starts that much lower. The code itself is 6,624 B; the rest comes from alignment. The firmware file gets 96 B smaller. It already holds the code of internal memory, which only gets another address.
+**Gain:** 6,656 B of internal memory on every board, measured on the builds of beta.1022 and beta.1023: the free memory starts that much lower. On an OTGW32 the free memory at rest was 6,588 B higher (median of three starts per build). The code itself is 6,624 B; the rest comes from alignment. The firmware file gets 96 B smaller. It already holds the code of internal memory, which only gets another address.
 
-**Which interrupts run while the cache is off, and do they reach the heap?** The calls were followed in the image of beta.1017 and in the ROM of the chip, over every branch and through the tables of pointers of the drivers. This is an analysis of the code, not a measurement.
+**Which interrupts run while the cache is off, and do they reach the heap?** The calls were followed in the image of beta.1017 and in the ROM of the chip, over every branch and through the tables of pointers of the drivers. This is an analysis of the code, not a measurement. On 2026-12-27 beta.1039, which holds this change and that of ADR-424, passed a load trial on an Original OTGW with S3 module (PSRAM): 541 file writes of 90,000 B with WiFi and Bluetooth scanning active, updates over WiFi, no restart and no crash log. No OpenTherm devices were connected. The same trial on an OTGW32 has not been done.
 
 | Interrupt | Reaches the heap |
 |---|---|
@@ -117,7 +122,7 @@ Our own interrupts are off during a flash write: no source file asks for `ESP_IN
 
 **Trade-offs**
 
-- `malloc` and `free` are slower when their code is not in the cache. How much is not known before the measurement.
+- `malloc` and `free` are slower when their code is not in the cache. How much is not known: Robert accepted this before the speed was measured. The measurement and its limits (Verification) stay to be done.
 - Bluetooth advertising, a connection or periodic synchronisation needs a new decision first.
 
 **Risks and mitigations**
