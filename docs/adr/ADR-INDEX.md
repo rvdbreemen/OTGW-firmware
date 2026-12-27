@@ -399,3 +399,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-421 | Accepted | - | The line buffer of the OpenTherm replay is allocated on the heap when a replay starts and freed when that replay ends. |
 | ADR-422 | Accepted | - | The gateway reads MsgID 25 itself only when the thermostat has not asked it for 45 s, tries again after 10 s while SA... |
 | ADR-423 | Accepted | - | A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off. |
+| ADR-425 | Proposed | - | The two tables of the connection measurement are allocated on the heap when a measurement starts and freed after its... |

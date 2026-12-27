@@ -30,6 +30,12 @@ STUBS = r"""
 #include <cstdint>
 #include <cstring>
 #include <cstdarg>
+#include <cstdlib>
+static int g_live = 0; static bool g_noMem = false;   // TASK-3755: the records are on the heap while a trace runs
+static void* fakeMalloc(size_t n) { if (g_noMem) return nullptr; g_live++; return std::malloc(n); }
+static void fakeFree(void* p) { if (p) { g_live--; std::free(p); } }
+#define malloc(n) fakeMalloc(n)
+#define free(p) fakeFree(p)
 #define PSTR(s) s
 typedef const char* PGM_P;
 static uint32_t nowMs = 1000, freeHeap = 60000, winMin = 60000, winGen = 1;
@@ -119,6 +125,14 @@ int main(int argc, char** argv) {
     nowMs += 5000; satTakeoverHeapTraceTick();
     printf("|win=%d\n", (int)winActive); return 0;
   }
+  if (!strcmp(mode, "life")) {               // TASK-3755: one block while the trace runs, none before and after
+    printf("before=%d ", g_live); satTakeoverHeapTraceBegin(); connProbeReset(); printf("during=%d ", g_live);
+    nowMs += 5000; satTakeoverHeapTraceTick(); printf("|after=%d n=%u\n", g_live, (unsigned)sConnProbeN); return 0;
+  }
+  if (!strcmp(mode, "nomem")) {              // no memory for the records: the trace counts and ends as usual
+    g_noMem = true; satTakeoverHeapTraceBegin(); step(5, 52000, 3000, CPROBE_SAT_CORE);
+    nowMs += 5000; satTakeoverHeapTraceTick(); printf("|on=%d live=%d\n", (int)sSatTraceOn, g_live); return 0;
+  }
   sConnTraceOn = true; connProbeReset();
   if (!strcmp(mode, "drop")) {
     // fast loop passes, then the SAT step takes 45 KB and the heap stays low for later probes
@@ -205,7 +219,7 @@ class ConnectProbe(unittest.TestCase):
         self.assertRegex(rest, r"\[HEAP\] sat-takeover-probe t=65 dt=5 at=17 from=16 min=3000 free=52000 ")
         self.assertIn("[HEAP] sat-takeover-probe end kept=1 calls=3", rest)
         self.assertIn("|win=0 on=0", rest)                     # its own window closed again
-        self.assertIn("after n=1 ", rest)                     # nothing recorded after the end
+        self.assertIn("after n=0", rest)                      # nothing recorded after the end, and the records are gone (TASK-3755)
 
     def test_a_connect_trace_that_starts_first_prints_the_takeover_records(self):
         # TASK-2019 F1 (second reader): the connect trace's reset wiped the takeover drop and its slow pass was
@@ -229,6 +243,27 @@ class ConnectProbe(unittest.TestCase):
         out = self.run_mode("satwin")
         self.assertIn("own=0", out)
         self.assertIn("|win=1", out)
+
+    def test_the_records_use_the_heap_only_while_a_trace_runs(self):
+        out = self.run_mode("life")
+        self.assertIn("before=0 ", out)
+        self.assertIn("during=1 ", out)
+        self.assertIn("|after=0 n=0", out)
+        src = INO.read_text(encoding="utf-8")
+        self.assertNotRegex(src, r"static\s+Conn(Trace|Probe)Rec\s+\w+\s*\[")
+        # the drop table: made in connTraceBegin(), checked before a write, freed at the end of connTraceEnd()
+        begin = src[src.index("static void connTraceBegin() {"):]
+        self.assertIn("sConnTrace = (ConnTraceRec *)malloc(16 * sizeof(ConnTraceRec));", begin[:begin.index("\n}")])
+        sample = src[src.index("static void connTraceSample() {"):]
+        sample = sample[:sample.index("\n}")]
+        self.assertLess(sample.index("if (sConnTrace) {"), sample.index("sConnTrace[sConnTraceHead]"))
+        end = src[src.index("static void connTraceEnd("):]
+        self.assertIn("free(sConnTrace); sConnTrace = nullptr; sConnTraceN = 0;", end[:end.index("\n}")])
+
+    def test_without_memory_the_trace_still_ends(self):
+        out = self.run_mode("nomem")
+        self.assertIn("[HEAP] sat-takeover-probe end kept=0 calls=1", out)
+        self.assertIn("|on=0 live=0", out)
 
     def test_at_most_32_records(self):
         self.assertTrue(self.run_mode("cap").startswith("cap n=32 "))
