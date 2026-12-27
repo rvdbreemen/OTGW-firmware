@@ -190,6 +190,14 @@ class SetpointWarning(unittest.TestCase):
         events += [(t, "tick %d" % t) for t in range(10000, 130000, 30000)]
         self.assertEqual(self.run_events(events), ["00"] * 4)
 
+    def test_confirmed_setpoint_of_the_frost_guard(self):
+        # Every tick sees another value on the bus, but in between the boiler confirmed the 30 C of the frost guard.
+        events = [(1000, "goal 10"), (1000, "frost")]
+        for t in range(10000, 160000, 30000):
+            events += [line(t, "R", f88(45)), line(t + 500, "R", 0, 0, msg_id=25), (t + 1000, "tick %d" % (t + 1000)),
+                       line(t + 15000, "R", f88(30)), line(t + 15100, "B", 0), line(t + 16000, "R", 0, 0, msg_id=25)]
+        self.assertEqual(self.run_events(events), ["00"] * 5)
+
 
 if __name__ == "__main__":
     unittest.main()
