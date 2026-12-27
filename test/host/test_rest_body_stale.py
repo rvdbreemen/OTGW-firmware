@@ -6,6 +6,7 @@
 
 The body-capture code is sliced out of src/OTGW-firmware/webServerCompat.h by
 anchor (WEB_BODY_MAX_LEN .. webCaptureBody incl. webArmDisconnect, hasBodyCompat, bodyCompat, webArmSlotRelease), never copied.
+The start of processAPI() (restAPI.ino), up to its first check of the load, is sliced out in the same way.
 With --old-rev both revisions run against the same harness: the run passes only
 when FIX passes every case and OLD fails the defect cases P1 and P2 while passing
 the other cases. Compiler: MSVC (vswhere). Exit: 0 PASS, 1 FAIL, 2 error.
@@ -23,7 +24,7 @@ SRC = "src/OTGW-firmware/webServerCompat.h"
 DEFECT = ["P1", "P2"]
 CONTROL = ["S1", "S2", "S3", "S4", "S5", "S5b", "S6", "S7", "P2a", "P3", "P4", "P5", "P6", "P7", "P8"]
 # The room that must stay free (webCaptureBody(), TASK-3859). --old-rev does not judge them.
-ROOM = ["M1", "M2", "M3", "M4"]
+ROOM = ["M1", "M2", "M3", "M4", "M5", "M6"]
 
 
 def export(rev, out_dir):
@@ -52,6 +53,15 @@ def export(rev, out_dir):
                                             + "\n".join(parts) + "\n", encoding="utf-8")
 
 
+def export_api_start(rev, out_dir):
+    """The real start of processAPI(), up to and including the line of its first check; the harness counts how often that check runs."""
+    rest = read("src/OTGW-firmware/restAPI.ino", rev).replace("\r\n", "\n")
+    start = rest.index("\nvoid processAPI(AsyncWebServerRequest *request)\n{") + 1
+    check = "  if (webConnCapExceeded()) {\n"
+    end = rest.index(check, start) + len(check)
+    (out_dir / "api_start.inc").write_text(rest[start:end] + "  }\n}\n", encoding="utf-8")
+
+
 def build_and_run(label, out_dir):
     exe = out_dir / "test_rest_body_stale.exe"
     if exe.exists():
@@ -73,13 +83,7 @@ def main():
     args = ap.parse_args()
     fix_dir = GEN / "rest_body_stale" / "fix"
     export(None, fix_dir)
-    # A request without memory for its body was broken off by webCaptureBody(): processAPI() must stop before it looks at anything.
-    rest = read("src/OTGW-firmware/restAPI.ino", None)
-    head = rest[rest.index("\nvoid processAPI(AsyncWebServerRequest *request)\n{"):]
-    if not 0 < head.find("if (request->isSent()) return;") < head.find("webConnCapExceeded()"):
-        print("processAPI() does not stop for a request that was broken off")
-        print("RESULT: FAIL")
-        return 1
+    export_api_start(None, fix_dir)
     # Only /api takes a body: any other route would go on with a request that was broken off, and leak its answer.
     code = re.sub(r"//.*", "", read("src/OTGW-firmware/FSexplorer.ino", None))
     api = re.search(r'server\.on\("/api", HTTP_ANY, processAPI, nullptr,(.*?)\}\);', code, re.S)
@@ -94,6 +98,7 @@ def main():
         return 0 if ok else 1
     old_dir = GEN / "rest_body_stale" / "old"
     export(args.old_rev, old_dir)
+    export_api_start(args.old_rev, old_dir)
     old_rc, old_cases = build_and_run(f"OLD (git {args.old_rev})", old_dir)
     checks = [
         ("FIX passes every case", fix_rc == 0 and sorted(fix_cases) == sorted(DEFECT + CONTROL + ROOM)

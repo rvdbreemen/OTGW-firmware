@@ -48,6 +48,14 @@ void webFileGateRelease() { fileReleases++; }
 WebRequestBody g_requestBody{};   // sources before the body moved into the request
 #endif
 
+// The real start of processAPI() (restAPI.ino), up to its first check. That check counts here: did processAPI() go on with the request?
+static int apiWentOn = 0;
+static uint32_t g_lastRestRequestMs = 0;
+static uint32_t millis() { return 1; }
+static void webBeginRequest(AsyncWebServerRequest*) {}
+static bool webConnCapExceeded() { apiWentOn++; return false; }
+#include "api_start.inc"
+
 static int failures = 0;
 static void check(const char* id, bool ok, const char* what) {
   printf("CASE %s %s  %s\n", id, ok ? "pass" : "FAIL", what);
@@ -213,6 +221,18 @@ int main() {
     room = 10; AsyncWebServerRequest p(0); webCaptureBody(&p, (const uint8_t*)"", 0, 0, 0);
     check("M4", !p.isSent(), "a request without a body is never broken off here");
     room = 1000000;
+  }
+  // The library calls processAPI() also after webCaptureBody() broke the connection off.
+  {
+    room = 4096 + 1800; AsyncWebServerRequest p(A.size()); piece(&p, A, 0, 1000); piece(&p, A, 1000, A.size());
+    apiWentOn = 0; processAPI(&p);
+    check("M5", p.isSent() && apiWentOn == 0, "a request that was broken off: processAPI() stops at once");
+    room = 1000000;
+  }
+  {
+    AsyncWebServerRequest p(A.size()), q(0); piece(&p, A, 0, 1000); piece(&p, A, 1000, A.size());
+    apiWentOn = 0; processAPI(&p); processAPI(&q);
+    check("M6", apiWentOn == 2, "a request with its whole body, and one without a body: processAPI() goes on");
   }
   check("P6", blocks == 0, "no body stays on the heap");
 
