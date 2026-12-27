@@ -4,9 +4,9 @@ title: 'Review PR #750: boot id and control revision on GET /api/v2/otgw/overrid
 status: To Do
 assignee: []
 created_date: '2026-12-25T08:54:21Z'
-updated_date: '2026-12-27T09:09:59Z'
+updated_date: '2026-12-27T09:23:42Z'
 field_updated_at:
-  content: '2026-12-27T09:09:59.007Z'
+  content: '2026-12-27T09:23:42.787Z'
 labels:
   - github
   - pr
@@ -39,6 +39,7 @@ Robert welcomed the change on 2026-12-22 for a release after 2.0.0, so the miles
 - [ ] #3 The tests and the build are green on the head of the pull request
 - [ ] #4 Bench-tested by the bench-tester
 - [ ] #5 Merged only after a yes of Robert for this pull request
+- [ ] #6 The counter also goes up when the thermostat itself ends a TT= or TC=, on every supported board: the OTGW32 and the Original OTGW; a test is red on the old code and green on the fix for both
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +58,6 @@ From otgw-dev-2, 2026-12-27: merge prepared for RC5 as beta.1026, local merge co
 2026-12-27, 10:00: the merge for RC5 is now d445231a0. The firmware equals f360a3d5e; only the API README, the C4 text and the CHANGELOG changed. They now say that the counter does not go up when the thermostat itself ends a TT= or TC=, for example because somebody turns it. So GH #737 is solved only in part. ADR-427 says the same and was read against the code by otgw-docs.
 
 Robert, interactive in the coordinator session, 2026-12-27, 10:06, on ADR-427: "Eerst OTGW32 meetellen". The question: the counter does not go up when somebody turns the thermostat and so ends a TT= or TC=, so GH #737 is solved only in part; accept the ADR and keep the PR in RC5? The option that he chose: "Lijkt 1 regel voor de OTGW32, extra commit in RC5; de Original OTGW blijft beperkt. ADR-tekst wordt dan aangepast." So the PR stays in RC5 with an extra commit of otgw-dev-2 (beta.1028), and ADR-427 is not accepted yet. This replaces the last sentences of the note of 10:00 for the OTGW32.
+
+Robert, typed in the coordinator session, 2026-12-27, 10:21: "Verder moet je de veranderingen waar je de tellers ophoogt voor alle boards ondersteunen, niet alleen voor OTG 32. Dus ook de original OTGW moet het krijgen." This replaces "de Original OTGW blijft beperkt" in the note on 10:06. #6 is new and holds this choice.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T08:58:29Z'
+updated_date: '2026-12-27T09:23:29Z'
 field_updated_at:
   status: '2026-12-27T08:29:40.455Z'
   assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T08:58:29.308Z'
+  content: '2026-12-27T09:23:29.839Z'
 labels:
   - heap
   - diagnostics
@@ -37,6 +37,7 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 - [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 - [ ] #5 The connect trace tables of the MQTT connection (sConnProbe and sConnTrace, 992 B, all builds) take memory only while the measurement runs, with the same output as before. It is a separate commit, and it is taken out again when Robert does not accept its ADR
+- [ ] #6 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -61,4 +62,6 @@ Robert, interactive in the coordinator session, 2026-12-27, 09:30, on the connec
 From otgw-heap, 2026-12-27, 09:58: ADR-425 (Proposed, not accepted) covers criterion 5, the connection measurement on the heap, and the table of the REST requests. It adds one exception to ADR-053. The number was given out by The Boss at 09:57.
 
 The new tests fail on the old code: 5 failed, 25 passed on a47ade5c0 (test_tcp_ring_diag, test_heaphold_hook, test_rest_gate_diag). The code for beta.1021 is not committed yet. The saving of 4,804 B is computed, not measured.
+
+Robert, typed in the coordinator session, 2026-12-27, 10:21: "Voer alleen memoryverbeteringen uit door heap die echt aangetoond zijn dat ze winst opleveren." The last criterion holds this. Point to settle: the description says that g_restRows, the heap-hold table and g_tcpRing exist in prerelease builds only, so those parts give no gain in the stable release; only the connect trace tables (#5) do.
 <!-- SECTION:NOTES:END -->
