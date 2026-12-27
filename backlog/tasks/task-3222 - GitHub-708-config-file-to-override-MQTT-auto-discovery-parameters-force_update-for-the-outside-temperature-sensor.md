@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-22T09:30:32Z'
+updated_date: '2026-12-27T10:48:20Z'
+field_updated_at:
+  content: '2026-12-27T10:48:20.130Z'
 labels:
   - github
 milestone: 1.8.0
@@ -62,6 +64,8 @@ Waiver AC4 (Robert, interactive 09:37): "Dan bewijst de code in het veld het. Da
 Back to In Review (2026-12-22, Robert's go in session 7f05495e: 'Ja'). Reason: the rule of 2026-12-22 for Done without a bench result needs a red/green test, a named public beta and a field signal that was read back. The test and the beta (v1.8.0-beta.1, 93a1c561) are there, the field signal is not.
 
 Review 2026-12-22 (code reading and host tests, no hardware): the code answers GH #708. Host tests in WSL: 9 of 9 pass on 742f5b19a. Open: a reply of the reporter on GH #708.
+
+GitHub #708 is closed now, on the decision of Robert, interactive in the coordinator session, 2026-12-27, 11:46: "Nu al bij beta/RC". That is before the stable release: the repair is in v1.8.0-beta.2. The reply thanks the reporter, names the beta and says that the issue can be opened again. Closing the issue is no proof for this task: criterion #4 stays open. The option said that the reporter has not confirmed the repair.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

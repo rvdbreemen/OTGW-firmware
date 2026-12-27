@@ -5,10 +5,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:12:50Z'
-updated_date: '2026-12-24T01:23:45Z'
+updated_date: '2026-12-27T10:49:38Z'
 field_updated_at:
   status: '2026-12-24T01:23:45.706Z'
-  content: '2026-12-24T01:23:45.706Z'
+  content: '2026-12-27T10:49:38.903Z'
 labels:
   - github
   - rc2-blocker
@@ -59,6 +59,10 @@ AC2: screenshots at 375 px with synthetic data, 1.5 s after the page returns fro
 AC5: reply posted 2026-12-23 with the public beta.774, read back: https://github.com/rvdbreemen/OTGW-firmware/issues/746#issuecomment-8005452473. AC4 was tested with headless Chrome on the laptop, not on a phone; the reply asks the reporter to try it on their iPhone.
 
 In Review, not Done: this repair made the header show '1 connection issue' before the first health answer (finding above). The fix is in beta.776, which is not on dev yet. All five criteria have their evidence. The GitHub issue stays open until the reporter answers.
+
+GitHub #746 is closed now, on the decision of Robert, interactive in the coordinator session, 2026-12-27, 11:46: "Nu al bij beta/RC". That is before the stable release: the repair is in v2.0.0-beta.1017 (RC4). The reply thanks the reporter, names the beta and says that the issue can be opened again. This replaces the line in the Final Summary that the issue stays open until the reporter answers. The question to Robert called this issue "grotendeels" (for the most part) in RC4.
+
+Closed on 2026-12-27 at 11:48. Not built from the suggestion of the reporter, and said so in the closing reply: while the page is still connecting, the status shows "Disconnected" and not "connecting". No task for it.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
