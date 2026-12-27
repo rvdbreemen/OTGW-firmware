@@ -19326,7 +19326,7 @@
       "path": "ADR-422-the-gateway-s-own-read-of-the-flow-temperature-waits-45-s-for-the-thermostat-tries-again-after-10-s-and-stops-after-three-unknown-dataid-answers-amends-adr-383-and-adr-224.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "decision_summary": "The gateway reads MsgID 25 itself only when the thermostat has not asked it for 45 s, tries again after 10 s while SA...",
       "topics": [
         "flow temperature",

@@ -53,6 +53,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert accepted it, on 2026-12-26 at 21:36 (2026-12-26T20:36:52Z): '1 ja 2 ja' (1 yes, 2 yes), to the coordinator, who put point 5 (stop after three Unknown-DataID answers) to Robert separately. Robert chose the text of criterion 3 of TASK-3779 at 21:28. Robert has not read the text of this ADR"
     changed_via: adr-kit lifecycle
+  - date: 2026-12-27
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "MsgID 70 and 101 added to point 7, status unchanged. Robert, interactive in the coordinator session on 2026-12-27: 'Ja, meenemen (Recommended)', passed on by the coordinator in a message of 09:21. The question said that ADR-422 gets these two numbers. otgw-architect had advised it at 00:11"
+    changed_via: "edit by otgw-dev on the coordinator's order, because otgw-architect was offline"
 ```
 
 ## Context
@@ -78,7 +83,7 @@ The gateway reads MsgID 25 itself only when the thermostat has not asked it for 
 4. **How often.** At most two reads of the thermostat per 30 s get the boiler's last value. While the boiler does not answer our reads that can be four: three for MsgID 25 and one for MsgID 28.
 5. **Stopping.** Our own reads of MsgID 25 or 28 stop after three Unknown-DataID answers in a row to that MsgID. Any other answer, or a restart, starts the count again. MsgID 28 uses the counter that exists (`getUnknownCount()`). That counter leaves MsgID 25 out (`otdPicMandatoryId()`, `OTDirect.ino:2668`), so 25 gets a count of its own.
 6. **The stored mark does not change.** SAT, the reads on a PIC board and the web page keep using it. SAT still gives the boiler back at the first Unknown-DataID; point 5 only lets it come back.
-7. **Questions with an index** (MsgID 11, 13, 89, 91, 93, 94, 95, 106 and 108) are never replaced, for both values.
+7. **Questions with an index** (MsgID 11, 13, 89, 91, 93, 94, 95, 106 and 108) are never replaced, for both values. Neither are MsgID 70 and 101: as in MsgID 0, the thermostat sends flags of its own in the question, and a changed flag must reach the boiler at once.
 
 ## Decision Contract
 
