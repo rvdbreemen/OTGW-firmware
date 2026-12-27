@@ -11812,6 +11812,7 @@
     }
     if (!regForce && !regRetry && (document.hidden || document.getElementById('onbBack'))) { regPlan(REG_AGAIN_MS); return; }   // waiting, no request
     if (!setData.ui_onboarded) {   // the settings are not in yet; the page itself stops asking for them after a few seconds
+      if (document.hidden && !regForce) { regPlan(REG_AGAIN_MS); return; }   // fetchSettings() also asks for the sensors: only for a page in view
       if (regTries >= REG_TRIES && !Object.keys(setData).length) fetchSettings();
       lookAgain(); return;
     }
