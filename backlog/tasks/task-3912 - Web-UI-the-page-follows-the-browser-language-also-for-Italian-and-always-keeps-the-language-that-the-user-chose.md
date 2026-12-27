@@ -7,10 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-27T09:38:34Z'
-updated_date: '2026-12-27T09:38:50Z'
+updated_date: '2026-12-27T09:40:41Z'
 field_updated_at:
   status: '2026-12-27T09:38:50.558Z'
   assignee: '2026-12-27T09:38:50.558Z'
+  content: '2026-12-27T09:40:41.770Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -45,4 +46,11 @@ Not in this task: the pages that the firmware serves itself (update, setup porta
 - [ ] #4 Without internet, or when the pack is missing, the page stays English and works
 - [ ] #5 The tests for 1 and 2 are red on the page before the change and green after it
 - [ ] #6 ADR-428 is Accepted before the change is released, and chapter 3 of the manual (en, nl) describes the new behaviour
+- [ ] #7 The website (another repository) keeps the language that the visitor chooses in the menu; the English page goes to the kept language, or else to the browser language; a direct link such as /de/ keeps its language. Checked in a real browser before it is published
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The website belongs to this task after all, as #7, by order of the coordinator, 2026-12-27, 10:41; no task of its own. The text of #7 follows the proposal that Robert answered at 10:37 with "Ja, bouwen en publiceren (Recommended)". Only the pages that the firmware serves itself stay outside this task.
+<!-- SECTION:NOTES:END -->
