@@ -3,12 +3,15 @@ id: TASK-3704
 title: >-
   OTGW32 without PSRAM gives no network answer for 1 to 4 minutes after a page
   load at boot
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-27T00:26:27Z'
+updated_date: '2026-12-27T00:30:25Z'
 field_updated_at:
   content: '2026-12-27T00:26:27.216Z'
+  status: '2026-12-27T00:30:25.135Z'
+  assignee: '2026-12-27T00:30:25.135Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -17,6 +20,9 @@ ordinal: 3680000
 workflow_history:
   - at: '2026-12-27T00:26:27Z'
     checked: {ac: [2, 3, 4]}
+  - at: '2026-12-27T00:30:25Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
