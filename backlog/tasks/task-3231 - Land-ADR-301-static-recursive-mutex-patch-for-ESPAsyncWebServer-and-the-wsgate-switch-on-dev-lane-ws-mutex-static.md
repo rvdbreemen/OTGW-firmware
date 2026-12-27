@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-27T07:49:47Z'
+updated_date: '2026-12-27T07:54:24Z'
 field_updated_at:
   status: '2026-12-27T04:27:15.697Z'
   assignee: '2026-12-26T09:39:33.906Z'
-  content: '2026-12-27T07:49:47.435Z'
+  content: '2026-12-27T07:54:24.469Z'
 labels:
   - firmware
   - websocket
@@ -77,4 +77,6 @@ Static RAM +92 B (204360 B in total, limit 204376 B); the image does not grow.
 Criterion 4, Robert, interactive 08:47 on 2026-12-27. RC4 (beta.1017) may go out while it is open: "Ja, RC4 nu (Recommended)". Reading of "while two /ws connections keep reconnecting": two programs that keep trying count, also when nothing arrives at the gateway: "Ja, proberen telt (Recommended)". The question said that this takes 20 holds, about 2 hours per board.
 
 Bench 2026-12-27 on an OTGW32 without PSRAM, bench build beta.1018+4f4c2d2 (the source of beta.1017 with a repaired test key), 3 holds: under 3072 B for 60 s each time, with one gap of 14 to 16 ms at the start of each; lowest 1804 B. Two programs kept trying, none of their tries reached the gateway. No restart, crash log empty; it worked again afterwards, in one of the three after a WiFi outage. #4 stays open: 3 of 20 holds on this board, and none on an Original OTGW with this test key. Open point: free memory at rest fell from 121120 B before the first hold to 115828 B after the second, and was 120644 B after the third; the cause is not known. Evidence: OTGW-field-data/bench-unit2/3231/h1 and the ledger of beta.1018+4f4c2d2.
+
+Order of the holds for criterion 4, Robert, interactive 08:49 on 2026-12-27: those on the Original OTGW only "Als jij thuis bent (Recommended)", because only Robert can bring that board back when it hangs and it now does the stable run. The OTGW32 part goes on on the second OTGW32. Risk named in the question about RC4: on 2026-12-07 the repaired code restarted in 2 of 15 tries, cause unknown (note above). RC4 went on with that risk.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-27T00:30:25Z'
+updated_date: '2026-12-27T07:54:23Z'
 field_updated_at:
-  content: '2026-12-27T00:26:27.216Z'
   status: '2026-12-27T00:30:25.135Z'
   assignee: '2026-12-27T00:30:25.135Z'
+  content: '2026-12-27T07:54:23.103Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -115,4 +115,6 @@ Evidence: OTGW-field-data/bench-76/2026-12-26/rc3 (ab13.out, part2.out, part3.ou
 Same cause as TASK-3628? Not shown, and the two look different. TASK-3628: OTGW32 on a network cable, all network services stop at once with a healthy heap, and the unit does not come back by itself. TASK-3704: WiFi, during a heavy page load with very little free memory at the start, and it ended by itself, in the known cases at a WiFi drop with reason 16. The cause is unknown in both, so a shared cause is not ruled out either. TASK-3628 has no reproduction and no measurement of the layer (its criteria 2 and 3 are open). Source: notes of both tasks, read on 2026-12-27.
 
 Asked by otgw-heap, agreed by the coordinator (2026-12-27, 00:20); otgw-docs compared the figures with the raw files.
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:49, to the question what to do when no signal from the field comes (testers were asked at 08:04): "Ontheffen (Recommended)". The option said: stable may go on with the bench evidence, a line at the known issues and a follow-up task. The waiver holds only when no signal comes, so nothing is ticked and no waiver line is written yet. When it is used: criterion 1 (the layer that stops) stays unproven, the known issue stays in the notes of 2.0.0 and the follow-up task looks for the cause.
 <!-- SECTION:NOTES:END -->

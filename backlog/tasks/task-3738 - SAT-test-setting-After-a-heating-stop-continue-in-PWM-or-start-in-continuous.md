@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T11:42:31Z'
-updated_date: '2026-12-24T11:53:41Z'
+updated_date: '2026-12-27T07:54:20Z'
 field_updated_at:
-  content: '2026-12-24T11:53:41.550Z'
+  content: '2026-12-27T07:54:20.408Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -49,4 +49,6 @@ Scope for AC5, Robert, typed in the coordinator session, 14:38 local 2026-12-23 
 2026-12-24: AC2 and AC3 count all seven stops. Robert, interactive in the coordinator session, 12:33 on 2026-12-24: "Ja, zeven stops (Recommended)". The seven, from ADR-374 (section Terms): cold cutoff, all valves closed, summer simmer, the boiler fault stop, and the hand-backs to the thermostat for a missing outside temperature, a missing flow temperature and an OpenTherm loss. Old text of AC2: With the default, a host test on the real code shows the same sequence as before the change for the three full heating-off paths Old text of AC3: With "Start in continuous", a host test on the real code shows that after each of the three paths the first heating start runs in continuous, and that the hourly start counter is kept
 
 AC8 (otgw-docs, 2026-12-24): the follow-up task is TASK-3816, milestone 2.0.0.
+
+Robert, interactive in the coordinator session, 2026-12-27, to the question what to do with this task, which is not in RC4: "Toch in 2.0.0" (08:49), and on the order: "RC4 nu, daarna RC5 (Recommended)" (08:50). So it stays in 2.0.0 and goes into the next candidate (RC5). The three days of the stable run start again on RC5. It is built and tested as beta.1016 according to the coordinator; its criteria are ticked when the evidence is in and the code is on dev.
 <!-- SECTION:NOTES:END -->
