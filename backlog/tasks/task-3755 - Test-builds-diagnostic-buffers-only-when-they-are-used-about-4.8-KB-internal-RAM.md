@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T08:31:51Z'
+updated_date: '2026-12-27T08:58:29Z'
 field_updated_at:
   status: '2026-12-27T08:29:40.455Z'
   assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T08:31:51.746Z'
+  content: '2026-12-27T08:58:29.308Z'
 labels:
   - heap
   - diagnostics
@@ -57,4 +57,8 @@ Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text o
 Plan of otgw-heap, 2026-12-27, 09:29, for the connect trace tables sConnProbe and sConnTrace: they are not removed, but live on the heap only while the measurement runs, with the same output, so the bench criterion of ADR-265 keeps working. That saves 992 B of static RAM in every build (computed). It departs from ADR-053 (fixed buffers), so it needs an ADR of its own that Robert accepts first; otgw-heap writes it as Proposed. Robert has not decided on this part yet.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:30, on the connect trace tables (memory only while the measurement runs, same output, a new ADR because it departs from ADR-053): "Ja, in RC5 (Recommended)". The option said: 992 B gained in the stable version too, as a separate commit; he accepts the ADR later, otherwise it is taken out. This replaces the last sentence of the note above. #5 is new and holds this choice.
+
+From otgw-heap, 2026-12-27, 09:58: ADR-425 (Proposed, not accepted) covers criterion 5, the connection measurement on the heap, and the table of the REST requests. It adds one exception to ADR-053. The number was given out by The Boss at 09:57.
+
+The new tests fail on the old code: 5 failed, 25 passed on a47ade5c0 (test_tcp_ring_diag, test_heaphold_hook, test_rest_gate_diag). The code for beta.1021 is not committed yet. The saving of 4,804 B is computed, not measured.
 <!-- SECTION:NOTES:END -->
