@@ -3,16 +3,16 @@ id: TASK-3916
 title: >-
   Manual: say that the gateway keeps the last OT= outside temperature and that
   SAT can go on using it
-status: In Review
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-27T12:20:43Z'
-updated_date: '2026-12-27T12:33:38Z'
+updated_date: '2026-12-27T12:43:57Z'
 field_updated_at:
-  status: '2026-12-27T12:33:38.785Z'
+  status: '2026-12-27T12:43:57.186Z'
   assignee: '2026-12-27T12:30:48.416Z'
   labels: '2026-12-27T12:30:48.416Z'
-  content: '2026-12-27T12:33:38.785Z'
+  content: '2026-12-27T12:43:57.186Z'
 labels:
   - docs
   - sat
@@ -30,6 +30,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-27T12:43:57Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -67,6 +70,8 @@ How to clear it: OT=99 or OT=-. "A value of 64 or more" in chapter 9 is too wide
 otgw-docs, 2026-12-27: the number in Home Assistant goes from -40 to 50 (MQTTHaDiscovery.cpp, the entry for Toutside_override), so a value of 99 cannot be entered there. The text must name another way to send OT=99. Whether the kept value survives a restart of the PIC was not checked.
 
 Robert, interactive, answer read back from the session log of 2026-12-27 12:29 UTC: "In 2.0.0 (Recommended)" (manual text only, no firmware change).
+
+The host test is on dev in d7baf670c. Done on the word of the coordinator, 2026-12-27 13:43.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

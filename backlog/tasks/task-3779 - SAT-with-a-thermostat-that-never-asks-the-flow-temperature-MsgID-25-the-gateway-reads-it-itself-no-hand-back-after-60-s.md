@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-27T08:47:30Z'
+updated_date: '2026-12-27T13:00:26Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-27T08:47:30.386Z'
+  content: '2026-12-27T13:00:26.756Z'
 labels:
   - firmware
   - sat
@@ -108,4 +108,16 @@ Criterion 3 says "while the boiler does not answer our reads, at most four per 3
 Static RAM: 5 bytes (otdFlowLastSlotMs, otdFlowUnknownRow); two error codes (otdTimingHookErr, otdPadErr) go from four bytes to one and give back about 6. Not measured yet.
 
 Not proven. Criterion 4: a gateway with a thermostat and a boiler. None of the three bench boards sees a thermostat or a boiler on 2026-12-27 (read by their testers), and the new read works only with both and with the SAT simulation off. The German, Italian and Greek lines were not read by a native speaker.
+
+2026-12-27, bench on an OTGW32 in gateway mode, bench-only image 2.0.0-beta.1029+6782b45, 10:44 to 11:09. Thermostat and boiler were imitated inside the firmware; the OpenTherm line itself was not used. SAT ran for real.
+
+Scene 1, a thermostat that never asks MsgID 25 but repeats another supported read: SAT took control after 7 s and kept it for 15 minutes; 26 own reads of MsgID 25, longest time between two 36,130 ms; 910 questions of the thermostat, 910 answers, 0 wrong at the end of the scene, after 912 s (the ledger names the state at 900 s: 897 and 897, and 25 own reads).
+
+Scene 2, the same thermostat with the gateway's own read kept off: SAT handed back after 59 s. This is the counter-proof.
+
+Scene 3, a thermostat that leaves no room: pm25_no_slot is true and the SAT page says why SAT cannot regulate.
+
+Still open for criterion 4 ("Bench on an OTGW32 ..."): the field proof, a tester with a real thermostat and boiler (Robert, 2026-12-27 09:16: "Nabootsing plus veld (Recommended)").
+
+Evidence: OTGW-field-data/bench-unit2/1029/chain.out and A3_line.png, and the ledger of beta.1029+6782b45 (13:23).
 <!-- SECTION:NOTES:END -->
