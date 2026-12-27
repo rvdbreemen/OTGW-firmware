@@ -4,8 +4,12 @@ title: >-
   Internal RAM: malloc and free move from IRAM to flash, about 6.6 kB, after a
   speed measurement
 status: To Do
-assignee: []
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
+updated_date: '2026-12-27T08:28:31Z'
+field_updated_at:
+  assignee: '2026-12-27T08:28:31.960Z'
 labels:
   - heap
   - build

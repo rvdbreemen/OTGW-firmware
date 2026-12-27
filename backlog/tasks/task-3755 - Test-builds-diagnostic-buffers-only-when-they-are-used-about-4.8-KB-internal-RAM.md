@@ -3,18 +3,25 @@ id: TASK-3755
 title: >-
   Test builds: diagnostic buffers only when they are used, about 4.8 KB internal
   RAM
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T08:27:03Z'
+updated_date: '2026-12-27T08:29:40Z'
 field_updated_at:
-  content: '2026-12-27T08:27:03.190Z'
+  assignee: '2026-12-27T08:28:15.172Z'
+  content: '2026-12-27T08:29:40.455Z'
+  status: '2026-12-27T08:29:40.455Z'
 labels:
   - heap
   - diagnostics
 milestone: 2.0.0
 dependencies: []
 ordinal: 3714000
+workflow_history:
+  - at: '2026-12-27T08:29:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -45,4 +52,6 @@ Milestone 2.0.1 to 2.0.0, for RC5. Robert, typed in the otgw-heap session, 2026-
 What proposal 1 of the memory report of 2026-12-27 says: g_restRows without the three measuring series saves 2560 B (rmax_n1_p95, dur_p99_ms and life_p99_ms go from the restgate debug route; counts and maxima stay). g_tcpRing at 10 B per sample saves 480 B. Together 3040 B, prerelease builds only, computed. TASK-3692 is Done, so the 512 B rring need not be kept any more. Two points: criterion #2 asks for the same output as before, and that does not hold for these three fields; its text needs a decision of Robert. And the connect trace tables sConnProbe and sConnTrace (992 B, ADR-265) have no decision yet.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #2: "Ja, behalve die drie velden (Recommended)". Old text: "The diagnostics give the same output as before when switched on"
+
+Plan of otgw-heap, 2026-12-27, 09:29, for the connect trace tables sConnProbe and sConnTrace: they are not removed, but live on the heap only while the measurement runs, with the same output, so the bench criterion of ADR-265 keeps working. That saves 992 B of static RAM in every build (computed). It departs from ADR-053 (fixed buffers), so it needs an ADR of its own that Robert accepts first; otgw-heap writes it as Proposed. Robert has not decided on this part yet.
 <!-- SECTION:NOTES:END -->

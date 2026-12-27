@@ -3,9 +3,14 @@ id: TASK-3905
 title: >-
   Internal RAM: FreeRTOS code that never runs in an interrupt moves from IRAM to
   flash, about 9.8 kB
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-27T08:21:36Z'
+updated_date: '2026-12-27T08:29:42Z'
+field_updated_at:
+  assignee: '2026-12-27T08:28:24.957Z'
+  status: '2026-12-27T08:29:42.829Z'
 labels:
   - heap
   - build
@@ -16,6 +21,9 @@ ordinal: 3861000
 workflow_history:
   - at: '2026-12-27T08:21:44Z'
     status: To Do
+  - at: '2026-12-27T08:29:42Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
