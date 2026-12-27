@@ -29,7 +29,7 @@ async function look(name, ws, health, fn) {
 }
 test('Monitor > Connection', { skip: !CHROME && 'no Chrome' }, async (t) => {
   await t.test('the first attempt of the live link: connecting, no issue', () => look('live-link-connecting', 'hang', {}, async (h, strip) => {
-    assert.match(await row(h, 'Live link'), /st-unknown .*Connecting/); assert.doesNotMatch(strip, /issue/);
+    assert.match(await row(h, 'Live link'), /st-unknown .*Connecting/); assert.doesNotMatch(strip, /issue|All systems/); assert.match(strip, /checking/);
     assert.equal(await h.evalJs(`document.getElementById('hdrStatus').classList.contains('down')`), false);
   }));
   await t.test('the attempt fails: disconnected, one issue', () => look('live-link-down', 'fail', {}, async (h, strip) => {

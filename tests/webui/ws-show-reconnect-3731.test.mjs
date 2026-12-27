@@ -26,25 +26,33 @@ function page() {
   const setT = (fn, ms) => { timers.push({ fn, ms, id: timers.length + 1 }); return timers.length; };
   const clearT = (id) => { if (timers[id - 1]) timers[id - 1].dead = true; };
   function FakeWS() { this.readyState = 0; this.close = () => {}; sockets.push(this); }
-  const doc = { hidden: false, addEventListener: (n, fn) => { if (n === 'visibilitychange') listener = fn; } };
+  // a small DOM for the real renderConnStrip(): the bar at the top is the text of its one button
+  const el = () => ({ textContent: '', children: [], appendChild(c) { this.children.push(c); }, addEventListener() {} });
+  const strip = el(); const text = (n) => n.textContent + n.children.map(text).join('|');
+  Object.defineProperty(strip, 'textContent', { get: () => '', set: () => { strip.children = []; } });
+  const doc = { hidden: false, addEventListener: (n, fn) => { if (n === 'visibilitychange') listener = fn; }, createElement: el,
+    getElementById: (id) => (id === 'connStrip' ? strip : null) };
   const body = `
     var ws = null, wsTimer = null, wsOpenMs = 0, wsLastMsgMs = 0, WS_PATH = '/ws', BASE = '', location = { protocol: 'http:', host: 'x' };
-    var psMode = false, gDallas = null, satPollTimer = null, blePollTimer = null, CONN = { ws: { s: 'st-unknown', detail: '' } };
+    var psMode = false, gDallas = null, satPollTimer = null, blePollTimer = null, healthSeen = false,
+      CONN = { ws: { s: 'st-unknown', detail: '' }, mqtt: { s: 'st-ok' }, wifi: { s: 'st-ok' }, boiler: { s: 'st-ok' }, therm: { s: 'st-ok' } };
     function noteWsMark() {} function onWsMessage() {} function fetchSeed() {} function renderConnDetail() {}
-    function renderConnMap() { SHOWN.push(CONN.ws.s); } function renderConnStrip() {} function scheduleRender() {} function t(k) { return k; }
+    function renderConnMap() { SHOWN.push(CONN.ws.s); } function scheduleRender() {} function showPage() {}
+    function t(k, p) { return k + (p && p.count ? ' ' + p.count : ''); }
     function dropWeatherOutside() {} function fetchWeather() {} function fetchConn() {} function fetchSatPage() {} function fetchSatStatus() {}
     function pollDallasDiscovery() {} function fetchBle() {}
     var gHistFails = 0, hidLastMs = 0, HID_DUE_MS = 45000, HID_FIRST_MS = 15000;   // TASK-3854
     function hiddenRound() {} function graphHistoryAgain() {} function isMonitorVisible() { return false; } function renderGraph() {}
+    ${cut('function renderConnStrip()', '// Keep the firmware-style header status pill')} }
     ${cut('function connectWs()', '// ---------- render scheduling')}
     ${cut('var hiddenSince = 0;', '// Hooks for later phases')}
-    return { live: setLiveLink, connectWs: connectWs, conn: CONN, pause: function () { wsPaused = true; }, state: function () { return { attempt: wsAttempt, hasTimer: !!wsTimer, paused: wsPaused }; },
+    return { live: setLiveLink, seen: function () { healthSeen = true; renderConnStrip(); }, connectWs: connectWs, conn: CONN, pause: function () { wsPaused = true; }, state: function () { return { attempt: wsAttempt, hasTimer: !!wsTimer, paused: wsPaused }; },
              grow: function (n) { wsAttempt = n; } };
   `;
   const api = new Function('WebSocket', 'setTimeout', 'clearTimeout', 'document', 'SHOWN', body)(FakeWS, setT, clearT, doc, shown);
   const hide = () => { doc.hidden = true; listener(); };
   const show = () => { doc.hidden = false; listener(); };
-  return { api, sockets, timers, shown, hide, show };
+  return { api, sockets, timers, shown, hide, show, bar: () => text(strip).split('|')[1] };
 }
 // a socket that opened and then dropped while the page was away: ws is null and a retry is waiting
 function dropped() {
@@ -152,4 +160,38 @@ test('a socket that was closing when the page came back: the next attempt is a f
   const p = page(); p.api.connectWs(); p.sockets[0].readyState = 1; p.sockets[0].onopen(); p.sockets[0].readyState = 2;
   p.hide(); p.show(); p.sockets[0].readyState = 3; p.sockets[0].onclose();
   assert.equal(p.sockets.length, 2); assert.equal(p.api.conn.ws.s, 'st-unknown');
+});
+
+// Review of TASK-3914 by otgw-dev-2: three moments right after the page is back on the screen.
+test('back with a socket that looks open but is dead: "connecting" at once, before its onclose', () => {
+  const real = Date.now; let now = 1e6; Date.now = () => now;
+  try {
+    const p = page(); p.api.connectWs(); const s = p.sockets[0]; s.close = () => { s.readyState = 2; };
+    s.readyState = 1; s.onopen(); p.api.seen(); assert.equal(p.bar(), 'conn.all_ok');
+    p.hide(); now += 60000; p.show();
+    assert.equal(p.shown.at(-1), 'st-unknown', 'drawn at once');
+    p.api.live(); assert.equal(p.api.conn.ws.s, 'st-unknown', 'and still so when the health poll of the same return answers');
+    assert.equal(p.api.conn.ws.detail, 'graph.conn_ws_connecting');
+    s.readyState = 3; s.onclose(); assert.equal(p.api.conn.ws.s, 'st-unknown');
+    p.sockets[1].readyState = 3; p.sockets[1].onclose(); assert.equal(p.api.conn.ws.s, 'st-down', 'the new attempt failed');
+  } finally { Date.now = real; }
+});
+test('back while an attempt is under way: "connecting", and down when that one fails', () => {
+  const p = dropped(); p.api.connectWs(); p.api.live(); assert.equal(p.api.conn.ws.s, 'st-down');
+  p.show(); assert.equal(p.sockets.length, 2, 'the running attempt is kept');
+  assert.equal(p.shown.at(-1), 'st-unknown'); p.api.live(); assert.equal(p.api.conn.ws.s, 'st-unknown');
+  p.sockets[1].readyState = 3; p.sockets[1].onclose(); assert.equal(p.api.conn.ws.s, 'st-down');
+});
+test('back while the gateway cannot be reached: the bar never says that all is connected; a real fault still counts', () => {
+  const p = dropped(); p.api.seen(); assert.equal(p.bar(), 'conn.issues 1');
+  p.show(); assert.equal(p.bar(), 'graph.conn_checking', 'the attempt runs');
+  p.api.conn.boiler.s = 'st-down'; p.api.seen(); assert.equal(p.bar(), 'conn.issues 1', 'another part is down');
+  p.api.conn.boiler.s = 'st-warn'; p.api.seen(); assert.equal(p.bar(), 'conn.degraded 1');
+  p.api.conn.boiler.s = 'st-ok';
+  p.sockets[1].readyState = 3; p.sockets[1].onclose(); assert.equal(p.bar(), 'conn.issues 1', 'the attempt failed');
+  p.api.connectWs(); p.sockets[2].readyState = 1; p.sockets[2].onopen(); assert.equal(p.bar(), 'conn.all_ok');
+});
+test('back with a healthy socket: nothing changes', () => {
+  const p = page(); p.api.connectWs(); p.sockets[0].readyState = 1; p.sockets[0].onopen(); p.api.seen();
+  p.hide(); p.show(); p.api.live(); assert.equal(p.api.conn.ws.s, 'st-ok'); assert.equal(p.bar(), 'conn.all_ok');
 });

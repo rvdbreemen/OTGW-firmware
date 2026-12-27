@@ -2942,7 +2942,7 @@
     });
     var cls = worst === 'down' ? 'down' : (worst === 'warn' ? 'warn' : '');
     var label = worst === 'down' ? t('conn.issues', { count: issues }) :
-                (worst === 'warn' ? t('conn.degraded', { count: issues }) : (healthSeen ? t('conn.all_ok') : t('graph.conn_checking')));
+                (worst === 'warn' ? t('conn.degraded', { count: issues }) : (healthSeen && CONN.ws.s !== 'st-unknown' ? t('conn.all_ok') : t('graph.conn_checking')));   // TASK-3914: not while the live link connects
     strip.textContent = '';   // rebuild with DOM nodes (textContent — no HTML injection)
     var btn = document.createElement('button');
     btn.className = 'connsum' + (cls ? ' ' + cls : '');
@@ -3716,6 +3716,7 @@
     if (ws) {
       if (ws.readyState === 1 && !psMode && Date.now() - Math.max(wsOpenMs, wsLastMsgMs) >= WS_SHOW_SILENCE_MS) { try { ws.close(); } catch (e) { } }
       wsNow = !!ws && ws.readyState > 1;
+      if (ws && ws.readyState !== 1) { wsFirst = true; renderLiveLink(); }   // closing or connecting: the first attempt since the return
       return;
     }
     if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
