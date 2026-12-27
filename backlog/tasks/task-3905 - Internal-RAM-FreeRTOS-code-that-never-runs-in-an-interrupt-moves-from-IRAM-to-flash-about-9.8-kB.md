@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:36Z'
-updated_date: '2026-12-27T11:10:22Z'
+updated_date: '2026-12-27T12:52:01Z'
 field_updated_at:
   status: '2026-12-27T08:29:42.829Z'
   assignee: '2026-12-27T08:28:24.957Z'
-  content: '2026-12-27T11:10:22.116Z'
+  content: '2026-12-27T12:52:01.222Z'
 labels:
   - heap
   - build
@@ -33,6 +33,8 @@ workflow_history:
     checked: {ac: [4]}
   - at: '2026-12-27T10:18:40Z'
     checked: {ac: [6]}
+  - at: '2026-12-27T12:51:58Z'
+    unchecked: {ac: [4]}
 ---
 
 ## Description
@@ -52,7 +54,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [ ] #1 An ADR for this change is accepted by Robert before it goes to dev
 - [x] #2 The list of moved functions is that of the ESP-IDF version in our framework, and a check on the linker map fails the build when a listed function is in the wrong place; shown red once
 - [x] #3 It is shown, from the map or the code, that nothing that runs while the flash cache is off calls a moved function
-- [x] #4 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [ ] #4 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #5 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA of firmware and web files, and file writes under load, without a restart or crash log; OpenTherm timing and response times next to those of the build before it
 - [x] #6 python evaluate.py --quick shows no new FAIL
 - [ ] #7 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
@@ -78,4 +80,8 @@ otgw-heap, 2026-12-27: AC6: evaluate.py --quick 115 passed, 0 failed; 66 affecte
 Read back by otgw-docs, 2026-12-27: the list of 164 equals linker.lf of our ESP-IDF; check_freertos_flash.py, run on the images of beta.1020, 1021 and 1022, gives 126, 126 and 0 errors; the free memory starts at 0x3fcb4fb8 in 1021 and at 0x3fcb28b8 in 1022, 9984 B lower. #3 was judged on the walk through the calls and on the source, not on a unit. evaluate.py was not run again. Evidence: OTGW-field-data/_evidence/ram-20261227.
 
 2026-12-27, for #3: ADR-424 was extended after the tick (809463296, not on dev yet) with seven FreeRTOS functions that stay in internal memory and use a moved one, and with signal 14 of the WiFi driver. That signal takes a path through flash that was there before this change too; whether it ever comes is not known. WiFi has now been followed by two agent sessions, each with its own scripts (otgw-heap and otgw-dev-2); Bluetooth in full by otgw-heap and in part by otgw-dev-2. The second analysis tried to refute the conclusion and did not. Evidence: OTGW-field-data/_evidence/review-rc5-1023. The tick stays. Not shown on a unit. Read back by otgw-docs: the text, the output of the second analysis, and queue.c of our ESP-IDF at the cited lines; the machine code was not read again.
+
+2026-12-27, bench of beta.1039+2b300d1 (TASK-3905 and TASK-3906 together) on an Original OTGW with an ESP32-S3 module (PSRAM): 541 uploads of 90000 B, each read back with the right sha256, while Bluetooth was scanning (sensors heard again 45, 23 and 19 times); 38 settings saved; firmware and web files updated; 141 PIC commands sent and 141 right answers; soak 15.8 min, 96 of 96 samples. No unasked restart, crash log empty, no broken file. Not tested: real OpenTherm traffic, because nothing is connected to this board; the lines came from the built-in replay. Criterion 5 stays open: the OTGW32 half, and the OpenTherm timing and response times next to those of the build before it. Ledger of beta.1039+2b300d1, 13:49.
+
+Tick of criterion 4 taken away on 2026-12-27, on a question of otgw-heap. The measurement before and after on the same base is in the notes, but the limit is not lowered yet: commit 8fecdfedd says that scripts/static_ram_baseline.json stays at 199544 B until the build of RC5. otgw-dev records the limit once, after the last merge into lane/rc5. The criterion can be ticked when that lower limit stands in the same set of commits that goes to dev.
 <!-- SECTION:NOTES:END -->

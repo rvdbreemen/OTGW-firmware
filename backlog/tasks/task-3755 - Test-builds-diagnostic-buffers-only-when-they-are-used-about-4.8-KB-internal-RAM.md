@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T10:24:01Z'
+updated_date: '2026-12-27T12:51:56Z'
 field_updated_at:
   status: '2026-12-27T08:29:40.455Z'
   assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T10:24:01.164Z'
+  content: '2026-12-27T12:51:56.537Z'
 labels:
   - heap
   - diagnostics
@@ -30,6 +30,8 @@ workflow_history:
     checked: {ac: [4]}
   - at: '2026-12-27T10:21:58Z'
     checked: {ac: [6]}
+  - at: '2026-12-27T12:51:55Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -44,7 +46,7 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 - [ ] #2 The diagnostics give the same output as before when switched on, except the fields rmax_n1_p95, dur_p99_ms and life_p99_ms, which go
 - [x] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [x] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
-- [ ] #5 The connect trace tables of the MQTT connection (sConnProbe and sConnTrace, 992 B, all builds) take memory only while the measurement runs, with the same output as before. It is a separate commit, and it is taken out again when Robert does not accept its ADR
+- [x] #5 The connect trace tables of the MQTT connection (sConnProbe and sConnTrace, 992 B, all builds) take memory only while the measurement runs, with the same output as before. It is a separate commit, and it is taken out again when Robert does not accept its ADR
 - [x] #6 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
 
@@ -86,4 +88,8 @@ otgw-heap, 2026-12-27, for #6: beta.1020 -> beta.1021: -4808 B (test builds only
 Read back by otgw-docs, 2026-12-27: check_static_ram.py on the images gives the same figures for both commits (4808 B and 984 B), and the free memory starts at 0x3fcb0eb8 in beta.1023 and at 0x3fcb0ae0 in beta.1025.
 
 Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (Recommended)", to the question whether he accepts ADR-425. The question named both parts: the tables of the connection measurement, and the table of the REST requests in test builds. The option said that it comes in RC5 as beta.1033, and that he is told when the measurement on a unit shows nothing. The status in the ADR itself is set on the RC5 lane, because the file is not on dev yet.
+
+Criterion 5, 2026-12-27. Output: on an Original OTGW with an ESP32-S3 module (PSRAM), beta.1039+2b300d1 gives the same four line formats, with the same fields, as beta.883, beta.999 (0cbe961) and beta.999 (e3f3b88) on the same board; compared by otgw-heap and again by otgw-docs with the numbers masked. On beta.1039: "connect-trace end entries=8 samples=32 restarts=2 traceMin=72652 phaseMin=72652 match=1" and "connect-probe end kept=19 calls=339". Memory: read in the code (MQTTstuff.ino), taken in connTraceBegin() and connProbeReset() and given back in connTraceEnd() and connProbePrint(); static memory 984 B lower. Not tried: a start of the measurement when the memory for the tables cannot be had; from the code it then keeps no records and prints only the end line. Separate commit 3bee3acb9; ADR-425 accepted by Robert, interactive 11:22 on 2026-12-27: "Accepteren (Recommended)". Evidence: OTGW-field-data/bench-63/1039, 3745 and 3516ac9.
+
+Criterion 2 stays open. Seen on the same board on 2026-12-27: the first answer of debug/restgate has no rows, the second one has. The comparison with the build before it still has to run on an OTGW32.
 <!-- SECTION:NOTES:END -->

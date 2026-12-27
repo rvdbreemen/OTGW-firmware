@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T11:10:23Z'
+updated_date: '2026-12-27T12:52:03Z'
 field_updated_at:
   status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T11:10:23.593Z'
+  content: '2026-12-27T12:52:03.450Z'
 labels:
   - heap
   - build
@@ -34,6 +34,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T10:21:49Z'
     checked: {ac: [2]}
+  - at: '2026-12-27T12:51:59Z'
+    unchecked: {ac: [5]}
 ---
 
 ## Description
@@ -54,7 +56,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [x] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
 - [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
 - [x] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
-- [x] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
 - [x] #7 python evaluate.py --quick shows no new FAIL
 - [ ] #8 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
@@ -84,4 +86,8 @@ Read back by otgw-docs, 2026-12-27: check_heap_flash.py, run on the images of be
 otgw-heap, 2026-12-27, for #2: evidence isr_heap_proof.txt and isr_roles.txt in OTGW-field-data/_evidence/ram-20261227/, reviewed by otgw-docs on 2026-12-27: shown for firmware that only scans over Bluetooth; scripts/check_heap_flash.py refuses an image that can advertise, connect or synchronise. Limit: this is an analysis of code, not a trial on a unit.
 
 2026-12-27, for #2: ADR-426 was extended after the tick (a32c42526, not on dev yet) with esp_event_isr_post_to, a function for interrupts that calls free itself. That call never runs, because an event posted from an interrupt has no allocated data. WiFi has now been followed by two agent sessions, each with its own scripts (otgw-heap and otgw-dev-2); Bluetooth in full by otgw-heap and in part by otgw-dev-2. The second analysis tried to refute the conclusion and did not. Evidence: OTGW-field-data/_evidence/review-rc5-1023. The tick stays. Not shown on a unit. Read back by otgw-docs: the text, the output of the second analysis, and esp_event.c of our ESP-IDF at the cited lines; the machine code was not read again. The bench now also reports max_late_us for each run.
+
+2026-12-27, bench of beta.1039+2b300d1 (TASK-3905 and TASK-3906 together) on an Original OTGW with an ESP32-S3 module (PSRAM): 541 uploads of 90000 B, each read back with the right sha256, while Bluetooth was scanning (sensors heard again 45, 23 and 19 times); 38 settings saved; firmware and web files updated; 141 PIC commands sent and 141 right answers; soak 15.8 min, 96 of 96 samples. No unasked restart, crash log empty, no broken file. Not tested: real OpenTherm traffic, because nothing is connected to this board; the lines came from the built-in replay. Criterion 6 stays open: the OTGW32 half. Ledger of beta.1039+2b300d1, 13:49.
+
+Tick of criterion 5 taken away on 2026-12-27, on a question of otgw-heap. The measurement before and after on the same base is in the notes, but the limit is not lowered yet: commit 2b300d1a6 says that scripts/static_ram_baseline.json stays at 199544 B until the build of RC5. otgw-dev records the limit once, after the last merge into lane/rc5. The criterion can be ticked when that lower limit stands in the same set of commits that goes to dev.
 <!-- SECTION:NOTES:END -->
