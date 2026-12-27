@@ -73,6 +73,7 @@ static void onThermostatMsgID16(uint8_t msgType, uint16_t f88);
 static void clearWriteOverride(uint8_t msgId);
 static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius);
 static void clearRemoteOverride();
+static void controlBump() {}   // TASK-3852, real in tests/test_control_revision.py
 static bool isOTDirectEnabled() { return true; }   // TASK-1751: otdMqttSetRoomSetpoint() is cut from the real code
 static void otdRoom24OnRt(bool) {}   // TASK-3771: tests/test_room_temp_five_minutes_3771.py has the real one
 """

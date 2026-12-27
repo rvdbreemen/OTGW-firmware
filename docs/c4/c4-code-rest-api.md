@@ -140,8 +140,17 @@ recheck control state. The counter wraps to zero after 4294967295.
   Reads, retries, unchanged reports, replayed banners, MQTT reconnects and
   changes to the observed overrides array alone do not increment the counter.
 
-- **Not counted:** the thermostat itself ends a `TT=` or `TC=`, for example because
-  somebody turns it. A client has to follow the room setpoint for that.
+- Count when the thermostat ends a `TT=` or `TC=`. On OT-Direct the firmware ends it
+  itself: `onThermostatMsgID16()` (another setpoint) and `checkThermostatTimeout()`
+  (the thermostat is gone).
+- On a PIC the firmware derives it (`controlRevision.h`), because the PIC does not
+  report it. `controlPicAnswer9()` keeps the setpoint that the PIC gives the thermostat
+  (MsgID 9) and counts when that goes back to 0. `controlPicSetpoint()` applies the rule
+  of the PIC (gateway.asm 6.8) to the setpoint of the thermostat (MsgID 16).
+  `controlPicThermostatGone()` counts each "Thermostat disconnected".
+- Limits on a PIC: a `TT=0` can count twice (the command and its effect), a loss of the
+  thermostat counts without an active override too, and with `PS=1` there are no separate
+  frames, so another setpoint on the thermostat is not counted.
 - A PIC can refuse a command, or never receive it, after it was counted.
 
 Use the pair to invalidate cached assumptions. It cannot establish command

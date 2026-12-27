@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
 
 def source(ino):
     src = Path(ino).read_text(encoding="utf-8").replace("\r\n", "\n")
-    whole = late.source(ino)
+    whole = ("static void controlBump() {}\n" + late.source(ino))
     head = whole[:whole.index("int main(int argc, char** argv) {")]
     hw = alt.construct(src, r"^  else if \(cmd0 == 'H' && cmd1 == 'W'\) \{")
     a = src.index('      OTDDebugTln(F("OTD: full gateway reset"));')

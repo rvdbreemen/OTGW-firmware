@@ -159,6 +159,7 @@ static size_t strlcpy_P(char *d, const char *s, size_t n) { size_t l = strlen(s)
 static void otDirectBridgeWriteLine(const char *, size_t) {}
 static void processOT(const char *, int) {}
 static void otdForgetThermostatWrites() {}
+static void controlBump() {}   // TASK-3852, real in tests/test_control_revision.py
 static void clearRemoteOverride() { otRemoteOverride.mode = OT_OVERRIDE_NONE; }
 """
     a = src.find("// checkThermostatTimeout")

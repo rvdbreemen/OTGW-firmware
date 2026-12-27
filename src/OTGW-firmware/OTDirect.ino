@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.1027
+**  Version  : v2.0.0-beta.1028
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4219,6 +4219,7 @@ static void onThermostatMsgID16(uint8_t msgType, uint16_t f88) {
   if (otRemoteOverride.bAccepted || ++otRemoteOverride.mismatchCount >= OT_OVERRIDE_RELEASE_MISMATCHES) {
     OTDDebugTln(F("OTD: TT/TC released (thermostat setpoint differs)"));
     clearRemoteOverride();
+    controlBump();   // TASK-3852: no command ended it, so nothing else counts this
   }
 }
 
@@ -4500,7 +4501,10 @@ static void checkThermostatTimeout() {
       state.otd.bThermostatConnected = false;
       otdForgetThermostatWrites();   // TASK-1707: standalone writes its own values again
       // TASK-1804 A3: the PIC forgets a TT=/TC= override with the thermostat (Disconnect, gateway.asm 6.8 :1786-1788)
-      if (otRemoteOverride.mode != OT_OVERRIDE_NONE) clearRemoteOverride();
+      if (otRemoteOverride.mode != OT_OVERRIDE_NONE) {
+        clearRemoteOverride();
+        controlBump();   // TASK-3852: the thermostat took the override with it
+      }
       OTDDebugTf(PSTR("OTD: thermostat disconnected (no frame for %lus)\r\n"),
               elapsed / 1000UL);
       sendWebSocketJSON("{\"type\":\"status\",\"msg\":\"OTDirect: disconnected\"}");

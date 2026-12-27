@@ -90,7 +90,7 @@ int main(int argc, char** argv) {
 
 def source(ino):
     src = Path(ino).read_text(encoding="utf-8").replace("\r\n", "\n")
-    whole = late.source(ino)
+    whole = ("static void controlBump() {}\n" + late.source(ino))
     head = whole[:whole.index("int main(int argc, char** argv) {")]
     head = late.swap(head, "#define DebugTf(...)     ((void)0)\n",
                      "static int g_rrLogs = 0;\n#define DebugTf(...)     (void)(g_rrLogs += strstr(strFirst(__VA_ARGS__), \"RR=\") ? 1 : 0)\n"

@@ -527,11 +527,11 @@ Returns the values that the gateway puts in the place of a value of the thermost
 ```
 
 - `boot_id`: a random number for each start of the gateway, eight hexadecimal digits.
-- `control_revision`: goes up when the gateway accepts a `TT=`, `TC=` or `GW=` command, when the gateway changes mode and when the PIC restarts. It starts at 0 after each start of the gateway.
+- `control_revision`: goes up when the gateway accepts a `TT=`, `TC=` or `GW=` command, when the gateway changes mode, when the PIC restarts, and when the thermostat ends a `TT=` or `TC=` (somebody turns it, or it is gone). It starts at 0 after each start of the gateway.
 
 Compare both with your last answer. When one of them differs, check the state again; the size of the difference has no meaning. On a gateway with a PIC the command can still be on its way, so check again after a few seconds.
 
-**Not counted**: the thermostat itself ends a `TT=` or `TC=`, for example because somebody turns it. Follow the room setpoint for that.
+**When the thermostat ends a `TT=` or `TC=`**: the OTGW32 decides this itself and counts it at once. On the Original OTGW the PIC decides it and does not report it, so the gateway follows the messages between the thermostat and the PIC. Two limits there: it can count once too often, for example after `TT=0` or when the thermostat is gone without an active setpoint, and with `PS=1` it sees no separate messages, so it does not count another setpoint on the thermostat.
 
 ---
 

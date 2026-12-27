@@ -69,6 +69,7 @@
 **  TERMS OF USE: GNU GPLv3. See OTGW-firmware.h for the full notice.
 ***************************************************************************
 */
+#include "../../src/OTGW-firmware/controlRevision.h"
 #include <cstdio>
 #include <cstdint>
 #include <cstddef>

@@ -49,7 +49,7 @@ int main(int, char** argv) {
 
 def source(ino):
     src = Path(ino).read_text(encoding="utf-8").replace("\r\n", "\n")
-    whole = late.source(ino)
+    whole = ("static void controlBump() {}\n" + late.source(ino))
     head = whole[:whole.index("int main(int argc, char** argv) {")]
     stub = re.search(r"^static void otdZapInvalid\(uint8_t\) \{\}[^\n]*\n", head, re.M).group(0)
     head = late.swap(head, stub, "static void otdZapInvalid(uint8_t msgId);\n")
