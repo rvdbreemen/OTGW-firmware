@@ -19321,6 +19321,69 @@
       }
     },
     {
+      "id": "ADR-422",
+      "title": "The gateway's own read of the flow temperature waits 45 s for the thermostat, tries again after 10 s and stops after three Unknown-DataID answers (amends ADR-383 and ADR-224)",
+      "path": "ADR-422-the-gateway-s-own-read-of-the-flow-temperature-waits-45-s-for-the-thermostat-tries-again-after-10-s-and-stops-after-three-unknown-dataid-answers-amends-adr-383-and-adr-224.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The gateway reads MsgID 25 itself only when the thermostat has not asked it for 45 s, tries again after 10 s while SA...",
+      "topics": [
+        "flow temperature",
+        "ot-direct",
+        "sat"
+      ],
+      "aliases": [
+        "MsgID 25 read in the place of a thermostat read",
+        "TASK-3779"
+      ],
+      "components": [
+        "OT-Direct",
+        "SAT"
+      ],
+      "symbols": [
+        "isBoilerMsgIdUnsupportedRead",
+        "otdRetEligibleId",
+        "otdRetWanted"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep exactly one frame to the boiler per frame of the thermostat.",
+          "Use one function for both values, as ADR-383 says.",
+          "Show with a test that frames of OT-Direct set t25ReadMs."
+        ],
+        "must_not": [
+          "Replace a read for MsgID 25 while the thermostat asked MsgID 25 in the last 45 s.",
+          "Answer the thermostat with a value of 30 s or older.",
+          "Go on every 10 s when SAT has no usable value any more.",
+          "Change the stored mark or otdPicMandatoryId()."
+        ],
+        "exceptions": [
+          "A thermostat that asks MsgID 25 less than once per 45 s counts as one that does not ask it: reads of our own go out in between.",
+          "A thermostat that stops asking MsgID 25. The first read of our own comes after 45 s at the earliest. When the question that may be replaced comes only every 15 s or less often, SAT can give the boiler back once."
+        ],
+        "verification": [
+          "A thermostat that asks MsgID 25 every 41 s: no read is replaced for MsgID 25. Also not in the first 45 s after a restart.",
+          "One that never asks it, with one or two lost answers and a question every 3 s: SAT keeps a fresh value. Red with a fixed 30 s.",
+          "A boiler that never answers: reads at 30, 40 and 50 s, then every 30 s. Never more than four replaced reads in 30 s.",
+          "One or two Unknown-DataID answers and then a value: the reads go on and SAT comes back. Three in a row: they stop. A restart with the stored mark set: they go on. Red with the function that ADR-383 names.",
+          "A thermostat that reads MsgID 11 or 93 with a changing index: it never gets a cached answer. Red on the present code."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-423",
       "title": "The frost guard also acts after a safety stop of SAT (amends ADR-334)",
       "path": "ADR-423-the-frost-guard-also-acts-after-a-safety-stop-of-sat-amends-adr-334.md",
@@ -26436,6 +26499,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-224",
+      "target": "ADR-422",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-422",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-225",
       "target": "ADR-185",
       "type": "related",
@@ -29586,6 +29661,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-422",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -31362,6 +31443,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-383",
+      "target": "ADR-422",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-422",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-384",
       "target": "ADR-111",
       "type": "related",
@@ -32330,6 +32423,24 @@
     {
       "source": "ADR-421",
       "target": "ADR-247",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-422",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-422",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-422",
+      "target": "ADR-383",
       "type": "related",
       "resolved": true
     },
