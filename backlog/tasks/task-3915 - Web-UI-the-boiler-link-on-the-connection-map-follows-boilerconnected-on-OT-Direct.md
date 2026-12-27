@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T10:56:05Z'
-updated_date: '2026-12-27T11:24:38Z'
+updated_date: '2026-12-27T13:00:54Z'
 field_updated_at:
-  content: '2026-12-27T11:24:38.590Z'
+  content: '2026-12-27T13:00:54.687Z'
 labels:
   - webui
   - github
@@ -41,7 +41,7 @@ Robert, typed in the coordinator session, 2026-12-27: "Maak er taken van." (11:5
 <!-- AC:BEGIN -->
 - [ ] #1 The fault is reproduced first: with thermostat frames and a silent boiler on OT-Direct in gateway mode, the map shows the boiler as connected. When that does not happen, the task stops here and the notes say why
 - [ ] #2 Robert has accepted the amendment of ADR-155 before the code is on dev
-- [ ] #3 A test on the real page code (data/v2.js) is red before the change and green after: on OT-Direct the boiler link is connected with boilerconnected true, and disconnected and a connection issue with false, also when otgwconnected is true
+- [ ] #3 A test on the real page code (data/v2.js) is red before the change and green after: on OT-Direct the boiler link is connected only when boilerconnected and otgwconnected are both true, and disconnected and a connection issue when either is false
 - [ ] #4 The notes say how long it takes before a lost boiler shows, before and after the change
 - [ ] #5 The Original OTGW (PIC) and the thermostat link are unchanged; a test shows it
 - [ ] #6 Screenshot of the connection map before and after, with synthetic data
@@ -61,4 +61,6 @@ Time before a lost boiler shows. With a talking thermostat: before the change ne
 Evidence, 12:07 to 12:20: otd-thermostat-link-3732 15 of 15, on the old page the boiler case is red. connection-states-3914 (headless Chrome, fake gateway, also covers TASK-3914) 4 of 4 with the suite; on the old page the connecting case and the silent boiler case are red. connection-map-text-fits 3 of 3. Pictures before and after: OTGW-field-data/_builds/artifacts-b2b/tests-stack/shots-liveold and shots-live1037. evaluate.py --quick 114 passed, 0 failed.
 
 Not verified: the bench test on an OTGW32 (AC 7), which needs a build first.
+
+Text of criterion 3 changed. Robert, interactive in the coordinator session, answer read back from the session log of 2026-12-27 12:56 UTC: "Ja, aanpassen (Recommended)". The option said: the criterion then agrees with the accepted ADR and with the code. The old text: "A test on the real page code (data/v2.js) is red before the change and green after: on OT-Direct the boiler link is connected with boilerconnected true, and disconnected and a connection issue with false, also when otgwconnected is true".
 <!-- SECTION:NOTES:END -->
