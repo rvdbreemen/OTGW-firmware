@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T08:29:40Z'
+updated_date: '2026-12-27T08:31:51Z'
 field_updated_at:
-  assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T08:29:40.455Z'
   status: '2026-12-27T08:29:40.455Z'
+  assignee: '2026-12-27T08:28:15.172Z'
+  content: '2026-12-27T08:31:51.746Z'
 labels:
   - heap
   - diagnostics
@@ -36,6 +36,7 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 - [ ] #2 The diagnostics give the same output as before when switched on, except the fields rmax_n1_p95, dur_p99_ms and life_p99_ms, which go
 - [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #5 The connect trace tables of the MQTT connection (sConnProbe and sConnTrace, 992 B, all builds) take memory only while the measurement runs, with the same output as before. It is a separate commit, and it is taken out again when Robert does not accept its ADR
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -54,4 +55,6 @@ What proposal 1 of the memory report of 2026-12-27 says: g_restRows without the 
 Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #2: "Ja, behalve die drie velden (Recommended)". Old text: "The diagnostics give the same output as before when switched on"
 
 Plan of otgw-heap, 2026-12-27, 09:29, for the connect trace tables sConnProbe and sConnTrace: they are not removed, but live on the heap only while the measurement runs, with the same output, so the bench criterion of ADR-265 keeps working. That saves 992 B of static RAM in every build (computed). It departs from ADR-053 (fixed buffers), so it needs an ADR of its own that Robert accepts first; otgw-heap writes it as Proposed. Robert has not decided on this part yet.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:30, on the connect trace tables (memory only while the measurement runs, same output, a new ADR because it departs from ADR-053): "Ja, in RC5 (Recommended)". The option said: 992 B gained in the stable version too, as a separate commit; he accepts the ADR later, otherwise it is taken out. This replaces the last sentence of the note above. #5 is new and holds this choice.
 <!-- SECTION:NOTES:END -->
