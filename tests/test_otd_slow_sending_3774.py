@@ -119,17 +119,20 @@ int main(int argc, char** argv) {
     printf("everyone=%u ", (unsigned)(g_now - t0));
   }
   if (what == 'c') {                                                    // the status changes while ten commands wait
+    const char* const name[3] = {"heating", "hotwater", "cooling"};       // the bits 0, 1 and 2 of the master status
+    for (int bit = 0; bit < 3; bit++) {
     uint32_t worst = 0;
     for (int k = 0; k < 50; k++) {
       runFor(20000 + 130 * k);
       for (uint32_t i = 0; i < 10; i++) otCmdEnqueue(0x10000000UL | ((200UL + i) << 16));
       for (int n = k % 3; n; ) if (step() >= 0) n--;
-      g_status ^= 0x0200;
+      g_status ^= 0x0100U << bit;
       const uint32_t t0 = g_now; while (step() != 0) {}
       if (g_now - t0 > worst) worst = g_now - t0;
       while (!otCmdQueueEmpty()) step();
     }
-    printf("wait=%u ", (unsigned)worst);
+    printf("%s=%u ", name[bit], (unsigned)worst);
+    }
   }
   if (what == 'f') {                                                    // SAT's flood: CS= at t = 0, 2, 4 ... and PM=25 at t = 1, 3, 5 ...
     uint32_t cs = 0, pm = 0, csAt = 0, pmAt = 0; clearCounts(); g_flood = true;
@@ -276,7 +279,8 @@ class SlowSending(unittest.TestCase):
                         r = self.go(case, boiler, 1000, late, loop)
                         self.assertLessEqual(r["turns0"], 3)
                         self.assertLessEqual(r["gap0"], 3 * 1150)
-                        # maxstart is only printed here: with the made-up loop delay of 140 ms it reaches 1155 ms. The checks on 1150 ms are in the other tests.
+                        # 1150 ms, or 1155 ms when the loop is late (TASK-3774 criterion 2). 1155 ms belongs to this made-up delay of 140 ms.
+                        self.assertLessEqual(r["maxstart"], 1155 if loop else 1150)
                         self.assertLess(r["two25"], SAT_FLOW_VALID_MS, SAT_LIMIT)
 
     def test_with_a_queue_that_is_never_empty_every_value_still_gets_a_turn(self):
@@ -318,8 +322,12 @@ class SlowSending(unittest.TestCase):
                     self.assertGreaterEqual(r["least"], 1, "every entry in use gets its turn")
                     self.assertEqual(r["active"], (104 if boiler == "all" else 18) - (case[0] == "i"), "the IDs that this boiler does not know are out of the table")
 
-    def test_a_changed_status_bit_goes_out_within_two_frames_with_a_full_queue(self):
-        self.assertLessEqual(self.go("change")["wait"], 2200)
+    def test_a_changed_status_bit_goes_out_within_two_seconds_with_a_full_queue(self):
+        # one waiting command goes first, then the status; 50 changes of each bit
+        r = self.go("change")
+        for bit in ("heating", "hotwater", "cooling"):
+            with self.subTest(bit=bit):
+                self.assertLessEqual(r[bit], 2000)
 
     def test_commands_and_the_table_take_turns(self):
         for boiler in ("all", "normal"):
