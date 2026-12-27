@@ -25,6 +25,19 @@ context_scope: "selective"
 
 Accepted, 2026-12-27.
 
+**The load limit is let go on purpose (2026-12-27, 18:14).** The measurement passed limit 3 of Verification, which would have stopped the change. Robert saw the figures and the limit, and answered, interactive in the coordinator session (2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." The advice, to withdraw the decision, was not chosen. The limits for the web page, REST and the OpenTherm timing stay in force; they are not measured yet.
+
+Extra time of `malloc` and `free`, on an OTGW32 without PSRAM, in the order before, after, before, after, windows of 5 minutes:
+
+| | At rest | Under load (15 page loads, about 370 REST calls) | Limit |
+|---|---|---|---|
+| Share of one core | 1.242 and 1.199 % | 5.918 and 6.006 % | 1 %, passed |
+| One `malloc` plus `free` at p99 | 0.887 and 0.819 ms | 0.819 and 0.819 ms | 1 ms, not passed |
+| Mean cycles of `malloc` | 2,250 to about 25,500 | 2,680 to about 21,100 | |
+| Mean cycles of `free` | about 990 to 32,500 | 980 to 17,200 | |
+
+The longest single call was a `free` of 40.7 ms, once under load; before the change the longest `free` in such a window was 3.7 and 5.5 ms. Measured with two probe builds, 2.0.0-beta.9822+bee3cd7 (before) and 2.0.0-beta.9823+cc0afbd (after), which hold the same change.
+
 ## Status History
 
 ```yaml
@@ -122,7 +135,7 @@ Our own interrupts are off during a flash write: no source file asks for `ESP_IN
 
 **Trade-offs**
 
-- `malloc` and `free` are slower when their code is not in the cache. How much is not known: Robert accepted this before the speed was measured. The measurement and its limits (Verification) stay to be done.
+- `malloc` and `free` are slower when their code is not in the cache. A call takes about 8 to 35 times as long on average, and that costs about 6 % of one core under load. Robert accepted that after the measurement (see Status). What it does to the web page, REST and the OpenTherm timing is not measured yet.
 - Bluetooth advertising, a connection or periodic synchronisation needs a new decision first.
 
 **Risks and mitigations**
