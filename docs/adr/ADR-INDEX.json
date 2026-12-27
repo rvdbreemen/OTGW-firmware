@@ -19422,6 +19422,61 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-429",
+      "title": "A gateway with remote telemetry on is always registered by the browser, and the registration goes first (amends ADR-401)",
+      "path": "ADR-429-a-gateway-with-remote-telemetry-on-is-always-registered-by-the-browser-and-the-registration-goes-first-amends-adr-401.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-27",
+      "decision_summary": "While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg...",
+      "topics": [
+        "privacy",
+        "registration",
+        "remote-telemetry",
+        "web-ui"
+      ],
+      "aliases": [
+        "telemetry on means registered"
+      ],
+      "components": [
+        "Web UI registration",
+        "Web UI remote telemetry"
+      ],
+      "symbols": [
+        "regByTel",
+        "regNoteAdd",
+        "telOnFirst"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send the registration before the request that turns telemetry on, or first wait 12 seconds for it.",
+          "Say beside every Yes to telemetry that it also registers, and what is sent.",
+          "Keep the stored choice for the registration as it is when telemetry goes on or off."
+        ],
+        "must_not": [
+          "Send the registration from the gateway.",
+          "Register a gateway that has telemetry off without the user's own choice.",
+          "Stop the upload because a registration is missing, or hold it back longer than the 12 seconds of point 3."
+        ],
+        "exceptions": [
+          "A board without PSRAM has no remote telemetry, so ADR-401 holds there without a change."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -32002,6 +32057,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-429",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -32436,6 +32503,30 @@
     {
       "source": "ADR-428",
       "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-429",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-429",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-429",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-429",
+      "target": "ADR-415",
       "type": "related",
       "resolved": true
     }

@@ -399,3 +399,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-421 | Accepted | - | The line buffer of the OpenTherm replay is allocated on the heap when a replay starts and freed when that replay ends. |
 | ADR-423 | Accepted | - | A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off. |
 | ADR-428 | Proposed | - | Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and... |
+| ADR-429 | Proposed | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |

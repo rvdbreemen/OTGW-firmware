@@ -78,6 +78,7 @@ test('ask true: Yes posts value true with the consent text version', { skip }, a
     await h.evalJs(`document.querySelector('#telAsk > button').click()`);
     await h.evalJs(`[].forEach.call(document.querySelectorAll('#telAskPop button'), function (b) { if (b.textContent === 'Yes, help out') b.click(); })`);
     assert.ok(await h.until(`!document.getElementById('telAsk')`, 10000));
+    for (let i = 0; i < 150 && !posts.length; i++) await sleep(100);   // TASK-3913: the registration goes first, at most 12 s
     assert.deepEqual(posts, [{ name: 'remotetelemetry', value: true, consentVersion: 1 }]);
   } finally { await h.close(); }
 });
