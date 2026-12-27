@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-27T09:38:34Z'
-updated_date: '2026-12-27T10:02:33Z'
+updated_date: '2026-12-27T10:24:02Z'
 field_updated_at:
   status: '2026-12-27T09:38:50.558Z'
   assignee: '2026-12-27T09:38:50.558Z'
-  content: '2026-12-27T10:02:33.388Z'
+  content: '2026-12-27T10:24:02.824Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -55,4 +55,6 @@ Not in this task: the pages that the firmware serves itself (update, setup porta
 The website belongs to this task after all, as #7, by order of the coordinator, 2026-12-27, 10:41; no task of its own. The text of #7 follows the proposal that Robert answered at 10:37 with "Ja, bouwen en publiceren (Recommended)". Only the pages that the firmware serves itself stay outside this task.
 
 Robert, interactive in the coordinator session, 2026-12-27, 10:54, to the question whether Italian stays automatic when GitHub then sees, without a click of the user, the public internet address and the address of the gateway in the home network: "Ja, toch automatisch". The option said that this stands in ADR-428 and in the release notes.
+
+Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (Recommended)", to the question whether he accepts ADR-428, with one sentence added about the address of the gateway in the home network. The status in the ADR itself is set on the RC5 lane, because the file is not on dev yet.
 <!-- SECTION:NOTES:END -->

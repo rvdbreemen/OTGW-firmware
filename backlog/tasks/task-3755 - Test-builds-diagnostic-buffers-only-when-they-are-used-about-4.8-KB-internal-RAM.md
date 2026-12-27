@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T10:21:58Z'
+updated_date: '2026-12-27T10:24:01Z'
 field_updated_at:
   status: '2026-12-27T08:29:40.455Z'
   assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T10:21:58.085Z'
+  content: '2026-12-27T10:24:01.164Z'
 labels:
   - heap
   - diagnostics
@@ -84,4 +84,6 @@ Read back by otgw-docs, 2026-12-27: the static memory and the start of the free 
 otgw-heap, 2026-12-27, for #6: beta.1020 -> beta.1021: -4808 B (test builds only). beta.1023 -> beta.1025, the connect trace tables: 182744 -> 181760 B (-984 B), the free memory starts 984 B lower, .ino.bin +96 B; also in a stable build. Both measured on builds with the same other sources. The number on a unit follows for information; when 984 B stays within the noise there, that is reported as such.
 
 Read back by otgw-docs, 2026-12-27: check_static_ram.py on the images gives the same figures for both commits (4808 B and 984 B), and the free memory starts at 0x3fcb0eb8 in beta.1023 and at 0x3fcb0ae0 in beta.1025.
+
+Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (Recommended)", to the question whether he accepts ADR-425. The question named both parts: the tables of the connection measurement, and the table of the REST requests in test builds. The option said that it comes in RC5 as beta.1033, and that he is told when the measurement on a unit shows nothing. The status in the ADR itself is set on the RC5 lane, because the file is not on dev yet.
 <!-- SECTION:NOTES:END -->
