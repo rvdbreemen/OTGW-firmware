@@ -3,9 +3,15 @@ id: TASK-3905
 title: >-
   Internal RAM: FreeRTOS code that never runs in an interrupt moves from IRAM to
   flash, about 9.8 kB
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-27T08:21:36Z'
+updated_date: '2026-12-27T09:23:35Z'
+field_updated_at:
+  status: '2026-12-27T08:29:42.829Z'
+  assignee: '2026-12-27T08:28:24.957Z'
+  content: '2026-12-27T09:23:35.047Z'
 labels:
   - heap
   - build
@@ -16,6 +22,9 @@ ordinal: 3861000
 workflow_history:
   - at: '2026-12-27T08:21:44Z'
     status: To Do
+  - at: '2026-12-27T08:29:42Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -38,4 +47,15 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [ ] #4 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #5 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA of firmware and web files, and file writes under load, without a restart or crash log; OpenTherm timing and response times next to those of the build before it
 - [ ] #6 python evaluate.py --quick shows no new FAIL
+- [ ] #7 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From otgw-heap, 2026-12-27, 09:58: ADR-424 (Proposed, not accepted) belongs to this task. Robert has not read it.
+
+Criterion 3, from the code: the callers in internal memory were read in the source of ESP-IDF 5.5.1, and the WiFi and Bluetooth interrupts were followed in the image of beta.1017 and the ROM. They use the FromISR functions, which stay in internal memory. Evidence: OTGW-field-data/_evidence/ram-20261227/. Nothing has been built or run on a unit.
+
+Robert, typed in the coordinator session, 2026-12-27, 10:21: "Voer alleen memoryverbeteringen uit door heap die echt aangetoond zijn dat ze winst opleveren." The last criterion holds this.
+<!-- SECTION:NOTES:END -->

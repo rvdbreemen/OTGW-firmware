@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-27T08:23:59Z'
-updated_date: '2026-12-27T08:25:26Z'
+updated_date: '2026-12-27T08:57:37Z'
 field_updated_at:
-  content: '2026-12-27T08:25:26.997Z'
   status: '2026-12-27T08:25:26.997Z'
   assignee: '2026-12-27T08:25:26.997Z'
+  content: '2026-12-27T08:57:37.912Z'
 labels:
   - firmware
   - github
@@ -55,4 +55,6 @@ Robert, interactive in the coordinator session, 2026-12-27, 09:21: "Ja, overzett
 
 <!-- SECTION:NOTES:BEGIN -->
 From otgw-dev-2, 2026-12-27: the return water poll (PR=D and PR=E every 60 s, only with sensor function R) is not paused for a client. That is the decision of Robert of 2026-12-19 in TASK-3584 ("9. Nee"), and this task does not change it. If the client was already connected before the first readout, a readout on request can be the moment at which the gateway learns that function, and then that poll starts.
+
+From otgw-dev-2, 2026-12-27: commit 92501ebc6 (beta.1024), local, not on dev yet. tests/test_pic_settings_on_request.py, 09:33: green on the new code; red on the old code (0 of 15 queries with a client connected); red on the new code without the line in fwupgradedone(). 13 more affected test files green at 09:43. evaluate.py --quick: 0 failed. Open: the build and the bench.
 <!-- SECTION:NOTES:END -->

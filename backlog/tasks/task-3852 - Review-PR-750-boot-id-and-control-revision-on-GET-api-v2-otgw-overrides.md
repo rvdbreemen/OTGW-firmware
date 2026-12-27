@@ -4,9 +4,9 @@ title: 'Review PR #750: boot id and control revision on GET /api/v2/otgw/overrid
 status: To Do
 assignee: []
 created_date: '2026-12-25T08:54:21Z'
-updated_date: '2026-12-27T08:22:20Z'
+updated_date: '2026-12-27T09:23:42Z'
 field_updated_at:
-  content: '2026-12-27T08:22:20.952Z'
+  content: '2026-12-27T09:23:42.787Z'
 labels:
   - github
   - pr
@@ -39,6 +39,7 @@ Robert welcomed the change on 2026-12-22 for a release after 2.0.0, so the miles
 - [ ] #3 The tests and the build are green on the head of the pull request
 - [ ] #4 Bench-tested by the bench-tester
 - [ ] #5 Merged only after a yes of Robert for this pull request
+- [ ] #6 The counter also goes up when the thermostat itself ends a TT= or TC=, on every supported board: the OTGW32 and the Original OTGW; a test is red on the old code and green on the fix for both
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -49,4 +50,14 @@ Robert, interactive in the coordinator session, 2026-12-27, 08:50, to the questi
 Robert, interactive in the coordinator session, 2026-12-27, 08:57, on PR #750 and the memory it needs: "Onderzoek wat P750 zo enorm veel geheugen kost voordat je überhaupt de volgende stap met Mersie doet leg mij dat uit en geef mij alternatieve hoe dit kunnen oplossen". So nothing is merged now: first the explanation of the memory cost and the alternatives go to Robert. The milestone stays 2.0.0 until he decides otherwise.
 
 Robert, typed in the coordinator session, 2026-12-27, 09:06: "Om PR750 te mergen, moet de geheugen vrijgemaakt worden. Laat heap op zoek gaan naar geheugenruimte en laat hem op zijn minst 3 voorstellen doen hoe we dit kunnen oplossen. Wees agressief in je pogingen. En doe je best." The room comes from TASK-3755, TASK-3905 and TASK-3906, all for RC5. The pull request needs 24 to 40 B according to its review; 16 B is free now. Nothing is merged yet, and #5 still asks for his yes on this pull request.
+
+Robert, interactive in the session of otgw-dev-2, 2026-12-27, 09:46, on PR #750: "Overnemen zoals hij is (Recommended)". The text of that choice: "Kost 8 bytes en past. Ik maak de merge klaar voor RC5: vijf testbestanden aanpassen, volledige testronde, build en bench. Is dat groen, dan geldt dit als je ja om PR #750 te mergen." So #5 is met only when the full test run, the build and the bench are green.
+
+From otgw-dev-2, 2026-12-27: merge prepared for RC5 as beta.1026, local merge commit f360a3d5e with the commits of the author in it, not on dev yet. Static RAM +8 B and image +512 B, measured on the source of beta.1017. Together with TASK-3738 and TASK-3908: 204352 B, 8 B less than the baseline. The bench steps are written. ADR-427 (Proposed) describes the two new fields and waits for Robert.
+
+2026-12-27, 10:00: the merge for RC5 is now d445231a0. The firmware equals f360a3d5e; only the API README, the C4 text and the CHANGELOG changed. They now say that the counter does not go up when the thermostat itself ends a TT= or TC=, for example because somebody turns it. So GH #737 is solved only in part. ADR-427 says the same and was read against the code by otgw-docs.
+
+Robert, interactive in the coordinator session, 2026-12-27, 10:06, on ADR-427: "Eerst OTGW32 meetellen". The question: the counter does not go up when somebody turns the thermostat and so ends a TT= or TC=, so GH #737 is solved only in part; accept the ADR and keep the PR in RC5? The option that he chose: "Lijkt 1 regel voor de OTGW32, extra commit in RC5; de Original OTGW blijft beperkt. ADR-tekst wordt dan aangepast." So the PR stays in RC5 with an extra commit of otgw-dev-2 (beta.1028), and ADR-427 is not accepted yet. This replaces the last sentences of the note of 10:00 for the OTGW32.
+
+Robert, typed in the coordinator session, 2026-12-27, 10:21: "Verder moet je de veranderingen waar je de tellers ophoogt voor alle boards ondersteunen, niet alleen voor OTG 32. Dus ook de original OTGW moet het krijgen." This replaces "de Original OTGW blijft beperkt" in the note on 10:06. #6 is new and holds this choice.
 <!-- SECTION:NOTES:END -->

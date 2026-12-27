@@ -4,8 +4,13 @@ title: >-
   Internal RAM: malloc and free move from IRAM to flash, about 6.6 kB, after a
   speed measurement
 status: To Do
-assignee: []
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
+updated_date: '2026-12-27T09:23:39Z'
+field_updated_at:
+  assignee: '2026-12-27T08:28:31.960Z'
+  content: '2026-12-27T09:23:39.098Z'
 labels:
   - heap
   - build
@@ -40,4 +45,17 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
 - [ ] #7 python evaluate.py --quick shows no new FAIL
+- [ ] #8 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From otgw-heap, 2026-12-27, 09:58: ADR-426 (Proposed, not written into the repository yet) belongs to this task. The number was given out by The Boss at 09:57.
+
+Criterion 2, static analysis of the image of beta.1017 and the ROM, not a measurement: the WiFi interrupt and the Bluetooth interrupts of a passive scan do not reach malloc or free. The Bluetooth interrupt for advertising does: r_lld_adv_frm_isr, r_lld_adv_adv_data_set, r_ble_util_buf_adv_tx_free, r_emi_free_em_mapping_by_offset, free. Our firmware only scans. The build check refuses an image that can advertise. Evidence: OTGW-field-data/_evidence/ram-20261227/isr_heap_proof.py and isr_heap_proof.txt.
+
+Criterion 3, the limits that stop the change are written down before any measurement: OTGW-field-data/_comms/bench-plan-rc5-ram.md, part 2.
+
+Robert, typed in the coordinator session, 2026-12-27, 10:21: "Voer alleen memoryverbeteringen uit door heap die echt aangetoond zijn dat ze winst opleveren." The last criterion holds this.
+<!-- SECTION:NOTES:END -->

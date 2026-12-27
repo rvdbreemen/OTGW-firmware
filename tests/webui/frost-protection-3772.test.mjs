@@ -158,3 +158,34 @@ for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
     });
   }
 }
+
+// TASK-3910: the look of the message on the SAT page, as on Home: room above it, and only the first sentence is bold.
+const LOOK = `(function () {
+  var e = document.getElementById('satFrost'), p = e.previousElementSibling;
+  while (p && (p.offsetParent === null || p.classList.contains('sr-only'))) p = p.previousElementSibling;
+  return { gap: p ? Math.round(e.getBoundingClientRect().top - p.getBoundingClientRect().bottom) : null,
+    bold: Array.from(e.querySelectorAll('b')).map((x) => [x.textContent, +getComputedStyle(x).fontWeight >= 700]), rest: +getComputedStyle(e).fontWeight };
+})()`;
+for (const [lang, theme, width] of [['en', 'light', 375], ['en', 'light', 1280], ['en', 'dark', 375], ['en', 'dark', 1280],
+  ['nl', 'light', 375], ['de', 'light', 375], ['el', 'light', 375], ['it', 'light', 375]]) {
+  test(`look on the SAT page, ${lang} ${theme} ${width}px: room above the message and only its first sentence is bold`, { skip, timeout: 120000 }, async () => {
+    const tools = lang === 'en' ? { frost_on: 'Frost protection is on.', frost_lost: 'Frost protection is on, but the room temperature is missing.' }
+      : JSON.parse(fs.readFileSync(path.join(PACKS, lang + '.json'), 'utf8')).tools;
+    const { h, ref } = await open(ON, { asset, width, height: 900,
+      beforeScript: `try{localStorage.setItem('otgw.lang','${lang}');localStorage.setItem('otgw-theme','${theme}')}catch(e){}` + (lang === 'it' ? REMOTE_IT : '') });
+    try {
+      await toSat(h);
+      assert.equal(await h.evalJs(`document.documentElement.getAttribute('data-theme')`), theme);
+      for (const [sat, key, icon] of [[ON, 'frost_on', '❄ '], [LOST, 'frost_lost', '⚠ ']]) {
+        ref.sat = sat;
+        const first = icon + (lang === 'it' ? tools[key].replace(/'/g, '\u2019') : tools[key]);
+        assert.ok(await h.until(`(${SAT} || '').indexOf(${JSON.stringify(first)}) === 0`, 40000), first);
+        if (shotDir) { await h.evalJs(`document.getElementById('satFrost').scrollIntoView({ block: 'center' })`); await h.shot(path.join(shotDir, `look-${key}-${lang}-${theme}-${width}.png`)); }
+        const look = await h.evalJs(LOOK);
+        assert.deepEqual(look.bold, [[first, true]]);
+        assert.equal(look.rest, 400, `${key}: the rest is not bold`);
+        assert.ok(look.gap >= 8 && look.gap <= 12, `${key}: ${look.gap} px above the message`);
+      }
+    } finally { await h.close(); }
+  });
+}

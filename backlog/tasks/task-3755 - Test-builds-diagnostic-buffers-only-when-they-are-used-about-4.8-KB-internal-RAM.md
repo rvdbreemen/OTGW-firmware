@@ -3,18 +3,25 @@ id: TASK-3755
 title: >-
   Test builds: diagnostic buffers only when they are used, about 4.8 KB internal
   RAM
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T08:27:03Z'
+updated_date: '2026-12-27T09:23:29Z'
 field_updated_at:
-  content: '2026-12-27T08:27:03.190Z'
+  status: '2026-12-27T08:29:40.455Z'
+  assignee: '2026-12-27T08:28:15.172Z'
+  content: '2026-12-27T09:23:29.839Z'
 labels:
   - heap
   - diagnostics
 milestone: 2.0.0
 dependencies: []
 ordinal: 3714000
+workflow_history:
+  - at: '2026-12-27T08:29:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -29,6 +36,8 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 - [ ] #2 The diagnostics give the same output as before when switched on, except the fields rmax_n1_p95, dur_p99_ms and life_p99_ms, which go
 - [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #5 The connect trace tables of the MQTT connection (sConnProbe and sConnTrace, 992 B, all builds) take memory only while the measurement runs, with the same output as before. It is a separate commit, and it is taken out again when Robert does not accept its ADR
+- [ ] #6 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +54,14 @@ Milestone 2.0.1 to 2.0.0, for RC5. Robert, typed in the otgw-heap session, 2026-
 What proposal 1 of the memory report of 2026-12-27 says: g_restRows without the three measuring series saves 2560 B (rmax_n1_p95, dur_p99_ms and life_p99_ms go from the restgate debug route; counts and maxima stay). g_tcpRing at 10 B per sample saves 480 B. Together 3040 B, prerelease builds only, computed. TASK-3692 is Done, so the 512 B rring need not be kept any more. Two points: criterion #2 asks for the same output as before, and that does not hold for these three fields; its text needs a decision of Robert. And the connect trace tables sConnProbe and sConnTrace (992 B, ADR-265) have no decision yet.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #2: "Ja, behalve die drie velden (Recommended)". Old text: "The diagnostics give the same output as before when switched on"
+
+Plan of otgw-heap, 2026-12-27, 09:29, for the connect trace tables sConnProbe and sConnTrace: they are not removed, but live on the heap only while the measurement runs, with the same output, so the bench criterion of ADR-265 keeps working. That saves 992 B of static RAM in every build (computed). It departs from ADR-053 (fixed buffers), so it needs an ADR of its own that Robert accepts first; otgw-heap writes it as Proposed. Robert has not decided on this part yet.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:30, on the connect trace tables (memory only while the measurement runs, same output, a new ADR because it departs from ADR-053): "Ja, in RC5 (Recommended)". The option said: 992 B gained in the stable version too, as a separate commit; he accepts the ADR later, otherwise it is taken out. This replaces the last sentence of the note above. #5 is new and holds this choice.
+
+From otgw-heap, 2026-12-27, 09:58: ADR-425 (Proposed, not accepted) covers criterion 5, the connection measurement on the heap, and the table of the REST requests. It adds one exception to ADR-053. The number was given out by The Boss at 09:57.
+
+The new tests fail on the old code: 5 failed, 25 passed on a47ade5c0 (test_tcp_ring_diag, test_heaphold_hook, test_rest_gate_diag). The code for beta.1021 is not committed yet. The saving of 4,804 B is computed, not measured.
+
+Robert, typed in the coordinator session, 2026-12-27, 10:21: "Voer alleen memoryverbeteringen uit door heap die echt aangetoond zijn dat ze winst opleveren." The last criterion holds this. Point to settle: the description says that g_restRows, the heap-hold table and g_tcpRing exist in prerelease builds only, so those parts give no gain in the stable release; only the connect trace tables (#5) do.
 <!-- SECTION:NOTES:END -->

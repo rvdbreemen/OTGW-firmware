@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SAT, experimental: a setting for what happens after a heating stop that paused PWM. The default stays as it was: SAT continues in PWM. The other choice starts in continuous mode. It counts for every stop: no heat needed, valves closed, summer, a boiler fault, a missing temperature or a lost OpenTherm link (TASK-3738)
 - API: `GET /api/v2/otgw/overrides` also returns `boot_id` and `control_revision`. `boot_id` is a random number for each start of the gateway. `control_revision` goes up when the gateway accepts a `TT`, `TC` or `GW` command, when the gateway changes mode and when the PIC restarts. A program that remembers what it set can compare both with its last answer: when one of them differs, it has to check again. The number does not go up when the thermostat itself ends the setpoint, for example because somebody turns it; a program has to follow the room setpoint for that. The list `overrides` is unchanged. Made by @MrBambix. (GH #737, PR #750, TASK-3627, TASK-3852)
 
+### Changed
+
+- **The frost protection message on the SAT page is easier to read.** Only its first sentence is bold, and there is some room above it, as on Home. The text is the same. (TASK-3910)
+
 ### Fixed
 
 - SAT on the OTGW32 now also works with a thermostat that never asks the boiler for the flow temperature. The gateway asks it itself, in the place of a question that the thermostat repeats; that question gets the boiler's last answer, less than 30 seconds old. When no question can be used, the SAT page says so. (TASK-3779)

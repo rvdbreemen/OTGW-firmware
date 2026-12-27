@@ -896,6 +896,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   /* TASK-1884: why-line, messages button/panel, room trend arrow */
   .sat-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .sat-why{font-size:.85rem;color:var(--text);margin-top:6px}
+  #satFrost.pic-banner{margin-top:8px;font-weight:400}   /* TASK-3910: room above it, and only its first sentence is bold, as on Home */
   .sat-msg-btn{border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:14px;
     padding:3px 10px;font-size:.78rem;cursor:pointer;min-height:28px;font-family:var(--font-sans);display:inline-flex;align-items:center;gap:4px}
   .sat-msg-btn[hidden]{display:none}
