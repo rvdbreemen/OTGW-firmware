@@ -1,6 +1,6 @@
 # OTGW-firmware v2.0.0-beta.1017
 
-> **This is the fourth release candidate (RC4) for 2.0.0. It is still a beta, not the stable release.** Since RC3 (beta.999) frost protection also works with a thermostat connected and with SAT on, SAT no longer sends the thermostat an old target temperature when you switch it on, values that MQTT refused are sent again soon, and the gateway takes a WiFi connection back sooner. It still has known problems, listed below. This build ran for 15 minutes with the web page open, without a restart, on one Original OTGW with an ESP32-S3 module and on two OTGW32 gateways without extra memory. That is short. We did not test it with a network cable, a real thermostat or a real boiler. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the build you run now. If your 1.x gateway does what you need, stay on 1.x.
+> **This is the fourth release candidate (RC4) for 2.0.0. It is still a beta, not the stable release.** Since RC3 (beta.999) frost protection also works with a thermostat connected and with SAT on, SAT no longer sends the thermostat an old target temperature when you switch it on with "Push setpoint" and "Follow thermostat" both on, values that MQTT refused are sent again soon, and the gateway uses a WiFi connection that comes back at once while its own WiFi network is open. It still has known problems, listed below. This build ran for 15 minutes with the web page open, without a restart, on one Original OTGW with an ESP32-S3 module and on two OTGW32 gateways without extra memory. That is short. We did not test it with a network cable, a real thermostat or a real boiler. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the build you run now. If your 1.x gateway does what you need, stay on 1.x.
 
 **Do you let your house get colder than 6 °C on purpose, for example a holiday home? The gateway can now start the heating there, also with a thermostat connected.** Until now frost protection worked only without a thermostat and with SAT off. It needs a room temperature, starts at 6 °C and stops at 7 °C. There is no setting to switch it off. See "Breaking changes".
 
@@ -272,7 +272,7 @@ The gateway program of the two builds is the same, apart from the version, the d
 - **The room temperature errors of SAT, on one OTGW32:** a file with 40 values was still complete after a restart and a filesystem update.
 - **Two large saves at the same moment, on one gateway of each kind:** good in 10 of 10 rounds.
 - **The reason of a restart in remote telemetry:** the server received "User reboot (/ReBoot)" from the Original OTGW.
-- **On a computer, without the browser tests:** 832 of 839 test files good. Two failed because of a fault in a test and in one of our build tools; both are repaired and good on this build. The virus scanner of our computer stopped the other five, so these did not run on this program: four about SAT and one about the question for remote telemetry. The browser tests found one fault in the web page; it is repaired in this build.
+- **On a computer, without the browser tests:** 832 of 839 test files good. Two failed because of a fault in a test and in one of our build tools; both are repaired and good on this build. The virus scanner of our computer stopped the other five, so these did not run on this program: four about SAT and one about the question for remote telemetry. They were good on an earlier test build with the same text of the code under test. The browser tests found one fault in the web page; it is repaired in this build.
 
 **With test build beta.1000, on one OTGW32 with a simulated boiler**
 
@@ -289,6 +289,7 @@ The tests of RC3 itself are in [its notes](https://github.com/rvdbreemen/OTGW-fi
 - Everything with a network cable or a W5500 network chip: we have no gateway with a cable. That goes for the wait at the start, the restart for a cable without an address, a crash during the start of the cable, and the two-pass update.
 - Bluetooth sensors: the limit of 5 minutes, a sensor that really measures 0 %, and what SAT does without a value.
 - The outside temperature of the weather service that gets too old, and the recovery of a gateway that is almost out of memory.
+- The repair for the live log on a gateway without free memory. In a separate test build with the same repair we kept almost all memory of an OTGW32 in use for a minute, three times. It did not restart and worked again afterwards, but no connection for the live log reached it in that minute. On an Original OTGW we could not keep the memory in use that long (ref: TASK-3231).
 - A start with the WiFi itself switched off, and a Bluetooth start close to the limit of 72,000 bytes of free memory.
 - What a boiler does when the gateway stops sending the room temperature.
 - The advice for a filesystem update that was cut off.
