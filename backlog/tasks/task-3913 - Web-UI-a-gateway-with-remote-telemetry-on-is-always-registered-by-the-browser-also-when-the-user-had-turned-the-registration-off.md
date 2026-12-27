@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-27T10:02:07Z'
-updated_date: '2026-12-27T10:14:47Z'
+updated_date: '2026-12-27T10:19:26Z'
 field_updated_at:
   status: '2026-12-27T10:02:26.816Z'
   assignee: '2026-12-27T10:02:26.816Z'
-  content: '2026-12-27T10:14:47.407Z'
+  content: '2026-12-27T10:19:26.954Z'
 labels:
   - webui
   - telemetry
@@ -63,4 +63,11 @@ What this changes in ADR-401: point 1 (nothing is sent before the user has seen 
 - [ ] #8 The release notes say that a gateway with remote telemetry on is registered without a question, also after an earlier no, what is sent, and how to stop it
 - [ ] #9 When the server does not answer, the page says what happened with both choices, and the retries of ADR-415 still work
 - [ ] #10 Browser tests are red on the old page and green on the new one for the first, second, third and fifth criterion; python evaluate.py --quick shows no new FAIL
+- [ ] #11 After such an automatic registration the page shows a message once: what was sent, and how to stop it (turn remote telemetry off). No question and no click before it is sent. ADR-429 says this too
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-27, 11:16, to the proposal of one message afterwards: "Ja, éénmalig melden (Recommended)". The option said: what was sent and how to stop it, no question, no click before. This is criterion 11.
+<!-- SECTION:NOTES:END -->
