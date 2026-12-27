@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-26T19:19:42Z'
-updated_date: '2026-12-27T04:27:14Z'
+updated_date: '2026-12-27T07:49:44Z'
 field_updated_at:
-  assignee: '2026-12-26T19:24:17.018Z'
-  content: '2026-12-27T04:27:14.145Z'
   status: '2026-12-27T04:27:14.145Z'
+  assignee: '2026-12-26T19:24:17.018Z'
+  content: '2026-12-27T07:49:44.759Z'
 labels:
   - sat
   - bug
@@ -26,6 +26,8 @@ workflow_history:
     from: To Do
     status: In Review
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-27T07:49:44Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -41,7 +43,7 @@ Who is affected: gateways with Push setpoint on (off by default). Follow thermos
 - [x] #1 With Push setpoint and Follow thermostat on, SAT's target after switching SAT on is the thermostat's setpoint, when a thermostat is present that sends one. SAT's old target is not sent to it first
 - [x] #2 Without a thermostat setpoint (no thermostat, or one that never sends MsgID 16) Push setpoint still sends the target, after a wait with a named end
 - [x] #3 A host test is red on the old code and green on the fix, for at least four places in the rhythm of MsgID 16
-- [ ] #4 python evaluate.py --quick shows no new FAIL and the SAT and Follow tests pass
+- [x] #4 python evaluate.py --quick shows no new FAIL and the SAT and Follow tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -80,4 +82,6 @@ Bench evidence: OTGW-field-data/bench-unit2/rc4/, bench-63/1014/ and the ledger 
 #4 stays open: evaluate.py --quick shows no FAIL (115 passed), but four SAT test files were stopped by Windows Defender in the full round (test_sat_cs_delivery, test_sat_pid_semantics, test_sat_pressure_health, test_sat_lowload_contract). Whether their earlier green result counts is a question to Robert.
 
 With Follow off the log still shows a line SATTC hold=, although nothing waits: updateSetting() clears the flag a few lines later. Only the text is wrong; repair it with the next change of this code.
+
+Robert, interactive 08:47 on 2026-12-27, about the 5 test files that Windows Defender stops: "Ja, eerdere telt (Recommended)". So the earlier green result with the same compiled text counts for RC4; the comparison per file is in OTGW-field-data/_evidence/rc4-full/DEFENDER_BLOCKED.md. #4 ticked with that: test_sat_cs_delivery (17 tests, 1 skipped), test_sat_pid_semantics (28) and test_sat_pressure_health (9, 1 skipped) were green on 26 December on 9c2f2c368. test_sat_lowload_contract was green on 26 December at 22:55; the parts that Defender stops are the last two of the three files named before. The other SAT and Follow tests are green on f07e5796e, and evaluate.py --quick shows no FAIL (115 passed). These four files did not run on the code of beta.1014 or beta.1017 itself.
 <!-- SECTION:NOTES:END -->
