@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T17:06:33Z'
+updated_date: '2026-12-27T17:17:58Z'
 field_updated_at:
   status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T17:06:33.140Z'
+  content: '2026-12-27T17:17:58.793Z'
 labels:
   - heap
   - build
@@ -42,6 +42,8 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-27T17:06:30Z'
     unchecked: {ac: [5]}
+  - at: '2026-12-27T17:17:57Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -62,7 +64,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [x] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
 - [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
 - [x] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
-- [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [x] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
 - [x] #7 python evaluate.py --quick shows no new FAIL
 - [x] #8 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
@@ -106,4 +108,8 @@ Criterion 5 ticked again on 2026-12-27. The limit in scripts/static_ram_baseline
 2026-12-27, 18:06: this change does not go into RC5. Limit 3 of ADR-426 (the extra time of malloc and free may take at most 1 % of one core) is passed. Measured on an OTGW32 without PSRAM in the order before, after, before, after: 1.242 and 1.199 % at rest, 5.918 and 6.006 % under load. One malloc plus free at p99 stayed under its limit of 1 ms: at most 0.887 ms. The mean malloc at rest went from about 2250 to 26000 and 25000 cycles, the mean free from about 1000 to 32500. Measured with probe images 2.0.0-beta.9822+bee3cd7 (before) and 2.0.0-beta.9823+cc0afbd (after), which hold the same change, not with beta.1039 or beta.1042 themselves.
 
 The coordinator took beta.1042 back as candidate for RC5 for this reason; the next one comes without this change. ADR-426 stays Accepted: its text says that this result stops the change. Criterion 5 is open again, because the limit of 181776 B in 4e8192a7e no longer holds. Criterion 3 stays open: the cost of malloc and free is measured, but no result for the web page, REST and the OpenTherm timing is in these notes. The gain (criterion 8) was measured and stays true. What happens with this task is not decided. Evidence: OTGW-field-data/bench-unit2/ram/cost/run.out and the ledger of beta.1039+2b300d1, 18:05.
+
+2026-12-27, 18:16: the two notes of 18:06 are overtaken. This change stays in RC5, beta.1042+754da91 is the candidate again, and the limit of 181776 B in 4e8192a7e holds again, so criterion 5 is ticked. The lane is still local.
+
+Waiver AC3, only for the load limit (Robert, interactive 18:14, 2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." for "the extra time of malloc and free, times the measured calls per second, is more than 1 % of one core" (limit 3 of ADR-426). He saw: 1.2 % at rest, 5.9 to 6.0 % under load, limit 1 %. Risk that stays: a malloc or free takes about 8 to 35 times as long on average, the longest single free took 40.7 ms (once, under load; 3.7 and 5.5 ms before the change), and it is not known what that does to the web page, REST and the OpenTherm timing. Follow-up task: none; that measurement is the rest of criterion 3, which stays open.
 <!-- SECTION:NOTES:END -->

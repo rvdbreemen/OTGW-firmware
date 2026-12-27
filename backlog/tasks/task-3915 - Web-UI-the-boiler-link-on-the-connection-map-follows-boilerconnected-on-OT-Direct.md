@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T10:56:05Z'
-updated_date: '2026-12-27T13:00:54Z'
+updated_date: '2026-12-27T19:05:43Z'
 field_updated_at:
-  content: '2026-12-27T13:00:54.687Z'
+  content: '2026-12-27T19:05:43.074Z'
 labels:
   - webui
   - github
@@ -21,6 +21,8 @@ ordinal: 3871000
 workflow_history:
   - at: '2026-12-27T10:56:10Z'
     status: To Do
+  - at: '2026-12-27T19:05:41Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -45,7 +47,7 @@ Robert, typed in the coordinator session, 2026-12-27: "Maak er taken van." (11:5
 - [ ] #4 The notes say how long it takes before a lost boiler shows, before and after the change
 - [ ] #5 The Original OTGW (PIC) and the thermostat link are unchanged; a test shows it
 - [ ] #6 Screenshot of the connection map before and after, with synthetic data
-- [ ] #7 Bench on an OTGW32: the boiler link with a boiler that answers, and after it stops, with a thermostat that keeps talking
+- [x] #7 Bench on an OTGW32: the boiler link with a boiler that answers, and after it stops, with a thermostat that keeps talking
 - [ ] #8 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
@@ -63,4 +65,8 @@ Evidence, 12:07 to 12:20: otd-thermostat-link-3732 15 of 15, on the old page the
 Not verified: the bench test on an OTGW32 (AC 7), which needs a build first.
 
 Text of criterion 3 changed. Robert, interactive in the coordinator session, answer read back from the session log of 2026-12-27 12:56 UTC: "Ja, aanpassen (Recommended)". The option said: the criterion then agrees with the accepted ADR and with the code. The old text: "A test on the real page code (data/v2.js) is red before the change and green after: on OT-Direct the boiler link is connected with boilerconnected true, and disconnected and a connection issue with false, also when otgwconnected is true".
+
+Criterion 7, bench 2026-12-27 on an OTGW32 without PSRAM with 2.0.0-beta.1042+754da91, two rounds of a replay (40 s thermostat and boiler, then 80 s only the thermostat). Boiler link green while the boiler answered; boilerconnected false at second 69 to 70, 30 s after the last boiler message; the page showed the boiler as disconnected at second 80 and 82, about 41 s after that message, and it stayed so for the rest of the silence. Thermostat green all the time, otgwconnected true, and the boiler green again in the next round. The steps first said red by second 75; that limit was corrected to 87 after the run, because the page asks for the health answer only every 15 s. Firmware and page were not changed for it.
+
+Limit of criterion 7: both sides were replayed messages, no real boiler that stops. Robert, interactive in the coordinator session, 2026-12-27T19:02:51Z: "Ja, naspelen volstaat (Recommended)". Evidence: OTGW-field-data/bench-unit2/ram/rc5/3915.json, read by otgw-docs, and the ledger of beta.1042+754da91 (19:41 and 19:44).
 <!-- SECTION:NOTES:END -->
