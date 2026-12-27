@@ -47,7 +47,7 @@ format: "canonical"
 
 Accepted, 2026-12-24.
 
-Amended by ADR-429 (Proposed 2026-12-27): while remote telemetry is on, the browser always registers the gateway, whatever the own choice is, and the registration goes first.
+Amended by ADR-429 (Accepted 2026-12-27): while remote telemetry is on, the browser always registers the gateway, whatever the own choice is, and the registration goes first.
 
 Amended by ADR-407 (Accepted 2026-12-25): after a failed attempt the open page tries again every 5 minutes. "There is no report on a timer", "One attempt per page load" and the ban on trying again within one page load no longer hold after a failure.
 

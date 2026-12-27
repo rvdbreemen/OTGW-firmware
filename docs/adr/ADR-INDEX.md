@@ -401,4 +401,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-423 | Accepted | - | A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off. |
 | ADR-425 | Accepted | - | The two tables of the connection measurement are allocated on the heap when a measurement starts and freed after its... |
 | ADR-428 | Accepted | - | Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and... |
-| ADR-429 | Proposed | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |
+| ADR-429 | Accepted | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |

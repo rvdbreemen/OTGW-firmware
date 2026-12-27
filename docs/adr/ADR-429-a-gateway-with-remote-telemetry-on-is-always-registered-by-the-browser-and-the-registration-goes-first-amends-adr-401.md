@@ -1,7 +1,7 @@
 ---
 id: "ADR-429"
 title: "A gateway with remote telemetry on is always registered by the browser, and the registration goes first (amends ADR-401)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -38,7 +38,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-27.
+Accepted, 2026-12-27.
 
 ## Status History
 
@@ -49,6 +49,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-webui)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-27
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it, interactive in the coordinator session on 2026-12-27 at 13:06 (2026-12-27T12:06:10Z): 'Accepteren (Recommended)'. The question named four disadvantages: who said no earlier reads only afterwards what was sent, and the privacy law has not been assessed; a new Yes is needed when the server does not answer and the page is closed within 12 s; the server learns later that telemetry is off; and its answer stays yes when the page is closed before a correction. After a correction of the third, that the server never learns it when the own choice is off as well, at 13:13 (2026-12-27T12:13:45Z): 'Ja, blijft staan (Recommended)'. The other option, one last report when telemetry goes off, was not chosen. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -106,6 +111,7 @@ For a gateway with telemetry off ADR-401 stays as it is.
 - Send the registration from the gateway.
 - Register a gateway that has telemetry off without the user's own choice.
 - Stop the upload because a registration is missing, or hold it back longer than the 12 seconds of point 3.
+- Treat the answer about telemetry on the server as the current consent.
 
 ### Exceptions
 
@@ -120,6 +126,7 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-telemet
 - **Leave the two switches apart (ADR-401).** Every report follows a choice for that report. Replaced by Robert's decision: the maker must know which gateways send recordings.
 - **Ask a gateway that already has telemetry on.** Respects an earlier no. Not chosen by Robert ("Automatisch, zoals besproken"); the message afterwards takes its place.
 - **Turn the stored registration choice on together with telemetry.** One flag to look at. Not chosen: after telemetry goes off, the earlier no would be lost and the browser would keep reporting.
+- **One last report when telemetry goes off.** The answer on the server would then be right. Not chosen by Robert: something would be sent after the user chose off.
 - **Let the gateway register.** It would also reach gateways whose page nobody opens. Not chosen by Robert.
 
 ## Consequences
@@ -136,6 +143,7 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-telemet
 - A gateway whose page nobody opens is still not registered.
 - When the server does not answer and the user closes the page within those 12 seconds, telemetry stays off and the user has to say Yes again.
 - Turning telemetry off is not reported by itself: as in ADR-401 the server gets the new answer with the next report. When the user's own choice for the registration is off, no next report follows, so the server keeps the answer that telemetry is on. Nothing may therefore treat that field as the current consent; the setting on the gateway decides whether recordings are sent.
+- The correction of point 3 goes out only while the page is open. When the user closes the page before that, the server keeps the answer that telemetry is on until the next report; with the own choice off there is none, unless telemetry goes on again.
 - Whether this fits the privacy law has not been assessed.
 
 **Risks and mitigations**
