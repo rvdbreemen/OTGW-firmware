@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Web page: a browser that is set to Italian now shows the page in Italian without a choice in the menu, as it already did for Dutch, German and Greek. The browser then fetches the Italian texts from GitHub at every visit. GitHub sees your internet address and the address of the gateway in your home network. If you do not want that, choose English in the language menu; the first request has been made by then. (TASK-3912)
+
+### Fixed
+
+- Web page: the language you choose in the menu is always remembered in this browser, also when its texts could not be loaded at that moment. (TASK-3912)
+
 ## [2.0.0-beta.1017] - 2026-12-27
 
 Fourth release candidate (RC4) of 2.0.0.

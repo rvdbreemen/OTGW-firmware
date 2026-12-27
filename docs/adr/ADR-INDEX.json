@@ -19370,6 +19370,58 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-428",
+      "title": "Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)",
+      "path": "ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-27",
+      "decision_summary": "Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and...",
+      "topics": [
+        "i18n",
+        "privacy",
+        "third-party-services",
+        "web-ui"
+      ],
+      "aliases": [
+        "automatic Italian",
+        "language follows the browser"
+      ],
+      "components": [
+        "Web UI language loader"
+      ],
+      "symbols": [
+        "i18nInitialLang",
+        "setLang"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Let an own choice go before the browser language, also when that choice is English.",
+          "Keep the page in English and working when there is no internet."
+        ],
+        "must_not": [
+          "Write the automatic choice to localStorage.",
+          "Fetch a pack from GitHub Pages when the own choice, or else the browser language, is one that the gateway has."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -30528,6 +30580,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-362",
+      "target": "ADR-428",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-428",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-363",
       "target": "ADR-127",
       "type": "related",
@@ -32354,6 +32418,24 @@
     {
       "source": "ADR-423",
       "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-428",
+      "target": "ADR-219",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-428",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-428",
+      "target": "ADR-362",
       "type": "related",
       "resolved": true
     }

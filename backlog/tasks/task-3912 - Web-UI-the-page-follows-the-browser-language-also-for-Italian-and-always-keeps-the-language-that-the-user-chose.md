@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-27T09:38:34Z'
-updated_date: '2026-12-27T10:02:33Z'
+updated_date: '2026-12-27T10:13:17Z'
 field_updated_at:
   status: '2026-12-27T09:38:50.558Z'
   assignee: '2026-12-27T09:38:50.558Z'
-  content: '2026-12-27T10:02:33.388Z'
+  content: '2026-12-27T10:13:17.698Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -55,4 +55,12 @@ Not in this task: the pages that the firmware serves itself (update, setup porta
 The website belongs to this task after all, as #7, by order of the coordinator, 2026-12-27, 10:41; no task of its own. The text of #7 follows the proposal that Robert answered at 10:37 with "Ja, bouwen en publiceren (Recommended)". Only the pages that the firmware serves itself stay outside this task.
 
 Robert, interactive in the coordinator session, 2026-12-27, 10:54, to the question whether Italian stays automatic when GitHub then sees, without a click of the user, the public internet address and the address of the gateway in the home network: "Ja, toch automatisch". The option said that this stands in ADR-428 and in the release notes.
+
+2026-12-27, otgw-webui, beta.1030. Web page (v2.js): i18nInitialLang() takes the first browser language that the page has, also Italian; setLang() stores the choice at once. ADR-428 (Proposed), chapter 3 in en and nl, CHANGELOG.
+
+Tests, all with the real page. tests/webui/lang-menu.test.mjs in headless Chrome: 9 of 9 green on the new page (11:06), 3 of 9 red on the page of beta.1017 (11:12): a choice whose pack does not load, an Italian browser, an Italian browser without internet. tests/webui/i18n-remote-packs-3566.test.mjs: red on the choice before the change, green after it.
+
+Not verified: a real Italian browser on a real gateway with the pack from GitHub Pages; the tests answer for GitHub.
+
+Website, criterion 7: OTGW-site pull request 43, merge fc7e044, live on 2026-12-27 at 10:54. tools/check_lang.mjs in headless Chrome: 26 of 26 checks pass on the branch and again on the live site (10:57), 11 fail on the site before the change. Checked in Chrome only.
 <!-- SECTION:NOTES:END -->

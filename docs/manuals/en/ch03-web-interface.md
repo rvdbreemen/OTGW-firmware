@@ -6,10 +6,10 @@ The OTGW web interface is a single-page application (SPA) served directly by the
 
 The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari.
 
-**Language.** The web interface is available in English, Dutch, German, Greek and Italian. On the first visit it follows the language of your browser when that is Dutch, German or Greek; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
+**Language.** The web interface is available in English, Dutch, German, Greek and Italian. As long as you have not chosen a language yourself, it follows the language of your browser when that is one of these five; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
 
 - Dutch, German and Greek are stored on the gateway, so they also work without internet. There is nothing to install.
-- Italian (marked "online" in the menu, machine translated) is not on the gateway. When you choose it, your browser fetches it from the firmware's GitHub Pages site, and again each time you open the page. As with any website, GitHub sees your internet address. Without internet the page stays English.
+- Italian (marked "online" in the menu, machine translated) is not on the gateway. Your browser fetches it from the firmware's GitHub Pages site each time you open the page, when you chose Italian or when your browser is set to Italian and you did not choose a language. If you do not want that, choose English in the menu: from then on the page no longer asks GitHub for the language. With a browser set to Italian the first request has already been made by then. As with any website, GitHub sees your internet address. Without internet the page stays English.
 - Text that is not translated yet shows in English. These parts are always English: MQTT topics, entity names in Home Assistant, the REST API, the telnet log, the update pages and the question about remote telemetry.
 
 The interface provides:

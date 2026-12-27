@@ -145,7 +145,7 @@ const failEl = (p, q, s) => {
   if (p !== '/i18n/el.json') return asset(p, q, s);
   s.writeHead(503); s.end('busy'); return true;
 };
-test('a Greek pack that fails to load keeps English and is not stored', { skip }, async () => {
+test('a Greek pack that fails to load keeps English on the page, and the choice is kept for the next visit (ADR-428)', { skip }, async () => {
   const h = await startPage({ asset: failEl, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` });
   try {
     assert.ok(await h.until(`!!document.querySelector('.connsum') && !!document.querySelector('details.lang-menu')`));
@@ -153,7 +153,7 @@ test('a Greek pack that fails to load keeps English and is not stored', { skip }
     await new Promise(r => setTimeout(r, 4500));   // first try, 3 s pause, second try
     assert.equal(await h.evalJs(NAV), ENGLISH_NAV);
     assert.equal((await h.evalJs(MENU)).code, 'EN');
-    assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), null, 'a language that did not load was stored');
+    assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), 'el', 'the own choice is kept');
   } finally { await h.close(); }
 });
 
@@ -183,5 +183,40 @@ test('at phone width the summary hides the language code', { skip }, async () =>
     const r = await h.evalJs(`({ w: window.innerWidth, d: getComputedStyle(document.querySelector('details.lang-menu summary .code')).display })`);
     assert.ok(r.w <= 420, 'headless Chrome gave innerWidth ' + r.w + ', cannot check the <=420px rule');
     assert.equal(r.d, 'none');
+  } finally { await h.close(); }
+});
+
+// ADR-428: without an own choice the page follows the browser, also for a pack that comes from GitHub Pages.
+const ITALIAN = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'it.json'), 'utf8'));
+const browserIs = (langs, answer) => `(() => {
+  Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ${JSON.stringify(langs)} });
+  window.__gh = []; const f0 = window.fetch.bind(window);
+  window.fetch = (u, o) => { const url = String(u && u.url || u);
+    if (url.indexOf('github.io') < 0) return f0(u, o);
+    window.__gh.push(url); return ${answer}; };
+})();`;
+// The fake device gives no version, so the page asks channels.json which release has the pack.
+const itPack = `Promise.resolve(new Response(/channels\\.json$/.test(url) ? '{"beta":{"tag":"v2.0.0-beta.1"}}' : ${JSON.stringify(JSON.stringify({ nav: ITALIAN.nav }))}, { status: 200 }))`;
+test('an Italian browser without an own choice gets Italian by itself, and nothing is stored', { skip }, async () => {
+  const h = await startPage({ asset, beforeScript: browserIs(['it-IT', 'en'], itPack) });   // a new profile: nothing is stored yet
+  try {
+    assert.ok(await h.until(`document.documentElement.lang === 'it'`, 15000), 'the page is Italian');
+    assert.equal((await h.evalJs(MENU)).code, 'IT');
+    assert.ok((await h.evalJs('window.__gh')).some((u) => u.endsWith('/i18n/it.json')), 'the pack came from GitHub Pages');
+    assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), null, 'the automatic choice is not an own choice');
+    await h.evalJs(`document.querySelector('details.lang-menu a[lang="en"]').click()`);
+    assert.ok(await h.until(`document.documentElement.lang === 'en'`));
+    await h.send('Page.reload'); await new Promise((r) => setTimeout(r, 4000));
+    assert.equal(await h.evalJs(`document.documentElement.lang + ' ' + localStorage.getItem('otgw.lang')`), 'en en', 'the own choice goes before the browser');
+    assert.deepEqual(await h.evalJs('window.__gh.filter(function (u) { return /i18n/.test(u); })'), [], 'and GitHub is not asked for a pack');
+  } finally { await h.close(); }
+});
+test('an Italian browser without internet stays English and works', { skip }, async () => {
+  const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` + browserIs(['it-IT'], `Promise.reject(new TypeError('offline'))`) });
+  try {
+    assert.ok(await h.until(`window.__gh.length >= 1`, 15000), 'it was tried'); await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(await h.evalJs(NAV), ENGLISH_NAV);
+    assert.equal((await h.evalJs(MENU)).code, 'EN');
+    assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), null);
   } finally { await h.close(); }
 });
