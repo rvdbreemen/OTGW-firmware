@@ -2276,16 +2276,14 @@
     return 'en';
   }
 
-  // TASK-3566 (ADR-362), consent rule (Robert 2026-12-18 "A"): the automatic choice from the
-  // browser languages uses local packs only; a remote pack is used only when the user chose it in
-  // the menu, which is what the stored override records (setLang stores only a pack that loaded).
+  // ADR-428 (amends ADR-362): the user's own choice from the menu goes first; without one the page follows the
+  // browser languages, also for a pack from GitHub Pages. Only an own choice is stored (setLang), never this result.
   function i18nInitialLang(override, navLangs) {
     if (override) {
       var o = i18nPickLang([], I18N_LANGS, override);
       if (o !== 'en' || String(override).toLowerCase().split(/[-_]/)[0] === 'en') return o;
     }
-    var local = I18N_LANGS.filter(function (l) { return I18N_REMOTE.indexOf(l) < 0; });
-    return i18nPickLang(navLangs, local, null);
+    return i18nPickLang(navLangs, I18N_LANGS, null);
   }
 
   // Release tags to try for a remote pack: the running version's own Pages folder (fwversion
@@ -2480,9 +2478,9 @@
 
   function setLang(lang) {
     i18nWanted = lang;
+    try { localStorage.setItem('otgw.lang', lang); } catch (e) { }   // the own choice, kept also when its pack does not load now
     loadI18nPack(lang, function (ok) {
       if (ok) {
-        try { localStorage.setItem('otgw.lang', lang); } catch (e) { }   // only a language that loaded is kept
         applyI18n(document);
         i18nRerender();
       }

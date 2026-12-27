@@ -17,6 +17,7 @@ related:
   - "ADR-318"
   - "ADR-321"
   - "ADR-401"
+  - "ADR-428"
 topics:
   - "web-ui"
   - "i18n"
@@ -52,6 +53,8 @@ format: "canonical"
 Numbering: written and accepted as ADR-360; renumbered to ADR-362 on 2026-12-18 before its first push, because origin/dev had meanwhile used ADR-360 for another decision (930271532). Robert's acceptance below refers to this decision.
 
 Accepted, 2026-12-18.
+
+Amended by ADR-428 (Proposed 2026-12-27): point 4 changes; without an own choice the page follows the browser language, also for a remote pack, and an own choice is stored at once.
 
 Decision maker: Robert van den Breemen (maintainer). His answers, quoted verbatim, both interactive in the session that
 wrote this ADR (TASK-3565 and TASK-3566 notes):

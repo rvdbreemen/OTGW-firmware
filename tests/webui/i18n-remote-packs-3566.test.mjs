@@ -81,13 +81,17 @@ test('I18N_REMOTE in v2.js matches i18n/packs.json; Pages base is the firmware r
   assert.deepEqual([...langs].sort(), ['en', ...LIST.local, ...LIST.remote].sort());
 });
 
-test('consent: the automatic choice never picks a remote pack, a stored menu choice does', () => {
+test('without an own choice the page follows the browser language, also for a remote pack; an own choice goes first (ADR-428)', () => {
   const h = load({});
-  assert.equal(h.initial(null, ['it-IT', 'en']), 'en');            // Italian browser, no choice yet -> English
-  assert.equal(h.initial(null, ['it-IT', 'nl']), 'nl');            // the next local one
+  assert.equal(h.initial(null, ['it-IT', 'en']), 'it');            // Italian browser, no choice yet -> Italian from GitHub Pages
+  assert.equal(h.initial(null, ['it-IT', 'nl']), 'it');            // the order of the browser counts, not where the pack is
+  assert.equal(h.initial(null, ['nl-NL', 'it']), 'nl');
+  assert.equal(h.initial(null, ['fr-FR']), 'en');                  // no pack for it
+  assert.equal(h.initial('nl', ['it-IT']), 'nl');                  // an own choice goes before the browser
   assert.equal(h.initial(null, ['nl-BE']), 'nl');                  // local packs still automatic
   assert.equal(h.initial('it', ['en-GB']), 'it');                  // chosen in the menu earlier
   assert.equal(h.initial('en', ['nl-NL']), 'en');                  // explicit English stays
+  assert.equal(h.initial('en', ['it-IT']), 'en');
   assert.equal(h.initial('xx', ['de-DE']), 'de');                  // unknown stored value ignored
 });
 
