@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.1017] - 2026-12-27
+
+Fourth release candidate (RC4) of 2.0.0.
+
 ### Fixed
 
 - Web page, gateway registration: when the report does not reach the server, the page tries again after 1, 3, 5 and 10 minutes and then every 15 minutes while it is open, also in a hidden tab. Before, it waited until you opened the page again. When the server has the report but the gateway could not store that, your browser remembers it and only the storing is repeated (TASK-3870)
@@ -26,7 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Frost protection also works with a thermostat connected.** With SAT off and a room of 6 °C or colder, the gateway asks the boiler for heat until the room is 7 °C, unless the thermostat itself asks for heat. The room temperature of the thermostat now counts too, except a value of exactly 0.0. Before, a connected thermostat switched it off, also when that thermostat asked for no heat. A `CS=` below 8 no longer switches it off either; a `CS=` of 8 or higher still goes first (TASK-3772, ADR-379)
 - The page says when frost protection is on, on Home and on the SAT page. The SAT page also says when the gateway has no room temperature for it. New REST fields: `frost_guard_state`, `frost_guard_room_temp` and `frost_guard_room_temp_source` (TASK-3772)
 - Frost protection repeats its request for heating every 30 seconds, so a `CH=0` from somewhere else no longer leaves the boiler off while it is on (TASK-3772)
-- **Frost protection also works with SAT on.** When the room is 6 °C or colder and SAT asks for no heat (a low target temperature, summer mode, or all valves closed), SAT now sends 30 °C to the boiler until the room is 7 °C. Before, SAT let the room go below 6 °C. While the boiler reports a fault it stays off, also when it freezes. After a safety stop of SAT the gateway itself takes over the frost protection. SAT does not learn from this heat. `frost_guard_state` in the REST API is no longer always `off` while SAT is on (TASK-3780, ADR-381)
+- **Frost protection also works with SAT on.** When the room is 6 °C or colder and SAT asks for no heat (a low target temperature, summer mode, or all valves closed), SAT now sends 30 °C to the boiler until the room is 7 °C. Before, SAT let the room go below 6 °C. While the boiler reports a fault it stays off, also when it freezes. After a safety stop of SAT the gateway itself takes over the frost protection. SAT does not learn from this heat. `frost_guard_active` in the REST API can now be true while SAT is on (TASK-3780, ADR-381)
 - The self-tune of the SAT heating curve no longer learns right after you change the room temperature by 0.5 C or more, for example at a night setback. It waits until 2 hours have passed and the room is within 0.3 C of the new temperature, for at most 4 hours. Heating itself does not change. The hours that are left out are shown as "target changed recently". (TASK-3575)
 - Remote telemetry, only when you have switched it on: when the gateway restarts itself, it now also sends why, for example "[nightly] scheduled restart" or "WiFi: connected but no traffic". These are fixed texts of the firmware, without a name, an address or a setting of yours (TASK-3901)
 
@@ -2041,7 +2045,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.999...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1017...HEAD
+[2.0.0-beta.1017]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.999...v2.0.0-beta.1017
 [2.0.0-beta.999]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.934...v2.0.0-beta.999
 [2.0.0-beta.934]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...v2.0.0-beta.934
 [2.0.0-beta.895]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...v2.0.0-beta.895

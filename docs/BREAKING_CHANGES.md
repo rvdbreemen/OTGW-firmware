@@ -24,6 +24,14 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Behaviour change: frost protection also works with a thermostat connected and with SAT on (TASK-3772, TASK-3780)
+
+When the room is 6 °C or colder and nobody asks the boiler for heat, the gateway asks for water of 30 °C until the room is 7 °C. Before, it did so only with SAT off and without a thermostat. The room temperature of the thermostat now counts too. A `CS=` below 8 no longer switches frost protection off; a `CS=` of 8 or higher still goes first. There is no setting to switch it off.
+
+**Who is affected:** users who let a house get colder than 6 °C on purpose, and scripts that expect `frost_guard_active` to be false while SAT is on or a thermostat is connected.
+
+**Migration:** none in the gateway: there is no setting for it. It does nothing without a room temperature.
+
 ### Changed: MQTT topics of the maximum boiler capacity in summary mode (TASK-3879)
 
 With `PS=1` the gateway published message 15 on `MaxCapacityMinModLevel_value_hb` and `MaxCapacityMinModLevel_value_lb`. It now uses `MaxCapacityMinModLevel_hb_u8` and `MaxCapacityMinModLevel_lb_u8`, the same topics as in normal mode.
