@@ -1,0 +1,48 @@
+---
+id: TASK-3912
+title: >-
+  Web UI: the page follows the browser language, also for Italian, and always
+  keeps the language that the user chose
+status: In Progress
+assignee:
+  - '@otgw-webui'
+created_date: '2026-12-27T09:38:34Z'
+updated_date: '2026-12-27T09:38:50Z'
+field_updated_at:
+  status: '2026-12-27T09:38:50.558Z'
+  assignee: '2026-12-27T09:38:50.558Z'
+labels:
+  - webui
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 3868000
+workflow_history:
+  - at: '2026-12-27T09:38:40Z'
+    status: To Do
+  - at: '2026-12-27T09:38:50Z'
+    from: To Do
+    status: In Progress
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+An Italian browser without an own choice shows English: Italian is fetched from GitHub Pages, and ADR-362 (point 4) asked for a choice in the menu first. A choice in the menu is kept only when the language pack loads at that moment (setLang() in v2.js). ADR-428 (Proposed) amends ADR-362. By otgw-webui, as beta.1030.
+
+Robert, interactive in the coordinator session, 2026-12-27, 10:34, to the question whether Italian is fetched automatically too: "Ja, automatisch, nog in RC5". Until then his rule of 18 December held: only after the user chooses it.
+
+Robert, typed at the same time: "Indien het overruled wordt door de instelling van een taal, zowel in de firmware als in de web-UI als op de OTGW-site, dan dient dat gerespecteerd te worden, oftewel te onthouden in de browserinstellingen. Dus in het browser lokale opslag sla je de echte gewenste taal op van de gebruiker als die het zelf instelt. Anders volg je de browsertaal."
+
+Not in this task: the pages that the firmware serves itself (update, setup portal, FSexplorer) stay English; Robert, interactive, 2026-12-27, 10:37: "Niet in 2.0.0 (Recommended)". The website is in another repository; on keeping the choice there and following the browser language he said, at the same time: "Ja, bouwen en publiceren (Recommended)".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Without an own choice the page follows the first supported language of the browser, also Italian, and the browser then fetches the Italian pack itself
+- [ ] #2 An own choice from the menu is kept in the browser at once, also when the pack does not load, and goes before the browser language at every next visit
+- [ ] #3 The automatic choice is never written to the browser storage
+- [ ] #4 Without internet, or when the pack is missing, the page stays English and works
+- [ ] #5 The tests for 1 and 2 are red on the page before the change and green after it
+- [ ] #6 ADR-428 is Accepted before the change is released, and chapter 3 of the manual (en, nl) describes the new behaviour
+<!-- AC:END -->
