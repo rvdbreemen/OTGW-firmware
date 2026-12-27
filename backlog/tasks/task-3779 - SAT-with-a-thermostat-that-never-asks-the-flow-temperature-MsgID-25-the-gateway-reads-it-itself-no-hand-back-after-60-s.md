@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-27T08:05:02Z'
+updated_date: '2026-12-27T08:24:13Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-27T08:05:02.192Z'
+  content: '2026-12-27T08:24:13.327Z'
 labels:
   - firmware
   - sat
@@ -82,4 +82,10 @@ State on 2026-12-27 01:25: the code is ready on its own branch (lane/rc4-3779), 
 Robert, interactive in the coordinator session, 2026-12-27, 08:49, to the question which version: "2.0.1 (Recommended)". The option said: with a line at the known limitations in the release notes. Milestone 2.0.0 to 2.0.1. So 2.0.0 goes out with this high priority fault open; risk that stays: SAT gives the boiler back to the thermostat when that never asks MsgID 25 and leaves no place for our own read. The release notes of beta.1017 have this line under the known issues; it stays in the notes of 2.0.0.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:03: "Ja, in RC5 (Recommended)". The question said that his choice of 08:49 (2.0.1) was made without knowing that RC5 brings a new build and test round anyway, and that the code is ready. This replaces the choice of 08:49. Milestone back to 2.0.0. It goes into RC5 with TASK-3738, with an extra bench run on an OTGW32 and an Original OTGW; that static RAM stays about the same is an estimate, to be confirmed. The known issue in the notes of beta.1017 is left out of the notes of RC5, when the fix is in that build.
+
+Criterion 4, Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16: "Nabootsing plus veld (Recommended)". The option said: the imitation runs the new code on the board; the criterion turns green only when a tester with a real thermostat and boiler confirms it too; until then the task stays In Review, and RC5 need not wait for it. There is no thermostat or boiler simulator at his home ("Nee, niets"). The test build for the imitation is never published.
+
+Correction on the known issue: only the part on the OTGW32 leaves the notes of RC5, when the fix is in that build. On the Original OTGW the limit stays: the PIC decides which questions go to the boiler, and the page only says why SAT cannot regulate. So the line stays there for the Original OTGW.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:19: "Ja, meenemen (Recommended)". The question: when the thermostat sends a change for ventilation (MsgID 70) or the solar boiler (MsgID 101), it now sometimes arrives only with the next question; one line of code in RC5 solves that, and ADR-422 gets these two numbers. No complaints are known; it was found in the code. So MsgID 70 and 101 join 0, 9 and 100 as questions that are never replaced. The text of #3 does not name them yet.
 <!-- SECTION:NOTES:END -->

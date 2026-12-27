@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-27T08:04:59Z'
+updated_date: '2026-12-27T08:22:17Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-27T08:04:59.040Z'
+  content: '2026-12-27T08:22:17.992Z'
 labels:
   - ot-direct
   - firmware
@@ -35,6 +35,8 @@ workflow_history:
     checked: {ac: [4]}
   - at: '2026-12-26T23:07:25Z'
     checked: {ac: [3, 5]}
+  - at: '2026-12-27T08:22:17Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -46,7 +48,7 @@ Robert, public message 1585345408840761396, 2026-12-23: "No it’s not needed. S
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Sergeant D has been told about the slower flame status (every 2 s), flow and return temperature; the message id is in the notes. No answer is needed before it goes to dev.
-- [ ] #2 Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames, or 1155 ms when the loop is delayed; a change of the CH, DHW or cooling bit is sent within 2 seconds, also with a full command queue
+- [x] #2 Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames, or 1155 ms when the loop is delayed; a change of the CH, DHW or cooling bit is sent within 2 seconds, also with a full command queue
 - [x] #3 Robert has decided whether the update replaces a stored MI=100 on existing units, and the code follows that
 - [x] #4 Bench comparison before and after on an OTGW32: messages per second and age per MsgID
 - [x] #5 Settings help, manual and release notes describe the new pace
@@ -103,4 +105,6 @@ What does not fit the words "never more than 1150 ms": with a made-up loop delay
 Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which criterion texts may follow what the code does: "3774: 1155 ms". The option said: at most 1150 ms between messages becomes 1155 ms with a delayed loop. Old text of #2: "Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames; a change of the CH, DHW or cooling bit is sent at once" Not ticked yet, for two reasons. The test prints the 1155 ms (loop delay of 140 ms) but has no limit on it. And the choice was only about the time between two messages: with a full queue a changed bit waits for one command first and went out within 2.0 s, while the text still says "at once".
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:03, to the question whether the text "at once" may change, because with a full queue one command goes first (measured within 2.0 s): "Ja, binnen 2 s (Recommended)". Old text of #2: "Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames, or 1155 ms when the loop is delayed; a change of the CH, DHW or cooling bit is sent at once" Still not ticked: the test has no limit yet on the 1155 ms with a delayed loop.
+
+2026-12-27 otgw-docs: #2 ticked with the text approved by Robert. The limits are in the test on dev, fe8f5585c (tests/test_otd_slow_sending_3774.py, the real scheduler of OTDirect.ino, 14 tests OK): at most 1150 ms between two messages, 1155 ms with a loop delay of at most 140 ms (measured 1155), and a changed CH, DHW or cooling bit within 2000 ms with a full queue (measured 2000 for all three). Red on three wrong versions: 10 ms longer between messages (1160 ms), a changed bit that waits its turn, and only the cooling bit that waits. Output read: OTGW-field-data/_evidence/task-3774-limit/red.out. A computer test with a made-up boiler and a made-up delay; the bench is under criterion 4.
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,43 @@
+---
+id: TASK-3906
+title: >-
+  Internal RAM: malloc and free move from IRAM to flash, about 6.6 kB, after a
+  speed measurement
+status: To Do
+assignee: []
+created_date: '2026-12-27T08:21:47Z'
+labels:
+  - heap
+  - build
+milestone: 2.0.0
+dependencies:
+  - TASK-3905
+priority: high
+ordinal: 3862000
+workflow_history:
+  - at: '2026-12-27T08:22:06Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Proposal 3 of the memory report of 2026-12-27, to be done after TASK-3905. libheap.a: tlsf 4049, heap_caps_base 818, heap_caps 773, multi_heap_poisoning 533 and multi_heap 476 B, together 6649 B. ESP-IDF has the option HEAP_PLACE_FUNCTION_INTO_FLASH. The figures are computed from the ELF of beta.1017 and a linker map that may be of another commit; nothing was built or measured.
+
+Condition of Espressif: no interrupt asks for memory while the flash cache is off. An audit of 2026-12-23 points at the WiFi interrupt, which is installed outside the normal allocation; whether it calls the heap code is not known.
+
+Each malloc gets slower when its code is not in the cache. That is why that audit called it not worth it.
+
+Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 en 3 uit. En taak 3755. Allemaal een RC5. Dus ja, ga je voorstellen uitwerken." Confirmed interactively in the coordinator session, 09:17: "Ja, 1+2+3 in RC5". The option said: RC5 comes about 1 to 2 days later (an estimate), the three stable days start after that, about 19 kB gained.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 An ADR for this change is accepted by Robert before it goes to dev
+- [ ] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
+- [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
+- [ ] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
+- [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
+- [ ] #7 python evaluate.py --quick shows no new FAIL
+<!-- AC:END -->
