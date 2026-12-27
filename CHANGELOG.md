@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - API: `GET /api/v2/otgw/overrides` also returns `boot_id` and `control_revision`. `boot_id` is a random number for each start of the gateway. `control_revision` goes up when the gateway accepts a `TT`, `TC` or `GW` command, when the gateway changes mode, when the PIC restarts, and when the thermostat ends the setpoint, for example because somebody turns it. This works on the Original OTGW and on the OTGW32. A program that remembers what it set can compare both with its last answer: when one of them differs, it has to check again. The list `overrides` is unchanged. Made by @MrBambix. (GH #737, PR #750, TASK-3627, TASK-3852)
 
+### Fixed
+
+- **SAT no longer warns about its setpoint while the boiler confirms each one.** When SAT changed the setpoint often, `sat/setpoint_mismatch` and `sat/setpoint_sync` could report a problem although the boiler had confirmed every setpoint. A confirmed setpoint now starts the 60 seconds again, on the Original OTGW and on the OTGW32. A setpoint that the boiler does not get still gives the warning after 60 seconds. Two smaller cases are repaired too: a period from before SAT was switched off no longer counts, and `sat/setpoint_sync` compares with the 30 °C that the frost protection sends. The heating itself does not change. Found and recorded by @dafik. (GH #751, PR #752, TASK-3911)
+
 ## [2.0.0-beta.1017] - 2026-12-27
 
 Fourth release candidate (RC4) of 2.0.0.

@@ -464,10 +464,10 @@ Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal com
 | `sat/valves_open` | `"true"` / `"false"` | no | Whether TRV valves are reported open |
 | `sat/window_open` | `"false"` | no | Window-open detection state |
 | `sat/ch_sync` | `"ON"` / `"OFF"` | yes | Problem binary: ON when SAT active and the boiler CH-active bit (MsgID 0) have disagreed for 60 s |
-| `sat/setpoint_sync` | `"ON"` / `"OFF"` | yes | Problem binary: ON when, with SAT active, the SAT setpoint and the boiler TSet (MsgID 1) have differed by more than 0.5 °C for 60 s |
+| `sat/setpoint_sync` | `"ON"` / `"OFF"` | yes | Problem binary: ON when, with SAT active, the setpoint that SAT sends and the boiler TSet (MsgID 1) have differed by more than 0.5 °C for 60 s. Each time the boiler confirms the present setpoint, the 60 s start again |
 | `sat/modulation_sync` | `"ON"` / `"OFF"` | yes | Problem binary: ON when, with SAT active, `SATmaxmodulation` and the boiler max relative modulation setting (MsgID 14) have differed for 60 s |
 | `sat/modulation_reliable` | `"true"` | no | Whether boiler modulation feedback is reliable |
-| `sat/setpoint_mismatch` | `"false"` | no | Setpoint mismatch between SAT and OT bus detected |
+| `sat/setpoint_mismatch` | `"false"` | no | `"true"` when the setpoint that SAT sends and the boiler TSet (MsgID 1) have differed by more than 1.0 °C for 60 s. Each time the boiler confirms the present setpoint, the 60 s start again |
 
 #### Pressure Monitoring
 

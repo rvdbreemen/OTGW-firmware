@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1028
+**  Version  : v2.0.0-beta.1032
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6496,6 +6496,8 @@ static void printAndPublishOTframe(){
   if (OTdata.id == OT_TSet && (OTdata.rsptype == OTGW_REQUEST_BOILER || OTdata.rsptype == OTGW_BOILER)
       && !OTdata.skipthis && !OTdata.bReplayed) {
     satOnBoilerCsFrame();
+    satOnBoilerCsWrite(OTdata.rsptype == OTGW_REQUEST_BOILER && OTdata.type == OT_WRITE_DATA,
+                       OTdata.rsptype == OTGW_BOILER && OTdata.type == OT_WRITE_ACK && !OTdata.bLocalAnswer, OTdata.f88());   // TASK-3911
   }
   // TASK-3784: SAT saves MsgID 15 in the user's settings, so only the boiler's own answer counts: no A frame (SR=), no
   // loopback boiler (bLocalAnswer), no replayed line. The PS=1 summary does not count either: it can hold an SR= value.

@@ -133,7 +133,7 @@ static void feedWatchDog() {}
 static void enterPSMode(const char*, const char*, bool) {}
 static void updateDHWWaterMeter(float, uint32_t) {}
 static void satNoteSlaveConfig(uint8_t) {} static void satDetectManufacturer(uint8_t) {} static void satSetHeatingSourceHint(bool) {}
-static void satFrostOnThermostatFrame(uint8_t, uint8_t, uint16_t) {} static void satOnThermostatSetpoint(float) {} static void satOnBoilerCsFrame() {}
+static void satFrostOnThermostatFrame(uint8_t, uint8_t, uint16_t) {} static void satOnThermostatSetpoint(float) {} static void satOnBoilerCsFrame() {} static void satOnBoilerCsWrite(bool, bool, float) {}
 static void controlPicAnswer9(uint16_t) {} static void controlPicSetpoint(uint16_t) {} static bool isOTDirectEnabled() { return false; }
 static void pmChainOnBoilerResponse(uint8_t) {}
 static bool otOverrideOnThermostatSetpoint(float) { return false; }

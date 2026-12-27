@@ -2751,6 +2751,25 @@ void satOnBoilerCsFrame()
   state.sat.iCsBusFrameMs = n ? n : 1;
 }
 
+// TASK-3911 (GH 751, found and recorded by dafik): the two setpoint warnings (sat/setpoint_mismatch and sat/setpoint_sync) look at the bus only now
+// and then. When SAT changes its setpoint often, every look can fall between a change and the next write, although the boiler
+// confirmed each setpoint in between. So a confirmed write of the present setpoint starts both 60 s periods again.
+static unsigned long _sat_syncMismatchSince = 0;   // sat/setpoint_sync, in satPublishMQTT()
+static float _sat_csWritten = 0.0f;                // the last MsgID 1 value to the boiler that still waits for its answer
+static void satClearSetpointMismatch()
+{
+  state.sat.iMismatchSinceMs = 0;
+  state.sat.bSetpointMismatch = false;
+  _sat_syncMismatchSince = 0;
+}
+// processOT(), under the OT lock, for each R and B frame of MsgID 1. The value comes from the write: a boiler need not repeat it (ADR-097).
+void satOnBoilerCsWrite(bool write, bool ack, float value)
+{
+  if (ack && fabsf(satFrostLiftCS(state.sat.fFinalSetpoint) - _sat_csWritten) <= 0.5f)
+    satClearSetpointMismatch();
+  _sat_csWritten = write ? value : 0.0f;
+}
+
 // TASK-3601: the delivery watch, every loop pass while SAT is enabled. Gates as satPm25PollStep(): a PIC board in gateway
 // mode without PS=1 (only then the individual frames arrive) and no simulation. One telnet line and one narration per
 // change; while the setpoint does not arrive, a SATCSND line every 60 s, so remote telemetry carries the duration
@@ -6695,15 +6714,14 @@ void satPublishMQTT()
   // is unchanged — only the publish itself goes through the helper.
   // ---------------------------------------------------------------------------
   {
-    static unsigned long syncSetpointMismatchSince = 0;
     {
-      float satSetpoint = state.sat.fFinalSetpoint;
+      float satSetpoint = satFrostLiftCS(state.sat.fFinalSetpoint);   // what SAT sends, also while the frost guard lifts it
       float boilerSetpoint = OTcurrentSystemState.TSet;
       bool mismatch = (fabsf(satSetpoint - boilerSetpoint) > 0.5f) && state.sat.bActive;
-      if (!mismatch) syncSetpointMismatchSince = 0;
-      else if (syncSetpointMismatchSince == 0) syncSetpointMismatchSince = millis();
-      bool problem = mismatch && syncSetpointMismatchSince > 0 &&
-                     (millis() - syncSetpointMismatchSince >= 60000UL);
+      if (!mismatch) _sat_syncMismatchSince = 0;
+      else if (_sat_syncMismatchSince == 0) _sat_syncMismatchSince = millis();
+      bool problem = mismatch && _sat_syncMismatchSince > 0 &&
+                     (millis() - _sat_syncMismatchSince >= 60000UL);
       publishIfChangedBStr(F("sat/setpoint_sync"), problem, s_setpoint_sync, "ON", "OFF", true);
     }
 
@@ -7255,7 +7273,7 @@ static void satCheckSetpointSync()
   float reported = OTcurrentSystemState.TSet;
   uint32_t now = millis();
 
-  if (sent < 1.0f) return;  // Not controlling
+  if (sent < 1.0f) { satClearSetpointMismatch(); return; }  // not controlling: a period from before a pause must not count on
 
   // Mismatch if difference > 1.0C (allow rounding)
   bool mismatch = (fabsf(sent - reported) > 1.0f);
@@ -7269,7 +7287,7 @@ static void satCheckSetpointSync()
       state.sat.bSetpointMismatch = true;
     }
   } else {
-    state.sat.iMismatchSinceMs = 0;
+    state.sat.iMismatchSinceMs = 0;   // not satClearSetpointMismatch(): sat/setpoint_sync has a smaller limit and its own period
     state.sat.bSetpointMismatch = false;
   }
 }
