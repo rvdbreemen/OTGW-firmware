@@ -77,6 +77,23 @@ PIC is unchanged.
 - A thermostat that is quiet for more than 30 s shows as disconnected until its next frame. Not tested with a real thermostat at the time of acceptance.
 - Grey "off" also covers bypass mode, where a thermostat may be wired straight to the boiler and the gateway cannot see it.
 
+## Amendment 2026-12-27 (TASK-3914 and TASK-3915): the boiler link reads its own flag on OT-Direct, and a first connection is not a fault
+
+Proposed 2026-12-27.
+
+**Why, boiler link (GitHub #747).** Decision item 1 and the amendment of 2026-12-23 let the boiler link follow `otgwconnected` on OT-Direct. That flag is true when the boiler or the thermostat talks (`evaluateOTBusLiveness()`, OTGW-Core.ino). With a silent boiler and a working thermostat every thermostat frame makes it true again, so the map shows a connected boiler that is not there. `/api/v2/health` sends `boilerconnected` on OT-Direct as well.
+
+**Why, live link (GitHub #746).** The live link is red, "Disconnected", from the moment that the page opens until its WebSocket is open. A normal page load can therefore show a connection issue that does not exist.
+
+**Decision.**
+
+1. On OT-Direct the boiler link is connected only when `boilerconnected` and `otgwconnected` are both true. `boilerconnected` stays true for up to 30 s after the last boiler frame; `otgwconnected` goes false as soon as the boiler does not answer a status request. With both, a lost boiler shows no later than before. Without a thermostat nothing changes.
+2. While the first attempt to open the live link runs, after the page opens or comes back on screen, the link has the state `unknown` with the text "connecting". It does not count as an issue. When that attempt fails, the state is `disconnected`, as before.
+
+`unknown` was the state before the first answer. It now also covers a first connection that is under way. There is no sixth state.
+
+**Consequence.** On OT-Direct in gateway mode, with a silent boiler and a working thermostat, the link can change between connected and disconnected for up to 30 s after the boiler stops, as it did before. After that it stays disconnected; before, it kept changing.
+
 ## Alternatives Considered
 
 ### Alternative A: Keep the single `bOnline` "OT bus" flag

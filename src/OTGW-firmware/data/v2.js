@@ -481,6 +481,7 @@
       "st_warn": "Degraded",
       "st_down": "Disconnected",
       "st_off": "Off",
+      "st_connecting": "Connecting",
       "st_not_connected": "Not connected",
       "st_unknown": "Unknown",
       "st_mode": "Mode",
@@ -594,6 +595,7 @@
       "conn_disabled": "disabled",
       "conn_time_syncing": "time syncing",
       "conn_ws_streaming": "WebSocket · streaming",
+      "conn_ws_connecting": "WebSocket · connecting…",
       "conn_ws_reconnecting": "WebSocket · reconnecting…",
       "conn_ws_paused": "WebSocket · paused after repeated drops",
       "conn_ws_resume": "Reconnect",
@@ -2959,7 +2961,9 @@
     // disambiguate via CONN.ot.detail rather than asserting a hardware type blindly.
     var hs = document.getElementById('hdrStatus');
     if (hs) {
-      var wd = (CONN.ws.s !== 'st-ok' && CONN.ws.s !== 'st-warn');
+      var wc = CONN.ws.s === 'st-unknown';   // TASK-3914: the first attempt is still running
+      var wd = (!wc && CONN.ws.s !== 'st-ok' && CONN.ws.s !== 'st-warn');
+      var down = wc ? t('conn.st_connecting') : t('conn.st_down');
       hs.classList.toggle('down', wd);
       var mv = CONN.mode.value;
       var mode;
@@ -2968,13 +2972,13 @@
       else if (mv === 'detecting') mode = t('conn.mode_detecting');
       else if (mv === 'n/a') mode = (CONN.ot.detail === 'OT-Direct') ? 'OT-Direct' : t('conn.mode_na');
       else mode = mv ? (mv.charAt(0).toUpperCase() + mv.slice(1)) : t('conn.mode_unknown');
-      hs.title = t('conn.status_title', { state: wd ? t('conn.st_down') : t('conn.st_ok'), mode: mode });
+      hs.title = t('conn.status_title', { state: wd || wc ? down : t('conn.st_ok'), mode: mode });
       var md = document.getElementById('hdrStatMode');
-      if (md) md.textContent = (wd ? t('conn.st_down') : mode);
+      if (md) md.textContent = (wd || wc ? down : mode);
       // TASK-982: keep the Advanced › System 'Device status' badges in sync from the
       // SAME wd/mode mapping (no drift). sysSim reflects the cached device/info flag.
       var sc = document.getElementById('sysConn');
-      if (sc) { sc.classList.toggle('down', wd); sc.textContent = '● ' + (wd ? t('conn.st_down') : t('conn.st_ok')); }
+      if (sc) { sc.classList.toggle('down', wd); sc.textContent = '● ' + (wd || wc ? down : t('conn.st_ok')); }
       var sm = document.getElementById('sysMode');
       if (sm) sm.textContent = '⇄ ' + mode;
       var ssim = document.getElementById('sysSim');
@@ -3673,22 +3677,25 @@
     renderLogCounts();
   }
 
+  // TASK-3914: the first attempt after the page opens or comes back is no fault: "connecting" (st-unknown) until it opens or fails.
+  var wsFirst = true;
   function connectWs() {
     var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + BASE + WS_PATH;
     try {
       ws = new WebSocket(url);
       // TASK-3017: every message, the 30 s keepalive included, proves the stream is alive (wsWatchdogTick)
       ws.onmessage = function (ev) { wsLastMsgMs = Date.now(); onWsMessage(ev); hiddenRound(); };   // TASK-3854: a no-op on a visible page
-      ws.onopen = function () { wsOpenMs = Date.now(); wsLastMsgMs = wsOpenMs; wsSockOpenedMs = wsOpenMs; wsHid = wsAway; noteWsMark(true); renderLiveLink(); };
-      ws.onclose = function () { ws = null; noteWsMark(false); wsHandleClose(Date.now()); renderLiveLink(); seedThrottled(); };
+      ws.onopen = function () { wsFirst = false; wsOpenMs = Date.now(); wsLastMsgMs = wsOpenMs; wsSockOpenedMs = wsOpenMs; wsHid = wsAway; noteWsMark(true); renderLiveLink(); };
+      ws.onclose = function () { ws = null; wsFirst = wsNow; noteWsMark(false); wsHandleClose(Date.now()); renderLiveLink(); seedThrottled(); };
       ws.onerror = function () { try { if (ws) ws.close(); } catch (e) { } };
-    } catch (e) { scheduleReconnect(); }
+    } catch (e) { wsFirst = false; scheduleReconnect(); }
   }
   // TASK-3731: the live link shows the socket state when it changes, not at the next 15 s health poll.
   function setLiveLink() {
     var up = ws && ws.readyState === 1;
-    CONN.ws.s = up ? 'st-ok' : 'st-down';
-    CONN.ws.detail = up ? t('graph.conn_ws_streaming') : (wsPaused ? t('graph.conn_ws_paused') : t('graph.conn_ws_reconnecting'));
+    var first = !up && wsFirst && !wsPaused;
+    CONN.ws.s = up ? 'st-ok' : first ? 'st-unknown' : 'st-down';
+    CONN.ws.detail = up ? t('graph.conn_ws_streaming') : first ? t('graph.conn_ws_connecting') : (wsPaused ? t('graph.conn_ws_paused') : t('graph.conn_ws_reconnecting'));
   }
   function renderLiveLink() {
     setLiveLink();
@@ -3712,7 +3719,9 @@
       return;
     }
     if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+    wsFirst = true;
     connectWs();
+    renderLiveLink();
   }
   // TASK-3017: a socket can stay open while the stream stops (seen on .61 after ~14 min); onclose then never fires
   // and the page would wait forever. The firmware sends {"type":"keepalive"} every 30 s (webSocketStuff.ino
@@ -7553,6 +7562,7 @@
   ];
   // TASK-3732: a grey thermostat is absent, not switched off
   function connBadgeLabel(c) {
+    if (c.s === 'st-unknown' && c === CONN.ws) return t('conn.st_connecting');   // TASK-3914
     return (c.s === 'st-off' && c === CONN.therm) ? t('conn.st_not_connected') : (STLABEL[c.s] || '—');
   }
   function connDetailRow(key) {
@@ -7568,7 +7578,7 @@
     // The exp line describes the healthy state ("… is answering") — showing it
     // while the node is down/degraded contradicts the fix hint, so omit it there.
     // TASK-3732: an absent or not yet known thermostat is not "talking to the gateway" either.
-    var noTherm = c === CONN.therm && (c.s === 'st-off' || c.s === 'st-unknown');
+    var noTherm = c === CONN.therm && (c.s === 'st-off' || c.s === 'st-unknown') || (c === CONN.ws && c.s === 'st-unknown');
     if (c.exp && c.s !== 'st-down' && c.s !== 'st-warn' && !noTherm) { var ex = document.createElement('div'); ex.className = 'exp'; ex.textContent = c.exp; body.appendChild(ex); }
     if (key === 'ws' && wsPaused) { var ph = document.createElement('div'); ph.className = 'exp'; ph.textContent = t('graph.conn_ws_paused_hint'); body.appendChild(ph); }
     if ((c.s === 'st-down' || c.s === 'st-warn') && c.fix && !(key === 'ws' && wsPaused)) { var fx = document.createElement('div'); fx.className = 'fix'; fx.textContent = '▸ ' + c.fix; body.appendChild(fx); }
