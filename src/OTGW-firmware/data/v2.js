@@ -4904,10 +4904,11 @@
       // a page reload. Absent on a board with no PIC, which reads as not-diagnose.
       applyDiagnoseAvailability(h.picfwtype);
       // Two-link OT bus: on PIC use the independent thermostat/boiler flags. On OT-Direct the thermostat link reads
-      // thermostatconnected too (TASK-3732); the boiler link follows bOnline (otgwconnected).
+      // thermostatconnected too (TASK-3732). The boiler link needs both flags there (TASK-3915): a talking thermostat keeps
+      // otgwconnected true without a boiler, and boilerconnected stays true for 30 s after the last boiler frame.
       var thermOk = (isPic || iface === 'OT-Direct') ? !!h.thermostatconnected : !!h.otgwconnected;
       if (iface === 'OT-Direct') otdThermConnected = thermOk;
-      var boilerOk = isPic ? !!h.boilerconnected : !!h.otgwconnected;
+      var boilerOk = isPic ? !!h.boilerconnected : !!h.otgwconnected && (iface !== 'OT-Direct' || h.boilerconnected !== false);
       // Per-link recency (age in s from /health; -1 -> null = no data, e.g. OT-Direct).
       // On PIC a connected-but-ageing link degrades to st-warn; OT-Direct stays without that step (ADR-155).
       var thermAge = (typeof h.thermostat_age_s === 'number' && h.thermostat_age_s >= 0) ? h.thermostat_age_s : null;

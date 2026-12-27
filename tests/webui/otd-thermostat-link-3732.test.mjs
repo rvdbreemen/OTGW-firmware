@@ -1,5 +1,5 @@
 // TASK-3732 guard (GitHub #747, ADR-155 amendment 2026-12-23): on OT-Direct the thermostat link reads thermostatconnected, not
-// otgwconnected. One case per row of the amendment table, the unknown mode included; PIC and the boiler link are unchanged.
+// otgwconnected. One case per row of the amendment table, the unknown mode included; PIC is unchanged.
 //
 // Runs the REAL code of data/v2.js: the link block of fetchConn(), setOtdMode() and the strip roll-up list are cut out and run.
 // OTGW_V2_JS=<older v2.js> shows it red.
@@ -82,12 +82,14 @@ test('the mode that arrives after the first health answer redraws the thermostat
   assert.equal(p.conn.therm.s, 'st-down');
 });
 
-test('OT-Direct boiler link still follows otgwconnected (not part of the amendment)', () => {
+// TASK-3915: which flags the firmware sends in these cases is shown by tests/test_boiler_link_silent_boiler_3915.py.
+test('OT-Direct boiler link needs both flags: a talking thermostat does not make a silent boiler connected', () => {
   const p = page(); p.setOtdMode('gateway');
-  p.health(otd(false, { boilerconnected: false }));
-  assert.equal(p.conn.boiler.s, 'st-ok');
-  p.health(otd(false, { otgwconnected: false }));
-  assert.equal(p.conn.boiler.s, 'st-down');
+  const boiler = (o) => { p.health(otd(true, o)); return [p.conn.boiler.s, p.conn.therm.s, p.issues()]; };
+  assert.deepEqual(boiler({}), ['st-ok', 'st-ok', 0]);
+  assert.deepEqual(boiler({ boilerconnected: false }), ['st-down', 'st-ok', 1], 'the boiler is silent for 30 s, the thermostat talks');
+  assert.deepEqual(boiler({ otgwconnected: false }), ['st-down', 'st-ok', 1], 'an unanswered status request shows at once');
+  assert.deepEqual(boiler({ boilerconnected: undefined })[0], 'st-ok', 'a gateway that does not send the flag');
 });
 
 test('PIC unchanged: both links follow their own flag, with the stale step, whatever otdMode says', () => {
