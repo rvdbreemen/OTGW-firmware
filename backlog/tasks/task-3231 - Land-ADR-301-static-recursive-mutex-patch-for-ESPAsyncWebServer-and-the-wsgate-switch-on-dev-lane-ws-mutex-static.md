@@ -3,15 +3,15 @@ id: TASK-3231
 title: >-
   Land ADR-301 static recursive mutex patch for ESPAsyncWebServer and the wsgate
   switch on dev (lane/ws-mutex-static)
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-26T22:11:42Z'
+updated_date: '2026-12-27T04:27:15Z'
 field_updated_at:
-  status: '2026-12-26T09:39:33.906Z'
+  status: '2026-12-27T04:27:15.697Z'
   assignee: '2026-12-26T09:39:33.906Z'
-  content: '2026-12-26T22:11:42.536Z'
+  content: '2026-12-27T04:27:15.697Z'
 labels:
   - firmware
   - websocket
@@ -23,6 +23,10 @@ workflow_history:
   - at: '2026-12-26T09:39:33Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T04:27:15Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -33,9 +37,9 @@ Robert: keep lane. ADR-301 (Accepted 2026-11-27) is not implemented on origin/de
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 b56fd1291 and a9ee051af land on origin/dev as a clean series; scripts/espasyncws_patch.py and the .patch are applied by patch_pio_libs.py
-- [ ] #2 tests/test_espasyncws_mutex_patch.py red on origin/dev and green after; python evaluate.py --quick no new FAIL; one prerelease bump via bin/bump-prerelease.sh
-- [ ] #3 Host test on the real class from the patched library header: the mutex is created and can be locked while every heap request fails. The build log shows that the patch was applied.
+- [x] #1 b56fd1291 and a9ee051af land on origin/dev as a clean series; scripts/espasyncws_patch.py and the .patch are applied by patch_pio_libs.py
+- [x] #2 tests/test_espasyncws_mutex_patch.py red on origin/dev and green after; python evaluate.py --quick no new FAIL; one prerelease bump via bin/bump-prerelease.sh
+- [x] #3 Host test on the real class from the patched library header: the mutex is created and can be locked while every heap request fails. The build log shows that the patch was applied.
 - [ ] #4 Bench with one named image on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): 20 times on each board the free heap is held under 3 KB for 60 seconds while two /ws connections keep reconnecting, with the gate at its default. No restart and no crash log. A restart with an unknown cause counts as a failure. Githash reported.
 <!-- AC:END -->
 
@@ -61,4 +65,12 @@ Size. Static RAM +96 B and the image 272 B smaller, measured on two images of be
 Evidence. tests/test_espasyncws_mutex_patch.py. 8 tests green. On the tree without the patch the test is red because the patch is not there; that the old lock fails without memory is shown with a model of it, not with the old class itself. 14 more test files for the live log connection, the debug flags and the web limits are green as well, on the code of beta.1012. evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
 
 Not proven. That the crash of 2026-11-27 is gone: the bench of 2026-12-07 could not repeat it with the old code. Open: the line in the build log that shows the patch (criterion 3) and the run of 20 holds on two boards (criterion 4).
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
+
+#1: the content of both commits is in one commit, f07e5796e (beta.1014), brought to the present code; the two old hashes themselves do not land. scripts/patch_pio_libs.py applies the patch. #2: tests/test_espasyncws_mutex_patch.py 8 of 8 green on f07e5796e; with the scripts of the commit before it 2 failures and 2 classes that cannot start, because the patch is not there. So that run shows that the patch is missing, not that the old lock fails. evaluate.py --quick: 115 passed, 0 failed, 1 warning. One bump. #3: the test runs the real class from the patched header while every heap request fails; that the old lock fails without memory is shown with a model of it. Build log: "ESPAsyncWebServer static mutex (ADR-301): applied".
+
+Static RAM +92 B (204360 B in total, limit 204376 B); the image does not grow.
+
+#4 stays open. Bench 2026-12-27 on an Original OTGW with an S3 module (PSRAM), beta.1014+f07e579: 7 holds, 0 valid by the text of the criterion. The free heap was back at 6 to 7 KB after about 10 ms, because the heap recovery gives 3 KB back. No restart, crash log empty; in 3 of the 7 holds the unit lost WiFi and was back about 3 to 3.5 minutes after the release. Free heap at rest afterwards 70400 B, 104 B less than before the first hold and not falling further. otgw-dev then withdrew the test; it did not run on the OTGW32 (ledger of beta.1014+f07e579, 01:27, 01:32, 01:49 and 01:50).
 <!-- SECTION:NOTES:END -->

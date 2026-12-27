@@ -3,14 +3,15 @@ id: TASK-3575
 title: >-
   SAT self-tune: settle gate after a target change (VTherm 13.0 lesson), measure
   first, then a Sergeant D question
-status: In Progress
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-18T13:23:00Z'
-updated_date: '2026-12-26T13:44:54Z'
+updated_date: '2026-12-27T04:27:06Z'
 field_updated_at:
   assignee: '2026-12-26T07:31:43.126Z'
-  content: '2026-12-26T13:44:54.660Z'
+  content: '2026-12-27T04:27:06.446Z'
+  status: '2026-12-27T04:27:06.446Z'
 labels:
   - sat
   - self-tune
@@ -22,6 +23,10 @@ ordinal: 1468000
 workflow_history:
   - at: '2026-12-25T13:29:13Z'
     checked: {ac: [3]}
+  - at: '2026-12-27T04:27:06Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -35,7 +40,7 @@ VTherm 13.0.0-alpha1 auto-TPI does not learn until about 3 x the cycle time has 
 - [x] #1 Host simulation on the TASK-3517 clock-path harness (tests/test_sat_tuner_convergence_clock_3517.py) with a daily setpoint schedule (e.g. 21 C day / 17 C night, and a preset step): steps, sign flips and final error with and without a test-only settle gate (exclude counted hours until N hours after a target change of >= 0.5 C and |error| <= 0.3 C), over at least 5 seeds; numbers and noise floor in the notes
 - [x] #2 Field check: in at least one tester capture with a setpoint schedule, the share of counted tuner hours that fall within N hours after a target change, and their E against the other hours
 - [x] #3 Question drafted for Sergeant D naming entries 306 and the ADR-228/230/320 entries and whether each agrees; options (A no gate, the phase split covers it; B gate as above; C gate only on downward steps), each with consequence, file:line and the simulation numbers; handed to the coordinator for the register check and open-questions.md
-- [ ] #4 Answer (or SD-AUTO after 24 h) recorded in the register before any implementation; if B or C: new exclusion reason with its per-reason counter, host test, docs/api update, bench soak line
+- [x] #4 Answer (or SD-AUTO after 24 h) recorded in the register before any implementation; if B or C: new exclusion reason with its per-reason counter, host test, docs/api update, bench soak line
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -72,4 +77,16 @@ Static RAM: SatTune 472 to 476 B, measured with the ESP32-S3 compiler; the table
 Closed-loop simulation: without the rule 219 to 227 steps and a coefficient of 1.90 to 2.00, with the rule 4 to 8 steps and 1.72 to 1.80; the true value is 1.8. The new tests are red on beta.944.
 
 Criterion 4 stays open: the bench soak line of a build with this code is still missing.
+
+2026-12-27, option B of register entry 707 is built (ADR-412, beta.1007). Reason target_change with its own counter: docs/api/README.md, MQTT.md and openapi.yaml. Host test tests/test_sat_tuner_settle_gate_3575.py: 3 of 3 green. On the code before the change the same test does not compile, because the settle code is not there; that is no red on behaviour. The difference in behaviour is in the simulation noted above (219 to 227 steps without the rule, 4 to 8 with it). Bench on the OTGW32 without PSRAM with beta.1014+f07e579, 1 run in a soak of 15 minutes, tuner hour shortened to 120 s: 3 hours before the target change counted, the 3 after it did not, with reason target_change, and the SAT page shows it. Not shown on a unit: that hours count again later, and real hours of 60 minutes.
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
+
+Evidence: OTGW-field-data/_evidence/rc4-stack/redgreen (3575-new.log, 3575-old.log); ledger of beta.1014+f07e579, line of 01:38.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The self-tune of the heating curve does not learn while the room settles after a change of the target of 0.5 C or more: 2 hours and within 0.3 C, at most 4 hours (2.0.0-beta.1007, 4a81107b8; on dev in cb46d74c6). #1: simulation with and without the rule, 219 to 227 steps without it and 4 to 8 with it; the true coefficient is 1.8, the result 1.90 to 2.00 without and 1.72 to 1.80 with it. #2: telemetry of four units, 28 to 55 percent of the counted hours lie within 2 hours after a target change. #3: question Q-SETTLE1 with options A, B and C. #4: answer B in register entry 707, before this build; ADR-412 Accepted; reason target_change with its own counter in the docs; tests/test_sat_tuner_settle_gate_3575.py 3 of 3 green; bench soak of 15 minutes on an OTGW32 without PSRAM, beta.1014+f07e579. Limits: on the code before the change the host test does not compile, so that is no red on behaviour, the simulation shows the difference; on the unit the tuner hour was shortened to 120 s, and it was not shown that hours count again later; the limit of 4 hours is not simulated; no real house. Follow-up: none. Waivers: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

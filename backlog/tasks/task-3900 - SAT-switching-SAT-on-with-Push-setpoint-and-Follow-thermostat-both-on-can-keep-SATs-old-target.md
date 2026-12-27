@@ -3,14 +3,15 @@ id: TASK-3900
 title: >-
   SAT: switching SAT on with Push setpoint and Follow thermostat both on can
   keep SAT's old target
-status: To Do
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-26T19:19:42Z'
-updated_date: '2026-12-26T22:07:00Z'
+updated_date: '2026-12-27T04:27:14Z'
 field_updated_at:
   assignee: '2026-12-26T19:24:17.018Z'
-  content: '2026-12-26T22:07:00.750Z'
+  content: '2026-12-27T04:27:14.145Z'
+  status: '2026-12-27T04:27:14.145Z'
 labels:
   - sat
   - bug
@@ -21,6 +22,10 @@ ordinal: 3856000
 workflow_history:
   - at: '2026-12-26T19:19:46Z'
     status: To Do
+  - at: '2026-12-27T04:27:14Z'
+    from: To Do
+    status: In Review
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -33,9 +38,9 @@ Who is affected: gateways with Push setpoint on (off by default). Follow thermos
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With Push setpoint and Follow thermostat on, SAT's target after switching SAT on is the thermostat's setpoint, when a thermostat is present that sends one. SAT's old target is not sent to it first
-- [ ] #2 Without a thermostat setpoint (no thermostat, or one that never sends MsgID 16) Push setpoint still sends the target, after a wait with a named end
-- [ ] #3 A host test is red on the old code and green on the fix, for at least four places in the rhythm of MsgID 16
+- [x] #1 With Push setpoint and Follow thermostat on, SAT's target after switching SAT on is the thermostat's setpoint, when a thermostat is present that sends one. SAT's old target is not sent to it first
+- [x] #2 Without a thermostat setpoint (no thermostat, or one that never sends MsgID 16) Push setpoint still sends the target, after a wait with a named end
+- [x] #3 A host test is red on the old code and green on the fix, for at least four places in the rhythm of MsgID 16
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the SAT and Follow tests pass
 <!-- AC:END -->
 
@@ -61,4 +66,18 @@ Limits. 1) A thermostat that connects, or writes its first MsgID 16, later than 
 Evidence. tests/test_sat_switch_on_push_follow_3900.py compiles the real SATcontrol.ino, SATcycles.ino, SATpid.ino and the real SATenabled branch of updateSetting(), with a model of a thermostat. 17 tests green, with 13 wrong variants that must fail; on the code of beta.1011 the same test has 23 failures and no errors (4 tests need the change and are skipped). The thermostat writes its setpoint at 6 places in the rhythm, after a pause of 1 and of 7 minutes, with a thermostat that takes a pushed value over and one that does not. evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
 
 Not proven. A real thermostat on a gateway: no bench unit has one.
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
+
+Evidence: tests/test_sat_switch_on_push_follow_3900.py, 17 of 17 green on f07e5796e. #1: test_the_target_becomes_the_setpoint_of_the_thermostat, test_switched_on_for_the_first_time_since_the_boot. #2: test_no_thermostat, test_a_thermostat_that_never_writes_its_setpoint, test_the_wait_comes_only_once; the wait ends after 5 minutes, once. #3: on the code of beta.1011 the same test has 23 failures and no errors (4 tests need the change and are skipped); the setpoint comes at 6 places in its rhythm.
+
+Bench, a second OTGW32, 2026-12-27 00:01, beta.1014+f07e579, SAT simulation on, no boiler, no thermostat, 1 run: PASS. SAT switched on: `SATTC hold=20.0` after 0.1 s and `SATTC push=20.0` after 303.0 s, 300.2 s and 300.2 s (first time, after 60 s off, after 7 minutes off). A new target 1 minute after the switch-on goes out after 0.1 s. Follow off: push after 0.2 s, no wait. The same on RC3 (beta.999): push after 0.1 s, no hold.
+
+Bench, an Original OTGW with an S3 module, 2026-12-27 00:13, the same build, SAT simulation on, no thermostat: PASS. Off for 60 s and off for 7 minutes: hold at the switch-on, push after 300.1 s both times. A new target goes out within 0.1 s. Follow off: push after 17.9 s, without the 5 minutes.
+
+Bench evidence: OTGW-field-data/bench-unit2/rc4/, bench-63/1014/ and the ledger of beta.1014+f07e579. Not proven: taking over the setpoint of a real thermostat on a gateway; only the host test shows that.
+
+#4 stays open: evaluate.py --quick shows no FAIL (115 passed), but four SAT test files were stopped by Windows Defender in the full round (test_sat_cs_delivery, test_sat_pid_semantics, test_sat_pressure_health, test_sat_lowload_contract). Whether their earlier green result counts is a question to Robert.
+
+With Follow off the log still shows a line SATTC hold=, although nothing waits: updateSetting() clears the flag a few lines later. Only the text is wrong; repair it with the next change of this code.
 <!-- SECTION:NOTES:END -->

@@ -3,15 +3,15 @@ id: TASK-3870
 title: >-
   Web page: a gateway registration that fails is tried again with growing waits
   while the page is open
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-25T20:48:49Z'
-updated_date: '2026-12-27T00:46:41Z'
+updated_date: '2026-12-27T04:27:09Z'
 field_updated_at:
-  status: '2026-12-25T21:17:35.299Z'
+  status: '2026-12-27T04:27:09.407Z'
   assignee: '2026-12-25T21:17:35.299Z'
-  content: '2026-12-27T00:46:41.377Z'
+  content: '2026-12-27T04:27:09.408Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-25T21:17:35Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T04:27:09Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
 ---
 
 ## Description
@@ -52,13 +56,13 @@ Milestone 2.0.0, before RC3. For otgw-webui.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After a failed report the page tries again after 1, 3, 5 and 10 minutes and then every 15 minutes, as long as it is open. Tested for each kind of failure: no answer, a refusal and a timeout, and for the whole row of waits
-- [ ] #2 The attempts stop after a good answer whose version is stored, and they stop when sharing is switched off, also when that is done in another browser
-- [ ] #3 Nothing is sent while sharing is not on, before the first attempt and before every later one
-- [ ] #4 Two attempts never run at the same time in one page, also when the user turns sharing on while an attempt runs or waits
-- [ ] #5 The host or browser test for these rules is red on the code before the change and green after it; the existing registration tests stay green
-- [ ] #6 ADR-415 by otgw-architect, which amends ADR-407 (growing waits, the accepted report is kept in the browser), is Accepted by Robert before the code lands
-- [ ] #7 After a 2xx answer of the server the page first keeps the accepted version in localStorage and then writes it to the gateway (statisticsreported); before a 2xx answer it writes neither. When the browser already knows that the running version of this gateway was accepted, also after a reload of the page, it does not send the report again and only writes the version to the gateway. Tested, also with a gateway that does not store the version
+- [x] #1 After a failed report the page tries again after 1, 3, 5 and 10 minutes and then every 15 minutes, as long as it is open. Tested for each kind of failure: no answer, a refusal and a timeout, and for the whole row of waits
+- [x] #2 The attempts stop after a good answer whose version is stored, and they stop when sharing is switched off, also when that is done in another browser
+- [x] #3 Nothing is sent while sharing is not on, before the first attempt and before every later one
+- [x] #4 Two attempts never run at the same time in one page, also when the user turns sharing on while an attempt runs or waits
+- [x] #5 The host or browser test for these rules is red on the code before the change and green after it; the existing registration tests stay green
+- [x] #6 ADR-415 by otgw-architect, which amends ADR-407 (growing waits, the accepted report is kept in the browser), is Accepted by Robert before the code lands
+- [x] #7 After a 2xx answer of the server the page first keeps the accepted version in localStorage and then writes it to the gateway (statisticsreported); before a 2xx answer it writes neither. When the browser already knows that the running version of this gateway was accepted, also after a reload of the page, it does not send the report again and only writes the version to the gateway. Tested, also with a gateway that does not store the version
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -84,4 +88,14 @@ Known limit, older than this change: when the gateway stores "on" later than 10 
 2026-12-27 otgw-webui, repair in beta.1017 of a fault of beta.1005, never in a public beta. When the settings did not load at the start, the page asked for them again after 8 tries, also in a hidden tab. That answer starts the requests for the Bluetooth sensors and the 1-Wire labels, two at the same time; a hidden tab may have one. Now a hidden tab waits without a request, and asks again once it is in view.
 
 Found by otgw-heap in the test round of RC4. Red: hidden-tab-keeps-data-3854 on f07e5796e, 4 of 11 cases, log OTGW-field-data/_evidence/rc4-full/hidden-tab-keeps-data-3854.test.mjs.log (01:19). Green on the repair: 11 of 11 (01:44), and in registration-3835 R18, R24 and the new case R27 (01:45). R27 is red on f07e5796e: 3 requests for the settings while hidden (01:46). The other Chrome tests on beta.1017 are run by otgw-heap in the round of RC4. I had not repeated that test after the change of beta.1005. otgw-heap read the repair and agreed. Not tested on a real gateway.
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Commits of this task: 6343a71db (beta.1005) and its repair 322dde92c (beta.1017).
+
+Evidence for the criteria, 2026-12-26, headless Chrome with a server and a gateway imitated by the test. #1: registration-3835 R10 (404, 403, 429, 500 and no answer; the page ends its own wait after 6 s, so no answer and a timeout are the same case) and R19 (waits 1, 3, 5, 10, 15, 15). #2: R10 and R12, registration-ui-3835 S9. #3: R12, R13 and R23. #4: registration-ui-3835 S9 and S12; S12 is red on a copy without the rule. #6: ADR-415 is Accepted, commit 8dcf25123, directly before the code. #7: R11, R20, R21, R22 and R26. Logs: OTGW-field-data/_builds/artifacts-b2b/tests-stack, labels 3870n, 3870six, 3870two and 3870old.
+
+#5: red before, 17 of the 18 retry cases on the page of beta.999. Green after, on beta.1017 in the full round of 2026-12-27: registration-3835 30 of 30 and registration-ui-3835 30 of 30, no skips (OTGW-field-data/_evidence/rc4-1017/result.txt, 03:55 and 02:58). hidden-tab-keeps-data-3854 is 11 of 11 there.
+
+Size (ADR-407 asks for it), figures of otgw-dev-2, 2026-12-26: beta.1000 image 2363920 B, static RAM 204256 B; beta.1005 image 2365872 B, static RAM 204272 B. That is the growth of five versions together (TASK-3859, TASK-3781, TASK-3772, TASK-3780 and TASK-3870), not of this task. TASK-3870 changes no firmware code, only the version text, so its own part of the image was not measured. Its cost is in the file system: v2.js is 1816 B larger after gzip (238591 to 240407 B, measured with gzip -9 on the two commits) and the four language files are 43 B larger together.
+
+Not tested: a real gateway that registers, and the real registration server. On two units with beta.1017 a hidden tab asked for no settings in 5 minutes; registration was off there.
 <!-- SECTION:NOTES:END -->

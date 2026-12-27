@@ -3,15 +3,15 @@ id: TASK-3777
 title: >-
   SAT: after a thermostat loss of more than 3 s the target temperature is sent
   again (TC=)
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T18:21:31Z'
-updated_date: '2026-12-26T22:06:18Z'
+updated_date: '2026-12-27T04:27:11Z'
 field_updated_at:
-  status: '2026-12-26T09:39:40.416Z'
+  status: '2026-12-27T04:27:11.055Z'
   assignee: '2026-12-26T09:39:40.416Z'
-  content: '2026-12-26T22:06:18.307Z'
+  content: '2026-12-27T04:27:11.056Z'
 labels:
   - firmware
   - sat
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-26T09:39:40Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T04:27:11Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -36,9 +40,9 @@ Robert, interactive, 2026-12-23 19:12: "Ja, vier in 2.0.0 (Recommended)". Found 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With Push setpoint on, SAT sends its target temperature (TC=) once more when the gateway reported the thermostat lost and it is back, without a change of the target. With Push setpoint off nothing is sent, and a thermostat that refuses gets no second try
-- [ ] #2 A host test is red on the old code and green on the fix
-- [ ] #3 With Push setpoint and Follow thermostat on: when the user changed the setpoint on the thermostat while it was disconnected, SAT sends nothing at its return and takes over the value of the thermostat. Host test, red on a version that sends SAT's old target
+- [x] #1 With Push setpoint on, SAT sends its target temperature (TC=) once more when the gateway reported the thermostat lost and it is back, without a change of the target. With Push setpoint off nothing is sent, and a thermostat that refuses gets no second try
+- [x] #2 A host test is red on the old code and green on the fix
+- [x] #3 With Push setpoint and Follow thermostat on: when the user changed the setpoint on the thermostat while it was disconnected, SAT sends nothing at its return and takes over the value of the thermostat. Host test, red on a version that sends SAT's old target
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -67,4 +71,8 @@ Static RAM. 3 bytes more for this change; state.debug.iRestCap (one byte) moves 
 Evidence. Old code = 87a88d30f (beta.1006); nothing in this part changed between that and the base of this commit. tests/test_sat_push_after_return_3777.py runs the real SAT, OT-Direct and PIC status code together, for every second between the control tick and the MsgID 16 of the thermostat. 51 tests green, with 30 wrong variants that must fail; on the code without this change 22 of the tests fail, without an error. On the code of beta.1012, with TASK-3900 on top: 51 tests green as well. evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
 
 Not proven. A real thermostat on a gateway: no bench unit has one.
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
+
+Evidence: tests/test_sat_push_after_return_3777.py, 51 of 51 green on f07e5796e. #1: test_back_after_20_s_shows_the_target_of_sat_again, test_each_loss_and_return_gives_one_push, test_push_off_sends_nothing, test_a_thermostat_that_refused_gets_no_second_push. #2: without the change 22 of the 51 fail, no errors; 30 wrong variants of the code are refused. #3: test_with_follow_on_a_change_during_the_loss_is_taken_over, red on the earlier version that sends SAT's old target (13 scenes). Not proven: a run on a gateway with a thermostat.
 <!-- SECTION:NOTES:END -->

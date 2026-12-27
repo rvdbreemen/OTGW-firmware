@@ -3,15 +3,15 @@ id: TASK-3235
 title: >-
   ESPAsyncWebServer accept lambda: nothrow new, bad_alloc reboots async_tcp on
   an exhausted heap
-status: In Progress
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-26T23:24:08Z'
+updated_date: '2026-12-27T04:27:26Z'
 field_updated_at:
-  status: '2026-12-24T18:37:34.961Z'
+  status: '2026-12-27T04:27:26.012Z'
   assignee: '2026-12-24T18:37:34.961Z'
-  content: '2026-12-26T23:24:08.096Z'
+  content: '2026-12-27T04:27:26.012Z'
 labels:
   - firmware
   - heap
@@ -28,6 +28,9 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-26T23:24:06Z'
     checked: {ac: [4]}
+  - at: '2026-12-27T04:27:26Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -117,4 +120,12 @@ Criterion 4, decision of the coordinator (technique, 2026-12-27, 00:17): no fixe
 Why: there is no defect. Without memory the unit refuses the connection and keeps running (ADR-393), and a REST request above the limit gets a 503 (ADR-300). Measured on an OTGW32 without PSRAM with RC3, 3 x 60 s, 8 clients, restcap 2: lowest free memory 11160 B, back at 124600 B afterwards, the same as at rest; no restart; longest time without an answer 2.9 s. A floor would also refuse the gateway's own web page earlier, and it needs one more patch of the library.
 Not measured: more than 8 clients, and this load on an Original OTGW with an ESP32-S3 module.
 Look at it again when the 20 deep memory holds on RC4 or a user show a restart or a long silence while a connection is accepted; that is then a separate task.
+
+2026-12-27, closing check on dev cb46d74c6: the five test files, the patch scripts, nothrowNew.cpp, build.py and evaluate.py are equal to f07e5796e (git diff empty), and there all 144 tests are green: test_asynctcp_accept_patch 7, test_build 16, test_evaluate 86, test_page_and_mqtt_dead_2038 14 and test_espasyncws_accept_patch 21 (OTGW-field-data/_evidence/rc4-full/result.txt). evaluate.py --quick on 3edc3c491 (dev cb46d74c6 plus one backlog commit): 113 passed, 0 failed, 2 warnings; the second warning is a submodule that is not checked out in that clone (OTGW-field-data/_evidence/docs-done-3235-e7d74b93a/evaluate_cb46d74c6.log).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A web connection that is accepted without free memory is refused; the gateway no longer restarts on it (2.0.0-beta.861, 1cff0b0df; ADR-393 and ADR-397). #1: tests/test_espasyncws_accept_patch.py on the real function, the old code lets the error out and the patched code refuses the connection once and removes the client. #2: scripts/espasyncws_accept_patch.py, keyed by sha256; another file stops the build. #3: RC3 on an OTGW32 without PSRAM, 3 runs of 60 s with 8 clients: no restart, no bad_alloc in the log, page and counters back, free memory 124600 B as at rest. #4: decision of the coordinator, no fixed memory floor. #5: check_nothrow_new, red on the map of a build before the change. #6: test images, the old code restarted 3 of 3 times, the new code 0 of 3. The 144 tests of this change are green on the code of RC4 and evaluate.py --quick has 0 failed. Limits: in #3 the lowest free memory was 11160 B, so the failed allocation itself was not reached under load, #6 shows that path; not measured are more than 8 clients and this load on an Original OTGW; no signal from the field. The deep memory test of TASK-3231 on RC4 gave no restart, but could not hold the memory low for 60 s, so it proves nothing more here. Follow-up: TASK-3231 for the lock of a live connection. Waivers: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

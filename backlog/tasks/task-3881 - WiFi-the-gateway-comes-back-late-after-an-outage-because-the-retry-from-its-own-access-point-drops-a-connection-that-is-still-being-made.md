@@ -3,15 +3,15 @@ id: TASK-3881
 title: >-
   WiFi: the gateway comes back late after an outage, because the retry from its
   own access point drops a connection that is still being made
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-26T22:06:39Z'
+updated_date: '2026-12-27T04:27:12Z'
 field_updated_at:
-  status: '2026-12-26T09:40:02.253Z'
+  status: '2026-12-27T04:27:12.675Z'
   assignee: '2026-12-26T09:39:59.888Z'
-  content: '2026-12-26T22:06:39.263Z'
+  content: '2026-12-27T04:27:12.676Z'
 labels:
   - wifi
   - network
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-26T09:40:02Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T04:27:12Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 5]}
 ---
 
 ## Description
@@ -49,11 +53,11 @@ Points for the implementer:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real state machine of loopWifi(), red on the old code: when the gateway has joined the access point but has no address yet at the end of the 30 seconds, it does not disconnect, and it goes on to the normal connected state when the address comes
-- [ ] #2 Host test: a try without any sign of a connection still ends, the own access point stays up and the next try comes; a join that never gets an address also ends, after a time that the notes name
+- [x] #1 Host test on the real state machine of loopWifi(), red on the old code: when the gateway has joined the access point but has no address yet at the end of the 30 seconds, it does not disconnect, and it goes on to the normal connected state when the address comes
+- [x] #2 Host test: a try without any sign of a connection still ends, the own access point stays up and the next try comes; a join that never gets an address also ends, after a time that the notes name
 - [ ] #3 Bench .76, the same trial as on 2026-12-25 (a block of about 12 minutes, web page open): the time between removing the block and the first answer is in the build ledger next to the 5 min 12 s of beta.895, and the gateway did not break a connection that was being made
 - [ ] #4 In the same trial there is no restart and no crash log, MQTT is connected again and the settings are equal
-- [ ] #5 python evaluate.py --quick shows no new FAIL, and the other WiFi tests are green
+- [x] #5 python evaluate.py --quick shows no new FAIL, and the other WiFi tests are green
 - [ ] #6 When no device is on the gateway's own access point, the gateway keeps trying the home network and does not disconnect at the end of a try. With a device on it, a try still ends after 30 seconds and the next one comes after 5 minutes. In both cases a join that is still waiting for its address gets 30 seconds more (criterion #1) and is broken off after that (criterion #2). Host test, red on the old code.
 <!-- AC:END -->
 
@@ -79,4 +83,8 @@ Not in this commit. Criterion 6, searching without a pause while nobody is on th
 Evidence. Old code = beta.944, the same state machine as beta.999. tests/test_wifi_late_return_3881.py runs the real loopWifi(). 7 tests green, one of them with 5 wrong variants that must fail; on the old code 2 of its 4 scenes fail. All 48 test files that touch the WiFi code green with the same network code on beta.999; on this base again: this test, test_wifi_clear_3759 (9) and test_wifi_deadlink (63). evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
 
 Not proven. The real driver and router: criteria 3 and 4 need the bench unit without a cable and a router that blocks or drops it.
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
+
+Evidence: tests/test_wifi_late_return_3881.py, 7 of 7 green on f07e5796e. #1: test_a_an_address_just_after_the_30_s; on the old code 2 of its 4 scenes fail, 5 wrong variants are refused. #2: test_an_attempt_without_a_join_ends_after_30_s_and_the_next_one_comes and test_a_join_without_an_address_ends_after_60_s. #5: evaluate.py --quick 115 passed, 0 failed, 1 warning on 5a677a4bd; the WiFi tests are green in the full round. #3 and #4 stay open: they need a block in the router. #6 is TASK-3902.
 <!-- SECTION:NOTES:END -->

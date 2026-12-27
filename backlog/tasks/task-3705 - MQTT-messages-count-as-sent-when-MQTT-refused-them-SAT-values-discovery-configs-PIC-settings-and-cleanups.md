@@ -3,15 +3,15 @@ id: TASK-3705
 title: >-
   MQTT messages count as sent when MQTT refused them: SAT values, discovery
   configs, PIC settings and cleanups
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-26T21:32:27Z'
+updated_date: '2026-12-27T04:27:07Z'
 field_updated_at:
-  status: '2026-12-26T21:32:09.073Z'
+  status: '2026-12-27T04:27:07.911Z'
   assignee: '2026-12-26T19:24:10.474Z'
-  content: '2026-12-26T21:32:27.465Z'
+  content: '2026-12-27T04:27:07.911Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -23,6 +23,10 @@ workflow_history:
   - at: '2026-12-26T21:32:09Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T04:27:07Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 6, 7]}
 ---
 
 ## Description
@@ -42,13 +46,13 @@ Related to TASK-3703, which makes refusals rarer but does not cure this. The ord
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test with the real helpers: a refused publish is offered again on a later pass, for every helper including the JSON blob; red on the old code, green on the fix
-- [ ] #2 Host test: an accepted publish is sent once, also when sendMQTTData() re-enters the helper
-- [ ] #3 Host test: while MQTT keeps refusing, the retries have a minimum interval, so they cause no burst and no log flood
-- [ ] #4 python evaluate.py --quick shows no new FAIL and fixed RAM stays within check_static_ram.py
+- [x] #1 Host test with the real helpers: a refused publish is offered again on a later pass, for every helper including the JSON blob; red on the old code, green on the fix
+- [x] #2 Host test: an accepted publish is sent once, also when sendMQTTData() re-enters the helper
+- [x] #3 Host test: while MQTT keeps refusing, the retries have a minimum interval, so they cause no burst and no log flood
+- [x] #4 python evaluate.py --quick shows no new FAIL and fixed RAM stays within check_static_ram.py
 - [ ] #5 Field signal of a named public beta that carries the fix, read back and quoted here
-- [ ] #6 Host test with the real discovery code: a config that MQTT refused for memory is offered again and its id is not marked done; a config that does not apply is still passed; a config that never fits does not block the other ids. Red on the old code, green on the fix
-- [ ] #7 Items 3 to 7 of the list in the notes are fixed here with a host test each, or have their own follow-up task that is named here
+- [x] #6 Host test with the real discovery code: a config that MQTT refused for memory is offered again and its id is not marked done; a config that does not apply is still passed; a config that never fits does not block the other ids. Red on the old code, green on the fix
+- [x] #7 Items 3 to 7 of the list in the notes are fixed here with a host test each, or have their own follow-up task that is named here
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -88,4 +92,14 @@ Robert, interactive in the coordinator session, 2026-12-26, asked between about 
 Static RAM measured on 40ad2f0fb: 204264 B in total, with 8 B for this task by the sizes in the ELF (otgw-heap). Robert, 2026-12-26 about 22:16, interactive with the coordinator: "Ja, 3705 blijft (Recommended)". TASK-3705 may use 8 B of the approved 120 B of static RAM; the limit stays 204376 B.
 
 Note of 2026-12-24 from the session that wrote the change, copied here by otgw-docs because it was never committed: "test_orphan_discovery_cleanup forbade the ok flag in runTopologyCleanupStep(). My reading of the reason: an OT ID that is refused every time would hold the TASK-648 migration for ever, so its end is never stored. Commit 54dd42ad3 (TASK-3582) added that rule and does not say this in words. The 3705 code tries an ID at most 30 times, 1 s apart, and then passes it. The test now requires such a limit and has three mutants that must fail: no limit, a limit of 255, and a second way to wait."
+
+2026-12-27, tests/test_mqtt_refused_retry_3705.py. Old code (beta.1006): 9 of 9 red, two of them on behaviour: 92 of the 104 cases of the SAT helpers and 13 of the 20 cases of the other publishers; the other 7 are mutants that need the new code. Fix (beta.1009, 40ad2f0fb): 9 of 9 green. Per criterion: #1 all nine helpers and the JSON blob, a refused first value, change and heartbeat are sent later. #2 "sent once" cases and reentry/accepted_value_sent_once. #3 rate/at_most_one_try_per_2_s and no_new_try_after_500_ms. #7 items 3 to 7 of the list: the cases dallas/, retired/, pic/, boiler/ and topology/.
+
+the discovery part came with TASK-3703 (f703d708d, beta.829): tests/test_discovery_drip_per_entity.py, cases memory dip, config that never passes, entity that does not apply, and incomplete id. On the old code (ab2e692ef) 5 failed and 1 gave an error (note of 2026-12-22 above); 13 of 13 green on beta.1014 (27 Dec 01:00) and on lane/rc4-land (27 Dec 01:59).
+
+evaluate.py --quick on lane/rc4-land 5a677a4bd: 115 passed, 0 failed, 1 warning. Static RAM of beta.1017: 204360 B, limit 204376 B; this task uses 8 B.
+
+On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). The task stays In Review for criterion 5.
+
+Evidence: OTGW-field-data/_evidence/rc4-stack/3705_red_green_and_93_files.log, stack.log; _evidence/rc4-full/result.txt and cfgsensors.log; _evidence/rc4-1017/evaluate_quick.log.
 <!-- SECTION:NOTES:END -->

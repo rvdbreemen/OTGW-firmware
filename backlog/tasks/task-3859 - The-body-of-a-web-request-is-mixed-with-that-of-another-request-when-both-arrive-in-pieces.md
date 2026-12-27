@@ -3,15 +3,15 @@ id: TASK-3859
 title: >-
   The body of a web request is mixed with that of another request when both
   arrive in pieces
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T14:18:50Z'
-updated_date: '2026-12-26T00:23:11Z'
+updated_date: '2026-12-27T04:27:23Z'
 field_updated_at:
-  content: '2026-12-26T00:23:11.653Z'
-  status: '2026-12-26T00:23:11.653Z'
+  status: '2026-12-27T04:27:23.052Z'
   assignee: '2026-12-26T00:23:11.653Z'
+  content: '2026-12-27T04:27:23.053Z'
 labels:
   - bug
   - webserver
@@ -27,6 +27,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 3, 4, 5, 6, 7, 8]}
+  - at: '2026-12-27T04:27:23Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -73,4 +76,10 @@ For #8: OTGW-field-data/_bench_tools/two_bodies.py sends two saves of the settin
 Checked by otgw-dev-2 with git grep on src: no other code of ours uses _tempObject, uploads included; only webServerCompat.h does.
 
 Price on that OTGW32: about 5 kB less free heap while two large saves are open. One limit of the bench request is NOT met: free heap 1244 B lower at the end, 1000 B allowed. Read as noise, not as a leak: the idle build moved 1860 B in 36 s, and three readings at rest later, without a restart in between, gave 101972 to 102508 B against 100480 B at the start. otgw-dev-2 set the limit too tight and did not change it.
+
+Criterion 2, what covers each part (test/host/test_rest_body_stale.py on the real code; full round on f07e5796e: 21 of 21 cases pass). Connection broken off: cases M2 and M3, red on the code before ADR-411 and green after it; P5 for an allocation that fails. Nothing stored: M2 and M3 also check that no body is kept, and the test checks in the source text that processAPI() stops first for such a request; without that line the test is red (2026-12-27). That stop is not executed in a test. Error answer: NOT met. The code never gives one here (ADR-411); it always breaks the connection off, also when there was still memory for an answer. The criterion stays open until Robert has decided on its text. The breaking off is not proven on a gateway.
+
+ADR-411 is on dev in cb46d74c6. Bench on beta.1014+f07e579: two saves in pieces at the same time gave each its own value in 10 of 10 rounds, on the Original OTGW with an S3 module (with PSRAM) and on the OTGW32 without PSRAM, and a normal save on the page works.
+
+2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
 <!-- SECTION:NOTES:END -->
