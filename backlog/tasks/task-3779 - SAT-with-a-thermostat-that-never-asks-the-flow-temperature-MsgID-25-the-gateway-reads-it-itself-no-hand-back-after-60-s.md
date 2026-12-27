@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-27T00:26:21Z'
+updated_date: '2026-12-27T08:47:30Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-27T00:26:21.439Z'
+  content: '2026-12-27T08:47:30.386Z'
 labels:
   - firmware
   - sat
@@ -41,7 +41,7 @@ Robert, interactive, 2026-12-23 19:12: "Ja, in 2.0.0". SAT hands control back wh
 <!-- AC:BEGIN -->
 - [x] #1 The present behaviour on both boards is written down with file:line, and what TASK-1653 already covers
 - [ ] #2 On an OTGW32 in gateway mode, with SAT on and a thermostat that never asks MsgID 25 but repeats another supported read, MsgID 25 reaches the boiler often enough for SAT to keep control (never 60 s without it); red on the old code, green on the fix. On a PIC board the web page says why SAT cannot regulate there.
-- [ ] #3 While the thermostat has asked MsgID 25 itself in the last 45 seconds, no read is replaced for it. Otherwise at most two reads per 30 seconds are answered with the boiler's last value for that same question, never 30 seconds old or older. While the boiler does not answer our reads, that can be at most four per 30 seconds. MsgID 0, 9 and 100, writes, questions with an index, and values with an SR= or UI= rule are never replaced, and no read waits longer than before. Shown by a host test.
+- [ ] #3 While the thermostat has asked MsgID 25 itself in the last 45 seconds, no read is replaced for it. Otherwise at most two reads per 30 seconds are answered with the boiler's last value for that same question, never 30 seconds old or older. While the boiler does not answer our reads, that can be at most four per 30 seconds. MsgID 0, 9, 70, 100 and 101, writes, questions with an index, and values with an SR= or UI= rule are never replaced, and no read waits longer than before. Shown by a host test.
 - [ ] #4 Bench on an OTGW32 and on a Classic with an S3 module, on the test broker
 <!-- AC:END -->
 
@@ -78,4 +78,34 @@ Draft for the known limitations, NOT approved for a release text: "On the OTGW32
 Checked in the code of beta.1014: SATcontrol.ino:3606 (60 s), :3610 (360 s), :2245 and :6075 (`pm25_no_slot`, PIC only). The SAT page does not show it yet; that line comes with this task.
 
 State on 2026-12-27 01:25: the code is ready on its own branch (lane/rc4-3779), not committed, not pushed, not run on a gateway. The targeted tests are green, except tests/test_sat_cs_delivery.py: 8 of its 17 tests did not run because Windows Defender stops the compiled program. The text that this test compiles is the same with and without this change. It gets the first free beta number after 1017 when it lands. Then it needs a merge with the new tip and a new run of its own tests and of the web tests.
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:49, to the question which version: "2.0.1 (Recommended)". The option said: with a line at the known limitations in the release notes. Milestone 2.0.0 to 2.0.1. So 2.0.0 goes out with this high priority fault open; risk that stays: SAT gives the boiler back to the thermostat when that never asks MsgID 25 and leaves no place for our own read. The release notes of beta.1017 have this line under the known issues; it stays in the notes of 2.0.0.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:03: "Ja, in RC5 (Recommended)". The question said that his choice of 08:49 (2.0.1) was made without knowing that RC5 brings a new build and test round anyway, and that the code is ready. This replaces the choice of 08:49. Milestone back to 2.0.0. It goes into RC5 with TASK-3738, with an extra bench run on an OTGW32 and an Original OTGW; that static RAM stays about the same is an estimate, to be confirmed. The known issue in the notes of beta.1017 is left out of the notes of RC5, when the fix is in that build.
+
+Criterion 4, Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16: "Nabootsing plus veld (Recommended)". The option said: the imitation runs the new code on the board; the criterion turns green only when a tester with a real thermostat and boiler confirms it too; until then the task stays In Review, and RC5 need not wait for it. There is no thermostat or boiler simulator at his home ("Nee, niets"). The test build for the imitation is never published.
+
+Correction on the known issue: only the part on the OTGW32 leaves the notes of RC5, when the fix is in that build. On the Original OTGW the limit stays: the PIC decides which questions go to the boiler, and the page only says why SAT cannot regulate. So the line stays there for the Original OTGW.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:19: "Ja, meenemen (Recommended)". The question: when the thermostat sends a change for ventilation (MsgID 70) or the solar boiler (MsgID 101), it now sometimes arrives only with the next question; one line of code in RC5 solves that, and ADR-422 gets these two numbers. No complaints are known; it was found in the code. So MsgID 70 and 101 join 0, 9 and 100 as questions that are never replaced. The text of #3 does not name them yet.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #3: "Ja, toevoegen (Recommended)". MsgID 70 and 101 are added to the questions that are never replaced; the old text named "MsgID 0, 9 and 100".
+
+beta.1020 (note of otgw-dev, 2026-12-27). What it does (ADR-383, amended by ADR-422). In gateway mode OT-Direct may use the place of a thermostat read for a read of its own. That slot was for MsgID 28 only; it now takes MsgID 25 first, then 28, each at most once per 30 s. The thermostat gets the boiler's last value for the read that was replaced, less than 30 s old. MsgID 25 also while SAT has handed the boiler back.
+
+The thermostat goes first. While it asked MsgID 25 in the last 45 s, and in the first 45 s after a start of the gateway, the gateway does not ask it. When the read gives no valid value (no answer, or Data-Invalid), MsgID 25 is asked again after 10 s as long as SAT has a usable value, so one or two lost answers do not make SAT hand back; after that every 30 s. Three Unknown-DataID answers in a row stop it, for 25 and for 28; another answer or a restart starts it again. The stored "not supported" mark does not stop it.
+
+Also changed for MsgID 28. Nine MsgIDs with an index in the question (11, 13, 89, 91, 93, 94, 95, 106, 108) always go to the boiler. Before, a thermostat that walks through such a list could get the value of another entry from memory. MsgID 70 (ventilation) and 101 (solar storage) always go to the boiler too: as in MsgID 0 the thermostat sends flags of its own in the question, and the boiler would get a changed flag one question later. Robert chose this on 2026-12-27, interactive in the coordinator session: "Ja, meenemen (Recommended)" (passed on by the coordinator, 09:21).
+
+The page. When no read of MsgID 25 reaches the boiler for two minutes while SAT is on, SAT shows it as pm25_no_slot and the SAT page says why SAT cannot regulate, in five languages. On a PIC board the field existed; the line on the page is new, and it stays away when there was a slot but SAT's last question got no answer (new REST field pm25_last_unanswered). The page line is by otgw-webui.
+
+Evidence. Old code = beta.1014, whose C++ is the same as that of beta.1017 (RC4) apart from the version stamp. tests/test_otd_flow_temp_slot_3779.py runs the real loop of OT-Direct with a model of a thermostat and a boiler: On the old code 13 of its 21 tests fail, without a compile error; 6 pass, because they guard what must stay the same, and 2 are skipped, because they compare with the new code. On this code all 21 are green. The seven test files that name the changed functions: 91 tests green, among them a comparison that in the standalone mode the frames are the same as on the old code. The three web tests of this change and of TASK-3738: 9 checks green. evaluate.py --quick: 114 passed, 1 warning, 0 failed.
+
+Limits. 1) A thermostat that asks MsgID 25 with pauses above 45 s gets at most one other read answered from memory per pause and 30 s; such pauses are rare. 2) The slot answers MsgID 6, 20 and 125 with the boiler's value; the gateway's own answer for these three is not used there. That was so for MsgID 28 already. 3) On a PIC board the line on the page can name the wrong cause in one rare case: no thermostat on the bus and a boiler that answers MsgID 25 with Data-Invalid for more than a minute. Without a thermostat the PIC asks MsgID 25 itself (gateway.asm 6.6, StandAloneMsg), so with a normal answer the line stays away. Read in the source, not seen on a board.
+
+Criterion 3 says "while the boiler does not answer our reads, at most four per 30 seconds". The same limit of four holds when the boiler answers Data-Invalid; the test has a scene for each.
+
+Static RAM: 5 bytes (otdFlowLastSlotMs, otdFlowUnknownRow); two error codes (otdTimingHookErr, otdPadErr) go from four bytes to one and give back about 6. Not measured yet.
+
+Not proven. Criterion 4: a gateway with a thermostat and a boiler. None of the three bench boards sees a thermostat or a boiler on 2026-12-27 (read by their testers), and the new read works only with both and with the SAT simulation off. The German, Italian and Greek lines were not read by a native speaker.
 <!-- SECTION:NOTES:END -->

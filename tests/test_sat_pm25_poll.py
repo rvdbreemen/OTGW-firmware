@@ -87,6 +87,8 @@ static bool g_satOn = true, g_unsup25 = false;
 static bool satIsEnabled() { return g_satOn; }
 static bool hasOTCommandInterface() { return true; }
 static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 25 && g_unsup25; }
+static bool g_otdNoSlot = false;
+[[maybe_unused]] static bool otdFlowReadHasNoSlot() { return g_otdNoSlot; }   // TASK-3779; the real one: tests/test_otd_flow_temp_slot_3779.py
 #define SATDebugTln(...)
 static uint32_t platformUptimeSeconds() {   // STUB: the boot clock; counts every turn of millis(), when called at least once per turn
   static uint32_t last = 0, turns = 0; const uint32_t t = millis(); if (t < last) turns++; last = t;
@@ -155,8 +157,8 @@ static void run(uint32_t fromMs, uint32_t toMs) {
 static void report() {
   printf("pm25=%d\nsent_ms=%s\n", g_pm25, g_sentLog);
 #ifndef NO_PM25_STEP
-  printf("no_slot=%d\nn_sent=%u\nn_answered=%u\nn_unanswered=%u\n", (int)state.sat.bPm25NoSlot, (unsigned)state.sat.iPm25Sent,
-         (unsigned)state.sat.iPm25Answered, (unsigned)state.sat.iPm25Unanswered);
+  printf("no_slot=%d\nn_sent=%u\nn_answered=%u\nn_unanswered=%u\nt25=%lu\n", (int)state.sat.bPm25NoSlot, (unsigned)state.sat.iPm25Sent,
+         (unsigned)state.sat.iPm25Answered, (unsigned)state.sat.iPm25Unanswered, (unsigned long)state.otBus.pm25.t25ReadMs);
 #else
   printf("no_slot=0\nn_sent=0\nn_answered=0\nn_unanswered=0\n");
 #endif
@@ -199,6 +201,14 @@ int main(int argc, char** argv) {
     run(301100, until);
     report();
     return 0;
+  }
+  else if (!strcmp(sc, "otdirect")) {   // TASK-3779: argv[3..6] = no slot, SAT active, flow missing, simulation; [7, 8] = SAT's loop stands still from, to
+    g_pic = false; g_otdNoSlot = argv[3][0] == '1'; state.sat.bActive = argv[4][0] == '1';
+    state.sat.bFlowTempMissing = argv[5][0] == '1'; settings.sat.bSimulation = argv[6][0] == '1';
+#ifndef NO_PM25_STEP
+    state.otBus.pm25.t25ReadMs = 500;   // the thermostat read MsgID 25 once, at the start
+#endif
+    if (argc > 8) { run(1000, (uint32_t)atol(argv[7])); run((uint32_t)atol(argv[8]), until); report(); return 0; }
   }
   else return 2;
   run(1000, until);
@@ -327,6 +337,26 @@ class Pm25Poll(_Base):
                 out = self.run_sc(sc, "420000")
                 print(f"\n  gate {sc}: PM=25 count {out['pm25']}")
                 self.assertEqual(out["pm25"], "0", out)
+
+    def test_4b_otdirect_reports_the_missing_slot_and_sends_no_pm25(self):
+        """TASK-3779, ADR-383: OT-Direct asks MsgID 25 by itself; SAT only reports that there is no slot for it. Red on the old code."""
+        for noslot, active, missing, sim, want in ((1, 1, 0, 0, 1), (1, 0, 1, 0, 1), (0, 0, 1, 0, 0), (1, 0, 0, 0, 0), (1, 1, 0, 1, 0)):
+            with self.subTest(no_slot=noslot, active=active, flow_missing=missing, simulation=sim):
+                out = self.run_sc("otdirect", "420000", str(noslot), str(active), str(missing), str(sim))
+                self.assertEqual((out["pm25"], out["no_slot"]), ("0", str(want)), out)
+
+    def test_4c_otdirect_counts_the_two_minutes_from_the_moment_sat_runs(self):
+        """TASK-3779: with SAT off, or its loop standing still, nobody asks MsgID 25; that says nothing about a slot."""
+        for args, want in ((("100000",), 0), (("125000",), 1), (("300000", "200000", "230000"), 0), (("360000", "200000", "230000"), 1),
+                           (("205000", "200000", "204000"), 1)):   # the last one: 4 s is no break
+            with self.subTest(until=args[0], break_from_to=args[1:]):
+                out = self.run_sc("otdirect", args[0], "1", "1", "0", "0", *args[1:])
+                self.assertEqual(out["no_slot"], str(want), out)
+
+    def test_4d_otdirect_forgets_an_old_read_of_the_thermostat(self):
+        """TASK-3779: a stamp that stays would look fresh again when millis() starts over after 49.7 days, and hold back our own read."""
+        self.assertEqual(self.run_sc("otdirect", "290000", "0", "1", "0", "0")["t25"], "500")
+        self.assertEqual(self.run_sc("otdirect", "420000", "0", "1", "0", "0")["t25"], "0")
 
     def test_5_frame_sequence_through_processot(self):
         out = self.run_sc("seq", "345000")

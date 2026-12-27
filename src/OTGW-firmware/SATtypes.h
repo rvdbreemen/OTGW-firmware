@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.1019
+**  Version  : v2.0.0-beta.1020
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -494,7 +494,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   uint32_t iExtBridgeDropped      = 0;      // ADR-217: Classic port 25238 lines dropped whole while SAT is enabled because they were binary or too long (since boot)
   bool     bPushRefused           = false;  // the thermostat keeps its own setpoint >= 5 min after a TC= push (status only, TASK-1343)
   uint8_t  iShVerdict             = 0;      // the boiler's answer to SAT's MsgID 57 write (SH=): 0 unknown, 1 accepted (Write-Ack), 2 rejected (Data-Invalid), 3 unsupported (Unknown-DataID, TASK-3003); transient, never persisted (TASK-1412.13, entry 252)
-  bool     bPm25NoSlot            = false;  // SAT needs MsgID 25 on a PIC board (the thermostat does not read it) but sees no alternative slot, or its last PM=25 went unanswered; status only, transient (TASK-1653)
+  bool     bPm25NoSlot            = false;  // SAT needs MsgID 25 on a PIC board (the thermostat does not read it) but sees no alternative slot, or its last PM=25 went unanswered; on OT-Direct: otdFlowReadHasNoSlot() (ADR-383); status only, transient (TASK-1653)
   bool     bCsNotDelivered        = false;  // PIC board: SAT holds CH=1 and a CS of 8 C or more, but no MsgID 1 frame went to (R) or came from (B) the boiler for 120 s, so its setpoint does not reach the boiler (a thermostat that sends MsgID 1 only during its own demand, GH 709); status only, transient (TASK-3601)
   uint32_t iCsBusFrameMs          = 0;      // TASK-3601: millis() of the last MsgID 1 R or B frame (processOT); 0 = none since boot
   uint32_t iCsWatchSinceMs        = 0;      // TASK-3601: millis() when the delivery watch started; 0 = not watching

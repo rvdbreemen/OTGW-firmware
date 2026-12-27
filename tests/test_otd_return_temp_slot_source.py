@@ -29,9 +29,10 @@ class ReturnTempSlotSource(unittest.TestCase):
 
     def test_cache_slot_comes_right_after_the_task_1707_slot(self):
         m = re.search(r"if \(otdAltSlotTaken\(otSlaveFrame\)\) \{\s*otSlaveFramePending = false;\s*\}\s*"
-                      r"(?://[^\n]*\n\s*)*else if \(otdRetSlotTaken\(otSlaveFrame\)\)", self.src)
+                      r"(?://[^\n]*\n\s*)*else if \(otdRetSlotTaken\(25, otSlaveFrame\) \|\| otdRetSlotTaken\(28, otSlaveFrame\)\)", self.src)   # ADR-383: 25 first
         self.assertIsNotNone(m, "ADR-224: otdRetSlotTaken() must be the branch right after otdAltSlotTaken() in the relay path")
-        self.assertEqual(self.src.count("otdRetSlotTaken(otSlaveFrame)"), 1, "the slot is taken in one place only")
+        for want in ("25", "28"):
+            self.assertEqual(self.src.count("otdRetSlotTaken(%s," % want), 1, "the slot is taken in one place only")
 
 
 if __name__ == "__main__":

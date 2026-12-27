@@ -366,7 +366,7 @@ ends       flame off                                                            
 - The main loop calls `satControlLoop()` before the background tasks that run OT-Direct, so a pass works with the data decoded before it (`OTGW-firmware.ino:1450`, `OTGW-firmware.ino:1462`).
 - Decoded values are stored as they arrive: flow (MsgID 25) and return (MsgID 28) (`OTGW-Core.ino:5434`, `OTGW-Core.ino:5437`), the status bits (`OTGW-Core.ino:2707`, `OTGW-Core.ino:5588`), and the time of the last boiler reply (`OTGW-Core.ino:6730-6732`).
 - New data does not make the control timer due by itself. A flame edge is handled on the pass that sees it (`SATcontrol.ino:9155-9167`), and a returning flow temperature makes the tick due (`SATcontrol.ino:4980-4983`).
-- On a PIC board SAT asks for the flow temperature with `PM=25` when nothing else reads it, also while SAT is handed back for a missing flow (`SATcontrol.ino:2128-2150`, `SATcontrol.ino:4977`).
+- On a PIC board SAT asks for the flow temperature with `PM=25` when nothing else reads it, also while SAT is handed back for a missing flow (`SATcontrol.ino:2128-2150`, `SATcontrol.ino:4977`). Since 2.0.0-beta.1015 (after the pinned commit, ADR-383) OT-Direct in gateway mode reads it too, in the slot of a thermostat read that repeats (`otdRetSlotTaken()`).
 
 #### Phase H: shutdown, disable and resume
 

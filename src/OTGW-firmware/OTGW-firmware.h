@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1019
+**  Version  : v2.0.0-beta.1020
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -119,6 +119,8 @@ bool otdCmdTextMustWait();                                     // TASK-1761: que
 void sendOTDirectOverridesJSON();
 const char* otdPicDataIdArg(const char* s, uint8_t lowest, uint8_t &id);   // TASK-3876: nullptr = id holds the Data-ID, else the PIC error code
 bool sendPICSerial(const char* buf, int len);
+bool otdFlowReadHasNoSlot();     // TASK-3779: gateway mode, and no read of MsgID 25 went to the boiler for two minutes
+bool satFlowUsable();            // ADR-333: the flow temperature is one SAT can regulate on
 uint32_t otdOwnFirstFrameMs();   // TASK-3339: our first message to the boiler, ms; 0 = none yet, or a thermostat is served
 bool otDirectBoilerPresent();  // TASK-795 §4.2: real boiler answered MsgID 3 (excludes loopback)
 // TASK-184: flame ratio metrics

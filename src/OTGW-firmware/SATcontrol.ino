@@ -2225,6 +2225,17 @@ static void satPm25PollStep()
   // per 49.7 days and SAT stops asking for the quiet time (TASK-3786).
   const uint32_t t25 = state.otBus.pm25.t25ReadMs;
   if (t25 != 0 && (uint32_t)(now - t25) >= SAT_PM25_THERMOSTAT_QUIET_MS) state.otBus.pm25.t25ReadMs = 0;
+#if HAS_DIRECT_OT
+  // ADR-383: OT-Direct asks by itself, in the slot of a read that the thermostat repeats; here only: is there such a slot. Without SAT nobody
+  // asks, so the two minutes of otdFlowReadHasNoSlot() count from the moment this step runs again. The two stamps of PM=25 hold that here.
+  if (!isPICEnabled()) {
+    if (_sat_pm25SentMs == 0 || (uint32_t)(now - _sat_pm25LastSentMs) > 10000UL) _sat_pm25SentMs = satFeedStamp(now);   // since when
+    _sat_pm25LastSentMs = now;                                                                                        // the last pass
+    state.sat.bPm25NoSlot = (state.sat.bActive || state.sat.bFlowTempMissing) && !settings.sat.bSimulation &&
+                            (uint32_t)(now - _sat_pm25SentMs) >= SAT_PM25_SLOT_WINDOW_MS && otdFlowReadHasNoSlot();
+    return;
+  }
+#endif
   const SatBoilerFeed &feed = state.otBus.feedTboiler;
   if (_sat_pm25SentMs != 0) {
     if (satStampSince(feed.eventMs, _sat_pm25SentMs)) {   // a boiler reply for MsgID 25 (Data-Invalid too)
@@ -3625,6 +3636,8 @@ static SatFeedClass satFlowFeedClass()
   return satFeedClassify(state.otBus.feedTboiler, millis(), SAT_FLOW_VALID_MS, isBoilerMsgIdUnsupportedRead(25),
                          OTcurrentSystemState.Tboiler);
 }
+
+bool satFlowUsable() { return satFeedClassIsFresh(satFlowFeedClass()); }
 
 static SatFeedClass satReturnFeedClass()
 {
@@ -5615,7 +5628,7 @@ struct SatStatusSnap {
   float    zoneRoom[SAT_MAX_ZONES], zoneSp[SAT_MAX_ZONES];
   // Settings the firmware changes by itself (thermostat, window, preset, MsgID 15 sync, self-tune), and what is worked out from live
   // values: read once, or a change between two pieces of the answer moves the rest of it and breaks the JSON.
-  bool     setEnabled, setSimulation, pidCurveOnly;
+  bool     setEnabled, setSimulation, pidCurveOnly, pm25Unanswered;
   bool     extTempExpired;           // TASK-3771
   uint8_t  setHeatingMode;
   float    setTargetTemp, setCurveCoeff, setThermalCoeff, setBoilerCapacity, setBoilerMinPower;
@@ -5689,6 +5702,7 @@ void satSendStatusJSON()
   snap->setBoilerCapacity = settings.sat.fBoilerCapacity;
   snap->setBoilerMinPower = settings.sat.fBoilerMinPower;
   snap->pidCurveOnly      = satPidCurveOnlyActive();
+  snap->pm25Unanswered    = _sat_pm25Unanswered;
   snap->power             = satBoilerPowerRange();
   snap->bleFailoverActive = satBLEFailoverActive();
   snap->pwmPhCount    = _pwmPhCount;               // TASK-1880: copy the ring oldest first
@@ -5824,6 +5838,7 @@ void satSendStatusJSON()
     je.field(F("ext_bridge_dropped"),   snap->st.sat.iExtBridgeDropped);           // ADR-217
     je.field(F("sh_write"),             snap->st.sat.iShVerdict == 1 ? "accepted" : (snap->st.sat.iShVerdict == 2 ? "rejected" : (snap->st.sat.iShVerdict == 3 ? "unsupported" : "unknown")));   // TASK-1412.13, entry 252
     je.field(F("pm25_no_slot"),         snap->st.sat.bPm25NoSlot);       // TASK-1653
+    je.field(F("pm25_last_unanswered"), snap->pm25Unanswered);           // TASK-3779: PIC, a slot was there but PM=25 got no answer
     je.field(F("cs_not_delivered"),     snap->st.sat.bCsNotDelivered);   // TASK-3601
     je.field(F("pm25_sent"),            snap->st.sat.iPm25Sent);
     je.field(F("pm25_answered"),        snap->st.sat.iPm25Answered);

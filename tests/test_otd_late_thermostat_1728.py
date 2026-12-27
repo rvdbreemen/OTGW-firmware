@@ -449,7 +449,6 @@ static const uint32_t SAT_CS_REPEAT_MS = 30000UL;
 static bool _sat_releasePending = false, _sat_frostUserCsSeen = false;
 static float _sat_frostUserCsValue = 0; static uint32_t _sat_frostUserCsMs = 0;
 static bool isFlashing() { return false; }
-static uint32_t platformUptimeSeconds() { return g_now / 1000UL; }   // the boot clock; no wrap within these runs
 static float satFrostRoomTemp(uint8_t* srcOut) { *srcOut = 3; return 5.0f; }
 static uint8_t _sat_frostRoomSrc = 0; static bool _sat_frostUserCsReplaced = false;
 static bool satFrostRoomSourceOff() { return false; }
@@ -495,8 +494,8 @@ def source(ino, naive=False, with_frost=None):
     s = alt.slices(src)
     if with_frost is None:
         return p + s + extra(src, s) + boot_tail(src) + gw_reset(src, p + s) + MAIN
-    p = swap(p, "struct { bool bOnline; SatBoilerFeed feedTret; } otBus;",
-             "struct { bool bOnline; SatBoilerFeed feedTret; bool bGatewayModeKnown = false, bGatewayMode = false, bThermostatState = false; } otBus;")
+    p = swap(p, "struct { bool bOnline; SatBoilerFeed feedTboiler, feedTret; SatPm25Bus pm25; } otBus;",
+             "struct { bool bOnline; SatBoilerFeed feedTboiler, feedTret; SatPm25Bus pm25; bool bGatewayModeKnown = false, bGatewayMode = false, bThermostatState = false; } otBus;")
     p = swap(p, "struct { bool bActive; } sat; } state;",
              "struct { bool bActive; bool bOutsideTempMissing = false, bFlowTempMissing = false, bSafetyTripped = false, bOtLinkLost = false, bFrostGuardActive = false; int eFrostGuardState = 0, iFrostGuardRoomSrc = 0; float fFrostGuardRoom = 0; } sat; } state;")
     p = swap(p, "static void bridgeFrameToParser(char prefix, unsigned long frame) { ",

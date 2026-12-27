@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.1019
+**  Version  : v2.0.0-beta.1020
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -88,7 +88,7 @@ static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(PIN_OT_MASTER_IN, PI
 static OTTimingStats otdTiming = {};              // written in the TX interrupt (timer line) or by the loop task (RMT line)
 static volatile bool otdTimingRelayPending = false;
 static volatile uint32_t otdTimingRelayFromUs = 0;
-static volatile uint32_t otdTimingHookErr = 9;    // 0 = hooked; 1 = no TX timer; 2 = the driver refused the callback; 9 = never hooked
+static volatile uint8_t otdTimingHookErr = 9;     // 0 = hooked; 1 = no TX timer; 2 = the driver refused the callback; 9 = never hooked
 static volatile uint32_t otdTimingAcceptedUs = 0; // stop bit of the thermostat frame that waits to be relayed
 #endif
 #if defined(_VERSION_PRERELEASE) && defined(SOC_GPTIMER_SUPPORTED) && SOC_GPTIMER_SUPPORTED
@@ -233,7 +233,7 @@ static volatile uint32_t otdPadSeq = 0;           // odd while the loop task upd
 static volatile bool otdPadClearReq = false;      // the endpoint asks, the loop task clears
 static bool otdPadArmed = false;                  // a capture is waiting for a frame
 static uint32_t otdPadArmRetryMs = 0;
-static uint32_t otdPadErr = 9;                    // 0 = capturing; 1 new channel, 2 callback, 3 enable failed; 9 = never started
+static uint8_t otdPadErr = 9;                     // 0 = capturing; 1 new channel, 2 callback, 3 enable failed; 9 = never started
 static uint32_t otdPadArmFail = 0;                // rmt_receive() refused
 static uint32_t otdPadLastLevels = 0;             // the last capture, raw: number of levels and the first and last lengths
 static uint16_t otdPadLastHead[4] = {0, 0, 0, 0};
@@ -399,7 +399,7 @@ void handleDebugOtTiming(HTTPMethod method)
       char num[24];
       je.beginObject(F("pad"));
       je.field(F("compiled"), true);
-      je.field(F("err"), otdPadErr);
+      je.field(F("err"), (uint32_t)otdPadErr);
       je.field(F("torn"), (uint32_t)(whole ? 0 : 1));              // 1 = the copy may mix two states, read again
       je.field(F("clear_pending"), (uint32_t)(padCleared ? 0 : 1)); // 1 = the loop task has not cleared yet
       je.field(F("arm_fail"), otdPadArmFail);
@@ -2669,7 +2669,12 @@ static inline bool otdPicMandatoryId(uint8_t id) {
   return id == 0 || id == 1 || id == 3 || id == 14 || id == 17 || id == 25;
 }
 
+// ADR-422: Unknown-DataID answers in a row to MsgID 25, at most 3. The 3-strike counters leave 25 out (otdPicMandatoryId()); this count only
+// stops the gateway's own read in a thermostat slot (otdRetWanted()).
+static uint8_t otdFlowUnknownRow = 0;
+
 static void otdNoteBoilerAnswer(uint8_t id, bool unknownDataId) {
+  if (id == 25) otdFlowUnknownRow = !unknownDataId ? 0 : (otdFlowUnknownRow < 3 ? otdFlowUnknownRow + 1 : 3);
   if (otdPicMandatoryId(id)) return;
   if (unknownDataId) {
     incUnknownCount(id);
@@ -3213,17 +3218,27 @@ static void otdForgetThermostatWrites() {
 // The candidate is the first eligible thermostat READ answered READ_ACK by the boiler, unmodified;
 // its stamp is the cache age (one stamp, ADR-224's 8 B variant). A candidate not answered for
 // longer than the interval is replaced by the next eligible read.
+// TASK-3779, ADR-383: the same slot also reads the flow temperature (MsgID 25), which SAT cannot do without. 25 goes before 28, and each
+// has its own 30 s: with one shared 30 s, 25 would come once per 60 s and SAT would hand the boiler back again and again.
+// ADR-422: for 25 the thermostat goes first (no read of our own while it asked 25 in the last 45 s), a read without a valid value is tried
+// again after 10 s while SAT still has a usable flow temperature, and only three Unknown-DataID answers in a row stop it, not the stored mark.
 // --- otdRetSlot begin
 static constexpr uint32_t OTD_RET_SLOT_INTERVAL_MS = 30000UL;   // entry 291: every 30 s, while no valid MsgID 28 for 30 s
+static constexpr uint32_t OTD_FLOW_THERMOSTAT_MS   = 45000UL;   // ADR-422: a thermostat that asked MsgID 25 in this time reads it itself
+static constexpr uint32_t OTD_FLOW_RETRY_MS        = 10000UL;   // ADR-422: MsgID 25 again, while SAT still has a usable value
 static uint8_t  otdRetCandidateId = 0;   // 0 = none yet
 static uint32_t otdRetCandidateMs = 0;   // millis() of the candidate's last unmodified boiler READ_ACK
-static uint32_t otdRetLastSlotMs  = 0;   // millis() of the last replaced frame, 0 = never
+static uint32_t otdRetLastSlotMs  = 0;   // millis() of the last frame replaced for MsgID 28, 0 = never
+static uint32_t otdFlowLastSlotMs = 0;   // the same for MsgID 25
 
 // A thermostat Data-ID whose read may be answered from the cache: never MsgID 0 (status, CH enable),
 // never 9/100 (remote override, ADR-223), never an ID the UI=/SR= tables answer, never an
-// unsupported (TASK-1707) slot, never MsgID 28 itself, and only the OT spec's 1-127.
+// unsupported (TASK-1707) slot, never MsgID 28 itself, and only the OT spec's 1-127. Never a question with an index in its data bytes
+// (which entry, which character): the cache holds one value per Data-ID, so the thermostat could get another entry (ADR-422). Never 70 or 101
+// either: as in MsgID 0 the thermostat sends flags of its own in the question, and a changed flag must reach the boiler at once (ADR-422).
 static bool otdRetEligibleId(uint8_t id) {
-  if (id == 0 || id == 28 || id >= 128) return false;
+  if (id == 0 || id == 28 || id == 70 || id == 101 || id >= 128) return false;
+  switch (id) { case 11: case 13: case 89: case 91: case 93: case 94: case 95: case 106: case 108: return false; }
   if (otdRemoteOverrideHoldsSlot(id)) return false;
   if (isUnknownId(id) || otdResponseOverrideActive(id)) return false;
   return !otdIsAltSlot(id);
@@ -3249,25 +3264,36 @@ static void otdRetNoteReply(OTDirectRequestOrigin origin, unsigned long request,
   if (id == otdRetCandidateId) otdRetCandidateMs = now ? now : 1;
 }
 
-// Gateway mode with a thermostat, SAT on (the same "on" as the PM=25 gate, SATcontrol.ino),
-// MsgID 28 supported, not fresh, and at least one interval since the last replaced frame.
-static bool otdRetWanted(uint32_t now) {
-  if (otCurrentMode != OTD_MODE_GATEWAY || !state.otd.bThermostatConnected) return false;
-  if (!(satIsEnabled() && state.sat.bActive && !settings.sat.bSimulation)) return false;
-  if (isBoilerMsgIdUnsupportedRead(28)) return false;
-  if (satFeedFresh(state.otBus.feedTret, now, OTD_RET_SLOT_INTERVAL_MS)) return false;
-  return otdRetLastSlotMs == 0 || (uint32_t)(now - otdRetLastSlotMs) >= OTD_RET_SLOT_INTERVAL_MS;
+// ADR-422: the thermostat goes first. Never asked: the time counts from the start of the gateway.
+static bool otdFlowThermostatAsks(uint32_t now) {
+  const uint32_t t = state.otBus.pm25.t25ReadMs;   // 0 = not since the start, or too long ago (satPm25PollStep() clears it)
+  return t != 0 ? (uint32_t)(now - t) < OTD_FLOW_THERMOSTAT_MS : platformUptimeSeconds() < OTD_FLOW_THERMOSTAT_MS / 1000UL;
 }
 
-// Takes the slot of a pending thermostat frame for MsgID 28 when all of the above hold, the frame is
+// want = 25 or 28. Gateway mode with a thermostat, SAT on, want supported, not fresh, and at least one interval since the last frame
+// replaced for it. "On" is for MsgID 28: SAT regulates now. For MsgID 25 it is: SAT is enabled, so that the read goes on while SAT has
+// handed the boiler back for a missing flow temperature (bActive false then); without it SAT could not come back.
+// "Supported" is here: no three Unknown-DataID answers in a row since the start. The stored mark comes at the first one and only an answer
+// takes it away, so with that mark a read that nobody else sends would stop for good (ADR-422).
+static bool otdRetWanted(uint8_t want, uint32_t now) {
+  if (otCurrentMode != OTD_MODE_GATEWAY || !state.otd.bThermostatConnected) return false;
+  if (!satIsEnabled() || settings.sat.bSimulation || (want == 28 && !state.sat.bActive)) return false;
+  if ((want == 25 ? otdFlowUnknownRow : getUnknownCount(want)) >= 3) return false;
+  if (want == 25 && otdFlowThermostatAsks(now)) return false;
+  if (satFeedFresh(want == 25 ? state.otBus.feedTboiler : state.otBus.feedTret, now, OTD_RET_SLOT_INTERVAL_MS)) return false;
+  const uint32_t last = want == 25 ? otdFlowLastSlotMs : otdRetLastSlotMs;
+  return last == 0 || (uint32_t)(now - last) >= (want == 25 && satFlowUsable() ? OTD_FLOW_RETRY_MS : OTD_RET_SLOT_INTERVAL_MS);
+}
+
+// Takes the slot of a pending thermostat frame for `want` (25 or 28) when all of the above hold, the frame is
 // a READ of the candidate with a cached answer younger than the interval, and no override applies
 // to it. Returns false, with nothing sent or answered, otherwise: the caller relays the frame.
-static bool otdRetSlotTaken(unsigned long thermostatFrame) {
+static bool otdRetSlotTaken(uint8_t want, unsigned long thermostatFrame) {
   const uint32_t now = millis();
+  if (!otdRetWanted(want, now)) return false;
   const uint8_t id = (uint8_t)((thermostatFrame >> 16) & 0xFF);
   if (((thermostatFrame >> 28) & 0x07) != 0) return false;            // READ_DATA only, never a write
-  if (id != otdRetCandidateId || !otdRetEligibleId(id)) return false;
-  if (!otdRetWanted(now)) return false;
+  if (id == want || id != otdRetCandidateId || !otdRetEligibleId(id)) return false;   // never the ID that the thermostat asks itself
   if (!otBoilerCacheValid[id] || (uint32_t)(now - otdRetCandidateMs) >= OTD_RET_SLOT_INTERVAL_MS) return false;
   bool modified = false;
   (void)applyOverrides(thermostatFrame, modified);
@@ -3277,17 +3303,29 @@ static bool otdRetSlotTaken(unsigned long thermostatFrame) {
   bridgeFrameToParser('T', thermostatFrame);
   bridgeFrameToParser('A', reply);
   otdSendReply(reply);
-  otdRetLastSlotMs = now ? now : 1;
+  uint32_t &last = want == 25 ? otdFlowLastSlotMs : otdRetLastSlotMs;
+  last = now ? now : 1;
   const unsigned long request = OpenTherm::buildRequest(OpenThermMessageType::READ_DATA,
-                                                        static_cast<OpenThermMessageID>(28), 0);
+                                                        static_cast<OpenThermMessageID>(want), 0);
   if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) {
     for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
-      if (otSchedule[i].msgId == 28 && !otSchedule[i].isWrite) otSchedule[i].lastSentMs = now;
+      if (otSchedule[i].msgId == want && !otSchedule[i].isWrite) otSchedule[i].lastSentMs = now;
     }
   }
-  OTDDebugTf(PSTR("OTD: MsgID 28 read in the slot of thermostat MsgID %u (answered from cache 0x%04X)\r\n"),
-             (unsigned)id, (unsigned)otBoilerCache[id]);
+  OTDDebugTf(PSTR("OTD: MsgID %u read in the slot of thermostat MsgID %u (answered from cache 0x%04X)\r\n"),
+             (unsigned)want, (unsigned)id, (unsigned)otBoilerCache[id]);
   return true;
+}
+
+// ADR-383, "No repeated read": a thermostat that asks nothing which may be replaced, or asks it less than once per 30 s, leaves no slot.
+// True when no read of MsgID 25 went to the boiler for two minutes, neither ours nor the thermostat's. SAT's status then says why it cannot
+// regulate. A read that went out counts, whatever the boiler answered: then the slot is not the problem.
+bool otdFlowReadHasNoSlot() {
+  if (otCurrentMode != OTD_MODE_GATEWAY || !state.otd.bThermostatConnected || otdFlowUnknownRow >= 3) return false;
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+    if (otSchedule[i].msgId == 25 && !otSchedule[i].isWrite) return (uint32_t)(millis() - otSchedule[i].lastSentMs) >= 120000UL;
+  }
+  return false;
 }
 // --- otdRetSlot end
 // --- otdAltSlot end
@@ -3676,8 +3714,8 @@ void loopOTDirect() {
       if (otdAltSlotTaken(otSlaveFrame)) {
         otSlaveFramePending = false;
       }
-      // TASK-1759, ADR-224: MsgID 28 in the slot of a supported read, answered from the cache
-      else if (otdRetSlotTaken(otSlaveFrame)) {
+      // TASK-1759, ADR-224 and ADR-383: MsgID 25 or 28 in the slot of a supported read, answered from the cache
+      else if (otdRetSlotTaken(25, otSlaveFrame) || otdRetSlotTaken(28, otSlaveFrame)) {
         otSlaveFramePending = false;
       }
       // TASK-1804 A5: a UI= ID whose slot found no alternative is forwarded unchanged and the boiler's answer goes back,

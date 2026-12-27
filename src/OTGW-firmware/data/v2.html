@@ -397,9 +397,10 @@
           <div class="sat-hint" id="satFrost" hidden></div>   <!-- TASK-3772: not a message of SAT, so not in the panel below -->
           <!-- TASK-1884 U3: every active message in one panel; it opens by itself while a warning is active -->
           <div class="sat-msgs" id="satMsgs" hidden>
-          <!-- TASK-3605: most severe first: OT lost and outside missing, room lost, CS not delivered, push refused (tests/webui/sat-msg-order-3605.test.mjs) -->
+          <!-- TASK-3605: most severe first: OT lost, outside missing and no flow temperature, room lost, CS not delivered, push refused (tests/webui/sat-msg-order-3605.test.mjs) -->
           <div class="sat-hint" id="satOtLost" hidden data-i18n="h_mon.sat_ot_lost">SAT paused: no OpenTherm connection, the boiler is back under normal control</div>
           <div class="sat-hint" id="satOutsideMissing" hidden data-i18n="h_mon.sat_outside_missing">SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler</div>
+          <div class="sat-hint" id="satFlowNoSlot" hidden data-i18n="h_mon.sat_flow_no_slot">This thermostat never asks for the flow temperature and leaves the gateway no room to ask, so SAT cannot regulate here.</div>   <!-- TASK-3779 -->
           <div class="sat-hint" id="satRoomLost" hidden data-i18n="h_mon.sat_room_lost">Room temperature lost: heating on the curve only</div>
           <div class="sat-hint" id="satRoomOld" hidden data-i18n="h_mon.sat_room_old">The room temperature sent over MQTT or REST is too old and is not used. Let your sensor repeat its value, for example every minute.</div>   <!-- TASK-3771 -->
           <div class="sat-hint" id="satCsNotDelivered" hidden data-i18n="h_mon.sat_cs_not_delivered">SAT's flow setpoint does not reach the boiler: the thermostat sends no control setpoint (OpenTherm MsgID 1) that the gateway can replace. SAT only switches the heating on and off.</div>   <!-- TASK-3601 -->

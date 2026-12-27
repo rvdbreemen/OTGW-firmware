@@ -480,6 +480,7 @@
     "sat_presets": "Voorinstellingen",
     "sat_presets_hint": "Kies een voorinstelling of stel de temperatuur in. SAT regelt de ketel.",
     "sat_push_refused": "De thermostaat weigert het doorgestuurde setpoint (hij houdt zijn eigen waarde).",
+    "sat_flow_no_slot": "Deze thermostaat vraagt nooit om de aanvoertemperatuur en laat de gateway geen ruimte om die zelf op te vragen. Daarom kan SAT hier niet regelen.",
     "sat_cs_not_delivered": "Het ketel-setpoint van SAT bereikt de ketel niet: de thermostaat stuurt geen regelsetpoint (OpenTherm MsgID 1) dat de gateway kan vervangen. SAT zet de verwarming alleen aan en uit.",
     "sat_pwm": "PWM en cyclusbewaking",
     "sat_pwm_phases": "PWM-aanfases: gevraagd en gedaan",

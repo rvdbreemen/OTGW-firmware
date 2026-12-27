@@ -84,7 +84,7 @@ int main() {
   reset28(true);  tjfsStream(); report("R1", simulate(true, 360000));
   reset28(false); tjfsStream(); report("R2", simulate(true, 360000));
   reset28(true);  tjfsStream(); state.otBus.feedTret.sampleMs = g_now; report("R3", simulate(true, 25000));
-  reset28(true);  tjfsStream(); g_ret28Unsupported = true; report("R4", simulate(true, 360000));
+  reset28(true);  tjfsStream(); g_refuse[28] = 1000; report("R4", simulate(true, 360000));
   reset28(true);  tjfsStream(); settings.sat.bSimulation = true; report("R5", simulate(true, 360000));
   { reset28(true);   // R6: the one eligible read (17) once per 40 frames = 40 s
     g_stream.clear(); g_stream.push_back(frameOf(0, 17, 0));
@@ -153,8 +153,9 @@ class ReturnTempSlot(unittest.TestCase):
     def test_R3_fresh_return_temperature_reads_nothing(self):
         self.assertEqual((self.rows["R3"]["r28"], self.rows["R3"]["cached"]), (0, 0))
 
-    def test_R4_unsupported_28_reads_nothing(self):
-        self.assertEqual((self.rows["R4"]["r28"], self.rows["R4"]["cached"]), (0, 0))
+    def test_R4_a_boiler_that_does_not_know_28_is_asked_three_times(self):
+        # ADR-422: three Unknown-DataID answers in a row stop it. Before that the stored mark did, after the first one.
+        self.assertEqual((self.rows["R4"]["r28"], self.rows["R4"]["cached"]), (3, 3))
 
     def test_R5_sat_simulation_reads_nothing(self):
         self.assertEqual((self.rows["R5"]["r28"], self.rows["R5"]["cached"]), (0, 0))

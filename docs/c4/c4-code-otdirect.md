@@ -635,13 +635,18 @@ static uint8_t otUnknownCounters[32];     // 128 MsgIDs × 2 bits = 32 bytes
 - **Scheduler**: Runs periodic reads/writes to boiler
 - **Slots with a thermostat (TASK-1707)**: one boiler frame per thermostat frame; the gateway's own reads and queued
   commands go out only in the slot of a thermostat request the boiler does not support (`otdAltSlotTaken()`), as on the PIC
-- **Return temperature slot (TASK-1759, ADR-224)**: when no valid MsgID 28 arrived for 30 s and SAT is on (not in SAT
+- **Flow and return temperature slot (TASK-1759, ADR-224; TASK-3779, ADR-383, ADR-422)**: when no valid MsgID 25 or MsgID 28 arrived for 30 s and SAT is on (not in SAT
   simulation), the gateway takes the slot of one supported thermostat READ every 30 s (`otdRetSlotTaken()`, checked
-  right after the TASK-1707 slot): MsgID 28 goes to the boiler and the thermostat gets READ_ACK with the boiler's cached
+  right after the TASK-1707 slot, for MsgID 25 first and then for MsgID 28, each with its own 30 s; MsgID 25 also while SAT
+  has handed the boiler back): that MsgID goes to the boiler and the thermostat gets READ_ACK with the boiler's cached
   value for the ID it asked. Only the candidate read is used: the first READ the boiler answers READ_ACK unmodified,
-  never MsgID 0, a write, MsgID 9/100, an SR=/UI= ID or MsgID 28; its cached answer must be younger than 30 s
+  never MsgID 0, a write, MsgID 9/100, an SR=/UI= ID, the MsgID being read, or a question with an index (MsgID 11, 13, 89, 91, 93, 94, 95,
+  106, 108) or with flags of the thermostat (MsgID 70, 101); its cached answer must be younger than 30 s
   (`otdRetNoteReply()` stamps it). A deliberate deviation from the PIC (ADR-224); PIC boards are unchanged
-  (Q-1759b). Host test: `tests/test_otd_return_temp_slot.py`
+  (Q-1759b). MsgID 25 waits until the thermostat has not asked it for 45 s (`otdFlowThermostatAsks()`), and is tried again after 10 s
+  instead of 30 s while SAT has a usable flow temperature (`satFlowUsable()`). Three Unknown-DataID answers in a row stop the reads until
+  another answer or a restart (`otdFlowUnknownRow` for 25, the 3-strike counter for 28). `otdFlowReadHasNoSlot()` is true when no read of MsgID 25 went out for 120 s; SAT shows it as `pm25_no_slot`.
+  Host tests: `tests/test_otd_return_temp_slot.py`, `tests/test_otd_flow_temp_slot_3779.py`
 - **Use case**: Normal operation with thermostat + boiler
 
 ### Mode: Monitor (GW=0 or GW=M)

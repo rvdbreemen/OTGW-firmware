@@ -42,6 +42,7 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 
 OTD_INO = Path(os.environ.get("OTGW_OTD_INO", REPO / "src" / "OTGW-firmware" / "OTDirect.ino"))
 FEED_H = REPO / "src" / "OTGW-firmware" / "SATboilerFeed.h"
+PM25_H = REPO / "src" / "OTGW-firmware" / "SATpm25Poll.h"
 REF_INO = os.environ.get("OTGW_OTD_REF")
 TYPES_H = REPO / "src" / "OTGW-firmware" / "OTDirecttypes.h"
 LIB_H = REPO / "src" / "libraries" / "OpenTherm" / "src" / "OpenTherm.h"
@@ -206,7 +207,7 @@ static FakeOT otMaster, otSlave;
 @FEED_H@
 // TASK-1759: the MsgID 28 slot reads SAT's on-state and the return feed. Defaults keep it inert (SAT off),
 // so the TASK-1707 cases above behave exactly as before; tests/test_otd_return_temp_slot.py turns it on.
-static struct { struct { bool bOnline; SatBoilerFeed feedTret; } otBus; struct { bool bThermostatConnected; } otd;
+static struct { struct { bool bOnline; SatBoilerFeed feedTboiler, feedTret; SatPm25Bus pm25; } otBus; struct { bool bThermostatConnected; } otd;
                 struct { bool bActive; } sat; } state;
 static struct { struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000;
                   bool bVentEnable = false, bOpenBypass = false, bAutoBypass = false, bFreeVentEnable = false; } otd; struct { bool bSimulation; } sat; } settings;
@@ -215,7 +216,11 @@ static bool g_satEnabled = false, g_ret28Unsupported = false;
 // TASK-1759 R9: from g_invalidFrom on (0 = never), the boiler answers DATA_INVALID 0xDEAD for MsgID 17 and 25.
 static uint32_t g_invalidFrom = 0;
 static bool satIsEnabled() { return g_satEnabled; }
-static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 28 && g_ret28Unsupported; }
+static bool g_flow25Unsupported = false;   // TASK-3779
+static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return (id == 28 && g_ret28Unsupported) || (id == 25 && g_flow25Unsupported); }
+// ADR-422. The real SATcontrol.ino asks the same function with the same 60 s (SAT_FLOW_VALID_MS); only the value is fixed here.
+static bool satFlowUsable() { return satFeedClassIsFresh(satFeedClassify(state.otBus.feedTboiler, millis(), 60000UL, isBoilerMsgIdUnsupportedRead(25), 45.0f)); }
+@UPTIME@
 // TASK-1761: the sliced head of loopOTDirect() drains the off-loop command ring; nothing is queued here.
 static void otdCmdTextDrain() {}
 static void otdRemoteWriteStep() {}   // TASK-3571: the served/not-served edge of a master TT=/TC=; tests/test_otd_master_override_write_3571.py
@@ -244,7 +249,9 @@ static void otdApplyChosenMode(OTDirectMode) {}   // TASK-3775, real in tests/te
 
 struct LogEntry { char prefix; unsigned long frame; };
 static std::vector<LogEntry> g_log;
-static void bridgeFrameToParser(char prefix, unsigned long frame) { g_log.push_back({ prefix, frame }); }
+// processOT() gives every frame of OT-Direct to the real satPm25NoteFrame() (tests/test_otd_frame_stamps_25_3779.py)
+static void noteOnBus(char prefix, unsigned long f) { satPm25NoteFrame(state.otBus.pm25, prefix, (uint8_t)((f >> 28) & 7), (uint8_t)((f >> 16) & 0xFF), (uint8_t)(f & 0xFF), false, 0, 0, 0, millis()); }
+static void bridgeFrameToParser(char prefix, unsigned long frame) { g_log.push_back({ prefix, frame }); noteOnBus(prefix, frame); }
 static void sendWebSocketJSON(const char*) {}
 static bool satSimulationBlocksBusTx(const char*, const __FlashStringHelper*) { return false; }
 static void satNotifyBoilerFrameSeen() {}
@@ -272,14 +279,21 @@ static void otdPushOnBoilerStatus(uint8_t slaveLB);
 """
 
 # TASK-1759: the real SatBoilerFeed / satFeedFresh, filled in here so every user of PRE gets it
-PRE = PRE.replace("@FEED_H@", FEED_H.read_text(encoding="utf-8"))
+PRE = PRE.replace("@FEED_H@", FEED_H.read_text(encoding="utf-8") + PM25_H.read_text(encoding="utf-8").replace('#include "SATboilerFeed.h"', ""))
+# the boot clock; g_upBefore: seconds the gateway was up before the scene. tests/test_otd_late_thermostat_1728.py has a clock of its own.
+UPTIME = "static uint32_t g_upBefore = 0;\nstatic uint32_t platformUptimeSeconds() { return g_upBefore + millis() / 1000UL; }"
+PRE = PRE.replace("@UPTIME@", UPTIME)
 PRE = PRE.replace("@SCHED_MS@", re.search(r"DECLARE_TIMER_MS\(timerOTSchedule,\s*(\d+),", OTD_INO.read_text(encoding="utf-8")).group(1))
 
 MAIN = r"""
 // ---- boiler model --------------------------------------------------------------
 static bool g_no24 = false;   // T2 (TASK-1733): tjfs's boiler answers MsgID 24 Unknown-DataID
+static int g_lost[256], g_refuse[256];   // TASK-3779: so many reads of this ID get no answer, or Unknown-DataID
+static uint8_t g_alsoKnows = 0;          // an ID that this boiler supports on top of the list below
+static uint32_t g_lastOk[256], g_gapOk[256];   // the last valid answer, and the longest time between two
 static bool boilerSupports(uint8_t id) {
   if (g_no24 && id == 24) return false;
+  if (g_alsoKnows && id == g_alsoKnows) return true;
   switch (id) { case 2: case 4: case 9: case 127: return false; default: return id <= 57 || (id >= 116 && id <= 123); }
 }
 static unsigned long frameOf(unsigned type, unsigned id, uint16_t data) {
@@ -292,13 +306,25 @@ static void boilerTick() {
   unsigned long q = otMaster.sent.back();
   uint8_t type = (q >> 28) & 7, id = (q >> 16) & 0xFF;
   unsigned long r;
-  if (!boilerSupports(id)) r = frameOf(7, id, 0);
+  if (type == 0 && g_lost[id] > 0) {   // no answer: the library gives up 1 s after the request (OpenTherm.cpp, responseTimeoutUs)
+    if (g_now < otMaster.answerAt + 960) return;
+    g_lost[id]--; otMaster.response = 0; otMaster.status = OpenThermResponseStatus::TIMEOUT; otMaster.answered = true;
+    return;
+  }
+  if (type == 0 && g_refuse[id] > 0) { g_refuse[id]--; r = frameOf(7, id, 0); }
+  else if (!boilerSupports(id)) r = frameOf(7, id, 0);
   else if (type == 1) r = frameOf(5, id, q & 0xFFFF);
   else if (id == 0) r = frameOf(4, 0, (q & 0xFF00) | 0x0A);
   else if (g_invalidFrom && g_now >= g_invalidFrom && (id == 17 || id == 25)) r = frameOf(6, id, 0xDEAD);
   else r = frameOf(4, id, (uint16_t)(0x1000 + id));
-  // TASK-1759: a boiler READ_ACK for MsgID 28 is what processOT() stamps into feedTret (OTGW-Core.ino 'B' frame path)
-  if (id == 28 && ((r >> 28) & 7) == 4) state.otBus.feedTret.sampleMs = g_now ? g_now : 1;
+  // TASK-1759: the boiler's answer to a read of MsgID 28 or 25 is what processOT() notes in feedTret or feedTboiler (OTGW-Core.ino 'B' frame
+  // path); the first Unknown-DataID also sets the stored mark there, and any other answer takes it away
+  const unsigned rt = (r >> 28) & 7;
+  if (type == 0 && (id == 25 || id == 28)) {
+    satFeedNote(id == 25 ? state.otBus.feedTboiler : state.otBus.feedTret, satFeedEventForFrame(true, false, rt == 4, rt == 6, rt == 7), g_now);
+    (id == 25 ? g_flow25Unsupported : g_ret28Unsupported) = rt == 7;
+  }
+  if (rt == 4) { if (g_lastOk[id] && g_now - g_lastOk[id] > g_gapOk[id]) g_gapOk[id] = g_now - g_lastOk[id]; g_lastOk[id] = g_now; }
   otMaster.response = r;
   otMaster.status = OpenThermResponseStatus::SUCCESS;
   otMaster.answered = true;
@@ -323,6 +349,8 @@ static void resetAll() {
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) { otSchedule[i].lastSentMs = 0; otSchedule[i].disabled = false; }
   memset(otUnknownCounters, 0, sizeof(otUnknownCounters));
   g_now = 1000; g_schedLast = 0;
+  state.otBus.pm25 = SatPm25Bus(); g_alsoKnows = 0;
+  memset(g_lost, 0, sizeof(g_lost)); memset(g_refuse, 0, sizeof(g_refuse)); memset(g_lastOk, 0, sizeof(g_lastOk)); memset(g_gapOk, 0, sizeof(g_gapOk));
 }
 
 struct Run {
