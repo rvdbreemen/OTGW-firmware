@@ -4,9 +4,9 @@ title: 'Review PR #750: boot id and control revision on GET /api/v2/otgw/overrid
 status: To Do
 assignee: []
 created_date: '2026-12-25T08:54:21Z'
-updated_date: '2026-12-27T07:54:17Z'
+updated_date: '2026-12-27T08:00:48Z'
 field_updated_at:
-  content: '2026-12-27T07:54:17.785Z'
+  content: '2026-12-27T08:00:48.920Z'
 labels:
   - github
   - pr
@@ -45,4 +45,6 @@ Robert welcomed the change on 2026-12-22 for a release after 2.0.0, so the miles
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the coordinator session, 2026-12-27, 08:50, to the question when to merge PR #750 (code good, 4 test conflicts, extra RAM while 16 B is left, not built and not on a bench): "Toch in 2.0.0". The option said: it can go with RC5, but needs the conflicts solved, room in RAM, a build and a bench run. This replaces his earlier "not for 2.0.0". Milestone 2.1.0 to 2.0.0. It comes after RC4 (beta.1017). Nothing is ticked: the pull request is merged only when criteria 1 to 4 are met.
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:57, on PR #750 and the memory it needs: "Onderzoek wat P750 zo enorm veel geheugen kost voordat je überhaupt de volgende stap met Mersie doet leg mij dat uit en geef mij alternatieve hoe dit kunnen oplossen". So nothing is merged now: first the explanation of the memory cost and the alternatives go to Robert. The milestone stays 2.0.0 until he decides otherwise.
 <!-- SECTION:NOTES:END -->

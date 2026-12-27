@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-27T05:40:24Z'
+updated_date: '2026-12-27T08:00:40Z'
 field_updated_at:
   status: '2026-12-26T00:22:58.448Z'
   assignee: '2026-12-26T00:22:58.448Z'
-  content: '2026-12-27T05:40:24.452Z'
+  content: '2026-12-27T08:00:40.114Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -55,7 +55,7 @@ Limits: only the time before the first temperature. SAT keeps its order of sourc
 - [x] #1 Until a temperature was decoded, a Bluetooth sensor has no temperature and is not valid: SAT does not use it as room temperature and no area gets a value from it; a test on the real code is red on the old code and green on the fix
 - [x] #2 The same holds after a restart of the gateway, for a sensor that was already in the list, and for a new sensor
 - [x] #3 REST, MQTT and remote telemetry then give no temperature for that sensor instead of 0.0, and the web page shows that there is no temperature yet
-- [ ] #4 Humidity and battery are still shown as soon as they were decoded, also without a temperature
+- [ ] #4 Humidity and battery are shown in the sensor list and on the MQTT topics of the sensor itself as soon as they were decoded, also without a temperature. The SAT topics and SAT status fields for them wait until there is a temperature
 - [x] #5 A real temperature of 0.0 C that the sensor sends is still used and shown; shown by a test
 - [x] #6 A temperature has its own age: messages with only humidity or battery do not keep an old temperature valid, and a sensor that was silent for more than 5 minutes does not get its old temperature back with its first message without a temperature; a test on the real code is red on the old code and green on the fix
 <!-- AC:END -->
@@ -86,4 +86,6 @@ Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the l
 2026-12-26 otgw-docs, for otgw-bench-63, evidence opened and read, no tick changed. #3, web page, on an Original OTGW with an S3 module, 2.0.0-beta.934+888ed60: the chosen Bluetooth sensor has no value yet and its row shows a dash; on beta.923 that row was empty. The three sensors that are heard show their values. Controls in the browser on the same page: the made-up answer of beta.895 shows 0 degrees and 0 %, and with only a humidity the row shows a dash and 55.5 %. MQTT: see the note of beta.923. Remote telemetry was not checked. Not a part of #3: the page shows a temperature of the gateway unrounded, for example 21.610001 degrees. Evidence: OTGW-field-data/bench-63/934/page_ble.out, ledger of beta.934, line of 08:40.
 
 #4 stays open, 2026-12-27 (otgw-dev-2): a test for a battery level and a humidity without any temperature is ready, commit c0b1b5488, local, not on dev. The sensor list (REST) and the topics of the sensor itself show both at once; red on five wrong versions, green on the real code (OTGW-field-data/_evidence/task-3858-battery/red.out). Not so for the topics sat/ble_battery and sat/ble_humidity and the fields ble_battery and ble_humidity in the SAT status: these wait until there is a temperature (SATble.ino:991-996 and 1083-1088).
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which criterion texts may follow what the code does: "3858: alleen de sensor". The option said: battery and humidity at once in the sensor list and MQTT; the SAT fields wait for a temperature. Old text of #4: "Humidity and battery are still shown as soon as they were decoded, also without a temperature" Not ticked yet: the test that shows the battery level without a temperature (commit c0b1b5488) is not on dev.
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-25T13:29:08Z'
+updated_date: '2026-12-27T08:00:44Z'
 field_updated_at:
-  content: '2026-12-25T13:29:08.577Z'
+  content: '2026-12-27T08:00:44.929Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -21,6 +21,8 @@ workflow_history:
     checked: {ac: [6]}
   - at: '2026-12-25T13:29:08Z'
     checked: {ac: [2, 3, 8, 9, 10]}
+  - at: '2026-12-27T08:00:44Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -31,7 +33,7 @@ Robert (2026-12-16, interactive, option B in 2.0.0): in a tester capture the boi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading
+- [x] #1 While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading
 - [x] #2 msgID 26 wins as soon as it is seen (same 'seen' notion as the OT support grid, no invented timer); when DHW is not active the old dash shows; nothing is shown when flow is unknown
 - [x] #3 model.dhw and the graph/history series stay untouched: the fallback exists only at display time, no change to MQTT or REST
 - [x] #4 Red-then-green page test with synthetic frames on the old v2.js: hot water on, no ID26, flow 70 shows the labelled flow; ID26 present shows the real value; DHW off shows the dash
@@ -82,4 +84,6 @@ Full text of the waived AC1: While model.dhw_on is set and msgID 26 was never se
 #8: supIsSeen() is written once and used by the grid and by dhwView(); F10 compares the grid cell with the DHW box for seen and never seen.
 #9: G2 (one GET after the start) and F9 (no second GET in 12 s after a failure). The call uses fetch(), which v2.js line 82 sends through the queue with the limit that the gateway reports. F2 and F8: dash when the GET failed or has not answered.
 #10: F8 (not loaded), F3 (seen), F1 (never seen, hot water on, flow known).
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which criterion texts may follow what the code does: "3489 en 3890". The option said for this task: tick #1, except the label text that he dropped earlier. #1 ticked with that; the label wording is covered by the waiver of 2026-12-22 above. The rest of the sentence: tests/webui/dhw-flow-fallback-3489.test.mjs, F1 (hot water on, MsgID 26 never seen, flow 70: the flow with the label in every view, the aria text included, so it is not shown as a sensor value) and F6 (the label in nl, de and el), 15 of 15 on 240132f1c (OTGW-field-data/_evidence/cand-883/result.txt).
 <!-- SECTION:NOTES:END -->
