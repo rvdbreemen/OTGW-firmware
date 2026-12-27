@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.1017
+**  Version  : v2.0.0-beta.1024
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4632,7 +4632,7 @@ void sendDiagRecordingDownload()
 // Source: Schelte Bron's OTGW firmware docs (https://otgw.tclcode.com/firmware.html)
 void sendPICsettings()
 {
-  triggerPICsettingsReadout();  // re-read all settings from PIC
+  requestPICsettingsReadout();  // re-read all settings from PIC, also with a port 25238 client connected
   AsyncResponseStream* strm = restBeginStream("application/json");
   if (strm) {
     JsonEmit je(*strm);

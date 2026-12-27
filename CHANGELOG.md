@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The PIC page and `GET /api/v2/pic/settings` read the settings of the PIC again while a client, for example the OpenTherm Gateway integration of Home Assistant, is connected to port 25238. Before, they kept the old values until that client left. With a client connected a new readout starts at most once per 5 minutes; it takes about 45 seconds, and the client can then see answers it did not ask for. (GH #715, TASK-3908)
+
 ## [2.0.0-beta.1017] - 2026-12-27
 
 Fourth release candidate (RC4) of 2.0.0.

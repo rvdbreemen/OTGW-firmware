@@ -4349,7 +4349,7 @@ Checks whether a newer PIC firmware is available (makes outbound HTTP request to
 
 ##### GET /api/v2/pic/settings
 
-Returns current PIC settings (queried via PR= commands). Only available when a PIC or OTDirect interface is detected.
+Returns current PIC settings (queried via PR= commands). Only available when a PIC or OTDirect interface is detected. While a client is connected to port 25238, the settings are read again at most once per 5 minutes.
 
 ---
 

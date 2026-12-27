@@ -748,7 +748,7 @@ Op een board zonder PSRAM draait de verzender alleen als de webhook of het ophal
 |---------|-----|-------------|
 | GET | `/api/v2/pic/flash-status` | PIC flash-status |
 | GET | `/api/v2/pic/update-check` | Controleer op PIC-firmwareupdate |
-| GET | `/api/v2/pic/settings` | PIC-instellingen (via PR=-commando's) |
+| GET | `/api/v2/pic/settings` | PIC-instellingen (via PR=-commando's). Met een client op poort 25238 hoogstens eens per 5 minuten opnieuw gelezen |
 
 ---
 
