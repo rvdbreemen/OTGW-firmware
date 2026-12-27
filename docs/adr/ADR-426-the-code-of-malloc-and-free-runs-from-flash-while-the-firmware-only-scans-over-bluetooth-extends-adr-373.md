@@ -25,7 +25,9 @@ context_scope: "selective"
 
 Accepted, 2026-12-27.
 
-**The load limit is let go on purpose (2026-12-27, 18:14).** The measurement passed limit 3 of Verification, which would have stopped the change. Robert saw the figures and the limit, and answered, interactive in the coordinator session (2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." The advice, to withdraw the decision, was not chosen. The limits for the web page, REST and the OpenTherm timing stay in force; they are not measured yet.
+**Not in the firmware (2026-12-27, 21:28).** Robert typed in the coordinator session (2026-12-27T20:28:36Z): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." The change was taken out and is not in a public release; RC5 (2.0.0-beta.1043) goes out without it. The status stays Accepted for now: what happens with this decision is up to Robert.
+
+The measurement passed limit 3 of Verification, which stops the change. At 18:14 Robert first let that limit go (2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." That waiver no longer holds. In between, a test on an OTGW32 wrote files for 10 minutes: 96 and 102 OpenTherm messages later than 1.15 s with the change, 98 and 96 without it, in fewer uploads with it (436 and 435 against 502 and 485). An effect of the change on the late messages was not shown and is not ruled out.
 
 Extra time of `malloc` and `free`, on an OTGW32 without PSRAM, in the order before, after, before, after, windows of 5 minutes:
 
@@ -135,7 +137,7 @@ Our own interrupts are off during a flash write: no source file asks for `ESP_IN
 
 **Trade-offs**
 
-- `malloc` and `free` are slower when their code is not in the cache. A call takes about 8 to 35 times as long on average, and that costs about 6 % of one core under load. Robert accepted that after the measurement (see Status). What it does to the web page, REST and the OpenTherm timing is not measured yet.
+- `malloc` and `free` are slower when their code is not in the cache. A call takes about 8 to 35 times as long on average, and that costs about 6 % of one core under load. Robert first accepted that after the measurement and then had the change taken out (see Status). What it does to the web page, REST and the OpenTherm timing is not measured yet.
 - Bluetooth advertising, a connection or periodic synchronisation needs a new decision first.
 
 **Risks and mitigations**
