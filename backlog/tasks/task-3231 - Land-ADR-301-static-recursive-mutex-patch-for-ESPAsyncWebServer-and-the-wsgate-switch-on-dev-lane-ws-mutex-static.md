@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-27T12:43:54Z'
+updated_date: '2026-12-27T15:28:53Z'
 field_updated_at:
   status: '2026-12-27T04:27:15.697Z'
   assignee: '2026-12-26T09:39:33.906Z'
-  content: '2026-12-27T12:43:54.314Z'
+  content: '2026-12-27T15:28:53.187Z'
 labels:
   - firmware
   - websocket
@@ -91,4 +91,6 @@ WiFi was lost in 6 of the 21 tries (the access point ended the connection: GROUP
 Still open for criterion 4: the same 20 holds on an Original OTGW with an ESP32-S3 module. Robert, 2026-12-27 08:49: "Als jij thuis bent (Recommended)".
 
 Evidence: OTGW-field-data/bench-unit2/1029/h/holds.jsonl and holds.out, and the ledger of beta.1029+6782b45 (13:23).
+
+2026-12-27, bench on an Original OTGW with an ESP32-S3 module (PSRAM), bench-only image 2.0.0-beta.1029+6782b45: 20 valid holds in 21 tries. In a valid hold the free internal memory stayed under 3 KB for 60,000 to 60,003 ms, apart from gaps of at most 15 ms. The one hold that does not count reached 55,368 ms. Boot count 261 from begin to end, no restart, crash log empty. Both /ws clients kept trying in every hold (4 to 11 times each), but no try reached the gateway: WiFi was gone in 20 of the 21 holds. It came back by itself each time, at most 252 s after the release. Same image on an OTGW32 without PSRAM, earlier that day: 20 valid holds in 21 tries, no restart, crash log empty, WiFi gone in 6 holds. Reading of the criterion by Robert, 2026-12-27: two programs that keep trying count, also when nothing arrives ("Ja, proberen telt (Recommended)"). Not proven: a hold with an open /ws connection. Evidence: OTGW-field-data/bench-63/1029/h0/holds.jsonl and h/holds.jsonl, OTGW-field-data/bench-unit2/1029/, ledger of beta.1029+6782b45 (13:23 and 16:20). Criterion 4 is not ticked: that waits for the word of Robert.
 <!-- SECTION:NOTES:END -->
