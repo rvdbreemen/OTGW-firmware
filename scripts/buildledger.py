@@ -365,6 +365,7 @@ def names(text, githash, ino_sha):
 #   scripts/platformio_linker_script.py, scripts/ble_iram_ld.py             platformio.ini post: script, the linker script of the app (ADR-373)
 #   scripts/iram_trim.py              platformio_linker_script.py: linker options and the ring buffer object of the app (ADR-392, TASK-3745)
 #   scripts/freertos_flash_ld.py      platformio_linker_script.py: which FreeRTOS functions run from flash (TASK-3905)
+#   scripts/heap_flash_ld.py          platformio_linker_script.py: the heap runs from flash (TASK-3906)
 #   include/                          platformio.ini -Iinclude: sdkconfig.h, compiled into every file (ADR-185)
 #   tests/fixtures/otgw_simulation.builtin.log   webui_pages.py deflates it into a header that is compiled in (ADR-247)
 #   config.py                         the folders build.py reads from
@@ -376,7 +377,7 @@ SAME_BINARY_PATHS = ("src/", "data/", "i18n/", "platformio.ini", "partitions_otg
                      "scripts/webui_pages.py", "scripts/platformio_webui.py", "scripts/platformio_version.py", "scripts/autoinc-semver.py",
                      "scripts/patch_pio_libs.py", "scripts/asynctcp_patch.py",
                      "scripts/espasyncws_parse_patch.py", "scripts/espasyncws_accept_patch.py", "scripts/espasyncws_patch.py", "scripts/patches/",
-                     "scripts/platformio_linker_script.py", "scripts/ble_iram_ld.py", "scripts/iram_trim.py", "scripts/freertos_flash_ld.py",
+                     "scripts/platformio_linker_script.py", "scripts/ble_iram_ld.py", "scripts/iram_trim.py", "scripts/freertos_flash_ld.py", "scripts/heap_flash_ld.py",
                      "include/",
                      "tests/fixtures/otgw_simulation.builtin.log", "config.py", "requirements-build.txt", "build.bat", "build.sh")
 EXIT_ZERO = re.compile(r"\bexit(?:s|ed)?(?:\s+code)?\s*[:=]?\s*0\b", re.I)

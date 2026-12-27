@@ -19524,6 +19524,54 @@
       }
     },
     {
+      "id": "ADR-426",
+      "title": "The code of malloc and free runs from flash while the firmware only scans over Bluetooth (extends ADR-373)",
+      "path": "ADR-426-the-code-of-malloc-and-free-runs-from-flash-while-the-firmware-only-scans-over-bluetooth-extends-adr-373.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-27",
+      "decision_summary": "The generated linker script places all code of libheap.a in flash, and the build refuses an image in which an interru...",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Stop the build when libheap.a, sections.ld or the ESP-IDF version is another one, and follow the interrupts again before the new value goes in.",
+          "Check the finished image on every build: heap code in flash, no unknown owner of a heap address in internal memory, no Bluetooth function for advertising, a connection or periodic synchronisation, no unknown function of our own in intern...",
+          "Lower the recorded value of scripts/checkstaticram.py in the same change."
+        ],
+        "must_not": [
+          "Advertise, connect or synchronise over Bluetooth, or switch on the peripheral or broadcaster role, while this decision stands.",
+          "Ask for or free memory in an interrupt.",
+          "Change files of the shared framework packages."
+        ],
+        "exceptions": [
+          "The update program (safeboot) is a project of its own and keeps the script of the framework."
+        ],
+        "verification": [
+          "tests/testheapflash3906.py: a stop on other framework files, each rule red once, and the real linker red without the change and green with it.",
+          "Speed on an OTGW32, in the order before, after, before, after. The two runs of \"before\" give the noise. Each of these stops the change:",
+          "the median or p95 of REST or of the web page is more than 10 % slower and more than three times the noise;",
+          "the p99 of the OpenTherm timing (p99lateus) is more than 10 µs, one step of the counter, higher in both runs, or there is a stall or a lost frame that \"before\" does not have; maxlateus is reported for each run as well, because malloc and...",
+          "the extra time of malloc and free, times the measured calls per second, is more than 1 % of one core, or one pair takes more than 1 ms at p99.",
+          "Bench on an Original OTGW with S3 module (Bluetooth on) and on an OTGW32: updates over WiFi and file writes under load, no restart and no crash log."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-428",
       "title": "Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)",
       "path": "ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md",
@@ -32722,6 +32770,30 @@
     {
       "source": "ADR-425",
       "target": "ADR-421",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-426",
+      "target": "ADR-373",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-426",
+      "target": "ADR-388",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-426",
+      "target": "ADR-392",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-426",
+      "target": "ADR-424",
       "type": "related",
       "resolved": true
     },
