@@ -124,9 +124,11 @@ function makeFetch(posts, failName) {
   };
 }
 const TEL_FUNCS = ['telFlag', 'telOffered', 'telAskNeeded', 'telBadgeState', 'applyTelBadge', 'telInfoNodes', 'telPost', 'telAsk', 'telAccepted',
-  'maybeTelAsk', 'updHdrGroup', 'updPost', 'telBody', 'telParas'];
+  'maybeTelAsk', 'updHdrGroup', 'updPost', 'telBody', 'telParas', 'telRegLine', 'telOnText', 'rtelReason'];
 // TASK-3137: the consent text version and the paragraph list are plain vars next to the functions
-const LOC_KNOWN = 'function telNeedsLoc() { return false; } function telOnNow() { return false; } function locGate(ok) { ok(); }\n';   // TASK-3342: these tests are about a gateway with a location
+const LOC_KNOWN = 'function telNeedsLoc() { return false; } function telOnNow() { return false; } function locGate(ok) { ok(); }\n' +
+  // TASK-3913: the registration goes first; that order is tested in a browser in registration-telemetry-3913.test.mjs
+  'function regByTel() { return false; } function telOnFirst(post) { return post().then(function () { return { reg: true }; }, function (e) { throw { http: e && e.http, reg: false }; }); }\n';   // TASK-3342: these tests are about a gateway with a location
 const TEL_VARS = () => [extractLine(SRC, '  var TEL_PARAS = '), extractLine(SRC, '  var RTEL_CONSENT_VERSION = ')];
 function telSandbox(setData, failName, rtelHealth = null) {
   const doc = makeDoc(); const posts = []; const timers = []; const toasts = [];
@@ -277,7 +279,7 @@ test('standalone question: a failed save is shown, not swallowed', async () => {
   sb.api.maybeTelAsk();
   find(sb.doc.getElementById('telAsk'), (n) => n.tagName === 'button' && n.textContent === t('rtel.yes')).click();
   await flush(); await flush(); await flush();
-  assert.deepEqual(sb.toasts, [{ msg: t('settings.save_failed'), err: true }]);
+  assert.deepEqual(sb.toasts, [{ msg: t('rtel.save_failed', { reason: sb.api.rtelReason({ http: 500 }) }), err: true }]);
 });
 
 test('Yes in the standalone question posts remotetelemetry=true', async () => {
@@ -294,7 +296,7 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
 // ---------------- first-time wizard ----------------
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
-  const fns = ['telAccepted', 'telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'regKnown', 'regShared', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered(); TASK-3835: regKnown() is false here, so no registration step
+  const fns = ['telAccepted', 'telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'regKnown', 'regOwn', 'regShared', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered(); TASK-3835: regKnown() is false here, so no registration step
   // TASK-3227: this sandbox tests the telemetry step; the wizard's location step has its own test (location-dialog-3227)
   const locStub = 'var locAskedThisView = false; function locIsUnset() { return false; } function locMount() { return { destroy() {} }; }\n' +
     "function locIsSet() { return true; } function locOptedOut() { return false; } function locKey(a) { return 'location' + a; } function rtelCardShown() { return true; } var rtel = null;\n" + LOC_KNOWN;

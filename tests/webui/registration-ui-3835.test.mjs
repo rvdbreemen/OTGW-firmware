@@ -90,7 +90,7 @@ test('registration in the first-run wizard', { skip: !CHROME && 'no Chrome' }, a
     await withPage(WIZ(), async (h, g) => {
       await toStep(h); await click(h, 'reg-toggle');
       const s = await h.evalJs(STEP);
-      assert.equal(s.on, 'false'); assert.match(s.hint, /^Nothing is sent\./); assert.equal(s.next, 'Skip & finish');
+      assert.equal(s.on, 'false'); assert.match(s.hint, /only if you turn on remote telemetry/); assert.equal(s.next, 'Skip & finish');
       await click(h, 'finish-reg'); assert.ok(await waitFor(() => g.share === 'off')); await sleep(5000);
       assert.equal((await h.evalJs(STEP)).row, 'Off'); assert.deepEqual(answers(g), [{ name: 'statistics', value: false, source: 'wizard' }]); assert.deepEqual(h.collected, []);
     });
@@ -209,7 +209,7 @@ test('registration for a gateway in use: the header chip and its card', { skip: 
       const chip = () => h.evalJs(`document.querySelector('#regAsk > button').click()`);
       assert.ok(await h.until(CHIP, 20000)); await chip(); assert.equal(await h.evalJs(sw), 'true', 'on at the first opening');
       await click(h, 'reg-toggle'); await key(h, 'Escape', 27); assert.equal(await h.evalJs(OPEN), false);
-      await chip(); assert.equal(await h.evalJs(sw), 'false', 'after Escape'); assert.equal(await h.evalJs(hint), 'Nothing is sent. You can turn this on later in Settings > System.');
+      await chip(); assert.equal(await h.evalJs(sw), 'false', 'after Escape'); assert.equal(await h.evalJs(hint), 'Your gateway is then registered only if you turn on remote telemetry. You can change this later in Settings > System.');
       await h.evalJs(`document.querySelector('main, body').click()`); assert.equal(await h.evalJs(OPEN), false);
       await chip(); assert.equal(await h.evalJs(sw), 'false', 'after a click outside');
       await click(h, 'reg-toggle'); await key(h, 'Escape', 27); await chip(); assert.equal(await h.evalJs(sw), 'true', 'on again is kept as well');
@@ -253,7 +253,7 @@ test('registration in Settings > System', { skip: !CHROME && 'no Chrome' }, asyn
       const c = await h.evalJs(CARD); assert.equal(c.on, true); assert.equal(c.role, 'switch'); assert.equal(c.id, 'abcdefg234'); assert.match(c.remove, /private message on Discord\. A registration is deleted 24 months after its last report\.$/);
     });
     await withPage({ share: 'off', psram: false }, async (h) => {
-      await openSystem(h); assert.ok(await status(h, '/^Off\\. Nothing is sent\\.$/')); assert.ok(await h.until(`!!document.getElementById('regId')`, 20000), 'the ID without PSRAM'); assert.equal(await h.evalJs(`!!document.getElementById('setcard-rtel')`), false);
+      await openSystem(h); assert.ok(await status(h, '/^Off\\. No new reports are sent\\.$/')); assert.ok(await h.until(`!!document.getElementById('regId')`, 20000), 'the ID without PSRAM'); assert.equal(await h.evalJs(`!!document.getElementById('setcard-rtel')`), false);
     });
     await withPage({ share: 'on', id: '' }, async (h) => {
       await openSystem(h); assert.ok(await status(h, '/^Not sent yet\\./')); assert.ok(await h.until(`!!document.getElementById('regIdNone')`, 20000));

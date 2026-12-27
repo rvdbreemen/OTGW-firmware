@@ -13,7 +13,7 @@ The feature is marked experimental: the Settings card carries an "Experimental" 
 ## Which way to send us data
 
 - **Board with PSRAM (extra memory, for example the LOLIN S3 Mini):** remote telemetry is the preferred way. It is optional and off until you say yes. If you prefer, you can send a capture instead: run the capture script from the flash zip (`capture-mqtt-debug.bat` on Windows, `capture-mqtt-debug.sh` on Linux and macOS, or `otgw_capture.py`) and attach the file to your report.
-- **Board without PSRAM:** there is no remote telemetry option. It cannot be switched on (the REST API answers HTTP 409), no recording is ever sent, and the local recorder on the Sensors page is not available either. Use the capture script. The registration of a gateway is separate and works on this board too: see "Gateway registration" in chapter 3 of the manual.
+- **Board without PSRAM:** there is no remote telemetry option. It cannot be switched on (the REST API answers HTTP 409), no recording is ever sent, and the local recorder on the Sensors page is not available either. Use the capture script. The registration of a gateway works on this board too, with its own switch: see "Gateway registration" in chapter 3 of the manual.
 
 PSRAM is detected when the unit starts, not taken from a fixed list of boards (`platformio.ini:98-106`, `platformHasPsram()` at `src/libraries/Platform/src/platform_esp32.h:430`). `GET /api/v2/settings` reports `remotetelemetrypsram` so a client can tell (`restAPI.ino:4610`).
 
@@ -74,6 +74,7 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 ## How to opt in or out
 
 - First run or after an update: answer the dialog.
+- A Yes also registers the gateway, before telemetry is turned on (ADR-429). A gateway that had telemetry on already is registered by the browser at the next visit to the page, also after an earlier no to the registration, and the page then says once what was sent. The upload does not wait for the registration. To stop both, turn off remote telemetry first, then the gateway registration. See "Gateway registration" in chapter 3 of the manual.
 - Later: Settings > System > Remote telemetry, switch "Send remote telemetry" (`src/OTGW-firmware/data/v2.js:211`). Turning it off drops what was captured but not yet sent, on both Off and On (`RemoteTelemetryDevice.h:1698-1706`, `remoteTelemetryDropCaptured`). The dialog says sending stops at once (`src/OTGW-firmware/data/v2.js:210`); an upload that is already in flight was not checked (register, item 13). The same switch is available over REST as `remotetelemetry` (`restAPI.ino:4581`).
 - Data already on the server stays until the 30 days pass, or until you ask for deletion. The 30 days apply to the recordings. The device record (gateway ID, firmware version, board, last login, an empty label) stays on the server until you ask for deletion (register, item 15).
 

@@ -254,21 +254,28 @@
       "item_tel": "Whether remote telemetry is allowed",
       "item_id": "The gateway ID, also used by remote telemetry",
       "seen": "The server also sees your internet address, your operating system, and the type, version and language of your browser.",
-      "separate": "This is separate from remote telemetry: no heating data is sent.",
+      "separate": "No heating data is sent with the registration. While remote telemetry is on, your gateway is always registered.",
       "switch": "Register this gateway",
       "hint_on": "You can change this later in Settings > System.",
-      "hint_off": "Nothing is sent. You can turn this on later in Settings > System.",
+      "hint_off": "Your gateway is then registered only if you turn on remote telemetry. You can change this later in Settings > System.",
       "ok": "OK",
       "card_title": "Gateway registration",
       "card_hint": "Your browser sends a short list of details after each firmware update. No heating data.",
       "st_done": "Registered with {{version}}",
       "st_wait": "Not sent yet. Your browser keeps trying while this page is open.",
       "st_held": "Not sent yet.",
-      "st_off": "Off. Nothing is sent.",
-      "remove": "Turning this off stops new reports. To remove earlier ones, turn this off first, then send the gateway ID to the maintainer in a private message on Discord.",
-      "keep": "A registration is deleted 24 months after its last report."
+      "st_off": "Off. No new reports are sent.",
+      "remove": "New reports stop when this switch and remote telemetry are both off. To remove earlier ones, turn both off first, then send the gateway ID to the maintainer in a private message on Discord.",
+      "keep": "A registration is deleted 24 months after its last report.",
+      "locked": "Always on while remote telemetry is on. Turn off remote telemetry to choose this yourself.",
+      "note_title": "Your gateway has been registered",
+      "note_intro": "Remote telemetry is on, and that now includes the registration. Your browser has sent this to the firmware maker, and does so again after each firmware update:",
+      "note_stop": "To stop this, turn off remote telemetry in Settings > System, and check there that gateway registration is off too.",
+      "tel_on_wait": "Remote telemetry is on. The registration has not been sent yet; your browser keeps trying while this page is open.",
+      "tel_failed": "Your gateway is registered, but remote telemetry could not be turned on. Try again."
     },
     "rtel": {
+      "registers": "Yes also registers your gateway first. Your browser then sends the firmware version, the board details, WiFi or cable, your location rounded to about 11 km if you set one, that remote telemetry is on, and the gateway ID to the firmware maker, and again after each firmware update. The server also sees your internet address.",
       "loc_hint": "Yes asks for your location first.",
       "switch_loc_hint": "Needs a location. Turning it on asks for one first.",
       "loc_needed": "Remote telemetry is still off: it needs a location.",
@@ -2472,6 +2479,7 @@
      function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
      locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
      renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
+     function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
      function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
     ].forEach(function (f) { try { f(); } catch (e) { } });
   }
@@ -10685,21 +10693,26 @@
         if (st.pass) kv.push(['mqttpasswd', st.pass]);
       }
       if (st.telOn && !(st.tel && telNeedsLoc())) kv.push(['remotetelemetry', !!st.tel]);   // TASK-2937: also marks the question answered; TASK-3342: never on without a place
-      if (st.regOn) kv.push(['statistics', !!st.reg]);   // TASK-3835
+      var ownReg = st.regOn && !telAfter();   // with telemetry on there was no choice, so none is stored
+      if (ownReg) kv.push(['statistics', !!st.reg]);   // TASK-3835
       kv.push(['ui_onboarded', true]);   // onboarding flag last
       // One POST at a time (never a concurrent burst) so the REST backpressure
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
       // TASK-2937: every key is still posted in this order; then(ok) learns whether any POST failed.
       var failed = false;
-      if (st.regOn) { regOff = !st.reg; regAskOn = !!st.reg; }
-      var regWas = regShared(setData), regHttp = 0; st.telFailed = false; st.regErr = '';
+      if (ownReg) { regOff = !st.reg; regAskOn = !!st.reg; }
+      var regWas = regShared(setData), regHttp = 0; st.telFailed = false; st.regErr = ''; st.regFirst = undefined;
       function fail(p) { failed = true; if (p[0] === 'remotetelemetry') st.telFailed = true; }
       kv.reduce(function (c, p) {
-        return c.then(function () { return post(p[0], p[1]); }).then(function (r) { if (r && r.ok === false) { if (p[0] === 'statistics') regHttp = r.status; fail(p); } else if (p[0] === 'remotetelemetry') telAccepted(p[1]); },
+        return c.then(function () {
+          if (p[0] !== 'remotetelemetry' || !p[1]) return post(p[0], p[1]);
+          return telOnFirst(function () { return post(p[0], true).then(function (r) { if (r && r.ok === false) throw { http: r.status }; telAccepted(true); return r; }); })
+            .then(function (r) { st.regFirst = r.reg; }, function (e) { st.regFirst = e.reg; throw e; });
+        }).then(function (r) { if (r && r.ok === false) { if (p[0] === 'statistics') regHttp = r.status; fail(p); } else if (p[0] === 'remotetelemetry') telAccepted(p[1]); },
                                                                      function () { if (p[0] !== 'statistics') fail(p); });   // a lost answer about registration: the read back below decides
       }, Promise.resolve()).then(function () {
         // The wizard goes on at once. The report waits until the gateway has really stored the choice; a choice that was not stored shows on the Done screen.
-        if (st.regOn) {
+        if (ownReg) {
           if (regHttp) st.regErr = t('settings.save_failed');
           (regHttp ? regRefused(regHttp) : regStored(!!st.reg, 'wizard')).catch(function (e) {
             st.regErr = regOffText(e, regWas, !!st.reg, true) || t('settings.save_failed');
@@ -10751,7 +10764,14 @@
       return '<button data-act="' + act + '" aria-label="' + satH('sat.setup_toggle') + '" style="width:44px;height:24px;border-radius:12px;position:relative;flex:0 0 auto;cursor:pointer;border:0;padding:0;background:' + (on ? 'var(--accent)' : 'var(--border)') + '">' +
         '<span style="position:absolute;top:2px;width:20px;height:20px;background:#fff;border-radius:50%;left:' + (on ? '22px' : '2px') + '"></span></button>';
     }
-    function regNextLabel() { return nextOf('registration') ? satH('sat.continue') : satH(st.reg ? 'sat.setup_finish' : 'sat.setup_skip_finish'); }
+    // ADR-429: is telemetry on after this wizard? Then the registration is not a choice, and it goes before telemetry.
+    function telAfter() { return st.telOn ? (st.tel && telNeedsLoc() ? telOnNow() : !!st.tel) : telOnNow(); }
+    function regDoneText() {
+      if (st.regErr) return st.regErr;
+      if (!telAfter()) return t(st.reg ? 'rtel.state_on' : 'rtel.state_off');
+      return st.telFailed ? t(regOwn(setData) ? 'rtel.state_on' : st.regFirst ? 'reg.tel_failed' : 'rtel.state_off') : t(st.regFirst === false ? 'reg.st_wait' : 'rtel.state_on');
+    }
+    function regNextLabel() { return nextOf('registration') ? satH('sat.continue') : satH(st.reg || telAfter() ? 'sat.setup_finish' : 'sat.setup_skip_finish'); }
     function render(keepLoc) {
       var h = '';
       h += '<div style="display:flex;align-items:center;gap:11px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border)">' +
@@ -10814,6 +10834,7 @@
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
           '</div></div>' +
           telParas().map(function (pp) { return '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:10px 0 0">' + (pp[0] ? '<strong style="color:var(--text)">' + esc(pp[0]) + '</strong> ' : '') + esc(pp[1]) + '</p>'; }).join('') +
+          '<p id="telRegLine" style="font:400 12.5px/1.55 inherit;color:var(--text);margin:12px 0 0">' + esc(t('rtel.registers')) + '</p>' +
           '<div role="radiogroup" aria-label="' + esc(t('rtel.toggle')) + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' +
           telCard('tel-no', st.tel === false, esc(t('rtel.no'))) + telCard('tel-yes', st.tel === true, esc(t('rtel.yes'))) + '</div>' +
           (telNeedsLoc() ? '<p style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t(st.telNeedLoc ? 'rtel.loc_needed' : 'rtel.loc_hint')) + '</p>' : '') +
@@ -10821,7 +10842,7 @@
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + (nextOf('telemetry') ? satH('sat.continue') : satH('sat.setup_finish')) + '</button></div></div>';
       } else if (st.screen === 'registration') {   // TASK-3835: the approved text; the switch is on, and its line says what off means
-        h += '<div style="' + CARD + '"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('reg.title')) + '</h1>' + regBodyHtml('reg.intro_finish') + regSwitchHtml(st.reg) +
+        h += '<div style="' + CARD + '"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('reg.title')) + '</h1>' + regBodyHtml('reg.intro_finish') + regSwitchHtml(st.reg, telAfter()) +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:18px"><button data-act="back-reg" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="finish-reg" style="margin-left:auto;' + PRIM + '">' + regNextLabel() + '</button></div></div>';
       } else if (st.screen === 'sat') {   // TASK-3282 (Robert 2026-12-05: SAT is opt-in): neutral text, two equal buttons, focus on No, Escape is No
@@ -10839,7 +10860,7 @@
           '<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_appliance') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.appliance === 'hp' ? satH('sat.heat_pump') : satH('sat.setup_gas_title')) + '</span></div>' +
           '<div style="display:flex;align-items:center;padding:11px 0' + (st.telOn || st.regOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_integration') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.mqtt ? satH('sat.setup_integration_ha', { broker: st.broker }) : satH('sat.setup_standalone')) + '</span></div>' +
           (st.telOn ? '<div style="display:flex;align-items:center;padding:11px 0' + (st.regOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('rtel.step')) + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(t(st.telFailed ? 'settings.save_failed' : (st.tel && telNeedsLoc() ? telOnNow() : st.tel) ? 'rtel.yes' : 'rtel.no')) + '</span></div>' : '') +
-          (st.regOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('reg.step')) + '</span><span id="onbRegVal" role="status" style="margin-left:auto;padding-left:12px;text-align:right;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(st.regErr || t(st.reg ? 'rtel.state_on' : 'rtel.state_off')) + '</span></div>' : '') + '</div>' +
+          (st.regOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('reg.step')) + '</span><span id="onbRegVal" role="status" style="margin-left:auto;padding-left:12px;text-align:right;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(regDoneText()) + '</span></div>' : '') + '</div>' +
           (st.saveFailed ? '<p role="alert" style="font:600 12.5px/1.5 inherit;color:var(--zone-alert);margin:0 0 14px">' + esc(t('settings.save_failed')) + '</p>' : '') +
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
@@ -10885,7 +10906,7 @@
         else choose(false);
       }
       else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
-      else if (a === 'finish-tel') { if (st.tel === null) return; if (nextOf('telemetry')) { st.screen = nextOf('telemetry'); render(); return; } commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
+      else if (a === 'finish-tel') { if (st.tel === null) return; if (nextOf('telemetry')) { st.screen = nextOf('telemetry'); render(); return; } if (st.committing) return; st.committing = true; commit(function (ok) { st.committing = false; st.saveFailed = !ok; st.screen = 'done'; render(); }); }
       else if (a === 'reg-toggle') { st.reg = !st.reg; regSwitchSet(back, st.reg); back.querySelector('[data-act="finish-reg"]').innerHTML = regNextLabel(); }
       else if (a === 'back-reg') { st.screen = st.telOn ? 'telemetry' : 'mqtt'; render(); }
       else if (a === 'finish-reg') {
@@ -11599,6 +11620,9 @@
     });
     return frag;
   }
+  // ADR-429: that Yes also registers. Beside the consent text and not in it: that text has a version that the firmware checks.
+  function telRegLine() { var p = document.createElement('p'); p.className = 'rtel-reg'; p.textContent = t('rtel.registers'); return p; }
+  function telOnText(e, ok) { return ok ? (ok.reg ? '' : t('reg.tel_on_wait')) : e.reg ? t('reg.tel_failed') : t('rtel.save_failed', { reason: rtelReason(e) }); }
   // TASK-3136: both dialogs end with a link to the guide, under the approved text and outside it (the consent text itself is unchanged).
   var TEL_GUIDE_URL = 'https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/guides/remote-telemetry.md#what-is-sent';
   function telGuideLink() {
@@ -11608,7 +11632,7 @@
   }
   function telPost(on) {
     return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody('remotetelemetry', on, 'prompt')) }).then(function (r) {
-      if (r && r.ok === false) throw new Error('http ' + r.status);
+      if (r && r.ok === false) throw { http: r.status };
       telAccepted(on);
       if (setData.remotetelemetry) setData.remotetelemetry.value = on;
       if (setData.remotetelemetryasked) setData.remotetelemetryasked.value = true;
@@ -11651,7 +11675,11 @@
     function onDocKey(e) { if (e && e.key === 'Escape' && open) { show(false); q.focus(); } }
     function onDocClick(e) { if (open && e && e.target && !box.contains(e.target)) show(false); }
     function close() { show(false); if (box.parentNode) box.parentNode.removeChild(box); }
-    function answer(on) { close(); telPost(on).catch(function () { bleToast(t('settings.save_failed'), true, 3000); }); }
+    function answer(on) {
+      close();
+      if (!on) { telPost(false).catch(function () { bleToast(t('settings.save_failed'), true, 3000); }); return; }
+      telOnFirst(function () { return telPost(true); }).then(function (r) { if (!r.reg) bleToast(telOnText(null, r), true, 6000); }, function (e) { bleToast(telOnText(e), true, 6000); });
+    }
     no.addEventListener('click', function () { answer(false); });
     yes.addEventListener('click', function () {
       if (!telNeedsLoc()) { answer(true); return; }
@@ -11663,7 +11691,7 @@
     pop.addEventListener('keydown', function (e) { if (e && e.key === 'Escape') { show(false); q.focus(); } });
     acts.appendChild(no); acts.appendChild(yes);
     var h = document.createElement('h3'); h.id = 'telAskTitle'; h.textContent = t('rtel.title');
-    pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(acts);
+    pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(telRegLine()); pop.appendChild(acts);
     if (telNeedsLoc()) { var lh = document.createElement('p'); lh.className = 'cat-desc'; lh.textContent = t('rtel.loc_hint'); pop.appendChild(lh); }
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
@@ -11702,12 +11730,41 @@
   var regForce = false, regSending = false, regSource = 'card';   // regForce: the user has just turned it on, so do not wait for a wizard that is still open
   // The last choice given on this page is off. A settings answer from just before that choice still says on, so this counts too: it only holds a report back.
   var regOff = false;
-  function regShared(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
+  // ADR-429: remote telemetry on means registered, whatever the own choice is. The own choice is not changed, so it counts again when
+  // telemetry goes off. telGoing: the user has said Yes to telemetry on this page and the registration goes first.
+  // regResend: this version may be registered already, but with the old answer about telemetry. regFix: the server was told "yes" and
+  // the gateway then refused telemetry, so one more report puts that right, also when the own choice is off.
+  var telGoing = false, telRun = null, regWaiter = null, regResend = false, regFix = false, REG_FIRST_MS = 12000;
+  function regByTel() {
+    if (telGoing) return true;
+    if (!telPsram()) return false;
+    return telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS ? telAnswer.on : telOnNow();
+  }
+  function regOwn(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
+  function regShared(s) { return regByTel() || regOwn(s); }
+  function regHeld() { return regOff && !regByTel() && !regFix; }
+  // Registers and then runs post(), which turns telemetry on. Telemetry does not wait for a server that does not answer: the
+  // attempts of ADR-415 go on. Gives { reg: true when the server has the registration }, or rejects with the error of post() and the same reg.
+  function telOnFirst(post) {
+    if (telRun) return telRun;   // a second Yes while the first is under way
+    telGoing = regResend = regTold = true; regFix = false;
+    var chip = document.getElementById('regAsk'); if (chip) chip.parentNode.removeChild(chip);
+    return telRun = new Promise(function (res) {
+      var timer = setTimeout(function () { regWaiter(false); }, REG_FIRST_MS);
+      regWaiter = function (ok) { clearTimeout(timer); regWaiter = null; res(ok); };
+      regKick('settings');
+    }).then(function (reg) {
+      return post().then(function () { telGoing = false; telRun = null; refreshRegCard(); return { reg: reg }; },
+        function (e) { telGoing = false; telRun = null; regResend = regFix = reg; if (reg) regKick('settings'); refreshRegCard(); throw { http: e && e.http, net: !(e && e.http), reg: reg }; });
+    });
+  }
+  function regKick(source) { regTries = regFails = 0; regRetry = false; regForce = true; regSource = source; if (regRun) regAgain = true; else maybeRegister(); }
   function regRelease(d) { return ('' + ((d && d.fwversion) || '')).split('+')[0]; }
-  function regDue(s, d) { var rel = regRelease(d); return !!rel && regShared(s) && !!s.statisticsreported && ('' + s.statisticsreported.value) !== rel; }
+  function regDue(s, d) { var rel = regRelease(d); return !!rel && (regShared(s) || regFix) && !!s.statisticsreported && (regResend || ('' + s.statisticsreported.value) !== rel); }
   // A health answer from just before an answer was stored still has the old value, so an accepted answer counts first for a minute.
   function regConsent(rt) {
     if (rt.psram === false) return 'not_possible';
+    if (telGoing) return 'yes';
     if (telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS) return telAnswer.on ? 'yes' : 'no';
     if (rt.optin === 0) return 'no';
     if (rt.optin === 1 && rt.consent_ver === RTEL_CONSENT_VERSION) return 'yes';
@@ -11754,6 +11811,11 @@
       var keys = ['statistics', 'statisticsasked', 'statisticsreported'];
       if (!keys.every(function (k) { return !!src[k]; })) throw { net: true };
       keys.forEach(function (k) { setData[k] = src[k]; });
+      // telemetry can have changed in another browser as well; an answer given here less than a minute ago is newer than this one
+      if (src.remotetelemetry && !(telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS)) {
+        setData.remotetelemetry = src.remotetelemetry;
+        if (rtel && typeof rtel.optin === 'number') { if (telFlag(src, 'remotetelemetry')) rtel.optin = 1; else if (rtel.optin === 1) rtel.optin = 0; }
+      }
     });
   }
   // An answer that was read for this attempt. withDeviceInfo gives its old answer when a read fails, and that can name the version
@@ -11785,20 +11847,24 @@
   // attempt has been given up. Resolves 'done', 'stop' (no report is due), 'look' (not ready, or no answer) or 'retry' (failed).
   function regAttempt(live, limit) {
     var rt = rtel;
-    return (regRetry ? regReadHealth().then(function (x) { rt = x; }) : Promise.resolve()).then(regReadDevice).then(function (d) {
+    return (regRetry || regResend ? regReadHealth().then(function (x) { rt = x; }) : Promise.resolve()).then(regReadDevice).then(function (d) {
       regRel = regRelease(d);   // the card compares with the version that runs now
       if (!regDue(setData, d)) return 'stop';
       if (!regRecord(d, setData, rt)) return 'look';
       return regReadSettings().then(function () {
-        if (!live() || regOff || !regDue(setData, d)) return 'stop';
+        if (!live() || regHeld() || !regDue(setData, d)) return 'stop';
         var rec = regRecord(d, setData, rt);
         if (!rec) return 'look';
         limit('retry');
-        if (regAccepted(rec)) return regStoreVersion(rec.fw);
+        if (!regResend && regAccepted(rec)) return regStoreVersion(rec.fw);
+        var unasked = !regTold && !regOwn(setData);
         regSending = true;
         return regSend(rec).then(function (ok) {
           if (!ok) return 'retry';
           regKeep(rec); limit('retry');   // first the browser, then the gateway
+          if (rec.consent === 'yes' || !telGoing) regResend = regFix = false;   // else this report was made before the Yes, and one more follows
+          if (regWaiter && rec.consent === 'yes') regWaiter(true);
+          if (unasked) regNoteAdd(rec.uid); else if (regTold && regNoteGet().split(' ')[1] !== rec.uid) regNoteSet('done ' + rec.uid);   // told beside the Yes: no message later
           return regStoreVersion(rec.fw);
         });
       });
@@ -11809,7 +11875,7 @@
   // while the page is open, also in a hidden tab; the first attempt waits for a page in view and a closed wizard.
   function maybeRegister() {
     clearTimeout(regTimer); regTimer = null;
-    if (regRun || regOff) return;
+    if (regRun || regHeld()) return;
     function later() { regPlan(REG_WAITS_MS[Math.min(regFails++, REG_WAITS_MS.length - 1)]); }
     function lookAgain() {
       if (!regRetry && ++regTries >= REG_TRIES) regRetry = true;   // still not ready after the quick looks counts as a failure (ADR-407)
@@ -11821,7 +11887,7 @@
       if (regTries >= REG_TRIES && !Object.keys(setData).length) fetchSettings();
       lookAgain(); return;
     }
-    if (!regShared(setData)) return;
+    if (!regShared(setData) && !regFix) return;
     var run = regRun = ++regRuns, guard;
     function live() { return regRun === run; }
     // how: what it means when the time is over. The next attempt then asks for the device info itself, instead of waiting for a dead request.
@@ -11831,9 +11897,12 @@
       clearTimeout(guard);
       var again = regAgain; regRun = 0; regSending = regAgain = false;
       if (how === 'done' || how === 'retry') { regForce = false; regRetry = how === 'retry'; }
+      var rerun = again && (how === 'stop' || (how === 'done' && regResend));
+      if (regWaiter && !rerun) regWaiter(how === 'done');
+      if (rerun) regForce = true;
       if (how === 'retry') later();
       else if (how === 'look') lookAgain();
-      else if (how === 'stop' && again) maybeRegister();   // off and on again while this attempt was reading
+      else if (rerun) maybeRegister();   // off and on again while this attempt was reading
       if (how !== 'look') refreshRegCard();
     }
     limit('look');
@@ -11850,7 +11919,7 @@
   // so the settings answer decides, not the code of the POST. Nothing is sent before that answer has the new value.
   var REG_READ_MS = [1000, 1000, 2000, 3000, 3000], REG_ASK_MS = 35000, REG_ASK_AGAIN_MS = 20000;   // read back at 1, 2, 4, 7 and 10 s
   var REG_ITEMS = ['reg.item_fw', 'reg.item_chip', 'reg.item_net', 'reg.item_loc', 'reg.item_tel', 'reg.item_id'];
-  var regBusy = false, regWant = false, regErr = '', regHadFocus = false, regRel = '', regShownId = '';
+  var regBusy = false, regWant = false, regErr = '', regHadFocus = false, regRel = '', regShownId = '', regShownTel = false;
   function regKnown(s) { return !!(s && s.statistics && s.statisticsasked); }
   function regStored(on, source) {
     function look(i) {
@@ -11864,7 +11933,7 @@
     }
     return look(0).then(function () {
       var chip = document.getElementById('regAsk'); if (chip) chip.parentNode.removeChild(chip);   // answered in another place
-      if (on) { regTries = regFails = 0; regRetry = false; regForce = true; regSource = source; if (regRun) regAgain = true; else maybeRegister(); }
+      if (on) regKick(source);
     });
   }
   function regAnswer(on, source) {
@@ -11883,13 +11952,14 @@
   }
   function regFailText(e) { return e && e.late ? t('settings.save_failed') : t('rtel.save_failed', { reason: rtelReason(e) }); }
   // The approved text (Robert, 2026-12-24): the same list in the step, the card and "What is sent".
-  function regBodyHtml(intro) {
+  function regBodyHtml(intro, end) {
     return '<div class="reg-body"><p>' + locEsc(t(intro)) + '</p><ul>' + REG_ITEMS.map(function (k) { return '<li>' + locEsc(t(k)) + '</li>'; }).join('') + '</ul>' +
-      '<p>' + locEsc(t('reg.seen')) + '</p><p>' + locEsc(t('reg.separate')) + '</p></div>';
+      '<p>' + locEsc(t('reg.seen')) + '</p><p>' + locEsc(t(end || 'reg.separate')) + '</p></div>';
   }
-  function regSwitchHtml(on) {
-    return '<button type="button" class="reg-switch" role="switch" data-act="reg-toggle" aria-checked="' + !!on + '" aria-describedby="regSwHint"><span>' + locEsc(t('reg.switch')) + '</span><i aria-hidden="true"></i></button>' +
-      '<p class="reg-hint" id="regSwHint">' + locEsc(t(on ? 'reg.hint_on' : 'reg.hint_off')) + '</p>';
+  function regSwitchHtml(on, locked) {   // locked: remote telemetry is on, so there is nothing to choose (ADR-429)
+    if (locked) on = true;
+    return '<button type="button" class="reg-switch" role="switch" data-act="reg-toggle" aria-checked="' + !!on + '"' + (locked ? ' disabled' : '') + ' aria-describedby="regSwHint"><span>' + locEsc(t('reg.switch')) + '</span><i aria-hidden="true"></i></button>' +
+      '<p class="reg-hint" id="regSwHint">' + locEsc(t(locked ? 'reg.locked' : on ? 'reg.hint_on' : 'reg.hint_off')) + '</p>';
   }
   function regSwitchSet(root, on) {
     root.querySelector('.reg-switch').setAttribute('aria-checked', on ? 'true' : 'false');
@@ -11929,7 +11999,21 @@
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
   }
+  // ADR-429: once per gateway in this browser, after a registration that nobody pressed a button for. It stays until OK, also after a reload.
+  var REG_NOTE_KEY = 'otgw-reg-note', regTold = false;   // regTold: on this page the user was told before the registration
+  function regNoteGet() { try { return localStorage.getItem(REG_NOTE_KEY) || ''; } catch (e) { return ''; } }
+  function regNoteSet(v) { try { localStorage.setItem(REG_NOTE_KEY, v); } catch (e) { } }
+  function regNoteAdd(uid) { if (regNoteGet().split(' ')[1] === uid) return; regNoteSet('show ' + uid); regNoteDraw(uid); }
+  function regNoteDraw(uid) {
+    var old = document.getElementById('regNote'), at = document.getElementById('fsMismatch'); if (!at) return;
+    var box = document.createElement('section'); box.id = 'regNote'; box.className = 'reg-note'; box.setAttribute('role', 'status');
+    box.innerHTML = '<h3>' + locEsc(t('reg.note_title')) + '</h3>' + regBodyHtml('reg.note_intro', 'reg.note_stop') +
+      '<div class="acts"><button type="button" class="tbtn">' + locEsc(t('reg.ok')) + '</button></div>';
+    box.querySelector('button').addEventListener('click', function () { regNoteSet('done ' + uid); box.parentNode.removeChild(box); });
+    if (old) old.parentNode.replaceChild(box, old); else at.parentNode.insertBefore(box, at.nextSibling);
+  }
   function maybeRegAsk() {
+    if (regByTel()) return;   // registered already, there is nothing to ask
     if (document.getElementById('regAsk') || telFlag(setData, 'statisticsasked') || (setData.ui_onboarded && !regKnown(setData))) return;   // answered, or an older firmware
     // waiting is a look at the page, no request: the settings are not in yet, or a wizard or dialog is open
     if (!telFlag(setData, 'ui_onboarded') || ['onbBack', 'satOnbBack', 'simBackdrop', 'rtelBackdrop', 'locDlg'].some(function (id) { return document.getElementById(id); })) { setTimeout(maybeRegAsk, REG_ASK_AGAIN_MS); return; }
@@ -11949,22 +12033,24 @@
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-reg';
     function el(tag, cls, text, id) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (id) e.id = id; return e; }
     function row(label, node) { var d = el('div', 'rtel-row'); d.appendChild(el('span', 'rtel-k', label)); d.appendChild(node); card.appendChild(d); }
-    var on = regShared(setData), rep = setData.statisticsreported ? '' + setData.statisticsreported.value : '', id = regShownId = regIdNow();
+    var on = regShared(setData), locked = regByTel(), rep = setData.statisticsreported ? '' + setData.statisticsreported.value : '', id = regShownId = regIdNow();
     card.appendChild(el('h3', '', t('reg.card_title')));
     var lab = el('label', 'rtel-switch'), cb = el('input', '', '', 'regSwitch'); cb.type = 'checkbox'; cb.setAttribute('role', 'switch');
-    cb.checked = regBusy ? regWant : on; cb.disabled = regBusy;
+    cb.checked = regBusy && !locked ? regWant : on; cb.disabled = regBusy || locked;
+    regShownTel = locked;
     lab.appendChild(cb); lab.appendChild(el('span', '', t('reg.switch'))); card.appendChild(lab);
     cb.addEventListener('change', function () {
       if (regBusy) return;
       var wasOn = regShared(setData); regHadFocus = document.activeElement === cb; regBusy = true; regWant = cb.checked; regErr = ''; cb.disabled = true;
       regAnswer(regWant, 'settings').catch(function (e) { regErr = regOffText(e, wasOn, regWant) || regFailText(e); }).then(function () { regBusy = false; refreshRegCard(); });
     });
+    if (locked) { card.appendChild(el('p', 'cat-desc', t('reg.locked'), 'regLocked')); cb.setAttribute('aria-describedby', 'regLocked'); }
     card.appendChild(el('p', 'cat-desc', t('reg.card_hint')));
     if (regErr) { var er = el('p', 'sim-err', regErr); er.setAttribute('role', 'alert'); card.appendChild(er); }
     if (!regRel) withDeviceInfo(function (d) { var r = regRelease(d); if (r && !regRel) { regRel = r; setTimeout(refreshRegCard, 0); } });
     // st_held: no attempt is planned, for example when the gateway refused to store "off". The page does not send against that wish.
     // an older release in rep means that the report of this release still has to go out
-    row(t('rtel.status_label'), el('span', 'rtel-v', !on ? t('reg.st_off') : rep && (!regRel || rep === regRel) ? t('reg.st_done', { version: rep }) : regSending ? t('rtel.state_on') : t(!regOff && (regTimer || regRun) ? 'reg.st_wait' : 'reg.st_held'), 'regStatus'));
+    row(t('rtel.status_label'), el('span', 'rtel-v', !on ? t('reg.st_off') : rep && (!regRel || rep === regRel) ? t('reg.st_done', { version: rep }) : regSending ? t('rtel.state_on') : t(!regHeld() && (regTimer || regRun) ? 'reg.st_wait' : 'reg.st_held'), 'regStatus'));
     if (id) {
       var v = el('span', 'rtel-v');
       if (id === '-') v.appendChild(el('span', '', t('rtel.id_none'), 'regIdNone'));
@@ -12005,7 +12091,7 @@
     if (rtel && typeof rtel.ask === 'boolean') maybeTelAsk();
     if (!rtelBusy && (had !== !!rtel || document.getElementById('setcard-rtel'))) refreshRtelCard();
     if (document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
-    if (regShownId !== regIdNow()) refreshRegCard();   // TASK-3835: the ID came in
+    if (regShownId !== regIdNow() || regShownTel !== regByTel()) refreshRegCard();   // TASK-3835: the ID came in; ADR-429: the lock follows telemetry
   }
   // the ID is filled into #telIdHint by showTelId once the card is in the page; this shows the copy button and hides the placeholder
   function rtelIdSync() {
@@ -12044,7 +12130,7 @@
   function telParas() { return TEL_PARAS.map(function (k) { return k.length === 2 ? [t('rtel.' + k[0]), t('rtel.' + k[1])] : ['', t('rtel.' + k[0])]; }); }
   // "What is sent" in Settings: the same text, read only, with a Close button and no answer.
   function showRtelInfo() {
-    var b = document.createElement('div'); b.appendChild(telInfoNodes()); b.appendChild(telGuideLink());
+    var b = document.createElement('div'); b.appendChild(telInfoNodes()); b.appendChild(telRegLine()); b.appendChild(telGuideLink());
     showInfoDialog(t('rtel.title'), b, 'rtelMore');
   }
   function showInfoDialog(title, body, backId) {   // backId: the link that opened it gets the focus back
@@ -12073,7 +12159,7 @@
     var m = document.createElement('div'); m.className = 'sim-modal rtel-modal';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rtelTitle'); m.tabIndex = -1;
     var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
-    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes()); body.appendChild(telGuideLink());
+    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes()); body.appendChild(telRegLine()); body.appendChild(telGuideLink());
     var acts = document.createElement('div'); acts.className = 'acts';
     function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var sw = document.getElementById('rtelSwitch'); if (sw && sw.focus) sw.focus(); }
     var no = document.createElement('button'); no.type = 'button'; no.id = 'rtelConsentNo'; no.textContent = t('rtel.no');
@@ -12119,8 +12205,8 @@
       var sw = document.getElementById('rtelSwitch') || cb;   // TASK-3819: a health answer may have redrawn the card while a dialog was open
       rtelHadFocus = document.activeElement === sw;
       sw.checked = value; sw.disabled = true;
-      rtelPost(value, 'settings').then(function () { rtelRefreshSoon(); },
-        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); refreshRtelCard(); });
+      (value ? telOnFirst(function () { return rtelPost(true, 'settings'); }) : rtelPost(false, 'settings')).then(function () { refreshRegCard(); rtelRefreshSoon(); },
+        function (e) { rtelBusy = false; rtelErr = telOnText(e); refreshRtelCard(); });
     }
     cb.addEventListener('change', function () {
       if (rtelBusy) return;
@@ -12132,6 +12218,7 @@
       rtelSwitch(false);
     });
     var hint = document.createElement('p'); hint.className = 'cat-desc'; hint.textContent = t('rtel.switch_hint'); card.appendChild(hint);
+    card.appendChild(telRegLine()); card.lastChild.className = 'cat-desc';
     if (!on && telNeedsLoc()) { var nl = document.createElement('p'); nl.className = 'cat-desc'; nl.id = 'rtelLocHint'; if (rtelNeedLoc) nl.setAttribute('role', 'status'); nl.textContent = t(rtelNeedLoc ? 'rtel.loc_needed' : 'rtel.switch_loc_hint'); card.appendChild(nl); }
     if (rtelErr) { var er = document.createElement('p'); er.className = 'sim-err'; er.setAttribute('role', 'alert'); er.textContent = rtelErr; card.appendChild(er); }
     // status line: the device field state (off, connecting, connected, error); without it the line reads On or Off
@@ -12347,6 +12434,7 @@
     setTimeout(maybeUpdateCheck, 30000);
     setTimeout(fetchOtSupport, 2600);   // TASK-3489: the persisted support map, once, through the single-flight queue; the DHW fallback waits for it
     setTimeout(maybeRegAsk, REG_ASK_MS);   // TASK-3835: the one-time question, after the other two chips
+    if (/^show /.test(regNoteGet())) regNoteDraw(regNoteGet().split(' ')[1]);
     regPlan(REG_START_MS);   // TASK-3835: the report after a firmware change, after the boot burst
     setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
