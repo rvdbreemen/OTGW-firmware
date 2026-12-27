@@ -3,15 +3,15 @@ id: TASK-3858
 title: >-
   A Bluetooth sensor reports a valid 0.0 C before its first temperature advert,
   and SAT can use it as room temperature
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-27T08:04:55Z'
+updated_date: '2026-12-27T08:07:34Z'
 field_updated_at:
-  status: '2026-12-26T00:22:58.448Z'
+  status: '2026-12-27T08:07:34.278Z'
   assignee: '2026-12-26T00:22:58.448Z'
-  content: '2026-12-27T08:04:55.040Z'
+  content: '2026-12-27T08:07:34.278Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -29,6 +29,9 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-27T08:04:55Z'
     checked: {ac: [4]}
+  - at: '2026-12-27T08:07:34Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -92,4 +95,6 @@ Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the l
 Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which criterion texts may follow what the code does: "3858: alleen de sensor". The option said: battery and humidity at once in the sensor list and MQTT; the SAT fields wait for a temperature. Old text of #4: "Humidity and battery are still shown as soon as they were decoded, also without a temperature" Not ticked yet: the test that shows the battery level without a temperature (commit c0b1b5488) is not on dev.
 
 2026-12-27 otgw-docs: #4 ticked with the text approved by Robert. The test is on dev in 1ab43d639: a battery level first and a humidity 5 seconds later, without any temperature, both show in the sensor list and on the topics of the sensor itself. Red on five wrong versions (OTGW-field-data/_evidence/task-3858-battery/red.out); run again on 1ab43d639: green (on_dev_1ab43d639.out). That the SAT topics and the SAT status fields wait for a temperature was read in SATble.ino, not tested. Not shown on a unit.
+
+2026-12-27 otgw-docs: In Review on the word of the coordinator (09:09). All criteria are ticked and the code is in RC4 (2.0.0-beta.1017, build 322dde9). Missing for Done: a signal from the field that is read back, for a Bluetooth sensor that sends humidity or battery before its first temperature.
 <!-- SECTION:NOTES:END -->
