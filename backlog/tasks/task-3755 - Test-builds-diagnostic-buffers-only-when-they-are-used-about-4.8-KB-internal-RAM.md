@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T12:51:56Z'
+updated_date: '2026-12-27T15:18:11Z'
 field_updated_at:
   status: '2026-12-27T08:29:40.455Z'
   assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T12:51:56.537Z'
+  content: '2026-12-27T15:18:11.176Z'
 labels:
   - heap
   - diagnostics
@@ -92,4 +92,8 @@ Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (
 Criterion 5, 2026-12-27. Output: on an Original OTGW with an ESP32-S3 module (PSRAM), beta.1039+2b300d1 gives the same four line formats, with the same fields, as beta.883, beta.999 (0cbe961) and beta.999 (e3f3b88) on the same board; compared by otgw-heap and again by otgw-docs with the numbers masked. On beta.1039: "connect-trace end entries=8 samples=32 restarts=2 traceMin=72652 phaseMin=72652 match=1" and "connect-probe end kept=19 calls=339". Memory: read in the code (MQTTstuff.ino), taken in connTraceBegin() and connProbeReset() and given back in connTraceEnd() and connProbePrint(); static memory 984 B lower. Not tried: a start of the measurement when the memory for the tables cannot be had; from the code it then keeps no records and prints only the end line. Separate commit 3bee3acb9; ADR-425 accepted by Robert, interactive 11:22 on 2026-12-27: "Accepteren (Recommended)". Evidence: OTGW-field-data/bench-63/1039, 3745 and 3516ac9.
 
 Criterion 2 stays open. Seen on the same board on 2026-12-27: the first answer of debug/restgate has no rows, the second one has. The comparison with the build before it still has to run on an OTGW32.
+
+2026-12-27, free internal memory at rest on an OTGW32 without PSRAM, nothing connected, beta.1021 against beta.1020, three starts per build in turns, median of 5 minutes per start: 125048 to 129864 B, so 4816 B more (4808 B computed from the builds). Largest spread between starts of one build in the series 28 B. No unasked restart, crash log empty. Measured on the measuring builds, not on the commits as they stand on the new base. Evidence: OTGW-field-data/bench-unit2/ram/rest (results.json, run.out) and the ledger, 16:07.
+
+Criterion 2 stays open. Compared on the same OTGW32, beta.1020 and beta.1021: in debug/restgate exactly rmax_n1_p95, dur_p99_ms and life_p99_ms are gone from the rows, and the other fields stand in the same order. Two points are left. The first answer of debug/restgate has no rows, because that request makes the table; that is not the same output as before. And the heap hold (telnet keys H and K) was not compared on a unit; a host test and reading the code cover it.
 <!-- SECTION:NOTES:END -->

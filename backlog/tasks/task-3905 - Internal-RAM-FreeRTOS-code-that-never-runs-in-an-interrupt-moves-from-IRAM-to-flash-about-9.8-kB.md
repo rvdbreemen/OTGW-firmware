@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:36Z'
-updated_date: '2026-12-27T12:52:01Z'
+updated_date: '2026-12-27T15:18:05Z'
 field_updated_at:
   status: '2026-12-27T08:29:42.829Z'
   assignee: '2026-12-27T08:28:24.957Z'
-  content: '2026-12-27T12:52:01.222Z'
+  content: '2026-12-27T15:18:05.361Z'
 labels:
   - heap
   - build
@@ -35,6 +35,8 @@ workflow_history:
     checked: {ac: [6]}
   - at: '2026-12-27T12:51:58Z'
     unchecked: {ac: [4]}
+  - at: '2026-12-27T15:18:03Z'
+    checked: {ac: [1, 7]}
 ---
 
 ## Description
@@ -51,13 +53,13 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An ADR for this change is accepted by Robert before it goes to dev
+- [x] #1 An ADR for this change is accepted by Robert before it goes to dev
 - [x] #2 The list of moved functions is that of the ESP-IDF version in our framework, and a check on the linker map fails the build when a listed function is in the wrong place; shown red once
 - [x] #3 It is shown, from the map or the code, that nothing that runs while the flash cache is off calls a moved function
 - [ ] #4 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #5 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA of firmware and web files, and file writes under load, without a restart or crash log; OpenTherm timing and response times next to those of the build before it
 - [x] #6 python evaluate.py --quick shows no new FAIL
-- [ ] #7 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
+- [x] #7 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -84,4 +86,8 @@ Read back by otgw-docs, 2026-12-27: the list of 164 equals linker.lf of our ESP-
 2026-12-27, bench of beta.1039+2b300d1 (TASK-3905 and TASK-3906 together) on an Original OTGW with an ESP32-S3 module (PSRAM): 541 uploads of 90000 B, each read back with the right sha256, while Bluetooth was scanning (sensors heard again 45, 23 and 19 times); 38 settings saved; firmware and web files updated; 141 PIC commands sent and 141 right answers; soak 15.8 min, 96 of 96 samples. No unasked restart, crash log empty, no broken file. Not tested: real OpenTherm traffic, because nothing is connected to this board; the lines came from the built-in replay. Criterion 5 stays open: the OTGW32 half, and the OpenTherm timing and response times next to those of the build before it. Ledger of beta.1039+2b300d1, 13:49.
 
 Tick of criterion 4 taken away on 2026-12-27, on a question of otgw-heap. The measurement before and after on the same base is in the notes, but the limit is not lowered yet: commit 8fecdfedd says that scripts/static_ram_baseline.json stays at 199544 B until the build of RC5. otgw-dev records the limit once, after the last merge into lane/rc5. The criterion can be ticked when that lower limit stands in the same set of commits that goes to dev.
+
+ADR-424 accepted by Robert together with ADR-426, interactive in the coordinator session, answer read back from the session log of 2026-12-27 15:15 UTC: "Beide nu accepteren". The question said: gain proven on an OTGW32; load trial passed on an Original OTGW; not measured yet are the speed and the load trial on an OTGW32, where the safety rests on the analysis of the code for now. This is no waiver: the open criteria stay open.
+
+Criterion 7. 2026-12-27, free internal memory at rest on an OTGW32 without PSRAM, nothing connected, beta.1022 against beta.1021, three starts per build in turns, median of 5 minutes per start: 129864 to 139884 B, so 10020 B more (9984 B computed from the builds). Largest spread between starts of one build in the series 28 B. No unasked restart, crash log empty. Measured on the measuring builds, not on the commits as they stand on the new base. Evidence: OTGW-field-data/bench-unit2/ram/rest (results.json, run.out) and the ledger, 16:07.
 <!-- SECTION:NOTES:END -->
