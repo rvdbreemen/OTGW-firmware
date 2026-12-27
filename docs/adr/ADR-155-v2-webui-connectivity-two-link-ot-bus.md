@@ -79,7 +79,7 @@ PIC is unchanged.
 
 ## Amendment 2026-12-27 (TASK-3914 and TASK-3915): the boiler link reads its own flag on OT-Direct, and a first connection is not a fault
 
-Proposed 2026-12-27.
+Accepted 2026-12-27. Robert van den Breemen, interactive, 13:06: "Accepteren (Recommended)". The question named the change of up to about 30 s, and that the fault is reproduced with the real firmware function, not yet on a real OTGW32.
 
 **Why, boiler link (GitHub #747).** Decision item 1 and the amendment of 2026-12-23 let the boiler link follow `otgwconnected` on OT-Direct. That flag is true when the boiler or the thermostat talks (`evaluateOTBusLiveness()`, OTGW-Core.ino). With a silent boiler and a working thermostat every thermostat frame makes it true again, so the map shows a connected boiler that is not there. `/api/v2/health` sends `boilerconnected` on OT-Direct as well.
 
