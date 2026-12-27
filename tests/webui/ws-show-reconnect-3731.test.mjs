@@ -38,7 +38,7 @@ function page() {
     function hiddenRound() {} function graphHistoryAgain() {} function isMonitorVisible() { return false; } function renderGraph() {}
     ${cut('function connectWs()', '// ---------- render scheduling')}
     ${cut('var hiddenSince = 0;', '// Hooks for later phases')}
-    return { connectWs: connectWs, conn: CONN, pause: function () { wsPaused = true; }, state: function () { return { attempt: wsAttempt, hasTimer: !!wsTimer, paused: wsPaused }; },
+    return { live: setLiveLink, connectWs: connectWs, conn: CONN, pause: function () { wsPaused = true; }, state: function () { return { attempt: wsAttempt, hasTimer: !!wsTimer, paused: wsPaused }; },
              grow: function (n) { wsAttempt = n; } };
   `;
   const api = new Function('WebSocket', 'setTimeout', 'clearTimeout', 'document', 'SHOWN', body)(FakeWS, setT, clearT, doc, shown);
@@ -133,4 +133,23 @@ test('show with an open socket that has been silent for 40 s replaces it; a talk
       if (closes) { s.readyState = 3; s.onclose(); assert.equal(p.sockets.length, 2, 'connects at once'); }
     }
   } finally { Date.now = real; }
+});
+
+// TASK-3914 (GitHub #746, third point): while the first attempt runs the link says "connecting" and is no fault.
+test('the first attempt after opening the page shows "connecting"; when it fails the link is down, also during the retry', () => {
+  const p = page(); p.api.connectWs(); p.api.live();
+  assert.equal(p.api.conn.ws.s, 'st-unknown'); assert.equal(p.api.conn.ws.detail, 'graph.conn_ws_connecting');
+  p.sockets[0].readyState = 3; p.sockets[0].onclose();
+  assert.equal(p.api.conn.ws.s, 'st-down'); assert.equal(p.api.conn.ws.detail, 'graph.conn_ws_reconnecting');
+  p.api.connectWs(); p.api.live(); assert.equal(p.api.conn.ws.s, 'st-down', 'a retry after a failure is still a fault');
+});
+test('back on the screen: "connecting" at once for the new attempt, and down when that fails', () => {
+  const p = dropped(); assert.equal(p.api.conn.ws.s, 'st-down');
+  p.show(); assert.equal(p.api.conn.ws.s, 'st-unknown'); assert.equal(p.shown.at(-1), 'st-unknown', 'drawn at once');
+  p.sockets[1].readyState = 3; p.sockets[1].onclose(); assert.equal(p.api.conn.ws.s, 'st-down');
+});
+test('a socket that was closing when the page came back: the next attempt is a first one too', () => {
+  const p = page(); p.api.connectWs(); p.sockets[0].readyState = 1; p.sockets[0].onopen(); p.sockets[0].readyState = 2;
+  p.hide(); p.show(); p.sockets[0].readyState = 3; p.sockets[0].onclose();
+  assert.equal(p.sockets.length, 2); assert.equal(p.api.conn.ws.s, 'st-unknown');
 });

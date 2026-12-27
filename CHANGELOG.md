@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Web page: while the page makes its first connection, or comes back on screen, the live link shows "Connecting" and not "Disconnected", and it does not count as a connection issue. When that attempt fails it shows "Disconnected", as before. (GitHub #746, TASK-3914)
 - Web page: the language you choose in the menu is always remembered in this browser, also when its texts could not be loaded at that moment. (TASK-3912)
 
 ## [2.0.0-beta.1017] - 2026-12-27
