@@ -135,7 +135,7 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-telemet
 - Who wants telemetry without a registration can no longer have that.
 - A gateway whose page nobody opens is still not registered.
 - When the server does not answer and the user closes the page within those 12 seconds, telemetry stays off and the user has to say Yes again.
-- Turning telemetry off is not reported by itself: as in ADR-401 the server gets the new answer with the next report.
+- Turning telemetry off is not reported by itself: as in ADR-401 the server gets the new answer with the next report. When the user's own choice for the registration is off, no next report follows, so the server keeps the answer that telemetry is on. Nothing may therefore treat that field as the current consent; the setting on the gateway decides whether recordings are sent.
 - Whether this fits the privacy law has not been assessed.
 
 **Risks and mitigations**
