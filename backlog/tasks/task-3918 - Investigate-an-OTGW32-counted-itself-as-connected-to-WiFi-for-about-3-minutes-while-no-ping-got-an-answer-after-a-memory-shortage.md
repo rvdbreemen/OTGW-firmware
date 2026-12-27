@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T12:58:53Z'
-updated_date: '2026-12-27T12:59:01Z'
+updated_date: '2026-12-27T15:30:44Z'
 field_updated_at:
-  content: '2026-12-27T12:59:01.384Z'
+  content: '2026-12-27T15:30:44.170Z'
 labels:
   - wifi
   - bug
@@ -44,4 +44,10 @@ In the other five tries with a WiFi loss it answered 6 to 32 s after the release
 Robert, interactive in the coordinator session, answer read back from the session log of 2026-12-27 12:56 UTC: "Onderzoekstaak 2.0.1 (Recommended)". The option said: recorded now and looked into later; it does not block stable.
 
 Raw data: OTGW-field-data/bench-unit2/1029/h (holds.jsonl, ping.log, telnet.raw, usb.local.log, steps.log) and holds.out. The files can hold network data: do not copy them into the public repo.
+
+More data, 2026-12-27, an Original OTGW with an ESP32-S3 module (PSRAM), the same image beta.1029+6782b45, 14:04 to 16:17: WiFi was lost in 20 of 21 holds, and the gateway answered again 10 to 252 s after the release. So it is not only the OTGW32, and it is not rare after a memory shortage made on purpose. Reason in 16 holds GROUP_KEY_UPDATE_TIMEOUT, in 4 NOT_AUTHED. No restart, crash log empty.
+
+Observation by otgw-docs from the release times in holds.out and back_s in holds.jsonl: on the Original OTGW all 20 returns fall between 2 min 09 s and 2 min 14 s after a whole five minutes on the clock (14:07:09, 14:12:10, 14:22:09, 14:32:12 and so on), whatever the moment of the release. The return after try 6 on the OTGW32, 11:47:09, and after try 19, 13:07:07, fall at the same place within about 2 s; the four others on that board do not (tries 1, 9, 16 and 20). So something that comes every 5 minutes seems to end the state, and the length of the silence then only depends on when the release falls in those 5 minutes.
+
+Guess, not checked: the access point renews the group key every 5 minutes, the gateway does not answer that, and the access point then ends the connection, after which the gateway connects again. The setting and the log of the access point can confirm or refute this. It does not explain why the gateway gets no traffic through from the release until that moment. Evidence: OTGW-field-data/bench-63/1029 (holds0.out, holds.out, h0 and h) and bench-unit2/1029.
 <!-- SECTION:NOTES:END -->
