@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T10:21:49Z'
+updated_date: '2026-12-27T11:10:23Z'
 field_updated_at:
   status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T10:21:49.852Z'
+  content: '2026-12-27T11:10:23.593Z'
 labels:
   - heap
   - build
@@ -82,4 +82,6 @@ otgw-heap, 2026-12-27: The speed is not measured yet; when it passes a stop limi
 Read back by otgw-docs, 2026-12-27: check_heap_flash.py, run on the images of beta.1020, 1021, 1022 and 1023, gives 65, 65, 65 and 0 errors; the free memory starts at 0x3fcb28b8 in 1022 and at 0x3fcb0eb8 in 1023, 6656 B lower. evaluate.py was not run again. Evidence: OTGW-field-data/_evidence/ram-20261227.
 
 otgw-heap, 2026-12-27, for #2: evidence isr_heap_proof.txt and isr_roles.txt in OTGW-field-data/_evidence/ram-20261227/, reviewed by otgw-docs on 2026-12-27: shown for firmware that only scans over Bluetooth; scripts/check_heap_flash.py refuses an image that can advertise, connect or synchronise. Limit: this is an analysis of code, not a trial on a unit.
+
+2026-12-27, for #2: ADR-426 was extended after the tick (a32c42526, not on dev yet) with esp_event_isr_post_to, a function for interrupts that calls free itself. That call never runs, because an event posted from an interrupt has no allocated data. WiFi has now been followed by two agent sessions, each with its own scripts (otgw-heap and otgw-dev-2); Bluetooth in full by otgw-heap and in part by otgw-dev-2. The second analysis tried to refute the conclusion and did not. Evidence: OTGW-field-data/_evidence/review-rc5-1023. The tick stays. Not shown on a unit. Read back by otgw-docs: the text, the output of the second analysis, and esp_event.c of our ESP-IDF at the cited lines; the machine code was not read again. The bench now also reports max_late_us for each run.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:36Z'
-updated_date: '2026-12-27T10:18:40Z'
+updated_date: '2026-12-27T11:10:22Z'
 field_updated_at:
   status: '2026-12-27T08:29:42.829Z'
   assignee: '2026-12-27T08:28:24.957Z'
-  content: '2026-12-27T10:18:40.503Z'
+  content: '2026-12-27T11:10:22.116Z'
 labels:
   - heap
   - build
@@ -76,4 +76,6 @@ otgw-heap, 2026-12-27: AC4: beta.1021 against beta.1022: static internal RAM 199
 otgw-heap, 2026-12-27: AC6: evaluate.py --quick 115 passed, 0 failed; 66 affected tests passed (tests1022.txt).
 
 Read back by otgw-docs, 2026-12-27: the list of 164 equals linker.lf of our ESP-IDF; check_freertos_flash.py, run on the images of beta.1020, 1021 and 1022, gives 126, 126 and 0 errors; the free memory starts at 0x3fcb4fb8 in 1021 and at 0x3fcb28b8 in 1022, 9984 B lower. #3 was judged on the walk through the calls and on the source, not on a unit. evaluate.py was not run again. Evidence: OTGW-field-data/_evidence/ram-20261227.
+
+2026-12-27, for #3: ADR-424 was extended after the tick (809463296, not on dev yet) with seven FreeRTOS functions that stay in internal memory and use a moved one, and with signal 14 of the WiFi driver. That signal takes a path through flash that was there before this change too; whether it ever comes is not known. WiFi has now been followed by two agent sessions, each with its own scripts (otgw-heap and otgw-dev-2); Bluetooth in full by otgw-heap and in part by otgw-dev-2. The second analysis tried to refute the conclusion and did not. Evidence: OTGW-field-data/_evidence/review-rc5-1023. The tick stays. Not shown on a unit. Read back by otgw-docs: the text, the output of the second analysis, and queue.c of our ESP-IDF at the cited lines; the machine code was not read again.
 <!-- SECTION:NOTES:END -->
