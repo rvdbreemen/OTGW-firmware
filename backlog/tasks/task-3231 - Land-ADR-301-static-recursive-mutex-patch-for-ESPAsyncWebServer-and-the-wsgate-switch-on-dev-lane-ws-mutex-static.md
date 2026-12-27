@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-27T12:43:54Z'
+updated_date: '2026-12-27T15:30:39Z'
 field_updated_at:
   status: '2026-12-27T04:27:15.697Z'
   assignee: '2026-12-26T09:39:33.906Z'
-  content: '2026-12-27T12:43:54.314Z'
+  content: '2026-12-27T15:30:39.533Z'
 labels:
   - firmware
   - websocket
@@ -27,6 +27,8 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-27T15:30:39Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -40,7 +42,7 @@ Robert: keep lane. ADR-301 (Accepted 2026-11-27) is not implemented on origin/de
 - [x] #1 b56fd1291 and a9ee051af land on origin/dev as a clean series; scripts/espasyncws_patch.py and the .patch are applied by patch_pio_libs.py
 - [x] #2 tests/test_espasyncws_mutex_patch.py red on origin/dev and green after; python evaluate.py --quick no new FAIL; one prerelease bump via bin/bump-prerelease.sh
 - [x] #3 Host test on the real class from the patched library header: the mutex is created and can be locked while every heap request fails. The build log shows that the patch was applied.
-- [ ] #4 Bench with one named image on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): 20 times on each board the free heap is held under 3 KB for 60 seconds while two /ws connections keep reconnecting, with the gate at its default. No restart and no crash log. A restart with an unknown cause counts as a failure. Githash reported.
+- [x] #4 Bench with one named image on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): 20 times on each board the free heap is held under 3 KB for 60 seconds while two /ws connections keep reconnecting, with the gate at its default. No restart and no crash log. A restart with an unknown cause counts as a failure. Githash reported.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -91,4 +93,8 @@ WiFi was lost in 6 of the 21 tries (the access point ended the connection: GROUP
 Still open for criterion 4: the same 20 holds on an Original OTGW with an ESP32-S3 module. Robert, 2026-12-27 08:49: "Als jij thuis bent (Recommended)".
 
 Evidence: OTGW-field-data/bench-unit2/1029/h/holds.jsonl and holds.out, and the ledger of beta.1029+6782b45 (13:23).
+
+2026-12-27, bench on an Original OTGW with an ESP32-S3 module (PSRAM), bench-only image 2.0.0-beta.1029+6782b45: 20 valid holds in 21 tries. In a valid hold the free internal memory stayed under 3 KB for 60,000 to 60,003 ms, apart from gaps of at most 15 ms. The one hold that does not count reached 55,368 ms. Boot count 261 from begin to end, no restart, crash log empty. Both /ws clients kept trying in every hold (4 to 11 times each), but no try reached the gateway: WiFi was gone in 20 of the 21 holds. It came back by itself each time, at most 252 s after the release. Same image on an OTGW32 without PSRAM, earlier that day: 20 valid holds in 21 tries, no restart, crash log empty, WiFi gone in 6 holds. Reading of the criterion by Robert, 2026-12-27: two programs that keep trying count, also when nothing arrives ("Ja, proberen telt (Recommended)"). Not proven: a hold with an open /ws connection. Evidence: OTGW-field-data/bench-63/1029/h0/holds.jsonl and h/holds.jsonl, OTGW-field-data/bench-unit2/1029/, ledger of beta.1029+6782b45 (13:23 and 16:20). Criterion 4 is not ticked: that waits for the word of Robert.
+
+Criterion 4 ticked with a limit. Robert, interactive in the coordinator session, answer read back from the session log of 2026-12-27 15:28 UTC: "Ja, met beperking (Recommended)". The question named the limit: no connection attempt reached the gateway, and on the Original OTGW WiFi went away in 20 of the 21 holds and came back each time, so a hold with an open /ws connection is not shown. This replaces the sentence above that the criterion waits for his word.
 <!-- SECTION:NOTES:END -->
