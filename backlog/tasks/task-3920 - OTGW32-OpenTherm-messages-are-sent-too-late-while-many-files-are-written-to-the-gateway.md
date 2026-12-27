@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-27T20:24:47Z'
+updated_date: '2026-12-27T20:31:35Z'
 field_updated_at:
-  content: '2026-12-27T20:24:47.215Z'
+  content: '2026-12-27T20:31:35.829Z'
 labels:
   - ot-direct
   - bug
@@ -43,4 +43,6 @@ Robert, interactive in the coordinator session, 2026-12-27T20:22:57Z: "Taak voor
 Measurement on an OTGW32 without PSRAM, 2026-12-27, 10 minutes of uploads of 60 kB per run, each after 2 minutes without uploads. Gaps over 1.15 s / uploads / per 100 uploads / longest gap: beta.1017+322dde9 83 / 557 / 14.9 / 1.66 s (one run); beta.1043+4feebba (without TASK-3906) 98 / 502 / 19.5 / 1.62 s and 96 / 485 / 19.8 / 1.69 s; beta.1042+754da91 (with TASK-3906) 96 / 436 / 22.0 / 1.76 s and 102 / 435 / 23.4 / 1.85 s. No gap in the 2 minutes without uploads, in all five runs. All files good, no restart. Evidence: OTGW-field-data/bench-unit2/ram/rc5/ctrl.json and ctrl.out.
 
 What the figures do not show: that TASK-3906 adds to it (both runs with it are higher, but within three times the spread, so a small effect is not ruled out), and that RC5 equals RC4 (RC5 is higher in every run, RC4 has one run). The computer was busy with other tests, so the number of uploads says nothing certain about speed. In a 15 minute soak without uploads one late message was counted. Related: ADR-354 (Proposed), a task of its own for the OpenTherm engine; whether that is the answer is not decided.
+
+2026-12-27, 21:28: RC5 becomes beta.1043+4feebba, without TASK-3906. So the figures of beta.1043 above are those of RC5: 98 and 96 gaps in 10 minutes.
 <!-- SECTION:NOTES:END -->
