@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-27T08:27:06Z'
+updated_date: '2026-12-27T12:43:55Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-27T08:27:06.436Z'
+  content: '2026-12-27T12:43:55.731Z'
 labels:
   - firmware
   - sat
@@ -90,4 +90,16 @@ Correction on the known issue: only the part on the OTGW32 leaves the notes of R
 Robert, interactive in the coordinator session, 2026-12-27, 09:19: "Ja, meenemen (Recommended)". The question: when the thermostat sends a change for ventilation (MsgID 70) or the solar boiler (MsgID 101), it now sometimes arrives only with the next question; one line of code in RC5 solves that, and ADR-422 gets these two numbers. No complaints are known; it was found in the code. So MsgID 70 and 101 join 0, 9 and 100 as questions that are never replaced. The text of #3 does not name them yet.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #3: "Ja, toevoegen (Recommended)". MsgID 70 and 101 are added to the questions that are never replaced; the old text named "MsgID 0, 9 and 100".
+
+2026-12-27, bench on an OTGW32 in gateway mode, bench-only image 2.0.0-beta.1029+6782b45, 10:44 to 11:09. Thermostat and boiler were imitated inside the firmware; the OpenTherm line itself was not used. SAT ran for real.
+
+Scene 1, a thermostat that never asks MsgID 25 but repeats another supported read: SAT took control after 7 s and kept it for 15 minutes; 26 own reads of MsgID 25, longest time between two 36,130 ms; 910 questions of the thermostat, 910 answers, 0 wrong at the end of the scene, after 912 s (the ledger names the state at 900 s: 897 and 897, and 25 own reads).
+
+Scene 2, the same thermostat with the gateway's own read kept off: SAT handed back after 59 s. This is the counter-proof.
+
+Scene 3, a thermostat that leaves no room: pm25_no_slot is true and the SAT page says why SAT cannot regulate.
+
+Still open for criterion 4 ("Bench on an OTGW32 ..."): the field proof, a tester with a real thermostat and boiler (Robert, 2026-12-27 09:16: "Nabootsing plus veld (Recommended)").
+
+Evidence: OTGW-field-data/bench-unit2/1029/chain.out and A3_line.png, and the ledger of beta.1029+6782b45 (13:23).
 <!-- SECTION:NOTES:END -->

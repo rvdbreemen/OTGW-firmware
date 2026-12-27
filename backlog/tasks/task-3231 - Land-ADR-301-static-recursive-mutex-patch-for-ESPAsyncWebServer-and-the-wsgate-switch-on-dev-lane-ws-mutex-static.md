@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-27T09:10:00Z'
+updated_date: '2026-12-27T12:43:54Z'
 field_updated_at:
   status: '2026-12-27T04:27:15.697Z'
   assignee: '2026-12-26T09:39:33.906Z'
-  content: '2026-12-27T09:10:00.588Z'
+  content: '2026-12-27T12:43:54.314Z'
 labels:
   - firmware
   - websocket
@@ -81,4 +81,14 @@ Bench 2026-12-27 on an OTGW32 without PSRAM, bench build beta.1018+4f4c2d2 (the 
 Order of the holds for criterion 4, Robert, interactive 08:49 on 2026-12-27: those on the Original OTGW only "Als jij thuis bent (Recommended)", because only Robert can bring that board back when it hangs and it now does the stable run. The OTGW32 part goes on on the second OTGW32. Risk named in the question about RC4: on 2026-12-07 the repaired code restarted in 2 of 15 tries, cause unknown (note above). RC4 went on with that risk.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:41, on #4: "Ja, tot 2u35 (Recommended)". The question: about 2 hours is exactly 20 holds; doing failed holds without a restart again can take up to 25 holds, about 2 hours 35 minutes. So the run may have up to 25 holds on that unit to get 20 that count.
+
+2026-12-27, bench on an OTGW32 without PSRAM, bench-only image 2.0.0-beta.1029+6782b45 (never published), 11:10 to 13:19. This is the OTGW32 half of criterion 4 ("Bench with one named image on an Original OTGW ..."). 20 valid holds in 21 tries: in each valid hold the free heap stayed under 3 KB for 60,000 to 60,005 ms without a break, while two WebSocket clients kept trying to connect (at least 4 tries each per hold; none got through, which counts, Robert 2026-12-27 08:47: "Ja, proberen telt (Recommended)"). No restart: the boot count is the same before and after all 21 tries. The crash log is empty.
+
+Try 1 does not count: 47,593 ms at most, then the 120 s timer released it.
+
+WiFi was lost in 6 of the 21 tries (the access point ended the connection: GROUP_KEY_UPDATE_TIMEOUT) and came back by itself each time, 6 to 179 s after the release. After try 6 the gateway did not answer for 179 s, while it recorded an outage of only 2 s near the end of that time: until then it took itself for connected, but no ping got an answer. The cause is not known.
+
+Still open for criterion 4: the same 20 holds on an Original OTGW with an ESP32-S3 module. Robert, 2026-12-27 08:49: "Als jij thuis bent (Recommended)".
+
+Evidence: OTGW-field-data/bench-unit2/1029/h/holds.jsonl and holds.out, and the ledger of beta.1029+6782b45 (13:23).
 <!-- SECTION:NOTES:END -->
