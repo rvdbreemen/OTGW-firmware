@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The frost protection message on the SAT page is easier to read.** Only its first sentence is bold, and there is some room above it, as on Home. The text is the same. (TASK-3910)
+
 ## [2.0.0-beta.1017] - 2026-12-27
 
 Fourth release candidate (RC4) of 2.0.0.
