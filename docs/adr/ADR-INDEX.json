@@ -19435,6 +19435,52 @@
       }
     },
     {
+      "id": "ADR-424",
+      "title": "FreeRTOS functions that no interrupt uses run from flash (extends ADR-373)",
+      "path": "ADR-424-freertos-functions-that-no-interrupt-uses-run-from-flash-extends-adr-373.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-27",
+      "decision_summary": "The generated linker script places the FreeRTOS functions that ESP-IDF 5.5.1 lists for CONFIGFREERTOSPLACEFUNCTIONSIN...",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the list from the linker.lf of the ESP-IDF version in our framework, and compare it again when that version changes.",
+          "Stop the build when libfreertos.a, sections.ld or the ESP-IDF version is another one (SHA-256, as in ADR-373).",
+          "Check the finished image on every build. A new user of a moved function in internal memory gets a line with the reason in KNOWNCALLERS, after reading its code.",
+          "Lower the recorded value of scripts/checkstaticram.py in the same change."
+        ],
+        "must_not": [
+          "Move a function that ESP-IDF lists under CONFIGFREERTOSPLACEISRFUNCTIONSINTOFLASH. That needs flash chips that can pause a write, and our framework does not use that.",
+          "Change files of the shared framework packages.",
+          "Give an interrupt ESPINTRFLAGIRAM when it calls a moved function."
+        ],
+        "exceptions": [
+          "The update program (safeboot) is a project of its own and keeps the script of the framework."
+        ],
+        "verification": [
+          "tests/testfreertosflash3905.py: the list, a stop on other framework files, each rule red once, and the real linker red without the change and green with it.",
+          "The check is red on an image without the change.",
+          "Bench on an Original OTGW with S3 module (PSRAM) and on an OTGW32 (no PSRAM), next to the build before: update of the firmware and of the web files over WiFi, writing files under load, OpenTherm timing and response times; no restart and..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-425",
       "title": "The tables of the connection measurement live on the heap only while it measures (amends ADR-053)",
       "path": "ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md",
@@ -32572,6 +32618,24 @@
     {
       "source": "ADR-423",
       "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-424",
+      "target": "ADR-225",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-424",
+      "target": "ADR-373",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-424",
+      "target": "ADR-392",
       "type": "related",
       "resolved": true
     },

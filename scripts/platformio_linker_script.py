@@ -9,11 +9,14 @@ import sys
 
 sys.path.insert(0, os.path.join(env["PROJECT_DIR"], "scripts"))
 import ble_iram_ld
+import freertos_flash_ld
 import iram_trim
 
 try:
     _libs = os.path.join(env.PioPlatform().get_package_dir("framework-arduinoespressif32-libs"), "esp32s3")
-    _ld = ble_iram_ld.generate(_libs, env.BoardConfig().get("build.arduino.memory_type"), env.subst("$BUILD_DIR"))
+    _mem = env.BoardConfig().get("build.arduino.memory_type")
+    # TASK-3905: FreeRTOS functions that no interrupt uses go to flash.
+    _ld = ble_iram_ld.generate(_libs, _mem, env.subst("$BUILD_DIR"), [freertos_flash_ld.patcher(_libs, _mem)])
     env.Replace(LINKFLAGS=ble_iram_ld.use_in_linkflags(list(env["LINKFLAGS"]), _ld))
     env.Depends(os.path.join("$BUILD_DIR", "${PROGNAME}.elf"), str(_ld))
     print(f"platformio_linker_script: linking with {_ld} (ADR-373)")
