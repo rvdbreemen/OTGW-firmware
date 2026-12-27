@@ -47,11 +47,12 @@ static uint32_t g_lowWater = 0xFFFFFFFFu;   // since-boot low-water mark, as hea
 static void noteLow() { if (g_region + g_frag < g_lowWater) g_lowWater = g_region + g_frag; }
 static uint32_t platformMinFreeHeap() { noteLow(); return g_lowWater; }
 static uint32_t platformMaxFreeBlock() { uint32_t f = g_frag < FRAG_MAX ? g_frag : FRAG_MAX; return g_region > f ? g_region : f; }
+// the hook keeps its list inside the blocks (TASK-3755), so a block is at least one pointer
 static void* fakeMalloc(size_t n) {
   if (n <= g_region) g_region -= (uint32_t)n;
   else if (n <= FRAG_MAX && n <= g_frag) g_frag -= (uint32_t)n;
   else return nullptr;
-  noteLow(); void* p = std::malloc(1); g_live.push_back({p, (uint32_t)n}); return p;
+  noteLow(); void* p = std::malloc(n < sizeof(void*) ? sizeof(void*) : n); g_live.push_back({p, (uint32_t)n}); return p;
 }
 static void fakeFree(void* p) {
   for (size_t i = 0; i < g_live.size(); i++) if (g_live[i].first == p) {
@@ -66,6 +67,7 @@ MAIN = r"""
 int main(int argc, char** argv) {
   const char* c = argc > 1 ? argv[1] : "";
   if (!strcmp(c, "near_floor")) { g_region = 1000; g_frag = 3500; }
+  if (!strcmp(c, "many")) { g_region = 3000000; }
   g_start = platformFreeHeap();
   printf("start free=%u maxblk=%u\n", platformFreeHeap(), platformMaxFreeBlock());
   const bool deep = !strcmp(c, "deep") || !strcmp(c, "deep_timer") || !strcmp(c, "deep_then_plain");
@@ -201,6 +203,16 @@ class HeapHoldHook(unittest.TestCase):
         r, out = self.run_c("squeeze")
         self.assertGreaterEqual(int(r["squeezed"]["free"]), 4096, out)
         self.assertGreater(int(r["squeezed"]["n"]), 0, "gave back everything instead of only what the floor needs: " + out)
+
+    def test_at_most_256_blocks_and_all_come_back(self):
+        # TASK-3755: the list has no table that ends the take, so the limit of the old table must hold by itself
+        r, out = self.run_c("many")
+        self.assertEqual(r["held"]["n"], "256", out)
+        r, out = self.run_c("key")
+        self.assertEqual(r["end"]["back"], "1", out)
+
+    def test_no_table_of_blocks_in_static_memory(self):
+        self.assertNotRegex(block(), r"static\s+void\s*\*\s*\w+\s*\[")
 
     def test_a_heap_near_the_floor_is_not_taken_further(self):
         r, out = self.run_c("near_floor")

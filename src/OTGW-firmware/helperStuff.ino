@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.1020
+**  Version  : v2.0.0-beta.1021
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -699,7 +699,7 @@ uint32_t getMinFreeHeap() {
 
 #if defined(_VERSION_PRERELEASE)
 // TASK-3119 follow-up (tcpRingDiag.h): one lwIP / heap sample per second into a RAM ring, printed to telnet on request (key 'T') by the
-// loop task, so a stall after a memory emergency can be read once telnet answers again. Prerelease builds only, 2880 B of RAM.
+// loop task, so a stall after a memory emergency can be read once telnet answers again. Prerelease builds only, 1928 B of RAM.
 static TcpRing g_tcpRing;
 static volatile bool s_tcpRingDumpReq = false;
 void tcpRingRequestDump() { s_tcpRingDumpReq = true; }
@@ -710,12 +710,14 @@ void tcpRingTick() {
   s_tcpRingDumpReq = false;
   DebugTf(PSTR("tcpring: %u samples, min free %u B, armed %d (sec=free/maxblk/active/timewait/tx80, 4 per line, oldest first)\r\n"),
           (unsigned)g_tcpRing.count, (unsigned)(g_tcpRing.count ? tcpRingMinFree(g_tcpRing) : 0), (int)tcpRingArmed(g_tcpRing));
+  uint32_t sec = tcpRingFirstSec(g_tcpRing);
   for (uint16_t i = 0; i < g_tcpRing.count; i += 4) {
     char line[160];
     int n = 0;
     for (uint16_t k = i; k < i + 4 && k < g_tcpRing.count; k++) {
       const TcpRingSample& x = tcpRingAt(g_tcpRing, k);
-      n += snprintf_P(line + n, sizeof(line) - n, PSTR("%lu=%u/%u/%u/%u/%u  "), (unsigned long)x.upSec, (unsigned)x.freeQ * 16u,
+      if (k > 0) sec += x.dtSec;
+      n += snprintf_P(line + n, sizeof(line) - n, PSTR("%lu=%u/%u/%u/%u/%u  "), (unsigned long)sec, (unsigned)x.freeQ * 16u,
                       (unsigned)x.maxBlockQ * 16u, (unsigned)x.active, (unsigned)x.timeWait, (unsigned)x.tx80);
       if (n >= (int)sizeof(line) - 1) break;
     }

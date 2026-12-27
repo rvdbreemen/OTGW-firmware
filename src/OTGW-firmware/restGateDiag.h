@@ -63,8 +63,6 @@ static const uint16_t REST_TXCAP_MAX        = 10;
 
 // The statistics rows: one per endpoint (resource and its first sub-word), 8 rows, the last one collects the rest.
 static const uint8_t REST_ROWS     = 8;
-static const uint8_t REST_RRING    = 32;   // Rmax samples kept per row (N=1 arm only)
-static const uint8_t REST_DRING    = 64;   // handler durations kept per row
 
 struct RestGateRow {
   char     name[18];
@@ -73,10 +71,6 @@ struct RestGateRow {
   uint16_t rmaxMax;
   uint16_t durMax;
   uint16_t lifeMax;    // admission until the slot was released: includes the chunked windows that run after the handler returned
-  uint8_t  rpos, dpos, rcount, dcount, lpos, lcount;
-  uint16_t rring[REST_RRING];
-  uint16_t dring[REST_DRING];
-  uint16_t lring[REST_DRING];
 };
 
 // The row for "words[3]/words[4]" (e.g. "otgw/otmonitor"); an unknown endpoint after the 7th row goes to the shared last row.
@@ -107,9 +101,6 @@ static inline void restRowRecordHandler(RestGateRow& r, uint32_t durMs)
   if (r.n < 65535) r.n++;
   const uint16_t d = restClamp16(durMs);
   if (d > r.durMax) r.durMax = d;
-  r.dring[r.dpos] = d;
-  r.dpos = (uint8_t)((r.dpos + 1) % REST_DRING);
-  if (r.dcount < REST_DRING) r.dcount++;
 }
 
 // The slot was released (disconnect): the whole life of a request that ran alone. rmax is the free internal heap at admission minus
@@ -120,33 +111,8 @@ static inline void restRowRecordSample(RestGateRow& r, uint32_t rmax, uint32_t l
   const uint16_t m = restClamp16(rmax);
   if (r.rn < 65535) r.rn++;
   if (m > r.rmaxMax) r.rmaxMax = m;
-  r.rring[r.rpos] = m;
-  r.rpos = (uint8_t)((r.rpos + 1) % REST_RRING);
-  if (r.rcount < REST_RRING) r.rcount++;
   const uint16_t l = restClamp16(lifeMs);
   if (l > r.lifeMax) r.lifeMax = l;
-  r.lring[r.lpos] = l;
-  r.lpos = (uint8_t)((r.lpos + 1) % REST_DRING);
-  if (r.lcount < REST_DRING) r.lcount++;
-}
-
-// The pct-th percentile (nearest rank) of the last 'count' samples of a ring; 0 without samples.
-static inline uint16_t restPercentile(const uint16_t* ring, uint8_t count, uint8_t pct)
-{
-  if (count == 0) return 0;
-  uint16_t tmp[REST_DRING];
-  const uint8_t n = (count > REST_DRING) ? REST_DRING : count;
-  for (uint8_t i = 0; i < n; i++) tmp[i] = ring[i];
-  for (uint8_t i = 1; i < n; i++) {            // insertion sort, n <= 64
-    const uint16_t v = tmp[i];
-    int8_t j = (int8_t)i - 1;
-    while (j >= 0 && tmp[j] > v) { tmp[j + 1] = tmp[j]; j--; }
-    tmp[j + 1] = v;
-  }
-  uint16_t rank = (uint16_t)(((uint32_t)pct * n + 99u) / 100u);
-  if (rank < 1) rank = 1;
-  if (rank > n) rank = n;
-  return tmp[rank - 1];
 }
 
 // The integer knobs of parts A and B, set over REST (debug/flags), RAM only, prerelease only. Returns 0 when the name is not one of

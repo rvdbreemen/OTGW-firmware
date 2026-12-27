@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.1020
+**  Version  : v2.0.0-beta.1021
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -84,7 +84,7 @@ extern uint32_t otgw_asyncws_parse_refused;
 // TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
 // line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
 static RestGateKnobs g_restKnobs;
-static RestGateRow   g_restRows[REST_ROWS];
+static RestGateRow*  g_restRows = nullptr;       // REST_ROWS rows, made by the first GET of debug/restgate and never freed (TASK-3755); async_tcp only
 static uint32_t      g_restRefused[RGR_COUNT];   // why a request was refused, per reason (index = RestGateReason)
 static uint32_t      g_restGateSeq = 0;
 static bool          g_restAlone = false;        // the request in flight was admitted alone and nothing else was admitted since
@@ -2330,7 +2330,7 @@ static void restGateReleaseNote()
   g_restMonitorOn = false;
   if (g_restAlone && restInFlight == 0 && g_restPendingRow >= 0) {
     const uint32_t rmax = (g_restAdmFree > minFree) ? (g_restAdmFree - minFree) : 0;
-    restRowRecordSample(g_restRows[(uint8_t)g_restPendingRow], rmax, (uint32_t)(millis() - g_restAdmMs));
+    if (g_restRows) restRowRecordSample(g_restRows[(uint8_t)g_restPendingRow], rmax, (uint32_t)(millis() - g_restAdmMs));
     g_restRmaxN1Last = restClamp16(rmax);
   }
   g_restPendingRow = -1;
@@ -2372,6 +2372,7 @@ static void restGateAdmitNote()
 // Called when the routed handler returned: the handler duration counts; the Rmax and life sample waits for the slot release.
 static void restGateDone(const char words[][API_WORD_LEN], uint8_t wc, uint32_t durMs)
 {
+  if (!g_restRows) { if (g_restAlone) g_restPendingRow = 0; return; }   // no table: still take the sample for rmax_n1_last
   const uint8_t idx = restRowFor(g_restRows, (wc > 3) ? words[3] : "", (wc > 4) ? words[4] : "");
   restRowRecordHandler(g_restRows[idx], durMs);
   if (g_restAlone) g_restPendingRow = (int8_t)idx;   // the sample is taken at the slot release
@@ -2401,11 +2402,14 @@ void restGateLogTick()
 }
 
 // GET /api/v2/debug/restgate: the same numbers plus the per-endpoint table. For idle checks only, never during a load arm.
+// The table only exists after the first GET (TASK-3755): that answer has no rows, and counting starts there. A
+// bench that needs the rows asks once before its load.
 static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
 {
   (void)words; (void)wc;
   if (!checkHttpAuth()) return;
   if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
+  if (!g_restRows) g_restRows = (RestGateRow*)calloc(REST_ROWS, sizeof(RestGateRow));
   AsyncResponseStream* strm = restBeginStream("application/json");
   if (strm) {
     JsonEmit je(*strm);
@@ -2436,7 +2440,7 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("rmax_n1_last"), (uint32_t)g_restRmaxN1Last);
     je.field(F("parse_refused"), (uint32_t)otgw_asyncws_parse_refused);
     je.beginArray(F("rows"));
-    for (uint8_t i = 0; i < REST_ROWS; i++) {
+    for (uint8_t i = 0; g_restRows && i < REST_ROWS; i++) {
       const RestGateRow& r = g_restRows[i];
       if (r.name[0] == '\0') continue;
       je.beginObject();
@@ -2444,11 +2448,8 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
       je.field(F("n"), (uint32_t)r.n);
       je.field(F("rmax_n1_samples"), (uint32_t)r.rn);
       je.field(F("rmax_n1_max"), (uint32_t)r.rmaxMax);
-      je.field(F("rmax_n1_p95"), (uint32_t)restPercentile(r.rring, r.rcount, 95));
       je.field(F("dur_max_ms"), (uint32_t)r.durMax);
-      je.field(F("dur_p99_ms"), (uint32_t)restPercentile(r.dring, r.dcount, 99));
       je.field(F("life_max_ms"), (uint32_t)r.lifeMax);
-      je.field(F("life_p99_ms"), (uint32_t)restPercentile(r.lring, r.lcount, 99));
       je.endObject();
     }
     je.endArray();

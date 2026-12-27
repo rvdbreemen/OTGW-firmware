@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.1014+f07e579.elf",
-  "note": "beta.1014 (f07e5796e), RC4: TASK-3231 +92 B, TASK-3705 +8 B, TASK-3575 +4 B, TASK-3777 +3 B; limit 204376 B (Robert, 2026-12-26 19:15)",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.1021+71cc6eb.elf",
+  "note": "beta.1021, TASK-3755: 204352 -> 199544 B (-4808 B), measured against the build of beta.1020 (13d671201) with the same sources apart from this change",
   "sections": {
     ".iram0.text": 92868,
     ".dram0.data": 30548,
-    ".dram0.bss": 80944
+    ".dram0.bss": 76128
   },
-  "total": 204360
+  "total": 199544
 }

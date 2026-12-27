@@ -136,7 +136,7 @@ class Header(unittest.TestCase):
         # ADR-300: the rule is in every build; everything else of the header stays prerelease only.
         text = (SRC / "restGateDiag.h").read_text(encoding="utf-8").replace("\r\n", "\n")
         stable_part = text.split("#if defined(_VERSION_PRERELEASE)")[0]
-        for name in ("REST_ROWS", "RestGateKnobs", "RestGateRow", "restKnobSet", "REST_RMAX_DEFAULT", "restPercentile"):
+        for name in ("REST_ROWS", "RestGateKnobs", "RestGateRow", "restKnobSet", "REST_RMAX_DEFAULT"):
             self.assertNotIn(name, stable_part, name + " must stay prerelease only")
         out = self.build_and_run(False, r"""
 int main() {
@@ -161,11 +161,8 @@ int main() {
   std::printf("o %u %s\n", o, rows[REST_ROWS - 1].name);
   // handler durations always; the Rmax and life sample only for requests that ran alone (taken at the slot release)
   for (int i = 1; i <= 10; ++i) { restRowRecordHandler(rows[0], 10u * i); if ((i % 2) == 0) restRowRecordSample(rows[0], 1000u * i, 100u * i); }
-  std::printf("n %u %u max %u dmax %u p95 %u p99 %u life %u %u\n", rows[0].n, rows[0].rn, rows[0].rmaxMax, rows[0].durMax,
-              restPercentile(rows[0].rring, rows[0].rcount, 95), restPercentile(rows[0].dring, rows[0].dcount, 99),
-              rows[0].lifeMax, restPercentile(rows[0].lring, rows[0].lcount, 99));
-  uint16_t big[64]; for (int i = 0; i < 64; ++i) big[i] = (uint16_t)(i + 1);
-  std::printf("p %u %u\n", restPercentile(big, 64, 99), restPercentile(big, 64, 50));
+  std::printf("n %u %u max %u dmax %u life %u\n", rows[0].n, rows[0].rn, rows[0].rmaxMax, rows[0].durMax, rows[0].lifeMax);
+  std::printf("size %zu\n", sizeof(rows));
   // knobs
   RestGateKnobs k;
   std::printf("k %d %d %d %d %d %d %d %d\n", restKnobSet(k, "restrule", "1"), restKnobSet(k, "restrule", "2"),
@@ -188,8 +185,8 @@ int main() {
         self.assertEqual(lines["o"][1], "other")
         self.assertEqual(lines["n"][:2], ["10", "5"])          # 10 requests, 5 ran alone
         self.assertEqual(lines["n"][3], "10000")               # rmax max of the even i: 10 -> 10000
-        self.assertEqual(lines["n"][-3:], ["life", "1000", "1000"])   # life max and p99 of the five samples (100 * i, i even)
-        self.assertEqual(lines["p"], ["64", "32"])
+        self.assertEqual(lines["n"][4:], ["dmax", "100", "life", "1000"])   # the longest handler, and the longest life of the five samples
+        self.assertEqual(lines["size"], ["224"])               # TASK-3755: counts and maxima only, no series per row
         self.assertEqual(lines["k"], ["1", "-1", "1", "-1", "-1", "1", "-1", "0"])
         self.assertEqual(lines["kv"], ["1", "10", "20480", "0"])
         self.assertEqual(lines["nagle"], ["0"], "the switch wsnagle is gone (TASK-3849, ADR-267 is Rejected)")
@@ -247,8 +244,13 @@ static int8_t g_restPendingRow = -1;
 static uint16_t g_restRmaxN1Last = 0;
 static uint16_t restClamp16(uint32_t v) { return v > 65535 ? 65535 : (uint16_t)v; }
 struct RowStub { int x; };
-static RowStub g_restRows[4];
-static void restRowRecordSample(RowStub&, uint32_t, uint32_t) { ++g_samples; }
+static RowStub g_rowTable[8];
+static RowStub* g_restRows = g_rowTable;
+static const int API_WORD_LEN = 32;
+static int g_handled = 0;
+static uint8_t restRowFor(RowStub* r, const char*, const char*) { r[3].x++; return 3; }        // a null table crashes here
+static void restRowRecordHandler(RowStub& r, uint32_t) { r.x++; ++g_handled; }
+static void restRowRecordSample(RowStub& r, uint32_t, uint32_t) { r.x++; ++g_samples; }
 """ + "@@PIECES@@" + r"""
 int main() {
   // other window open (MQTT burst): REST admits alone, but must not open, sample or stop
@@ -265,6 +267,13 @@ int main() {
   g_restPendingRow = 0; restInFlight = 0;
   restGateReleaseNote();
   std::printf("b samples=%d stops=%d still_active=%d rmax=%u\n", g_samples, g_stops, (int)g_winActive, (unsigned)g_restRmaxN1Last);
+  // TASK-3755: before the first GET of debug/restgate there is no table; the last sample still counts, nothing is written
+  const char words[5][API_WORD_LEN] = {"", "api", "v2", "sat", "status"};
+  for (int table = 0; table < 2; table++) {
+    g_restRows = table ? g_rowTable : nullptr; g_samples = g_handled = 0; g_restRmaxN1Last = 0; restInFlight = 1;
+    restGateAdmitNote(); restGateDone(words, 5, 7); restInFlight = 0; restGateReleaseNote();
+    std::printf("table=%d handled=%d samples=%d rmax=%u pending=%d\n", table, g_handled, g_samples, (unsigned)g_restRmaxN1Last, (int)g_restPendingRow);
+  }
   return 0;
 }
 """
@@ -284,7 +293,7 @@ int main() {
     def test_window_is_shared_with_other_users(self):
         s = REST_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         # the signature includes the opening brace line: the forward declaration of restGateReleaseNote() must not match
-        pieces = (cut(s, "static void restGateAdmitNote()\n{") + "\n" + cut(s, "static void restGateReleaseNote()\n{") + "\n")
+        pieces = (cut(s, "static void restGateAdmitNote()\n{") + "\n" + cut(s, "static void restGateReleaseNote()\n{") + "\n" + cut(s, "static void restGateDone(") + "\n")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         cpp = Path(tmp.name) / "win.cpp"
@@ -297,6 +306,18 @@ int main() {
         self.assertIn("a samples=0 stops=0 still_active=1", out)
         self.assertIn("b own=1 alone=1 starts=1", out)
         self.assertIn("b samples=1 stops=1 still_active=0 rmax=25000", out)
+        self.assertIn("table=0 handled=0 samples=0 rmax=25000 pending=-1", out)
+        self.assertIn("table=1 handled=1 samples=1 rmax=25000 pending=-1", out)
+
+    def test_the_row_table_exists_only_after_the_first_get(self):
+        # TASK-3755: only a bench reads this table. The GET makes it before the answer starts and copes without memory.
+        s = REST_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertRegex(s, r"static RestGateRow\*\s+g_restRows = nullptr;")
+        self.assertEqual(len(re.findall(r"g_restRows\s*=\s*\(", s)), 1)
+        get = cut(s, "static void handleDebugRestGate(")
+        self.assertLess(get.index("if (!g_restRows) g_restRows = (RestGateRow*)calloc(REST_ROWS, sizeof(RestGateRow));"), get.index("restBeginStream("))
+        self.assertLess(get.index("checkHttpAuth()"), get.index("calloc("))
+        self.assertIn("for (uint8_t i = 0; g_restRows && i < REST_ROWS; i++)", get)
 
 
 class Guard(unittest.TestCase):

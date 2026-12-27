@@ -327,7 +327,8 @@ void debugFlagOtgwSimChanged(bool on)
 // recovery (8 + 8 probes of 1 min), so a bench sees the restart first. The key only raises a request (it runs on
 // async_tcp); the loop task takes and frees.
 static std::atomic<uint8_t> s_heapHoldReq{0};
-static void*    s_heapHoldBlk[256];
+static void*    s_heapHoldHead = nullptr;   // the newest block; the first bytes of a block point to the one before it (TASK-3755)
+static constexpr uint16_t HEAP_HOLD_MAX_BLOCKS = 256;
 static uint16_t s_heapHoldN = 0;
 static uint32_t s_heapHoldSinceMs = 0;
 static uint32_t s_heapHoldCheckMs = 0;
@@ -368,12 +369,14 @@ static void heapHoldSummary()
           (unsigned)s_heapHoldLowFree, (unsigned)s_heapHoldMinAtRelease, (unsigned)s_heapHoldMinAtTake);
 }
 
+static void heapHoldPush(void* p) { *(void**)p = s_heapHoldHead; s_heapHoldHead = p; s_heapHoldN++; }
+static void heapHoldPop() { void* prev = *(void**)s_heapHoldHead; free(s_heapHoldHead); s_heapHoldHead = prev; s_heapHoldN--; }
+
 static void heapHoldRelease(PGM_P why)
 {
   if (s_heapHoldN == 0) return;
-  for (uint16_t i = 0; i < s_heapHoldN; i++) free(s_heapHoldBlk[i]);
   const unsigned n = s_heapHoldN;
-  s_heapHoldN = 0;
+  while (s_heapHoldN) heapHoldPop();
   s_heapHoldHeldMs = millis() - s_heapHoldSinceMs;
   s_heapHoldMinAtRelease = platformMinFreeHeap();
   DebugTf(PSTR("heaphold released (%s): %u blocks, free=%u maxblk=%u\r\n"), why, n,
@@ -386,16 +389,15 @@ static void heapHoldRelease(PGM_P why)
 // Take blocks until free and the largest block are both under target, never past the floor. Returns the blocks taken.
 static uint16_t heapHoldFill()
 {
-  const uint16_t cap = (uint16_t)(sizeof(s_heapHoldBlk) / sizeof(s_heapHoldBlk[0]));
   const uint16_t n0 = s_heapHoldN;
-  while (s_heapHoldN < cap) {
+  while (s_heapHoldN < HEAP_HOLD_MAX_BLOCKS) {
     const uint32_t fr = platformFreeHeap(), mb = platformMaxFreeBlock();
     if (fr < heapHoldFreeTarget() && mb < HEAP_HOLD_MAXBLK_TARGET) break;
     const size_t sz = (mb >= 2 * HEAP_HOLD_MAXBLK_TARGET) ? HEAP_HOLD_MAXBLK_TARGET : (mb >= HEAP_HOLD_MAXBLK_TARGET ? 1024 : 512);
     if (fr < heapHoldFreeFloor() + sz) break;   // the floor holds after this block too, not only before it
     void* p = malloc(sz);
     if (!p) break;
-    s_heapHoldBlk[s_heapHoldN++] = p;
+    heapHoldPush(p);
   }
   return (uint16_t)(s_heapHoldN - n0);
 }
@@ -424,7 +426,7 @@ static uint16_t heapHoldFloor()
   uint16_t back = 0;
   uint32_t fr = platformFreeHeap();
   if (fr < s_heapHoldLowFree) s_heapHoldLowFree = fr;
-  while (s_heapHoldN && fr < heapHoldFreeFloor()) { free(s_heapHoldBlk[--s_heapHoldN]); back++; fr = platformFreeHeap(); }
+  while (s_heapHoldN && fr < heapHoldFreeFloor()) { heapHoldPop(); back++; fr = platformFreeHeap(); }
   s_heapHoldBacks = (uint16_t)(s_heapHoldBacks + back);
   return back;
 }
