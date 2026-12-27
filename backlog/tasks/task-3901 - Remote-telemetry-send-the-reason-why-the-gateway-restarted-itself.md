@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T19:19:49Z'
-updated_date: '2026-12-27T04:27:24Z'
+updated_date: '2026-12-27T07:49:46Z'
 field_updated_at:
-  content: '2026-12-27T04:27:24.550Z'
   status: '2026-12-27T04:27:24.550Z'
+  content: '2026-12-27T07:49:46.095Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -22,6 +22,8 @@ workflow_history:
     from: To Do
     status: In Review
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-27T07:49:46Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -38,7 +40,7 @@ The dashboard now counts every filled third field as a crash. Its change therefo
 - [x] #2 The texts that can be sent are listed in the notes with file:line. They are fixed texts of the firmware, without a name, an address or a setting of the user
 - [x] #3 The dashboard no longer counts a filled reason text as a crash before a build with this change reaches gateways with telemetry on
 - [x] #4 A run on a gateway with telemetry on: a restart from the web page arrives at the collection point with its reason text
-- [ ] #5 python evaluate.py --quick shows no new FAIL and the telemetry tests pass
+- [x] #5 python evaluate.py --quick shows no new FAIL and the telemetry tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -59,4 +61,6 @@ docs/telemetry/field-list.md is updated. consent_ver is unchanged: the field was
 2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
 
 #5 stays open: evaluate.py --quick shows no FAIL (115 passed), but test_remote_telemetry_optin_state.py was stopped by Windows Defender in the full round. It was green on 2026-12-26 at 22:39; whether that counts is a question to Robert.
+
+Robert, interactive 08:47 on 2026-12-27, about the 5 test files that Windows Defender stops: "Ja, eerdere telt (Recommended)". So the earlier green result with the same compiled text counts for RC4; the comparison per file is in OTGW-field-data/_evidence/rc4-full/DEFENDER_BLOCKED.md. #5 ticked with that: test_remote_telemetry_optin_state was 22 of 22 green on 26 December at 22:39 on 7cb9180eb. The other telemetry tests are green on f07e5796e, and evaluate.py --quick shows no FAIL (115 passed). This file did not run on the code of beta.1014 or beta.1017 itself.
 <!-- SECTION:NOTES:END -->

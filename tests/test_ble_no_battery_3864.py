@@ -37,6 +37,10 @@ int main(int, char** argv) {
   const char* m = "AA:AA:AA:AA:AA:01"; g_bat = bat;
   settings.mqtt.bEnable = true; state.mqtt.bConnected = true; strcpy(settings.sat.sBleMAC, m);
   if (!strcmp(argv[1], "known")) strcpy(settings.sat.sBleMac[0], m);   // the roster came from the settings at the start
+  if (!strcmp(argv[1], "battery_first")) {             // TASK-3858: the battery and the humidity come before the first temperature
+    advert(0, m, NAN, NAN, 85); show("battery");
+    g_ms += 5000; advert(0, m, NAN, 55.0f, 0xFF); show("humidity"); return 0;
+  }
   advert(0, m, 21.5f, 55.0f, 0xFF); show("none");
   g_ms += 5000; advert(0, m, NAN, NAN, 0); show("zero");
   g_ms += 5000; advert(0, m, NAN, NAN, 85); show("level");
@@ -107,6 +111,24 @@ class NoBattery(unittest.TestCase):
 
     def test_a_place_that_is_given_out_again_starts_without_a_level(self):
         self.none(self.run_case("new")["forgotten"], "forgotten")
+
+    def test_a_level_is_shown_before_the_first_temperature(self):
+        """TASK-3858: the list of sensors and the topics of the sensor itself show a level and a humidity without a temperature.
+
+        The topics sat/ble_battery and sat/ble_humidity and those fields in the SAT status follow the reading that SAT uses,
+        so they wait for a temperature. This test does not judge them."""
+        r = self.run_case("battery_first")
+        for what in ("battery", "humidity"):
+            row = r[what]
+            self.assertEqual((row["valid"], row["rec"], row["recbat"]), ("0", "nan", "85"), what)
+            self.assertIn("bat=85;", row["mac"], what)
+            self.assertIn("battery=85;", row["roster"], what)
+            self.assertNotIn("temp=", row["mac"], what)
+            self.assertNotIn("temp=", row["roster"], what)
+        self.assertNotIn("rh=", r["battery"]["mac"])
+        self.assertNotIn("hum=", r["battery"]["roster"])
+        self.assertIn("rh=55.00;", r["humidity"]["mac"])
+        self.assertIn("hum=55.00;", r["humidity"]["roster"])
 
 
 if __name__ == "__main__":

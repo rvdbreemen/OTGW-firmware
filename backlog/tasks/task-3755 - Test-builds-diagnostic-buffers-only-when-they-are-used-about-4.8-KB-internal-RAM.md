@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-26T08:55:03Z'
+updated_date: '2026-12-27T08:27:03Z'
 field_updated_at:
-  content: '2026-12-26T08:55:03.454Z'
+  content: '2026-12-27T08:27:03.190Z'
 labels:
   - heap
   - diagnostics
-milestone: 2.0.1
+milestone: 2.0.0
 dependencies: []
 ordinal: 3714000
 ---
@@ -26,7 +26,7 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Null checks at all four users of g_restRows, with a test
-- [ ] #2 The diagnostics give the same output as before when switched on
+- [ ] #2 The diagnostics give the same output as before when switched on, except the fields rmax_n1_p95, dur_p99_ms and life_p99_ms, which go
 - [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
@@ -39,4 +39,10 @@ Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugen
 Keep the 512 B rring until TASK-3692 AC3 is closed; g_tcpRing (480 B) can go without loss.
 
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+
+Milestone 2.0.1 to 2.0.0, for RC5. Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 en 3 uit. En taak 3755. Allemaal een RC5. Dus ja, ga je voorstellen uitwerken." Confirmed interactively in the coordinator session, 09:17: "Ja, 1+2+3 in RC5". The option said: RC5 comes about 1 to 2 days later (an estimate), the three stable days start after that, about 19 kB gained. Before that, 09:15 in the coordinator session: "1b: alles, ca. 3 kB"; that option named the loss: p95 and p99 per route go from the debug view.
+
+What proposal 1 of the memory report of 2026-12-27 says: g_restRows without the three measuring series saves 2560 B (rmax_n1_p95, dur_p99_ms and life_p99_ms go from the restgate debug route; counts and maxima stay). g_tcpRing at 10 B per sample saves 480 B. Together 3040 B, prerelease builds only, computed. TASK-3692 is Done, so the 512 B rring need not be kept any more. Two points: criterion #2 asks for the same output as before, and that does not hold for these three fields; its text needs a decision of Robert. And the connect trace tables sConnProbe and sConnTrace (992 B, ADR-265) have no decision yet.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #2: "Ja, behalve die drie velden (Recommended)". Old text: "The diagnostics give the same output as before when switched on"
 <!-- SECTION:NOTES:END -->

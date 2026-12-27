@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
-updated_date: '2026-12-25T08:54:26Z'
+updated_date: '2026-12-27T08:00:50Z'
 field_updated_at:
-  content: '2026-12-25T08:54:26.636Z'
+  content: '2026-12-27T08:00:50.942Z'
 labels:
   - enhancement
   - needs-maintainer-ok
   - mqtt
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 3620000
@@ -50,4 +50,8 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 2026-12-24: the answer is posted on #737 at 08:35 UTC (https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-8026752471): the design fits after four changes, a draft pull request is welcome for a release after 2.0.0.
 
 2026-12-25: a draft pull request for this request is open, https://github.com/rvdbreemen/OTGW-firmware/pull/750. TASK-3852 is its review.
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:50, to the question when to merge PR #750 (code good, 4 test conflicts, extra RAM while 16 B is left, not built and not on a bench): "Toch in 2.0.0". The option said: it can go with RC5, but needs the conflicts solved, room in RAM, a build and a bench run. This replaces his earlier "not for 2.0.0". Milestone 2.1.0 to 2.0.0, with TASK-3852. The replies on issue #737 still say that it comes after 2.0.0.
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:57, on PR #750 and the memory it needs: "Onderzoek wat P750 zo enorm veel geheugen kost voordat je überhaupt de volgende stap met Mersie doet leg mij dat uit en geef mij alternatieve hoe dit kunnen oplossen". So nothing is merged now: first the explanation of the memory cost and the alternatives go to Robert. See TASK-3852.
 <!-- SECTION:NOTES:END -->

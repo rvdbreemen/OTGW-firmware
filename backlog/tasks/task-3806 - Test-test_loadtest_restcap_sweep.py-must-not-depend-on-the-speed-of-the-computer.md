@@ -3,12 +3,13 @@ id: TASK-3806
 title: >-
   Test test_loadtest_restcap_sweep.py must not depend on the speed of the
   computer
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T01:23:22Z'
-updated_date: '2026-12-26T07:20:36Z'
+updated_date: '2026-12-27T05:42:42Z'
 field_updated_at:
-  content: '2026-12-26T07:20:36.571Z'
+  status: '2026-12-27T05:42:42.391Z'
+  content: '2026-12-27T05:42:42.391Z'
 labels:
   - testing
 milestone: 2.0.0
@@ -22,6 +23,12 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T07:20:36Z'
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-27T05:41:46Z'
+    from: To Do
+    status: In Review
+  - at: '2026-12-27T05:42:42Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -50,4 +57,12 @@ AC1 expects the speed or the load of the computer as the cause. These measuremen
 2026-12-25, otgw-dev, test only, no firmware change. Cause, measured on the old scene with 6 clients and one more reader, two runs per setting: when a refusal takes no extra time, a limit of 6 refuses 24.1 % and 43.2 % of the requests, that is 0.25 and 0.45 times the share at a limit of 2, and the test allowed 0.50. With 20 ms more per refusal it is 4.2 % and 1.3 % (0.06 and 0.02 times). So the result follows the time of a refusal and also differs much between two equal runs. None of these ten runs went over 0.50; the red runs are the ones in the description. Now at most 6 requests come in at the same time, so a limit of 6 refuses nobody and a limit of 2 still refuses many. The test file: 32 tests green, with one test on a slower simulated computer and one where the limit has no effect. Ten runs without extra load from this test, while other work kept the laptop at 88 %: 10 green, share of 503 at a limit of 2 between 0.949 and 0.952, at a limit of 6 exactly 0. Ten runs on a busy laptop (8 busy processes on 16 processors, 100 % during the test): 10 green; at a limit of 2: 0.956, 0.955, 0.955, 0.955, 0.956, 0.955, 0.956, 0.955, 0.957, 0.957; at a limit of 6 exactly 0 each time. Ten runs on a quiet laptop with no other test next to it: 10 green, processor at 43 % before and 23 to 33 % during the test; at a limit of 2: 0.956, 0.956, 0.955, 0.956, 0.955, 0.956, 0.956, 0.956, 0.956, 0.956; at a limit of 6 exactly 0 each time. No tick in this note.
 
 2026-12-26 otgw-docs, evidence opened and read. On dev in cdf01c505, test only. #1: the share of refusals follows the time that a refusal takes: at a limit of 6 it is 24.1 % and 43.2 % without extra time and 4.2 % and 1.3 % with 20 ms more (wt-rc3-top_m3806.txt). #2: the test compares a limit of 6 with a limit of 2 as before: 0 against about 0.955. #3: 10 runs on a quiet and 10 on a busy laptop, all green, the shares are in the note above (x7/wt-rc3-top_r3806.txt and wt-rc3-top_r3806.txt). #4: test_a_cap_without_effect_is_noticed. Whole file 32 green. Evidence: OTGW-field-data/_comms/task-3806-20261225/results/.
+
+In Review, 2026-12-27, on the decision of the coordinator (06:44). Not proven: nothing is open in the criteria. Limits: the gateway in this test is a simulation on the computer, so it says nothing about the speed or the refusals of a real gateway. The ten measuring runs of 2026-12-25 did not go over the old limit of 0.50, so they show that the result depends on the time of a refusal, not each red run of 2026-12-24. The change is in the test only, so there is no signal from the field to wait for.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The test of the load tool no longer depends on the speed of the computer (cdf01c505, test only, no firmware change). At most 6 requests now come in at the same time, so a limit of 6 refuses nobody and a limit of 2 still refuses many. #1: cause measured on the old scene, two runs per setting: at a limit of 6 the share of refusals is 24.1 % and 43.2 % when a refusal takes no extra time, and 4.2 % and 1.3 % when it takes 20 ms more. #2: the test still compares a limit of 6 with a limit of 2: 0 against about 0.955. #3: 10 runs on a quiet laptop (processor 23 to 33 %) and 10 on a busy one (100 %), all green, shares in the notes. #4: test_a_cap_without_effect_is_noticed, with a planted fault in the simulated gateway. The whole file is 32 of 32 green in the full round for RC4 (OTGW-field-data/_evidence/rc4-1017/result.txt, 2026-12-27 05:10). Other evidence: OTGW-field-data/_comms/task-3806-20261225/results. Limits: the gateway in this test is simulated, so it says nothing about a real gateway; the measuring runs did not go over the old limit of 0.50, so the red runs of 2026-12-24 were not repeated one by one. Follow-up: none. Waivers: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

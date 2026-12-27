@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:11:26Z'
-updated_date: '2026-12-10T22:34:26Z'
+updated_date: '2026-12-27T08:22:22Z'
+field_updated_at:
+  content: '2026-12-27T08:22:22.823Z'
 labels:
   - tooling
   - flash
@@ -42,3 +44,9 @@ Facts: flash_otgw.bat :choose_mode (line 385) prints '1) Update the firmware: ke
 5. No flashing by the developer: evidence of the real default path on one bench unit is requested from the bench-tester through the coordinator (AC4); evidence for AC1 and AC2 is the printed menu and the command line each default produces, without a unit.
 Risk: the .bat and .sh pair drift; the existing layout tests are the guard. Not verified here: that app-only update keeps the settings on every partition layout (read the table guard before relying on it).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
+<!-- SECTION:NOTES:END -->

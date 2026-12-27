@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T14:18:50Z'
-updated_date: '2026-12-27T04:27:23Z'
+updated_date: '2026-12-27T08:06:36Z'
 field_updated_at:
   status: '2026-12-27T04:27:23.052Z'
   assignee: '2026-12-26T00:23:11.653Z'
-  content: '2026-12-27T04:27:23.053Z'
+  content: '2026-12-27T08:06:36.526Z'
 labels:
   - bug
   - webserver
@@ -30,6 +30,8 @@ workflow_history:
   - at: '2026-12-27T04:27:23Z'
     from: In Progress
     status: In Review
+  - at: '2026-12-27T08:00:35Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -47,7 +49,7 @@ Found by reading the code on 342db73a6. Not seen in the field and not reproduced
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A handler never sees a piece of the body of another request, whatever the order in which the pieces arrive.
-- [ ] #2 A request whose body could not be kept gets an error answer, or its connection is broken off when there is no memory for an answer, and nothing of it is stored.
+- [x] #2 A request whose body could not be kept gets no answer: its connection is broken off, and nothing of it is stored.
 - [x] #3 One body in pieces, and two bodies one after the other, work as before.
 - [x] #4 A request that is broken off halfway leaves nothing behind that blocks or enters a later request.
 - [x] #5 A test on the real code, with the pieces of two bodies in turns, is red on the old code and green on the fix.
@@ -82,4 +84,8 @@ Criterion 2, what covers each part (test/host/test_rest_body_stale.py on the rea
 ADR-411 is on dev in cb46d74c6. Bench on beta.1014+f07e579: two saves in pieces at the same time gave each its own value in 10 of 10 rounds, on the Original OTGW with an S3 module (with PSRAM) and on the OTGW32 without PSRAM, and a normal save on the page works.
 
 2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which criterion texts may follow what the code does: "3859: verbinding verbroken". The option said: connection broken off, nothing stored. Old text of #2: "A request whose body could not be kept gets an error answer, or its connection is broken off when there is no memory for an answer, and nothing of it is stored." Ticked with the new text: the cases M2, M3 and P5 of test/host/test_rest_body_stale.py on the real code show the breaking off, and M2 and M3 that no body is kept (21 of 21 cases on f07e5796e). Limits: the stop at the start of processAPI() is checked in the source text only by that test, and the breaking off is not shown on a gateway.
+
+Correction, 2026-12-27 otgw-docs: the note above says that the stop at the start of processAPI() is checked in the source text only. That is out of date. Since 92aa1ec22, on dev, the test runs the real start of that function: a request that was broken off goes no further (M5), and a request with its whole body or without a body goes on (M6). Without the stop M5 is red; with a stop for every request M6 is red (OTGW-field-data/_evidence/task-3859-room/stop.out). The limit that stays: the breaking off is not shown on a gateway.
 <!-- SECTION:NOTES:END -->

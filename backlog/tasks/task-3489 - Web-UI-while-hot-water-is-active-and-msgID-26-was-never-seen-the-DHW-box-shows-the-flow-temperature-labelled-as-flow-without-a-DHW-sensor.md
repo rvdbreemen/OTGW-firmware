@@ -3,13 +3,14 @@ id: TASK-3489
 title: >-
   Web UI: while hot water is active and msgID 26 was never seen, the DHW box
   shows the flow temperature, labelled as flow without a DHW sensor
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-25T13:29:08Z'
+updated_date: '2026-12-27T08:02:35Z'
 field_updated_at:
-  content: '2026-12-25T13:29:08.577Z'
+  content: '2026-12-27T08:02:35.035Z'
+  status: '2026-12-27T08:02:35.034Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -21,6 +22,11 @@ workflow_history:
     checked: {ac: [6]}
   - at: '2026-12-25T13:29:08Z'
     checked: {ac: [2, 3, 8, 9, 10]}
+  - at: '2026-12-27T08:00:44Z'
+    checked: {ac: [1]}
+  - at: '2026-12-27T08:02:35Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -31,7 +37,7 @@ Robert (2026-12-16, interactive, option B in 2.0.0): in a tester capture the boi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading
+- [x] #1 While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading
 - [x] #2 msgID 26 wins as soon as it is seen (same 'seen' notion as the OT support grid, no invented timer); when DHW is not active the old dash shows; nothing is shown when flow is unknown
 - [x] #3 model.dhw and the graph/history series stay untouched: the fallback exists only at display time, no change to MQTT or REST
 - [x] #4 Red-then-green page test with synthetic frames on the old v2.js: hot water on, no ID26, flow 70 shows the labelled flow; ID26 present shows the real value; DHW off shows the dash
@@ -82,4 +88,23 @@ Full text of the waived AC1: While model.dhw_on is set and msgID 26 was never se
 #8: supIsSeen() is written once and used by the grid and by dhwView(); F10 compares the grid cell with the DHW box for seen and never seen.
 #9: G2 (one GET after the start) and F9 (no second GET in 12 s after a failure). The call uses fetch(), which v2.js line 82 sends through the queue with the limit that the gateway reports. F2 and F8: dash when the GET failed or has not answered.
 #10: F8 (not loaded), F3 (seen), F1 (never seen, hot water on, flow known).
+
+Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which criterion texts may follow what the code does: "3489 en 3890". The option said for this task: tick #1, except the label text that he dropped earlier. #1 ticked with that; the label wording is covered by the waiver of 2026-12-22 above. The rest of the sentence: tests/webui/dhw-flow-fallback-3489.test.mjs, F1 (hot water on, MsgID 26 never seen, flow 70: the flow with the label in every view, the aria text included, so it is not shown as a sensor value) and F6 (the label in nl, de and el), 15 of 15 on 240132f1c (OTGW-field-data/_evidence/cand-883/result.txt).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+While hot water runs and the boiler never sent MsgID 26, the DHW box of the web page shows the flow temperature, labelled as boiler flow without a DHW sensor, in place of a dash. Web page only: no change to firmware, MQTT or REST.
+
+Evidence per criterion. The page test is tests/webui/dhw-flow-fallback-3489.test.mjs, 15 of 15 on the code of RC4 (5a677a4bd, OTGW-field-data/_evidence/rc4-1017/result.txt).
+#1: F1 (the flow with the label in every view) and F6 (nl, de, el). The label text itself is not that of the criterion. Robert let that go: "A. Nieuwe tekst houden (Recommended)" (interactive 09:41, 2026-12-22), and on 2026-12-27, 08:57, he approved ticking #1 except the label text: "3489 en 3890".
+#2: F4, F5 and F7. #3: G1, and the commits change only the web files. #4: red on the page before the change (4 pass, 6 fail), green after it.
+#5: screenshots with synthetic data at 1280 and 375 px, OTGW-field-data/_comms/b2-bench/webui/shots; tests/webui/dhw-caption-fit-3489.test.mjs, 35 of 35 at 320, 375 and 1280 px.
+#6: bench on an OTGW32 with 2.0.0-beta.835+eab8669 (RC2), OTGW-field-data/bench-76/rc2_3489.
+#7: G1. #8: F10. #9: G2, F9, F2 and F8. #10: F8, F3 and F1.
+
+Limits. The bench run was a replay on an OTGW32, not a real boiler. The German, Italian and Greek captions were not checked by a native speaker. No screen reader was used; the test checks the aria text.
+
+Public since 2.0.0-beta.732; CHANGELOG has the line. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
