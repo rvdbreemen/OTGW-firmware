@@ -1,7 +1,7 @@
 ---
 id: "ADR-424"
 title: "FreeRTOS functions that no interrupt uses run from flash (extends ADR-373)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -23,7 +23,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-27.
+Accepted, 2026-12-27.
 
 ## Status History
 
@@ -34,6 +34,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-heap)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-27
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it together with ADR-426, interactive in the coordinator session on 2026-12-27 at 16:15 (2026-12-27T15:15:03Z): 'Beide nu accepteren'. The question said that the gain is proven on an OTGW32, that the load trial passed on an Original OTGW (541 writes, no crash), and that three things are open: whether it gets slower, the load trial on an OTGW32, and that the safety on the OTGW32 rests on the analysis of the code for now. The advice, to measure first, was not chosen. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 
@@ -58,9 +63,9 @@ The generated linker script places the FreeRTOS functions that ESP-IDF 5.5.1 lis
 3. **How:** the linker takes the first rule that fits. The two rules that put `libfreertos.a` in internal memory are replaced by the exact list of sections that stay, read from the library itself. One rule for flash takes the rest.
 4. **Every build is checked** on the finished image (`scripts/check_freertos_flash.py`), and stops when a function is in the wrong place, or when new code in internal memory refers to a moved function.
 
-**Gain:** 9,984 B of internal memory on every board, measured on the builds of beta.1021 and beta.1022: the free memory starts that much lower. The code itself is 10,176 B; the rest is lost to alignment. The firmware file grows by 736 B. It already holds the code of internal memory, which only gets another address, but a call between internal memory and flash takes a few bytes more.
+**Gain:** 9,984 B of internal memory on every board, measured on the builds of beta.1021 and beta.1022: the free memory starts that much lower. On an OTGW32 the free memory at rest was 10,020 B higher (median of three starts per build). The code itself is 10,176 B; the rest is lost to alignment. The firmware file grows by 736 B. It already holds the code of internal memory, which only gets another address, but a call between internal memory and flash takes a few bytes more.
 
-**Why it is safe while the cache is off.** Checked by reading the source of ESP-IDF 5.5.1 and by following the calls in the image of beta.1017. A bench run with file writes has not been done yet.
+**Why it is safe while the cache is off.** Checked by reading the source of ESP-IDF 5.5.1 and by following the calls in the image of beta.1017. On 2026-12-27 beta.1039, which holds this change and that of ADR-426, passed a load trial on an Original OTGW with S3 module (PSRAM): 541 file writes of 90,000 B with WiFi and Bluetooth scanning active, updates over WiFi, no restart and no crash log. No OpenTherm devices were connected. The same trial on an OTGW32 has not been done.
 
 The calls of the interrupts of WiFi, Bluetooth (scanning, the only role that the firmware uses), the tick, the timers, the other core and the clock were followed in that image and in the ROM: none reaches a lock of the C library, and none reaches a moved function from code in internal memory. The one path to a moved function, that of the task watchdog, already ran through code in flash before this change (`task_wdt_timeout_abort`).
 
@@ -121,7 +126,7 @@ The check on the first build with this change found one more caller, which the r
 **Trade-offs**
 
 - The firmware file grows by 736 B.
-- A moved function runs a little slower when its code is not in the flash cache. Queues and locks between tasks are among them. The bench compares this with the build before.
+- A moved function runs a little slower when its code is not in the flash cache. Queues and locks between tasks are among them. The bench compares this with the build before; that was not measured yet when Robert accepted this.
 - Another framework version stops the build until someone compares the list again.
 
 **Risks and mitigations**
