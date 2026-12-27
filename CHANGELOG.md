@@ -15,6 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The frost protection message on the SAT page is easier to read.** Only its first sentence is bold, and there is some room above it, as on Home. The text is the same. (TASK-3910)
 - Web page: a browser that is set to Italian now shows the page in Italian without a choice in the menu, as it already did for Dutch, German and Greek. The browser then fetches the Italian texts from GitHub at every visit. GitHub sees your internet address and the address of the gateway in your home network. If you do not want that, choose English in the language menu; the first request has been made by then. (TASK-3912)
 - About 10 kB more free memory on every gateway: parts of the operating system code that are never needed during a write to the flash chip now run from flash. (TASK-3905)
+- About 6.7 kB more free memory on every gateway: the code that hands out and takes back memory now runs from flash. (TASK-3906)
 
 ### Fixed
 
