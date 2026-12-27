@@ -127,6 +127,7 @@ static void platformRecursiveMutexUnlock(PlatformMutex) {}
 // Consumers of the frame that sit outside the chain under test (SAT follow-thermostat, the PM chain).
 static void satOnThermostatSetpoint(float) {}
 static void satFrostOnThermostatFrame(uint8_t, uint8_t, uint16_t) {}   // TASK-3772
+static void satOnBoilerCsWrite(bool, bool, float) {}   // TASK-3911
 static void satOnBoilerCsFrame() {}   // TASK-3601
 static void pmChainOnBoilerResponse(uint8_t) {}
 // The per-ID answer record for GET /api/v2/otgw/messages/<id> (TASK-1871); tests/test_boiler_answer_status.py covers it.
@@ -217,6 +218,11 @@ static void enterPSMode(PGM_P, PGM_P, bool) {}
 static void checkCommandResponse(const char*, unsigned int) {}
 static void handlePRresponse(const char*, size_t, bool = false) {}
 static bool handlePICStatusToken(const char*) { return false; }
+static const char picTok_TDis[] = "Thermostat disconnected";   // TASK-3852
+#ifndef strcmp_P
+#define strcmp_P strcmp
+#endif
+inline bool isOTDirectEnabled();   // gate.inc below defines it
 static bool isOTGWStartupQuietPeriodActive() { return false; }
 static void processPSSummary(const char*, int) {}
 

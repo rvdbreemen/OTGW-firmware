@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1030
+**  Version  : v2.0.0-beta.1032
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -587,6 +587,7 @@ void satCurveTuneNoteManualChange();      // TASK-1525: a coefficient change tha
 void satCurveTuneSetHourS(uint32_t s);    // TASK-1525: simulation-only bench hook, tuner hour length in seconds
 void satOnThermostatSetpoint(float tr);  // TASK-1259: thermostat MsgID 16 Write-Data (T frame), edge detector for follow-thermostat
 void satFrostOnThermostatFrame(uint8_t id, uint8_t type, uint16_t value);   // TASK-3772: what the thermostat itself asks, for the frost guard
+void satOnBoilerCsWrite(bool write, bool ack, float value);   // TASK-3911: the MsgID 1 write to the boiler and its answer, for the setpoint warnings
 void satOnBoilerCsFrame();               // TASK-3601: a MsgID 1 R or B frame, for SAT's setpoint delivery watch
 void satClearSafetyTrip();  // TASK-1159: the one place a SAT safety trip is cleared
 void satPublishMQTT();
