@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.1042+754da91.elf",
-  "note": "beta.1042, everything of RC5: 199544 -> 181776 B (-17768 B). Up to beta.1033 -968 B (TASK-3755 is the saving in it), then TASK-3905 and TASK-3906 together -16800 B, each step measured between two builds",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.1021+71cc6eb.elf",
+  "note": "beta.1021, TASK-3755: 204352 -> 199544 B (-4808 B), measured against the build of beta.1020 (13d671201) with the same sources apart from this change",
   "sections": {
-    ".iram0.text": 76068,
+    ".iram0.text": 92868,
     ".dram0.data": 30548,
-    ".dram0.bss": 75160
+    ".dram0.bss": 76128
   },
-  "total": 181776
+  "total": 199544
 }
