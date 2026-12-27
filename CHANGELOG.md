@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- API: `GET /api/v2/otgw/overrides` also returns `boot_id` and `control_revision`. `boot_id` is a random number for each start of the gateway. `control_revision` goes up when the gateway accepts a `TT`, `TC` or `GW` command, when the gateway changes mode and when the PIC restarts. A program that remembers what it set can compare both with its last answer: when one of them differs, it has to check again. The list `overrides` is unchanged. Made by @MrBambix. (GH #737, PR #750, TASK-3627, TASK-3852)
+- API: `GET /api/v2/otgw/overrides` also returns `boot_id` and `control_revision`. `boot_id` is a random number for each start of the gateway. `control_revision` goes up when the gateway accepts a `TT`, `TC` or `GW` command, when the gateway changes mode and when the PIC restarts. A program that remembers what it set can compare both with its last answer: when one of them differs, it has to check again. The number does not go up when the thermostat itself ends the setpoint, for example because somebody turns it; a program has to follow the room setpoint for that. The list `overrides` is unchanged. Made by @MrBambix. (GH #737, PR #750, TASK-3627, TASK-3852)
 
 ## [2.0.0-beta.1017] - 2026-12-27
 

@@ -140,6 +140,10 @@ recheck control state. The counter wraps to zero after 4294967295.
   Reads, retries, unchanged reports, replayed banners, MQTT reconnects and
   changes to the observed overrides array alone do not increment the counter.
 
+- **Not counted:** the thermostat itself ends a `TT=` or `TC=`, for example because
+  somebody turns it. A client has to follow the room setpoint for that.
+- A PIC can refuse a command, or never receive it, after it was counted.
+
 Use the pair to invalidate cached assumptions. It cannot establish command
 ownership, successful physical execution or the absence of other changes.
 
