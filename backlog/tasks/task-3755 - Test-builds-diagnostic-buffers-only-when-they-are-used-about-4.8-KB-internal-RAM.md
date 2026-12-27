@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-27T09:23:29Z'
+updated_date: '2026-12-27T10:24:01Z'
 field_updated_at:
   status: '2026-12-27T08:29:40.455Z'
   assignee: '2026-12-27T08:28:15.172Z'
-  content: '2026-12-27T09:23:29.839Z'
+  content: '2026-12-27T10:24:01.164Z'
 labels:
   - heap
   - diagnostics
@@ -22,6 +22,14 @@ workflow_history:
   - at: '2026-12-27T08:29:40Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T10:18:12Z'
+    checked: {ac: [1]}
+  - at: '2026-12-27T10:18:15Z'
+    checked: {ac: [3]}
+  - at: '2026-12-27T10:18:18Z'
+    checked: {ac: [4]}
+  - at: '2026-12-27T10:21:58Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -32,12 +40,12 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Null checks at all four users of g_restRows, with a test
+- [x] #1 Null checks at all four users of g_restRows, with a test
 - [ ] #2 The diagnostics give the same output as before when switched on, except the fields rmax_n1_p95, dur_p99_ms and life_p99_ms, which go
-- [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
-- [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
+- [x] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 - [ ] #5 The connect trace tables of the MQTT connection (sConnProbe and sConnTrace, 992 B, all builds) take memory only while the measurement runs, with the same output as before. It is a separate commit, and it is taken out again when Robert does not accept its ADR
-- [ ] #6 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
+- [x] #6 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -64,4 +72,18 @@ From otgw-heap, 2026-12-27, 09:58: ADR-425 (Proposed, not accepted) covers crite
 The new tests fail on the old code: 5 failed, 25 passed on a47ade5c0 (test_tcp_ring_diag, test_heaphold_hook, test_rest_gate_diag). The code for beta.1021 is not committed yet. The saving of 4,804 B is computed, not measured.
 
 Robert, typed in the coordinator session, 2026-12-27, 10:21: "Voer alleen memoryverbeteringen uit door heap die echt aangetoond zijn dat ze winst opleveren." The last criterion holds this. Point to settle: the description says that g_restRows, the heap-hold table and g_tcpRing exist in prerelease builds only, so those parts give no gain in the stable release; only the connect trace tables (#5) do.
+
+otgw-heap, 2026-12-27: AC1: mut3755.txt: with all safeguards 11 + 5 tests pass; each of the 7 safeguards removed in turn makes a test fail.
+
+otgw-heap, 2026-12-27: AC3: build of beta.1020 (13d671201) against beta.1021 (64ade68fd): static internal RAM 204352 -> 199544 B (-4808 B), start of the free memory also 4808 B lower, .ino.bin 2370640 -> 2370352 B. The baseline was lowered in the same commit.
+
+otgw-heap, 2026-12-27: AC4: evaluate.py --quick 115 passed, 0 failed; 15 affected test files, 121 passed (tests1021.txt).
+
+Read back by otgw-docs, 2026-12-27: the static memory and the start of the free memory of the images of beta.1020 and beta.1021 give the same figures (4808 B). The mutation and test logs were read, not run again; evaluate.py was not run again. #2 stays open: the output was not compared on a unit. Evidence: OTGW-field-data/_evidence/ram-20261227.
+
+otgw-heap, 2026-12-27, for #6: beta.1020 -> beta.1021: -4808 B (test builds only). beta.1023 -> beta.1025, the connect trace tables: 182744 -> 181760 B (-984 B), the free memory starts 984 B lower, .ino.bin +96 B; also in a stable build. Both measured on builds with the same other sources. The number on a unit follows for information; when 984 B stays within the noise there, that is reported as such.
+
+Read back by otgw-docs, 2026-12-27: check_static_ram.py on the images gives the same figures for both commits (4808 B and 984 B), and the free memory starts at 0x3fcb0eb8 in beta.1023 and at 0x3fcb0ae0 in beta.1025.
+
+Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (Recommended)", to the question whether he accepts ADR-425. The question named both parts: the tables of the connection measurement, and the table of the REST requests in test builds. The option said that it comes in RC5 as beta.1033, and that he is told when the measurement on a unit shows nothing. The status in the ADR itself is set on the RC5 lane, because the file is not on dev yet.
 <!-- SECTION:NOTES:END -->

@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-27T09:32:12Z'
-updated_date: '2026-12-27T10:02:31Z'
+updated_date: '2026-12-27T10:57:28Z'
 field_updated_at:
   status: '2026-12-27T10:02:29.061Z'
-  content: '2026-12-27T10:02:31.358Z'
+  content: '2026-12-27T10:57:28.380Z'
 labels:
   - github
   - pr
@@ -25,6 +25,16 @@ workflow_history:
   - at: '2026-12-27T10:02:29Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T10:57:18Z'
+    checked: {ac: [1]}
+  - at: '2026-12-27T10:57:21Z'
+    checked: {ac: [2]}
+  - at: '2026-12-27T10:57:23Z'
+    checked: {ac: [3]}
+  - at: '2026-12-27T10:57:26Z'
+    checked: {ac: [4]}
+  - at: '2026-12-27T10:57:28Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -45,11 +55,11 @@ https://github.com/rvdbreemen/OTGW-firmware/pull/752
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test with a target that changes often while the boiler acknowledges each one shows the false warning on the old code and none on the new code, for the Original OTGW and for the OTGW32
-- [ ] #2 The warning still comes, after the same time as before, when the boiler does not get the target; a host test shows it
-- [ ] #3 A pause with a target below 1 °C, where the timer is not cleared, is tried in a host test; when it gives a false warning it is repaired too
-- [ ] #4 The MQTT topic sat/setpoint_sync no longer gives the same false message, or the notes say why it stays
-- [ ] #5 The notes show with file:line that heating control, commands and safety checks do not change
+- [x] #1 A host test with a target that changes often while the boiler acknowledges each one shows the false warning on the old code and none on the new code, for the Original OTGW and for the OTGW32
+- [x] #2 The warning still comes, after the same time as before, when the boiler does not get the target; a host test shows it
+- [x] #3 A pause with a target below 1 °C, where the timer is not cleared, is tried in a host test; when it gives a false warning it is repaired too
+- [x] #4 The MQTT topic sat/setpoint_sync no longer gives the same false message, or the notes say why it stays
+- [x] #5 The notes show with file:line that heating control, commands and safety checks do not change
 - [ ] #6 The queue items get no extra fields, and static RAM stays within the limit, measured on the build
 - [ ] #7 Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it
 - [ ] #8 The affected tests pass and python evaluate.py --quick shows no new FAIL
@@ -59,4 +69,16 @@ https://github.com/rvdbreemen/OTGW-firmware/pull/752
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-27, otgw-docs: title, description and criteria rewritten by order of the coordinator (11:00), because the task is now the repair and no longer the review of the pull request. None of the old criteria was ticked. The old sixth criterion, a merge only after a yes of Robert, lapsed because the pull request is not merged.
+
+otgw-dev-2, 2026-12-27: Heating control, commands and safety checks do not change (read at 033a92071). The new function satOnBoilerCsWrite() (SATcontrol.ino:2766) writes only the two warning periods, the warning flag and its own static float. The warning flag is read at SATcontrol.ino:5936 (status), SATcontrol.ino:6486 (MQTT) and restAPI.ino:1188 (health part of the REST answer); the period of sat/setpoint_sync only at SATcontrol.ino:6721-6725. No control decision, command or safety check reads them. The only call is OTGW-Core.ino:6499, next to the existing satOnBoilerCsFrame(). The queue items are unchanged. New RAM by reading the code: one float; the build still has to confirm it.
+
+otgw-dev-2, 2026-12-27: Left as it was: while SAT is off, REST can still show a warning from before, until the first check after SAT is on again.
+
+otgw-dev-2, 2026-12-27: GH #751 and PR #752 are by dafik; the commit names them (Reported-by). PR #752 is not merged.
+
+otgw-dev-2, 2026-12-27: Not run: any build, any bench test, tests/test_sat_cs_delivery.py.
+
+Evidence for #1 to #5, commits 00af8af4a and 033a92071 (beta.1032, lane/gh751-1032, not on dev yet): tests/test_sat_setpoint_warning_3911.py, 7 tests. On the old code 5 fail, on the new code all pass, and each of ten versions with one mistake fails at least one test. #1: the recording of GH #751 (Original OTGW) and a target that changes before every check with only R and B lines (as on the OTGW32). #2: no answer, a refusal, invalid data, an answer of the gateway itself, another value written, and an answer without a write: the warning comes at the third check, 60 s after the first, as on the old code. #3: the old code gave the warning at once after a pause; repaired. #4: sat/setpoint_sync is repaired in the same way and also compares with the 30 C of the frost guard. Output: OTGW-field-data/_evidence/task-3911.
+
+Read back by otgw-docs, 2026-12-27: the test output and the code, not run again. The test compiles processOT() and the SAT functions from the source, but not the OT-Direct code that makes the lines; the bench of #7 covers that. The warning flag and the two periods are read only for the status, MQTT and REST, checked with git grep on 033a92071. #8 stays open until the full run: tests/test_sat_cs_delivery.py was not run (Defender). The affected run gave 34 of 36, and the two others passed after a repair of the test files.
 <!-- SECTION:NOTES:END -->

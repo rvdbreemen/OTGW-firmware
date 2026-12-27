@@ -3,14 +3,15 @@ id: TASK-3906
 title: >-
   Internal RAM: malloc and free move from IRAM to flash, about 6.6 kB, after a
   speed measurement
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T09:23:39Z'
+updated_date: '2026-12-27T11:10:23Z'
 field_updated_at:
+  status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T09:23:39.098Z'
+  content: '2026-12-27T11:10:23.593Z'
 labels:
   - heap
   - build
@@ -22,6 +23,17 @@ ordinal: 3862000
 workflow_history:
   - at: '2026-12-27T08:22:06Z'
     status: To Do
+  - at: '2026-12-27T10:18:54Z'
+    checked: {ac: [4]}
+  - at: '2026-12-27T10:18:56Z'
+    checked: {ac: [5]}
+  - at: '2026-12-27T10:18:59Z'
+    checked: {ac: [7]}
+  - at: '2026-12-27T10:19:02Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-27T10:21:49Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -39,12 +51,12 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 An ADR for this change is accepted by Robert before it goes to dev
-- [ ] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
+- [x] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
 - [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
-- [ ] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
-- [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [x] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
+- [x] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
-- [ ] #7 python evaluate.py --quick shows no new FAIL
+- [x] #7 python evaluate.py --quick shows no new FAIL
 - [ ] #8 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
 <!-- AC:END -->
 
@@ -58,4 +70,18 @@ Criterion 2, static analysis of the image of beta.1017 and the ROM, not a measur
 Criterion 3, the limits that stop the change are written down before any measurement: OTGW-field-data/_comms/bench-plan-rc5-ram.md, part 2.
 
 Robert, typed in the coordinator session, 2026-12-27, 10:21: "Voer alleen memoryverbeteringen uit door heap die echt aangetoond zijn dat ze winst opleveren." The last criterion holds this.
+
+otgw-heap, 2026-12-27: AC4: scripts/check_heap_flash.py gives 65 errors on the image of beta.1020, where the heap code is still in internal memory, and is green in the build of beta.1023.
+
+otgw-heap, 2026-12-27: AC5: beta.1022 against beta.1023: static internal RAM 189368 -> 182744 B (-6624 B), the free memory starts 6656 B lower, .ino.bin 2371088 -> 2370992 B (-96 B).
+
+otgw-heap, 2026-12-27: AC7: evaluate.py --quick 115 passed, 0 failed; 76 affected tests passed (tests1023.txt).
+
+otgw-heap, 2026-12-27: The speed is not measured yet; when it passes a stop limit in ADR-426, the commit goes out.
+
+Read back by otgw-docs, 2026-12-27: check_heap_flash.py, run on the images of beta.1020, 1021, 1022 and 1023, gives 65, 65, 65 and 0 errors; the free memory starts at 0x3fcb28b8 in 1022 and at 0x3fcb0eb8 in 1023, 6656 B lower. evaluate.py was not run again. Evidence: OTGW-field-data/_evidence/ram-20261227.
+
+otgw-heap, 2026-12-27, for #2: evidence isr_heap_proof.txt and isr_roles.txt in OTGW-field-data/_evidence/ram-20261227/, reviewed by otgw-docs on 2026-12-27: shown for firmware that only scans over Bluetooth; scripts/check_heap_flash.py refuses an image that can advertise, connect or synchronise. Limit: this is an analysis of code, not a trial on a unit.
+
+2026-12-27, for #2: ADR-426 was extended after the tick (a32c42526, not on dev yet) with esp_event_isr_post_to, a function for interrupts that calls free itself. That call never runs, because an event posted from an interrupt has no allocated data. WiFi has now been followed by two agent sessions, each with its own scripts (otgw-heap and otgw-dev-2); Bluetooth in full by otgw-heap and in part by otgw-dev-2. The second analysis tried to refute the conclusion and did not. Evidence: OTGW-field-data/_evidence/review-rc5-1023. The tick stays. Not shown on a unit. Read back by otgw-docs: the text, the output of the second analysis, and esp_event.c of our ESP-IDF at the cited lines; the machine code was not read again. The bench now also reports max_late_us for each run.
 <!-- SECTION:NOTES:END -->

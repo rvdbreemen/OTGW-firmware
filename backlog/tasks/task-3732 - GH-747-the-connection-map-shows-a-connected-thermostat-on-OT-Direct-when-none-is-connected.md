@@ -7,10 +7,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:13:50Z'
-updated_date: '2026-12-24T01:23:46Z'
+updated_date: '2026-12-27T10:56:15Z'
 field_updated_at:
   status: '2026-12-24T01:23:46.495Z'
-  content: '2026-12-24T01:23:46.495Z'
+  content: '2026-12-27T10:56:15.066Z'
 labels:
   - github
   - rc2-blocker
@@ -61,6 +61,12 @@ Bench, otgw-bench-tester 2026-12-23: PASS on .76, beta.772. Master mode without 
 AC6: reply posted 2026-12-23 with the public beta.774, read back: https://github.com/rvdbreemen/OTGW-firmware/issues/747#issuecomment-8005461967.
 
 In Review, not Done: two small display fixes from the UX review (the Dutch text for an absent thermostat and the round legend icon) are in beta.776, which is not on dev yet. All six criteria have their evidence. The GitHub issue stays open until the reporter answers.
+
+GitHub #747 is closed now, on the decision of Robert, interactive in the coordinator session, 2026-12-27, 11:46: "Nu al bij beta/RC". That is before the stable release: the repair is in v2.0.0-beta.1017 (RC4). The reply thanks the reporter, names the beta and says that the issue can be opened again. This replaces the line in the Final Summary that the issue stays open until the reporter answers. The question to Robert called this issue "grotendeels" (for the most part) in RC4.
+
+Closed on 2026-12-27 at 11:48. Not built from the suggestion of the reporter, and said so in the closing reply: the boiler link on OT-Direct still uses otgwconnected and not boilerconnected. No task for it.
+
+Robert, 2026-12-27, 11:53: "Maak er taken van." The part that was not built is now TASK-3915.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

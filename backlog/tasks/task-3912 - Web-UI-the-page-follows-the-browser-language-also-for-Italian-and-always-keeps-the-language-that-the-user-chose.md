@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-27T09:38:34Z'
-updated_date: '2026-12-27T10:13:17Z'
+updated_date: '2026-12-27T10:24:02Z'
 field_updated_at:
   status: '2026-12-27T09:38:50.558Z'
   assignee: '2026-12-27T09:38:50.558Z'
-  content: '2026-12-27T10:13:17.698Z'
+  content: '2026-12-27T10:24:02.824Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -63,4 +63,6 @@ Tests, all with the real page. tests/webui/lang-menu.test.mjs in headless Chrome
 Not verified: a real Italian browser on a real gateway with the pack from GitHub Pages; the tests answer for GitHub.
 
 Website, criterion 7: OTGW-site pull request 43, merge fc7e044, live on 2026-12-27 at 10:54. tools/check_lang.mjs in headless Chrome: 26 of 26 checks pass on the branch and again on the live site (10:57), 11 fail on the site before the change. Checked in Chrome only.
+
+Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (Recommended)", to the question whether he accepts ADR-428, with one sentence added about the address of the gateway in the home network. The status in the ADR itself is set on the RC5 lane, because the file is not on dev yet.
 <!-- SECTION:NOTES:END -->
