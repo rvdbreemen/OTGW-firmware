@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T19:59:05Z'
-updated_date: '2026-12-25T21:17:30Z'
+updated_date: '2026-12-27T05:40:18Z'
 field_updated_at:
-  content: '2026-12-25T21:17:30.328Z'
+  content: '2026-12-27T05:40:18.482Z'
 labels:
   - bug
   - needs-info
@@ -19,6 +19,8 @@ ordinal: 1438000
 workflow_history:
   - at: '2026-12-24T20:14:12Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-27T05:40:18Z'
+    checked: {ac: [3, 4, 5]}
 ---
 
 ## Description
@@ -31,9 +33,9 @@ A wired OTGW32 can stop answering around a missing weather value and a settings 
 <!-- AC:BEGIN -->
 - [x] #1 AC1 success path and settings, on an OTGW32 with RC2 or later, weather enabled, valid place, one WebSocket client, and never more requests at the same time than rest_max_inflight reports, 1 s ping: switch the weather setting off and on 3 times 10 s apart, write the same place twice (a no-op), write a changed place (starts a fetch 5 s later). Green = ping loss under 3 s, every 5 s REST probe answered within 5 s, crashlog none, lastreset unchanged, files and a table per step kept. Red = ping or REST stops for 10 s or more, or the unit resets: keep the run and record the second of each POST and of the 'Weather: fetching' line.
 - [x] #2 AC2 the same steps while the fetch fails, same green and red limits as AC1: the unit itself gets a temporary fixed WiFi address with a DNS server that does not answer. Nothing changes on the router, the network or other machines. The settings are saved first and put back. Other ways to fail (TCP connect dropped, server stalls) are listed under AC4 as not covered.
-- [ ] #3 AC3 result: if AC1 and AC2 are green, record 'not reproduced' with the tables and files. If either is red, name the limiter from counters taken during the run, not a guess: hd_min_free_heap and largest block per second around the fetch, hd_min_task and hd_min_phase (TASK-3499), a debug line at fetch start and end (prerelease only), the lwIP socket count; state which candidate it is: a DNS block on the webhook task, heap or largest-block starvation by HTTPClient and the socket, a loop stall in the settings flush, or another cause.
-- [ ] #4 AC4 what was NOT covered, written in the task: the wired W5500 netif and DHCP DNS (the bench unit is on WiFi), the tester's Home Assistant polling, the failing-fetch variants if AC2 could not run them
-- [ ] #5 AC5 only if red: name the fix options without choosing one: (A) require a minimum largest free block before a fetch, not only not HEAP_CRITICAL (SATweather.ino:487); (B) skip the fetch while another outbound job runs on the webhook task; (C) a literal-IP or cached fallback for the DNS step. Measure flash and RAM cost per option; KISS and YAGNI apply; no new counters unless AC3 shows they are needed. The fix itself is a separate task.
+- [x] #3 AC3 result: if AC1 and AC2 are green, record 'not reproduced' with the tables and files. If either is red, name the limiter from counters taken during the run, not a guess: hd_min_free_heap and largest block per second around the fetch, hd_min_task and hd_min_phase (TASK-3499), a debug line at fetch start and end (prerelease only), the lwIP socket count; state which candidate it is: a DNS block on the webhook task, heap or largest-block starvation by HTTPClient and the socket, a loop stall in the settings flush, or another cause.
+- [x] #4 AC4 what was NOT covered, written in the task: the wired W5500 netif and DHCP DNS (the bench unit is on WiFi), the tester's Home Assistant polling, the failing-fetch variants if AC2 could not run them
+- [x] #5 AC5 only if red: name the fix options without choosing one: (A) require a minimum largest free block before a fetch, not only not HEAP_CRITICAL (SATweather.ino:487); (B) skip the fetch while another outbound job runs on the webhook task; (C) a literal-IP or cached fallback for the DNS step. Measure flash and RAM cost per option; KISS and YAGNI apply; no new counters unless AC3 shows they are needed. The fix itself is a separate task.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -98,4 +100,8 @@ NOT covered (AC4):
 Evidence: OTGW-field-data/bench-76/3515/ (part1.out, part2.out, fixed.out, restore.out). The *.local files hold private values.
 
 AC1 and AC2 ticked by otgw-docs after reading w.py, part1.out, part2.out, part1.json and part2.json. Against the text: RC2 or later (855), one /ws client, ping every second with 0 lost, 94 and 99 REST probes all good, the cause of the last reset and the boot counter equal before and after each part, no crash log, the settings put back. The unit reported rest_max_inflight 4; the script sends one probe and one write at the same time at most. In part 2 the write of the new place fell together with a fetch that had just started (21:03:41); the fetch for that place followed at 21:03:49. The task stays open: the test bench has no cable.
+
+Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the files by otgw-docs. #3: both parts are green and the note of 2026-12-24 says "not reproduced", with the table. Files: OTGW-field-data/bench-76/3515/part1.out (94 REST probes, none bad, slowest 0.104 s, ping lost 0) and part2.out (99 probes, none bad, slowest 0.122 s, ping lost 0). #4: the list "NOT covered (AC4)" in the same note.
+
+#5: not applicable, AC1 and AC2 were green (decision of the coordinator, 2026-12-27, 06:41: this criterion holds only when a run is red). No fix options were written and nothing was measured for it. Still not proven: the report came from a gateway on a cable, and there is no such bench unit.
 <!-- SECTION:NOTES:END -->

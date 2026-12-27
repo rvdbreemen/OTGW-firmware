@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T07:23:24Z'
-updated_date: '2026-12-26T02:29:04Z'
+updated_date: '2026-12-27T05:40:22Z'
 field_updated_at:
-  content: '2026-12-26T02:29:04.638Z'
   status: '2026-12-26T02:29:04.638Z'
+  content: '2026-12-27T05:40:22.999Z'
 labels:
   - network
   - otgw32
@@ -29,6 +29,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-27T05:40:22Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -58,7 +60,7 @@ Built after TASK-3846, TASK-3838, TASK-2038 and TASK-3790.
 - [x] #4 No restart when WiFi is connected, when the cable gets an address, when the limit of 3 is reached, or a second time after a restart without a cable that worked
 - [x] #5 The existing tests for the cable are green
 - [x] #6 Image size and static RAM are measured against the build before it, and both stay under their limits
-- [ ] #7 Release notes and manual do not say that this repairs a hang that users reported
+- [x] #7 Release notes and manual do not say that this repairs a hang that users reported
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -73,4 +75,6 @@ Built after TASK-3846, TASK-3838, TASK-2038 and TASK-3790.
 #6: Sizes of 2.0.0-beta.934+888ed60 against 2.0.0-beta.923+6454054, for TASK-2038, TASK-3790, TASK-3791, TASK-3838, TASK-3846, TASK-3851, TASK-3858, TASK-3860 and TASK-3862 together: image 2365728 B against 2362960 B, limit 2376335 B; static RAM 221788 B against 221768 B, baseline 224248 B. scripts/check_static_ram.py passes. Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, lines of 01:46. This change adds no static RAM.
 
 #7 stays open: the release notes of RC3 do not exist yet. Not shown on a real gateway with a cable.
+
+Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the files by otgw-docs. #7: the release notes of beta.934, 999 and 1017 say that the restart may help with a gateway that dropped off the network, "but we do not know that"; 999 and 1017 say that the cause of the reports is not known. The manual (docs/manuals/en/ch06-network.md and nl/h06-netwerk.md) says what the gateway does and names no report. The other chapters were searched by word, not read in full.
 <!-- SECTION:NOTES:END -->

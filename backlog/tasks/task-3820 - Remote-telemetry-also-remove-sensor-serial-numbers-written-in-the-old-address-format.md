@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:28:56Z'
-updated_date: '2026-12-25T23:55:40Z'
+updated_date: '2026-12-27T05:40:21Z'
 field_updated_at:
-  content: '2026-12-25T23:55:40.613Z'
+  content: '2026-12-27T05:40:21.523Z'
 labels:
   - remote-telemetry
   - privacy
@@ -19,6 +19,8 @@ ordinal: 3776000
 workflow_history:
   - at: '2026-12-25T23:28:57Z'
     status: In Progress
+  - at: '2026-12-27T05:40:21Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -39,13 +41,17 @@ Known gap that stays: the short number of a sensor that was not found at the las
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real getDallasAddress() and the real filter: a number in the old format is removed from a diagnostic line, an MQTT topic and an MQTT value. Red on the old code, green on the fix.
-- [ ] #2 Ordinary words, counters and time stamps of the same length stay readable (host test).
-- [ ] #3 docs/telemetry/field-list.md says what the filter does after the change; the consent text and its version do not change.
+- [x] #1 Host test on the real getDallasAddress() and the real filter: a number in the old format is removed from a diagnostic line, an MQTT topic and an MQTT value. Red on the old code, green on the fix.
+- [x] #2 Ordinary words, counters and time stamps of the same length stay readable (host test).
+- [x] #3 docs/telemetry/field-list.md says what the filter does after the change; the consent text and its version do not change.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25, otgw-dev, beta.929. Host tests: test_remote_telemetry_short_sensor_number_3820.py 14 green, test_remote_telemetry_digit_serials_3793.py 11 green, test_remote_telemetry_location_leak.py 44 green, test_remote_telemetry_no_addresses.py 8 green. On the code before it 9 tests of the first file are red, by assertion and without an error. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: no static RAM and about 150 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. Not shown on a real gateway. No tick in this note.
+
+Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the files by otgw-docs. #1: tests/test_remote_telemetry_short_sensor_number_3820.py compiles the real getDallasAddress() and the real filter; it covers a debug line, an MQTT topic, an MQTT value, a Home Assistant config and a request body. Old code: red (OTGW-field-data/_comms/rc3-net-20261225/results/r1/wt-rc3-net_old3820.txt). New code: 14 of 14 green on f07e5796e (OTGW-field-data/_evidence/rc4-full/result.txt). #2: test_words_counters_and_time_stamps_of_the_same_length, in the same green run. #3: commit 5ff758e77 changes three lines of docs/telemetry/field-list.md; CONSENT_VER_CURRENT is 1 before that commit and on dev, and the commit does not touch the consent text.
+
+Limit, also in field-list.md: the short number of a sensor that is no longer connected stays readable.
 <!-- SECTION:NOTES:END -->

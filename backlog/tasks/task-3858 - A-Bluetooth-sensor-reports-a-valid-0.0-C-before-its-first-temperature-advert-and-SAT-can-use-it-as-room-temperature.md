@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-26T07:41:21Z'
+updated_date: '2026-12-27T05:40:24Z'
 field_updated_at:
   status: '2026-12-26T00:22:58.448Z'
   assignee: '2026-12-26T00:22:58.448Z'
-  content: '2026-12-26T07:41:21.176Z'
+  content: '2026-12-27T05:40:24.452Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -84,4 +84,6 @@ Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the l
 2026-12-26 otgw-docs, evidence opened and read. #3: on dev in 888ed6024 (beta.934). REST, MQTT and remote telemetry: tests/test_ble_no_temperature_3858.py, old code red, new code green. Web page: tests/webui/ble-no-temperature-yet.test.mjs is red on the old page (the row of a sensor without any value was empty) and green on the new one (a dash). Evidence: OTGW-field-data/_evidence/task-3858-934/. The dash was seen in the browser test only: the OTGW32 that ran beta.934 has no Bluetooth sensor, and the unit with sensors ran beta.923, where the row was empty. #4 stays open.
 
 2026-12-26 otgw-docs, for otgw-bench-63, evidence opened and read, no tick changed. #3, web page, on an Original OTGW with an S3 module, 2.0.0-beta.934+888ed60: the chosen Bluetooth sensor has no value yet and its row shows a dash; on beta.923 that row was empty. The three sensors that are heard show their values. Controls in the browser on the same page: the made-up answer of beta.895 shows 0 degrees and 0 %, and with only a humidity the row shows a dash and 55.5 %. MQTT: see the note of beta.923. Remote telemetry was not checked. Not a part of #3: the page shows a temperature of the gateway unrounded, for example 21.610001 degrees. Evidence: OTGW-field-data/bench-63/934/page_ble.out, ledger of beta.934, line of 08:40.
+
+#4 stays open, 2026-12-27 (otgw-dev-2): a test for a battery level and a humidity without any temperature is ready, commit c0b1b5488, local, not on dev. The sensor list (REST) and the topics of the sensor itself show both at once; red on five wrong versions, green on the real code (OTGW-field-data/_evidence/task-3858-battery/red.out). Not so for the topics sat/ble_battery and sat/ble_humidity and the fields ble_battery and ble_humidity in the SAT status: these wait until there is a temperature (SATble.ino:991-996 and 1083-1088).
 <!-- SECTION:NOTES:END -->
