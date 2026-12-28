@@ -1,7 +1,7 @@
 ---
 id: "ADR-424"
 title: "FreeRTOS functions that no interrupt uses run from flash (extends ADR-373)"
-status: "Accepted"
+status: "Deprecated"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -23,7 +23,22 @@ context_scope: "selective"
 
 ## Status
 
-Accepted, 2026-12-27.
+Deprecated, 2026-12-28: withdrawn by Robert after the speed was measured. It was never in a public release.
+
+**Not in the firmware.** 2.0.0-beta.1043, with this change, was slower on an OTGW32 than RC4 (2.0.0-beta.1017), and one figure passed the 20 % that Robert had set as the limit for RC5. Measured in the order 1017, 1043, 1017, 1043, without errors:
+
+| OTGW32 without PSRAM | RC4, two runs | beta.1043, two runs | Difference |
+|---|---|---|---|
+| `device/info`, median | 92.7 and 90.6 ms | 111.5 and 109.8 ms | +21 % |
+| `device/info`, p95 | 128 and 129 ms | 157 and 155 ms | +21 % |
+| `sat/status`, median | 76.8 and 79.3 ms | 87.5 and 87.3 ms | +12 % |
+| Loading the web page, median | 1161 and 1142 ms | 1312 and 1283 ms | +13 % |
+
+The OpenTherm messages were not late in any run. On an Original OTGW with PSRAM the medians were at most 8 % slower.
+
+**What this does not show:** the share of this change. beta.1043 also holds other changes since RC4, and this change was not measured apart.
+
+Robert, interactive in the coordinator session, chose to take the change out (2026-12-28T05:54:07Z): "Flash-stap terugdraaien". On what to do with this decision and its task he answered (2026-12-28T05:55:10Z): "Intrekken, taak sluiten". The advice, to keep both and measure this change apart after 2.0.0, was not chosen.
 
 ## Status History
 
@@ -38,6 +53,11 @@ status_history:
     status: Accepted
     changed_by: "User: Robert van den Breemen"
     reason: "Robert accepted it together with ADR-426, interactive in the coordinator session on 2026-12-27 at 16:15 (2026-12-27T15:15:03Z): 'Beide nu accepteren'. The question said that the gain is proven on an OTGW32, that the load trial passed on an Original OTGW (541 writes, no crash), and that three things are open: whether it gets slower, the load trial on an OTGW32, and that the safety on the OTGW32 rests on the analysis of the code for now. The advice, to measure first, was not chosen. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-28
+    status: Deprecated
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive in the coordinator session on 2026-12-28 (2026-12-28T05:55:10Z): 'Intrekken, taak sluiten'. beta.1043 with this change answered device/info 21 % slower than RC4 on an OTGW32, against a limit of 20 %; the share of this change was not measured apart. The change is not in the firmware"
     changed_via: adr-kit lifecycle
 ```
 
@@ -126,7 +146,7 @@ The check on the first build with this change found one more caller, which the r
 **Trade-offs**
 
 - The firmware file grows by 736 B.
-- A moved function runs a little slower when its code is not in the flash cache. Queues and locks between tasks are among them. The bench compares this with the build before; that was not measured yet when Robert accepted this.
+- A moved function runs a little slower when its code is not in the flash cache. Queues and locks between tasks are among them. The bench compares this with the build before; that was not measured yet when Robert accepted this. The figures measured later are under Status.
 - Another framework version stops the build until someone compares the list again.
 
 **Risks and mitigations**
