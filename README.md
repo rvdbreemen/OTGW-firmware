@@ -8,11 +8,20 @@
 
 - Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take the [latest stable release](https://github.com/rvdbreemen/OTGW-firmware/releases/latest) (currently v1.7.11) and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta; the latest version is release candidate 5 (RC5).
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta; the latest version and final release candidate is release candidate 5 (RC5, v2.0.0-beta.1044).
 
-> **Disclaimer: v2.0.0-beta.1044 is the fifth release candidate (RC5) for 2.0.0.** It is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of RC5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044) first, including the known issues.
+<!-- RELEASE 2.0.0: when 2.0.0 is published (see docs/releases/2.0.0_RELEASE_CHECKLIST.md), change exactly these things in this file:
+  1. The bullet above that starts "Your gateway has a LOLIN S3 Mini (ESP32-S3)": say that 2.0.0 is the stable release and link the 2.0.0 release notes (https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0), not RC5.
+  2. The block below: replace it with the stable wording "v2.0.0 is the first stable release of the 2.x firmware" and links to the 2.0.0 release notes, docs/releases/RELEASE_NOTES_2.0.0.md and docs/releases/CHANGELOG_2.0.0.md; keep the 1.x pointer with the latest 1.x version of that day (v1.7.11 when prepared).
+  3. The Documentation table: the "Release notes" row goes to docs/releases/RELEASE_NOTES_2.0.0.md, plus a row for docs/releases/CHANGELOG_2.0.0.md.
+  4. Check the "latest version" wording in Quick Start and Hardware Support still names the right 1.x and 2.0.0 versions.
+  5. Then delete this comment; also fill or remove every <<...>> in docs/releases/RELEASE_NOTES_2.0.0.md, delete its header comment and update its "Current state" paragraph to the released version.
+-->
+> **Current state: release candidate 5 (v2.0.0-beta.1044, published 2026-12-28) is the final release candidate for 2.0.0.** If no blocking findings come in, 2.0.0 is released from it; until then the latest version is beta.1044 (RC5) and it is not a stable release yet. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of RC5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044) first, including the known issues.
 >
-> If you need a gateway that just works, stay on the 1.x line for now: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x) and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
+> The release notes prepared for the stable 2.0.0 release are in [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md) (not published yet; they carry `<<...>>` markers for the facts that only exist at the release moment). The whole 2.0.0 line is in [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md).
+>
+> If you need a gateway that just works, stay on the 1.x line for now: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x) (latest stable v1.7.11) and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
 
 OTGW-firmware turns the NodoShop OpenTherm Gateway into a networked smart heating controller. It runs on an ESP32-S3 (LOLIN S3 Mini) in the traditional NodoShop OTGW with the PIC co-processor, monitors the OpenTherm bus between your thermostat and boiler, and connects your heating system to your home automation platform via MQTT, a browser-based web interface and a REST API. Firmware 2.0 supports two hardware configurations, described under [Hardware Support](#hardware-support).
 
@@ -342,6 +351,9 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
+| Release notes 2.0.0 (prepared, not published yet) | [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md) |
+| Complete changelog of the 2.0.0 line | [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md) |
+| Release checklist 2.0.0 | [docs/releases/2.0.0_RELEASE_CHECKLIST.md](docs/releases/2.0.0_RELEASE_CHECKLIST.md) |
 
 ---
 
