@@ -1,6 +1,6 @@
 // TASK-3525 (ADR-357 items 1 and 5): the Hardware board setting.
 //  - Settings > System shows "Hardware board" with five options in the ADR-357 order: Auto-detect (0),
-//    OTGW Classic (LOLIN S3 Mini) (1), OTGW Classic (LOLIN S3 Mini Pro) (3), OTGW32 (2), DIYLESS shields on LOLIN S3 Mini (4).
+//    Original OTGW (LOLIN S3 Mini) (1), Original OTGW (LOLIN S3 Mini Pro) (3), OTGW32 (2), DIYLESS shields on LOLIN S3 Mini (4).
 //    The values keep their meaning; only labels and order are new.
 //  - A note under the row when the board is ambiguous for auto-detect: boardmode 0, no PIC (device/info
 //    otcommandinterface not PIC) and a LOLIN module by eFuse (device/info module_kind 'flash-psram', TASK-3529).
@@ -56,8 +56,8 @@ async function look(opts, shotName) {
 
 const OPTIONS = [
   ['0', 'Auto-detect'],
-  ['1', 'OTGW Classic (LOLIN S3 Mini)'],
-  ['3', 'OTGW Classic (LOLIN S3 Mini Pro)'],
+  ['1', 'Original OTGW (LOLIN S3 Mini)'],
+  ['3', 'Original OTGW (LOLIN S3 Mini Pro)'],
   ['2', 'OTGW32'],
   ['4', 'DIYLESS shields on LOLIN S3 Mini'],
 ];

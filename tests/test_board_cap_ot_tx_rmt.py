@@ -46,7 +46,7 @@ class BoardCapOtTxRmt(unittest.TestCase):
 
     def test_only_otgw32_profile_has_it(self):
         caps = profile_caps(read(BOARDS))
-        self.assertEqual(set(caps), {"otgw32", "otgw-classic", "diyless-s3mini"} | (set(caps) - {"otgw32", "otgw-classic", "diyless-s3mini"}))
+        self.assertEqual(set(caps), {"otgw32", "otgw-original", "diyless-s3mini"} | (set(caps) - {"otgw32", "otgw-original", "diyless-s3mini"}))
         self.assertIn("BOARD_CAP_OT_TX_RMT", caps["otgw32"])
         for slug, c in caps.items():
             if slug != "otgw32":

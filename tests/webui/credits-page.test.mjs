@@ -124,7 +124,7 @@ test('TASK-3461: the software card lists the library authors and the closing lin
 test('TASK-3461: the new titles exist in the built-in English and every pack, the dropped key is gone', () => {
   assert.match(JS, /"about_otgw": "OTGW makers"/);
   assert.match(JS, /"about_software": "Software we build upon"/);
-  assert.match(JS, /"about_tim": "Designed the hardware of the OTGW Classic board from Nodo Shop and the OTGW32 PCB\."/);
+  assert.match(JS, /"about_tim": "Designed the hardware of the Original OTGW board from Nodo Shop and the OTGW32 PCB\."/);
   assert.ok(!/"about_credits"/.test(JS), 'about_credits still in v2.js');
   for (const [l, d] of PACKS) {
     assert.ok(d.h_set.about_otgw && d.h_set.about_software && d.h_set.about_tim, l + ': new keys missing');

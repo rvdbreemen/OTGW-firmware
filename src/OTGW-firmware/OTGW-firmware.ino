@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.1044
+**  Version  : v2.0.0-beta.1045
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -308,7 +308,7 @@ static void resolveHardwareMode(bool earlyI2c) {
       settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
       writeSettings(false);
       storeBoardModeHint(settings.iBoardMode);
-      SetupDebugf(PSTR("Board mode: DIYLESS selected but a live PIC was found -> correcting to Classic %s (iBoardMode=%d)\r\n"),
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but a live PIC was found -> correcting to Original OTGW %s (iBoardMode=%d)\r\n"),
                   state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
     } else if (!isDiylessModulePossible()) {
       char model[24];
@@ -346,7 +346,7 @@ static void resolveHardwareMode(bool earlyI2c) {
     if (isPICEnabled()) {
       settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
       writeSettings(false);
-      SetupDebugf(PSTR("Board mode: forced OT-Direct but a live PIC was found -> correcting to Classic %s (iBoardMode=%d) -- TASK-1031 recovery\r\n"),
+      SetupDebugf(PSTR("Board mode: forced OT-Direct but a live PIC was found -> correcting to Original OTGW %s (iBoardMode=%d) -- TASK-1031 recovery\r\n"),
                   state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
     } else {
       OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
@@ -384,7 +384,7 @@ static void resolveHardwareMode(bool earlyI2c) {
       }
       if (picFound) {
         settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;   // Classic: Pro (3) or S3 Mini (1)
-        SetupDebugf(PSTR("Board mode: auto -> Classic %s (persisting iBoardMode=%d)\r\n"),
+        SetupDebugf(PSTR("Board mode: auto -> Original OTGW %s (persisting iBoardMode=%d)\r\n"),
                     state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
       } else {
         // No live PIC after retries. Run as OTGW32/OT-Direct for THIS boot, but do NOT
@@ -408,7 +408,7 @@ static void resolveHardwareMode(bool earlyI2c) {
           // floating, and the per-minute PR=A probe (doTaskEvery60s) can only find a
           // PIC that came up late through an open UART; its banner reply then
           // re-enables the PIC (applyPICBannerInfo) without a reboot.
-          SetupDebugln(F("Board mode: auto -> no PIC on a LOLIN module (Classic) -> OT-Direct not started (TASK-1730)"));
+          SetupDebugln(F("Board mode: auto -> no PIC on a LOLIN module (Original OTGW) -> OT-Direct not started (TASK-1730)"));
         }
       }
       // Persist ONLY a positive (Classic 1/3) verdict; a no-PIC result stays

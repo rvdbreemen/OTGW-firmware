@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OLED.ino
-**  Version  : v2.0.0-beta.1044
+**  Version  : v2.0.0-beta.1045
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -564,7 +564,7 @@ void initOLEDBeforeDetect() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   if (probeOLED()) {
     oledStart(false);
-    log_e("[oled] no display on the Classic I2C pins, found one on %d/%d before board detection",
+    log_e("[oled] no display on the Original OTGW I2C pins, found one on %d/%d before board detection",
           PIN_I2C_SDA, PIN_I2C_SCL);
     return;
   }

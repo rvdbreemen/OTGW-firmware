@@ -133,8 +133,8 @@ test('registration, unit 1: the report after a firmware change', { skip: !CHROME
     }
   });
   await t.test('R5 a board without PSRAM, on the cable; and PSRAM that is in the chip but did not start', async () => {
-    const a = await record({ device: { psram_size: 0, efuse_psram_cap: 0, flash_size: 4 * MB, networkmode: 'Ethernet', ethernetpresent: 'true', hardware_type: 'otgw-classic', hardwaremode: 'PIC', chip_model: 'unknown' }, rt: { psram: false } });
-    assert.deepEqual([a.psram_mb, a.flash_mb, a.net, a.wired, a.board, a.chip], ['0', '4', 'ethernet', 'yes', 'otgw-classic', 'unknown']);
+    const a = await record({ device: { psram_size: 0, efuse_psram_cap: 0, flash_size: 4 * MB, networkmode: 'Ethernet', ethernetpresent: 'true', hardware_type: 'otgw-original', hardwaremode: 'PIC', chip_model: 'unknown' }, rt: { psram: false } });
+    assert.deepEqual([a.psram_mb, a.flash_mb, a.net, a.wired, a.board, a.chip], ['0', '4', 'ethernet', 'yes', 'otgw-original', 'unknown']);
     const b = await record({ device: { psram_size: 0, efuse_psram_cap: 2, ethernetpresent: false } });
     assert.deepEqual([b.psram_mb, b.wired], ['2', 'no']);
   });

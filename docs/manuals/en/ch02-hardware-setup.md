@@ -56,8 +56,8 @@ In the web UI, Settings, System, **Hardware board** tells the firmware which boa
 | Option | Value | Use it for |
 |---|---|---|
 | Auto-detect (default) | 0 | The Original OTGW and the OTGW32. A PIC that answers means an Original OTGW (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
-| OTGW Classic (LOLIN S3 Mini) | 1 | An Original OTGW with a LOLIN S3 Mini. |
-| OTGW Classic (LOLIN S3 Mini Pro) | 3 | An Original OTGW with a LOLIN S3 Mini Pro. |
+| Original OTGW (LOLIN S3 Mini) | 1 | An Original OTGW with a LOLIN S3 Mini. |
+| Original OTGW (LOLIN S3 Mini Pro) | 3 | An Original OTGW with a LOLIN S3 Mini Pro. |
 | OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Original OTGW. |
 | DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On an Original OTGW, a PIC that answers switches it to Original OTGW; on any other module it falls back to Auto-detect. |
 

@@ -35,7 +35,7 @@ On a working Original OTGW they read `"PIC"` and `"PIC"`. `Degraded` means the f
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on an Original OTGW. While you are troubleshooting, the Original OTGW option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on an Original OTGW: those are boards without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **Original OTGW (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on an Original OTGW. While you are troubleshooting, the Original OTGW option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on an Original OTGW: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -49,7 +49,7 @@ The **Hardware board** setting decides how often it tries and what it remembers 
 | Hardware board | What happens at boot |
 |---|---|
 | Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Original OTGW", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
-| OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
+| Original OTGW (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
 | OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers, it starts OT-Direct, which is wrong for an Original OTGW. |
 | DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for an Original OTGW. |
 

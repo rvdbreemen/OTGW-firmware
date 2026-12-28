@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """TASK-1552: the S0, relay-output and Dallas pins never land on a pin the board drives.
 
-The settings defaults came over from 1.x (S0 GPIO 12, output GPIO 16). On the OTGW Classic
+The settings defaults came over from 1.x (S0 GPIO 12, output GPIO 16). On an Original OTGW
 with a LOLIN S3 Mini, 12 is the PIC reset and 16 is LED1; with an S3 Mini Pro, 12 is the I2C
 SDA of the 0x26 watchdog and the OLED. initS0Count(), validateGPIOOutputsConfig() and
 initSensors() now refuse such a pin via isBoardReservedPin().

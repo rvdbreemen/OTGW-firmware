@@ -58,8 +58,8 @@ In de webinterface, Instellingen, Systeem, vertelt **Hardwarebord** de firmware 
 | Optie | Waarde | Gebruik |
 |---|---|---|
 | Automatisch herkennen (standaard) | 0 | De Original OTGW en de OTGW32. Een PIC die antwoordt betekent een Original OTGW (S3 Mini of S3 Mini Pro, onderscheiden door de IMU van de Pro) en wordt onthouden; geen PIC betekent OTGW32 voor die start, behalve op een LOLIN-module: daar start OT-Direct dan niet. |
-| OTGW Classic (LOLIN S3 Mini) | 1 | Een Original OTGW met een LOLIN S3 Mini. |
-| OTGW Classic (LOLIN S3 Mini Pro) | 3 | Een Original OTGW met een LOLIN S3 Mini Pro. |
+| Original OTGW (LOLIN S3 Mini) | 1 | Een Original OTGW met een LOLIN S3 Mini. |
+| Original OTGW (LOLIN S3 Mini Pro) | 3 | Een Original OTGW met een LOLIN S3 Mini Pro. |
 | OTGW32 | 2 | De OTGW32. Een PIC die antwoordt zet hem toch terug naar Original OTGW. |
 | DIYLESS-shields op LOLIN S3 Mini | 4 | De DIYLESS-stapel hierboven. Draait alleen op een LOLIN S3 Mini (de firmware leest het moduletype uit de eFuse van de chip) waarop geen PIC antwoordt. Op een Original OTGW zet een PIC die antwoordt hem naar Original OTGW; op elke andere module valt hij terug op Automatisch herkennen. |
 

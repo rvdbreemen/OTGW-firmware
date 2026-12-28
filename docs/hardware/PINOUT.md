@@ -206,7 +206,7 @@ accessors, one owner per boot. Ethernet inits only in OTDirect mode):
 
 Verified against the WEMOS `S3_MINI_PRO` schematic (P2/P3 "Pins" sheet) and the
 Arduino variant `lolin_s3_mini_pro/pins_arduino.h`. The Pro stays the
-`otgw-classic` hardware-type slug (ADR-113); the module distinction is
+`otgw-original` hardware-type slug (ADR-113); the module distinction is
 diagnostic only.
 
 Historical combo rationale: `docs/hardware/combo-esp32-s3-pinout.md`,

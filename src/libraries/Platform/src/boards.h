@@ -29,7 +29,7 @@
 // ---- Board selection ------------------------------------------------------
 // Build flags should define exactly one BOARD_* macro, e.g.:
 //   -DBOARD_NODOSHOP_ESP32          (Nodoshop OTGW32 with ESP32-S3, OTDirect)
-//   -DBOARD_NODOSHOP_ESP32_CLASSIC  (LOLIN S3 Mini in the OTGW Classic D1-mini
+//   -DBOARD_NODOSHOP_ESP32_CLASSIC  (LOLIN S3 Mini in the Original OTGW D1-mini
 //                                    socket: PIC gateway, compile-time — no
 //                                    runtime detection)
 //   -DBOARD_NODOSHOP_ESP32_COMBO    (one ESP32-S3 binary: PIC *or* OTDirect,
@@ -38,7 +38,7 @@
 // When no board is explicitly selected, auto-detect from the platform.
 
 // The combo board (ADR-127, reviving ADR-125 with the verified Classic-on-S3
-// pin map) is a single ESP32-S3 binary that runs on EITHER an OTGW Classic PCB
+// pin map) is a single ESP32-S3 binary that runs on EITHER an Original OTGW PCB
 // (PIC present) OR an OTGW32 (OTDirect). It reuses the full OTGW32 pin map +
 // capability set as its base and layers the verified Classic pins + HAS_PIC on
 // top (see the "combo delta" block at end of file). So it derives the ESP32
@@ -146,9 +146,9 @@ typedef uint16_t SAT_RING_IDX_T;
 // ---------------------------------------------------------------------------
 #elif defined(BOARD_NODOSHOP_ESP32_CLASSIC)
 // ---------------------------------------------------------------------------
-// OTGW Classic PCB with a LOLIN S3 Mini (ESP32-S3) in the D1-mini socket.
+// Original OTGW PCB with a LOLIN S3 Mini (ESP32-S3) in the D1-mini socket.
 //
-// Same Nodoshop Classic hardware as the ESP8266 board above — PIC gateway,
+// Same Nodoshop Original OTGW hardware as the ESP8266 board above — PIC gateway,
 // 0x26 I2C watchdog, optional I2C OLED — but with an S3 Mini instead of a
 // D1 mini. The S3 Mini is footprint-compatible: each Classic signal lands on
 // the S3 GPIO at the matching D1-mini hole. Mapping verified against the
@@ -190,9 +190,9 @@ typedef uint16_t SAT_RING_IDX_T;
 #define HAS_SAT_BLE          1  // S3 BLE radio present (SATble room sensors)
 #define HAS_WEATHER_FORECAST 1  // S3 RAM budget allows the hourly forecast arrays
 #define HAS_REST_TX_COALESCING 1  // same sync-WebServer stall as OTGW32 (TASK-743)
-#define HW_TYPE_NAME      "otgw-classic"  // Static hardware-type slug / board class (ADR-113)
+#define HW_TYPE_NAME      "otgw-original"  // Static hardware-type slug / board class (ADR-113)
 #define BOARD_FIXED_CAPS  (BOARD_CAP_PIC | BOARD_CAP_OUTPUT_PIN)   // fixed Classic build (ADR-357)
-#define BOARD_NAME        "Nodoshop OTGW Classic (ESP32-S3)"  // Display string (boardName())
+#define BOARD_NAME        "Nodoshop OTGW Original (ESP32-S3)"  // Display string (boardName())
 #define HAS_LEDC_LED      1    // S3 ledc PWM dimming, same as OTGW32
 // LED PWM brightness (ledc, 8-bit; active-LOW LEDs use output inversion)
 #define LED_BRIGHTNESS    5
@@ -223,7 +223,7 @@ typedef uint16_t SAT_RING_IDX_T;
 // ---------------------------------------------------------------------------
 // Combo board delta (ADR-127) — applied ON TOP of the OTGW32 (ESP32-S3) base.
 //
-// One ESP32-S3 binary that boot-detects PIC (OTGW Classic PCB) vs OTDirect
+// One ESP32-S3 binary that boot-detects PIC (Original OTGW PCB) vs OTDirect
 // (OTGW32) and drives the matching subsystem. The OTGW32 peripheral pin map +
 // capability flags above are the base; here we add the field-verified
 // Classic-on-S3 pins (same map as BOARD_NODOSHOP_ESP32_CLASSIC above) and flip
@@ -285,7 +285,7 @@ typedef uint16_t SAT_RING_IDX_T;
   #define PIN_CLASSIC_LED2     4    // D0 hole (active LOW)
 
   // ---- Classic-on-S3-Mini-Pro pins (ADR-158) ------------------------------
-  // A LOLIN S3 Mini PRO dropped into the same OTGW Classic socket. The Pro
+  // A LOLIN S3 Mini PRO dropped into the same Original OTGW socket. The Pro
   // reroutes its 2x8 headers to free GPIO 33-36 for its on-board TFT, so the
   // GPIO behind each D1-mini hole differs from the plain S3 Mini. Verified
   // against the WEMOS S3_MINI_PRO schematic (P2/P3 "Pins" sheet) + the Arduino
@@ -367,13 +367,13 @@ typedef uint16_t SAT_RING_IDX_T;
       { PIN_BUTTON, PIN_CONFIG_BUTTON, PIN_LED1, PIN_LED2, PIN_LED_GREEN, PIN_I2C_SCL, PIN_I2C_SDA,
         PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT, PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, PIN_STEPUP_ENABLE,
         PIN_BYPASS_RELAY, PIN_SPI_CS, PIN_SPI_INT, PIN_SPI_RST, PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, -1 } },
-    { "otgw-classic", "Nodoshop OTGW Classic (LOLIN S3 Mini)",
+    { "otgw-original", "Nodoshop OTGW Original (LOLIN S3 Mini)",
       PIN_CLASSIC_I2C_SDA, PIN_CLASSIC_I2C_SCL, PIN_CLASSIC_BUTTON, PIN_CLASSIC_LED1, PIN_CLASSIC_LED2,
       -1, -1, -1, -1,
       BOARD_CAP_PIC | BOARD_CAP_OUTPUT_PIN,
       { PIN_PIC_RX, PIN_PIC_TX, PIN_PIC_RST, PIN_CLASSIC_I2C_SCL, PIN_CLASSIC_I2C_SDA, PIN_CLASSIC_BUTTON,
         PIN_CLASSIC_LED1, PIN_CLASSIC_LED2, PIN_PIXEL_MINI, -1 } },
-    { "otgw-classic", "Nodoshop OTGW Classic (LOLIN S3 Mini Pro)",
+    { "otgw-original", "Nodoshop OTGW Original (LOLIN S3 Mini Pro)",
       PIN_CLASSIC_PRO_I2C_SDA, PIN_CLASSIC_PRO_I2C_SCL, PIN_CLASSIC_PRO_BUTTON, PIN_CLASSIC_PRO_LED1,
       PIN_CLASSIC_PRO_LED2,
       -1, -1, -1, -1,

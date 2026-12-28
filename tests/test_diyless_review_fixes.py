@@ -305,8 +305,8 @@ struct { struct { HwMode eMode; bool bDiyless; } hw; } state;
     def test_hardware_type_controls(self):
         self.assertEqual(self.hw_type("HW_MODE_OT_DIRECT", 0), "otgw32")
         self.assertEqual(self.hw_type("HW_MODE_OT_DIRECT", 2), "otgw32")
-        self.assertEqual(self.hw_type("HW_MODE_PIC", 1), "otgw-classic")
-        self.assertEqual(self.hw_type("HW_MODE_PIC", 4), "otgw-classic")   # a DIYLESS setting on a Classic with a PIC
+        self.assertEqual(self.hw_type("HW_MODE_PIC", 1), "otgw-original")
+        self.assertEqual(self.hw_type("HW_MODE_PIC", 4), "otgw-original")   # a DIYLESS setting on an Original OTGW with a PIC
 
     def test_diyless_flag_set_only_on_the_diyless_start(self):
         # Source gate: bDiyless is set once, in the boardmode 4 branch, right before its initOTDirect().

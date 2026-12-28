@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1044
+**  Version  : v2.0.0-beta.1045
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -61,7 +61,7 @@
 #endif
 
 #if HAS_PIC_WATCHDOG
-// External secondary I2C watchdog at 0x26 on the OTGW Classic PCB (esp32-classic
+// External secondary I2C watchdog at 0x26 on the Original OTGW PCB (esp32-classic
 // + combo-in-PIC-mode). The ESP32 TWDT is the primary watchdog (ADR-135).
 #define EXT_WD_I2C_ADDRESS 0x26
 #endif
@@ -1676,7 +1676,7 @@ void sendPICBootCommands(){
 // Two shapes after the ESP8266 drop (ADR-128) + TWDT re-scope (ADR-135):
 //   1. HAS_PIC_WATCHDOG (esp32-classic + combo): the ESP32 Task Watchdog Timer
 //      (TWDT) is the ALWAYS-ON primary safety net; the external 0x26 I2C
-//      watchdog on the OTGW Classic PCB is an OPTIONAL SECONDARY layer.
+//      watchdog on the Original OTGW PCB is an OPTIONAL SECONDARY layer.
 //      Original directive (2026-06-14) was "arm + feed UNCONDITIONALLY", on the
 //      premise that writing to an absent 0x26 is a harmless NACKed no-op. That
 //      premise broke on the ESP32-S3 esp32-hal-i2c-ng driver: a non-responding

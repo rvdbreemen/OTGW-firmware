@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- API: `hardware_type` is `otgw-original` on the Original OTGW. The firmware, the web page and the manuals call the boards Original OTGW and OTGW32 (TASK-3839)
+
 ## [2.0.0-beta.1044] - 2026-12-28
 
 Fifth release candidate (RC5) of 2.0.0.
