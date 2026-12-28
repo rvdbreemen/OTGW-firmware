@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-25T13:29:10Z'
+updated_date: '2026-12-28T19:04:48Z'
 field_updated_at:
   status: '2026-12-24T00:01:45.226Z'
   assignee: '2026-12-24T00:01:45.226Z'
-  content: '2026-12-25T13:29:10.430Z'
+  content: '2026-12-28T19:04:48.902Z'
 labels:
   - network
   - otdirect
@@ -79,4 +79,6 @@ Not proven: nothing of this ran on hardware, no unit of ours has the W5500. For 
 Effects of beta.836 to know: (a) after a reset of the network chip while WiFi or the setup page is in use, the way back to the cable also takes 30 s, because the reset itself counts as a lost cable. (b) The window for three losses is fixed: losses at 0, 20, 31 and 40 s start a new count at 31 s, so they do not count as three in 30 s. Not tested: a chip reset off the cable followed by the 30 s.
 
 2026-12-25 otgw-docs, evidence opened and read back. #2: Ethernet.ino registers the two events before begin() (lines 203 to 205). The callbacks only store a time, a counter and a flag; there is no network call in them (lines 125 to 151 and 170 to 174). The link check of the library is not changed: no patch in scripts/ touches EthernetESP32 1.0.2. The limit of 2 s is in the comment above the code and in the English and the Dutch manual, chapter 6. Read in the code, not run on hardware: no unit of ours has a cable.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Progress, #2 ticked, open #1, #3, #4, #5, #6. Code parts are on dev (CHANGELOG names TASK-3485 twice). Class b: host test of the pure supervisor (#1, #3), telnet lines (#4), bench regression .76 and .63 (#5; the cable validation is already waived by Robert in the AC text, 2026-12-16 20:57, quoted there), evaluate.py --quick and run_tests (#6). Owner otgw-dev and otgw-bench-tester; fits the 24 h window, else 2.0.1. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

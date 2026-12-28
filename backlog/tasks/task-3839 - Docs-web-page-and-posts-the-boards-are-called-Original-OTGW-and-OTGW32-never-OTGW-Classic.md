@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T23:45:17Z'
-updated_date: '2026-12-25T13:32:45Z'
+updated_date: '2026-12-28T19:04:44Z'
 field_updated_at:
   status: '2026-12-25T08:59:04.207Z'
-  content: '2026-12-25T13:32:45.959Z'
+  content: '2026-12-28T19:04:44.889Z'
 labels:
   - docs
   - webui
@@ -60,4 +60,6 @@ Robert, interactive in the coordinator session, 2026-12-25 02:02, on the name in
 #6: the coordinator changed the name in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md in fca054c11 (on dev, 2026-12-25). Read back on dev: no "OTGW Classic" is left in the three files. The coordinator reports tests/test_adr_governance.py 21 passed.
 
 2026-12-25 otgw-docs, for #5: the release skill is changed and the posts since the rule use the names (one post of 00:32 was corrected at 00:41). Still open: the drafts for the RC3 texts of 2026-12-24 say "OTGW Classic". #5 is ticked when the RC3 texts are out with the right names.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Progress, AC #1 to #5 open (#6 ticked). Done so far: the release skill and the posts since the rule use Original OTGW and OTGW32, and the RC5 and 2.0.0 notes and CHANGELOG use the names. Remaining: manuals, docs/MANUAL.md and README (manual check), web page texts in five languages and firmware texts, the red/green test, the Hardware board choices in the manual, post templates. Class b (docs and test work, no firmware risk): otgw-docs for #1, #4, #5, otgw-webui for #2, otgw-dev for #3. Not a release blocker; finish in the window or move to 2.0.1. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

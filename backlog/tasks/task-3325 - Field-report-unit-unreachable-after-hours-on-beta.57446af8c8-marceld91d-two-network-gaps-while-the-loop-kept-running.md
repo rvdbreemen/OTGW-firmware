@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T19:32:30Z'
-updated_date: '2026-12-22T10:39:55Z'
+updated_date: '2026-12-28T19:04:48Z'
+field_updated_at:
+  content: '2026-12-28T19:04:48.025Z'
 labels:
   - field-report
 milestone: 2.0.0
@@ -96,4 +98,6 @@ Did the unit recover by itself in both gaps? Yes, without a reboot (reboot_count
 2026-12-22 otgw-docs, on the coordinator's order: waits for the result of TASK-3704 (network capture planned for today). No decision asked from Robert yet. The unit of this report HAS PSRAM (device state files of the 7 December capture: ESP32-S3FH4R2, psram_found 1, psram_size 2097152, hardwaremode PIC), so it differs from the TASK-3704 case (OTGW32 without PSRAM); what they share is that the outage began right after a browser page load. Same cause not shown.
 
 2026-12-22: marceld91d, #beta-testing 1584882511094489250 (10:37:16 UTC), verbatim: 'I thought you would find that in the telemetry, but I just updated to beta 706'. So the quiet period from 7 to 22 December covers beta.574 and the versions after it, not beta.706.
+
+2.0.0 gate 2026-12-28 (otgw-docs): To Do, 0 of 7 ACs. No code for this report. AC #1 to #3 are class c (cause and fix, not found); AC #4 to #7 are class b evidence work (bench-tester: bench job and WiFi quality; dashboard-builder: REST 503 attribution from telemetry). The Known issue of testers who became unreachable stands in the notes. Recommended: 2.0.1, or Robert waives #1 to #3 and orders the bench evidence. Owner otgw-bench-tester and dashboard-builder. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

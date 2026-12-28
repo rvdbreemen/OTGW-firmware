@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-25T20:42:16Z'
+updated_date: '2026-12-28T19:04:44Z'
 field_updated_at:
-  content: '2026-12-25T20:42:16.126Z'
+  content: '2026-12-28T19:04:44.180Z'
 labels:
   - bug
   - ethernet
@@ -151,4 +151,6 @@ For after RC1, not built now (smallest repair for RC1): (1) when the lwIP thread
 2026-12-23: build beta.767+6b74042: static RAM 241843 B against 241315 B, +528 B, of which 465 B is this task (300 B through vTaskGetInfo() in IRAM); RTC layout check OK. A direct read of the run time counter that saves the 300 B is prepared for after RC1.
 
 2026-12-23: the reason above is also kept by class PowerCutBoardHasNoWire in the same test file: the real functions of OTGW-firmware.h and the real eFuse decode, over all module codes, board modes 0 to 4 and the other inputs, never give restartNeedsPowerCut() and isConfirmedOtgw32() at the same time. A mutant without the isLolinModule() term must go red. A guard inside ethDeadRestart() as a second lock is work for after RC1.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Progress, AC #2 and #3 open. Causes found in the code were repaired in RC3 (CHANGELOG names TASK-3628 twice) but the hang is not localised and there is no proven fix. Class c (cause not found). Recommended: the Known issue stays for 2.0.0; move to 2.0.1 or Robert waives #2 and #3. Owner otgw-dev and otgw-architect. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

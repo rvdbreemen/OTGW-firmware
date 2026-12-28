@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-27T04:27:07Z'
+updated_date: '2026-12-28T19:04:50Z'
 field_updated_at:
   status: '2026-12-27T04:27:07.911Z'
   assignee: '2026-12-26T19:24:10.474Z'
-  content: '2026-12-27T04:27:07.911Z'
+  content: '2026-12-28T19:04:50.351Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -102,4 +102,6 @@ evaluate.py --quick on lane/rc4-land 5a677a4bd: 115 passed, 0 failed, 1 warning.
 On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). The task stays In Review for criterion 5.
 
 Evidence: OTGW-field-data/_evidence/rc4-stack/3705_red_green_and_93_files.log, stack.log; _evidence/rc4-full/result.txt and cfgsensors.log; _evidence/rc4-1017/evaluate_quick.log.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Review, only #5 open (field signal of a named public beta carrying the fix). Fix in RC4 (beta.1017, CHANGELOG TASK-3705); beta.1017 and beta.1044 are public. Class b: dashboard-builder reads the field data of beta.1044 and quotes it here; do not tick before the quote exists. If no signal exists, Robert waives #5. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

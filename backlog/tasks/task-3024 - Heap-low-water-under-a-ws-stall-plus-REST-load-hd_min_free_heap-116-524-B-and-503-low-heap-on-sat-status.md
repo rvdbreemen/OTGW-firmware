@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-11T22:22:44Z'
+updated_date: '2026-12-28T19:04:46Z'
+field_updated_at:
+  content: '2026-12-28T19:04:46.398Z'
 labels:
   - heap
   - websocket
@@ -57,4 +59,6 @@ Where it shows: logger witness_76b (NAS /volume1/docker/otgw-bench/runs/witness_
 2026-12-07 11:3x (otgw-dev): extra datum from the .63 broker-restart run (574+46af8c8, bench-63/2026-12-07_3259_574_46af8c8/restart_log.txt): the unit idles at maxfreeblock 7668 and 10228 alternately (7668 at 11:14:07 before the test, 10228 at 11:14:31-11:14:52, ledger soak lines: 7668 at T+1 min then 10228 at every later read) while hd_min_max_block stayed 8692 until the refill, so the watermark sampler does not catch every dip: a block of 7668 is a normal idle state of this PSRAM unit, below the 8192 REST admission block (ADR-300). Heap lows during a broker refill: min freeheap 17828 and hd_min_free_heap 12472 -> 12212 happened at connect/OT retained/discovery drip, before any SAT echo topic.
 
 2026-12-11 otgw-docs. Field data from otgw-poc-dev's daily report of 2026-12-11, not re-measured by the coordinator or by otgw-docs (local: OTGW-field-data/remote-telemetry/daily_2026-12-11/INDEX.md; unit folders 3sbc, wenu and rexa, each with report.md). (1) 3sbc, build 584 (d4c9b7a): min_free_heap 2004 B first on the health line of 10 Dec 23:44:02 CET at uptime 611 s; the line before, at uptime 551 s, had 4072 B. Free heap on those two lines is 28,260 B and 28,516 B and the largest block is constant at 12,788 B; the report finds no debug line printed with a free heap under 12,000 B and no REST event between the two health lines. (2) wenu (OTGW32, local only, not archived; neither bench unit): min_free_heap falls to 216 B while free heap on every health line is 19,284 B or more and the largest block 8,692 B or more. (3) rexa: min_free_heap 2160 B on the health line at uptime 75 s after a boot (10 Dec 22:17:14 CET). Reading, ours: dips that show only in min_free_heap, on units other than the bench units; the reports give no cause. No AC ticked.
+
+2.0.0 gate 2026-12-28 (otgw-docs): To Do, 0 of 6 ACs. The CHANGELOG names TASK-3024 five times (catcher parts) but the reproduction on .61 and the floor with Robert are not done. Class c (capture and fix). Recommended: 2.0.1. Owner otgw-heap and otgw-bench-tester. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

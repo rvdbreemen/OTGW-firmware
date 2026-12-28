@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-25T23:02:40Z'
+updated_date: '2026-12-28T19:04:49Z'
 field_updated_at:
-  content: '2026-12-25T23:02:40.499Z'
+  content: '2026-12-28T19:04:49.637Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -116,4 +116,6 @@ The good start: 10 of 10 on bench .76 (OTGW32 without PSRAM), 2.0.0-beta.895+ede
 The bad start, a block below 16384 B after setup, did not occur in 14 starts. Question to Robert: "Mag het deel 'slechte start' vervallen?" Risk that stays: below 16384 B only the host test proves it, not a unit. Follow-up task: none; #7, the field signal, stays open. #2 stays unticked because of the part that lapses.
 
 Waiver AC2 (Robert, interactive 23:55): "Ja, laten vervallen (Aanbevolen)" for "and one bad boot (block below 16384 B)"
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Progress, #3, #4 and #6 ticked; open #2 and #7. Fix shipped in beta.835 (CHANGELOG TASK-3703). The bad-boot half of #2 is waived by Robert in the notes (interactive 23:55: "Ja, laten vervallen (Aanbevolen)"); the good-boot bench on .76 remains. #7 asks for a field signal of a named public beta carrying the fix: beta.1044 is public since 2026-12-28. Class b: bench .76 good boot by otgw-bench-tester; #7 read from field data of beta.1044 or waived by Robert. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

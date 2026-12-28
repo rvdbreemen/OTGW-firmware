@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-27T04:27:12Z'
+updated_date: '2026-12-28T19:04:51Z'
 field_updated_at:
   status: '2026-12-27T04:27:12.675Z'
   assignee: '2026-12-26T09:39:59.888Z'
-  content: '2026-12-27T04:27:12.676Z'
+  content: '2026-12-28T19:04:51.141Z'
 labels:
   - wifi
   - network
@@ -87,4 +87,6 @@ Not proven. The real driver and router: criteria 3 and 4 need the bench unit wit
 On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
 
 Evidence: tests/test_wifi_late_return_3881.py, 7 of 7 green on f07e5796e. #1: test_a_an_address_just_after_the_30_s; on the old code 2 of its 4 scenes fail, 5 wrong variants are refused. #2: test_an_attempt_without_a_join_ends_after_30_s_and_the_next_one_comes and test_a_join_without_an_address_ends_after_60_s. #5: evaluate.py --quick 115 passed, 0 failed, 1 warning on 5a677a4bd; the WiFi tests are green in the full round. #3 and #4 stay open: they need a block in the router. #6 is TASK-3902.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Review, open #3, #4 and #6. Fix in RC4 (beta.1017, CHANGELOG TASK-3881; tests/test_wifi_late_return_3881.py 7 of 7). Class b: #3 and #4 bench trial on .76 (about 12 minute block, otgw-bench-tester) with build ledger line; #6 host test for the own-access-point retry behaviour (otgw-dev). Fits the 24 h window. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-25T20:15:12Z'
+updated_date: '2026-12-28T19:04:51Z'
 field_updated_at:
-  content: '2026-12-25T20:15:12.637Z'
+  content: '2026-12-28T19:04:51.898Z'
 labels:
   - field-test
   - review
@@ -75,4 +75,6 @@ Exit rule, Robert, interactive, read back 00:10 on 2026-12-24 by the coordinator
 2026-12-24: AC3 has a new text. Robert, interactive in the otgw-docs session, answer read 01:00: "Ja, nieuwe tekst (Recommended)". Old text: Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is either confirmed by field data (the row says so with the data reference) or becomes a bug task (reproducer from the capture, milestone chosen by Robert). A row with no field data after the stable window is reported to Robert as no evidence, not as passed.
 
 Robert, interactive in the coordinator session, 2026-12-25 about 08:02, on the proposed row F-3217 (pause and resume with unsent records): "Laten vervallen". The row lapses; it does not count for the stable release.
+
+2.0.0 gate 2026-12-28 (otgw-docs): To Do (coordinator), 0 of 6 ACs. The field review table is required before the stable release; row F1 cannot end as no data. Class b: coordinator, otgw-docs and dashboard-builder pull the field data of beta.1044 (captures, remote telemetry, reports), fill the table with date, build and window, and link follow-up tasks. Not closable today; gating for 2.0.0 (TASK-1740 AC10). See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

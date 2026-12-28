@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-27T00:26:28Z'
+updated_date: '2026-12-28T19:04:43Z'
 field_updated_at:
-  content: '2026-12-27T00:26:28.965Z'
+  content: '2026-12-28T19:04:43.445Z'
 labels:
   - bug
   - heap
@@ -165,4 +165,6 @@ Evidence: OTGW-field-data/bench-76/2026-12-26/rc3 (ab13.out, part2.out, part3.ou
 The silence is a separate fault that is followed in TASK-3704. #3 stays open until the same loads have run on RC4.
 
 Asked by otgw-heap, agreed by the coordinator (2026-12-27, 00:20); otgw-docs compared the figures with the raw files.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Progress, AC #1 to #4 open. Partial repairs shipped in RC3 to RC5 (no 200 with cut content, page asks again; CHANGELOG names TASK-3710 four times). Class c for #1 to #3 (measurement that names the holders and the chosen limit). #4 has evidence in the RC5 round and notes but the AC text asks for a test red on the old code and green on the new; check before ticking. Recommended: keep the Known issue and move to 2.0.1, or Robert waives #1 to #3. Owner otgw-heap and otgw-webui. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

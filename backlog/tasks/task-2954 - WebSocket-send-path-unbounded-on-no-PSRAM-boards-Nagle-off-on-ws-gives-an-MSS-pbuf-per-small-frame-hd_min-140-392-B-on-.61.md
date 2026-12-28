@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-24T20:13:18Z'
+updated_date: '2026-12-28T19:04:45Z'
 field_updated_at:
-  content: '2026-12-24T20:13:18.676Z'
+  content: '2026-12-28T19:04:45.561Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -131,4 +131,6 @@ Limits:
 - Not covered: more readers, a page open at the same time, a real boiler, the Classic.
 
 Evidence: OTGW-field-data/bench-76/2999/ (a.jsonl, b_calc.out, pilot.out, pilot2.out, restore.out). The *.local files hold private values.
+
+2.0.0 gate 2026-12-28 (otgw-docs): To Do, 0 of 4 ACs. Code shipped in 2.0.0 line: none. Bench evidence in OTGW-field-data/bench-76/2999. Class c (reproduction and fix, WebSocket send path on no-PSRAM boards). Recommended: 2.0.1, or Robert waives the ACs. Owner otgw-heap. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 <!-- SECTION:NOTES:END -->
