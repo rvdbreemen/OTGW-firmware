@@ -13,7 +13,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 > **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 11.1 What it is
 

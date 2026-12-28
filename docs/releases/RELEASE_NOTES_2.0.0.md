@@ -333,7 +333,6 @@ The list below is from the RC5 notes (v2.0.0-beta.1044), the final release candi
 - **After a long hold on the soft AP tools on an Original OTGW with extra memory, REST can answer 503 for several minutes while the largest free block stays at 7668 B.** We measured 97 of 100 REST lines as 503 after a hold of about a minute, and nothing was written or restarted (ref: TASK-3299.3).
 - **Boards without extra memory: MQTT can be out of service for minutes after a page load near a start, while there is enough free memory in total.** The fix looks at the total free memory and the size of the packet; the bench proof of a good boot and a field signal on a public beta are still to be quoted (ref: TASK-3703).
 - **A value that MQTT refused can take up to about 11 minutes in Home Assistant.** The gateway now sends a refused value again soon; the field signal on a public beta is still to be quoted (ref: TASK-3705).
-- **In some texts a board is still called "OTGW Classic" instead of Original OTGW.** This is being corrected (ref: TASK-3839).
 - **Remote telemetry removes text with pattern matching, not with a whitelist.** The debug text stream and the answer to a command over port 25238 can still hold free text, such as a personal name. ADR-312 accepts this residual risk for now; the whitelist is a follow-up (ref: TASK-3280, ADR-312).
 - **With remote telemetry off, the gateway sends nothing.** Remote telemetry is off by default; see "Remote telemetry and your data".
 
@@ -352,7 +351,7 @@ Smaller points and the full test list are in the [notes of RC5](https://github.c
 **With the 2.0.0 release build (build ledger 2.0.0, verified before the publication):**
 
 - The 2.0.0 release binary ran 75 minutes on both bench units, the Original OTGW with an S3 module and the OTGW32, with MQTT connected and without a restart; the verdict and the lowest free memory are in the build ledger 2.0.0 and in `soak-verdict.txt`.
-- Field proof: remote telemetry of tester units on v2.0.0-beta.1044 over 24 hours per unit shows no restart, zero REST 503 and a largest free block of at least 8 KiB (TASK-3482 row F1, build ledger 2.0.0).
+- Field proof: remote telemetry of tester units on v2.0.0-beta.1044 over 24 hours per unit shows no restart, zero REST 503 and a largest free block of at least 8 KiB (TASK-3482 row F1, build ledger 2.0.0). The field proof was measured on RC5 (v2.0.0-beta.1044); compared with RC5 the 2.0.0 release build differs by a text correction only.
 - First installation from 1.x over USB with `flash_otgw` and update from RC4 to the 2.0.0 release file: both done on the bench units, the update with the settings kept; the result is in the build ledger 2.0.0.
 
 **Not tested:**

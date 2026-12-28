@@ -159,7 +159,7 @@ class ScriptedAsk:
 GATEWAYS = [
     {"host": "192.168.88.16", "hostname": "OTGW1", "firmware": "1.7.5-beta.6", "kind": "PIC pic16f88"},
     {"host": "192.168.88.61", "hostname": "marvin-otgw32", "firmware": "2.0.0-beta.120", "kind": "otgw32 OT-Direct"},
-    {"host": "192.168.88.63", "hostname": "zaphod-classic-s3", "firmware": "2.0.0-beta.118", "kind": "otgw-classic PIC"},
+    {"host": "192.168.88.63", "hostname": "zaphod-classic-s3", "firmware": "2.0.0-beta.118", "kind": "otgw-original PIC"},
 ]
 
 
@@ -204,11 +204,11 @@ class ProbeCase(unittest.TestCase):
         return oc.probe_gateway("127.0.0.1", http_port=gw.port, timeout=3)
 
     def test_d_otgw_is_recognised(self):
-        got = self.probe(body=otgw_info("zaphod-classic-s3", "2.0.0-beta.118", "otgw-classic", "PIC", "pic16f1847"))
+        got = self.probe(body=otgw_info("zaphod-classic-s3", "2.0.0-beta.118", "otgw-original", "PIC", "pic16f1847"))
         self.assertEqual(got["host"], "127.0.0.1")
         self.assertEqual(got["hostname"], "zaphod-classic-s3")
         self.assertEqual(got["firmware"], "2.0.0-beta.118")
-        self.assertEqual(got["kind"], "otgw-classic PIC")
+        self.assertEqual(got["kind"], "otgw-original PIC")
 
     def test_d_otgw32_kind_differs_from_the_classic(self):
         got = self.probe(body=otgw_info("marvin-otgw32", "2.0.0-beta.120", "otgw32", "OT-Direct"))

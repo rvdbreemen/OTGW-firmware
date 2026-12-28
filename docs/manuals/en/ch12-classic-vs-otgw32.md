@@ -6,7 +6,7 @@ Firmware 2.0 supports two hardware configurations: the **Original OTGW with an E
 
 > **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 12.1 Side by side
 
@@ -45,4 +45,4 @@ Technical rows: you do not need these to choose or to use your unit.
 
 - **Original OTGW:** chapters 1 to 10 as written. Skip chapter 11.
 - **OTGW32:** chapters 1 to 10, with these exceptions: everything about the PIC (PIC firmware, PIC commands such as `PR=`, the `otgw-pic/` MQTT topics, the PIC reset button in Home Assistant) does not apply, because there is no PIC. Read chapter 11 for the OT-Direct modes.
-- **Reporting a problem:** say which of the two you have. The device info shows it as `hardware_type`: `otgw-classic` or `otgw32`.
+- **Reporting a problem:** say which of the two you have. The device info shows it as `hardware_type`: `otgw-original` or `otgw32`.

@@ -564,7 +564,7 @@ void initOLEDBeforeDetect() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   if (probeOLED()) {
     oledStart(false);
-    log_e("[oled] no display on the Classic I2C pins, found one on %d/%d before board detection",
+    log_e("[oled] no display on the Original OTGW I2C pins, found one on %d/%d before board detection",
           PIN_I2C_SDA, PIN_I2C_SCL);
     return;
   }

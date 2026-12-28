@@ -6,7 +6,7 @@ Firmware 2.0 ondersteunt twee hardwareconfiguraties: de **Original OTGW met een 
 
 > **De OTGW32 is nieuw en moet zich in de praktijk nog bewijzen.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware stuurt het optionele bypass-relais alleen aan voor normale doorgifte; de bypass-stand is niet beschikbaar. De Original OTGW is in alpha- en betatests op meerdere apparaten gedraaid; de OTGW32 wordt door een klein aantal testers thuis gebruikt, en onze eigen tests draaien op een testopstelling, zonder echte thermostaat of ketel.
 
-**Welke heeft u?** Na de eerste flash laat het apparaat het zien: de webinterface heeft op een Original OTGW een tabblad Advanced, PIC firmware en op een OTGW32 niet, en `hardware_type` in de device info (`/api/v2/device/info`) is `otgw-classic` of `otgw32`. Weet u niet zeker welke print u heeft, vraag het dan in het Discord-supportkanaal voordat u flasht: een fabrieksinstallatie wist het apparaat.
+**Welke heeft u?** Na de eerste flash laat het apparaat het zien: de webinterface heeft op een Original OTGW een tabblad Advanced, PIC firmware en op een OTGW32 niet, en `hardware_type` in de device info (`/api/v2/device/info`) is `otgw-original` of `otgw32`. Weet u niet zeker welke print u heeft, vraag het dan in het Discord-supportkanaal voordat u flasht: een fabrieksinstallatie wist het apparaat.
 
 ### 12.1 Naast elkaar
 
@@ -45,4 +45,4 @@ Technische rijen: u hebt ze niet nodig om te kiezen of om uw apparaat te gebruik
 
 - **Original OTGW:** hoofdstuk 1 tot en met 10 zoals geschreven. Sla hoofdstuk 11 over.
 - **OTGW32:** hoofdstuk 1 tot en met 10, met deze uitzonderingen: alles over de PIC (PIC-firmware, PIC-commando's zoals `PR=`, de `otgw-pic/`-MQTT-topics, de PIC-resetknop in Home Assistant) geldt niet, omdat er geen PIC is. Lees hoofdstuk 11 voor de OT-Direct-standen.
-- **Een probleem melden:** vermeld welke van de twee u heeft. De device info toont het als `hardware_type`: `otgw-classic` of `otgw32`.
+- **Een probleem melden:** vermeld welke van de twee u heeft. De device info toont het als `hardware_type`: `otgw-original` of `otgw32`.

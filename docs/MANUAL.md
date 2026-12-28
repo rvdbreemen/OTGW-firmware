@@ -222,8 +222,8 @@ In the web UI, Settings, System, **Hardware board** tells the firmware which boa
 | Option | Value | Use it for |
 |---|---|---|
 | Auto-detect (default) | 0 | The Original OTGW and the OTGW32. A PIC that answers means an Original OTGW (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
-| OTGW Classic (LOLIN S3 Mini) | 1 | An Original OTGW with a LOLIN S3 Mini. |
-| OTGW Classic (LOLIN S3 Mini Pro) | 3 | An Original OTGW with a LOLIN S3 Mini Pro. |
+| Original OTGW (LOLIN S3 Mini) | 1 | An Original OTGW with a LOLIN S3 Mini. |
+| Original OTGW (LOLIN S3 Mini Pro) | 3 | An Original OTGW with a LOLIN S3 Mini Pro. |
 | OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Original OTGW. |
 | DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On an Original OTGW, a PIC that answers switches it to Original OTGW; on any other module it falls back to Auto-detect. |
 
@@ -2544,7 +2544,7 @@ On a working Original OTGW they read `"PIC"` and `"PIC"`. `Degraded` means the f
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on an Original OTGW. While you are troubleshooting, the Original OTGW option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on an Original OTGW: those are boards without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **Original OTGW (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on an Original OTGW. While you are troubleshooting, the Original OTGW option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on an Original OTGW: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -2558,7 +2558,7 @@ The **Hardware board** setting decides how often it tries and what it remembers 
 | Hardware board | What happens at boot |
 |---|---|
 | Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Original OTGW", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
-| OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
+| Original OTGW (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
 | OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers, it starts OT-Direct, which is wrong for an Original OTGW. |
 | DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for an Original OTGW. |
 
@@ -4053,7 +4053,7 @@ Returns hardware and platform information. No authentication required.
     "fwversion": "2.0.0",
     "hostname": "OTGW2",
     "board": "Nodoshop OTGW Combo (ESP32-S3)",
-    "hardware_type": "otgw-classic",
+    "hardware_type": "otgw-original",
     "hardwaremode": "pic",
     "networkmode": "wifi",
     "ipaddress": "192.168.1.50",
@@ -4084,7 +4084,7 @@ Returns hardware and platform information. No authentication required.
 
 The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; `esp32-combo` and `esp32-classic` builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
 
-`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an Original OTGW, where the firmware runs in PIC gateway mode.
+`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-original"` on an Original OTGW, where the firmware runs in PIC gateway mode.
 
 In OT-Direct mode (only on hardware without a PIC): the `otdirectavailable` field is `true`, and additional `otd*` fields are included (`otdmode`, `otdbypass`, `otdmonitor`, `otdmaster`, `otdstepup`, `otdthermostat`, `otdsetback`, `otdschedtotal`, `otdschedactive`, `otdscheddisabled`, `otdoverrides`). In PIC gateway mode, only `otdirectavailable: false` is present.
 
@@ -4884,7 +4884,7 @@ Published at startup, on reconnect, and every 5 minutes.
 | `otgw-firmware/reboot_count` | `"7"` | Total reboots since first flash |
 | `otgw-firmware/reboot_reason` | `"Software/System restart"` | Last reboot cause |
 | `otgw-firmware/uptime` | `"86400"` | Uptime in seconds (not retained) |
-| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the Original OTGW) |
+| `otgw-firmware/hardware_type` | `"otgw-original"` | Hardware-type slug (`otgw-original` on the Original OTGW) |
 | `otgw-firmware/hardware_mode` | `"pic"` | Active hardware mode (`pic` or `otdirect`) |
 | `otgw-firmware/network_mode` | `"wifi"` | Network mode (`wifi`, `ethernet`, or `ap`) |
 | `otgw-firmware/boiler/unsupported_msgids` | `"14W,24R,26R"` | MsgIDs the boiler answered with Unknown-DataID: `<id>R` for a read, `<id>W` for a write (retained; republished at every connect, also empty) |
@@ -5974,7 +5974,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 > **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 11.1 What it is
 
@@ -6066,7 +6066,7 @@ Firmware 2.0 supports two hardware configurations: the **Original OTGW with an E
 
 > **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 12.1 Side by side
 
@@ -6105,4 +6105,4 @@ Technical rows: you do not need these to choose or to use your unit.
 
 - **Original OTGW:** chapters 1 to 10 as written. Skip chapter 11.
 - **OTGW32:** chapters 1 to 10, with these exceptions: everything about the PIC (PIC firmware, PIC commands such as `PR=`, the `otgw-pic/` MQTT topics, the PIC reset button in Home Assistant) does not apply, because there is no PIC. Read chapter 11 for the OT-Direct modes.
-- **Reporting a problem:** say which of the two you have. The device info shows it as `hardware_type`: `otgw-classic` or `otgw32`.
+- **Reporting a problem:** say which of the two you have. The device info shows it as `hardware_type`: `otgw-original` or `otgw32`.

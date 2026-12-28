@@ -316,9 +316,9 @@ test('zip reader: only the matching OTGW-firmware pair is picked, other entries 
 });
 
 test('board and address helpers', () => {
-  assert.ok(U.hwOk('esp32-combo', 'otgw32') && U.hwOk('esp32-combo', 'otgw-classic'));
-  assert.ok(U.hwOk('esp32-classic', 'otgw-classic') && !U.hwOk('esp32-classic', 'otgw32'));
-  assert.ok(U.hwOk('esp32-otgw32', 'otgw32') && !U.hwOk('esp32-otgw32', 'otgw-classic'));
+  assert.ok(U.hwOk('esp32-combo', 'otgw32') && U.hwOk('esp32-combo', 'otgw-original'));
+  assert.ok(U.hwOk('esp32-classic', 'otgw-original') && !U.hwOk('esp32-classic', 'otgw32'));
+  assert.ok(U.hwOk('esp32-otgw32', 'otgw32') && !U.hwOk('esp32-otgw32', 'otgw-original'));
   assert.ok(U.hwOk('', 'otgw32'));
   assert.ok(U.isIPv4('192.168.1.5') && !U.isIPv4('otgw.local') && !U.isIPv4('192.168.1'));
 });

@@ -3,7 +3,7 @@
 
 1.x reference: otgw-1.x.x commit 7ee2344e2 (pollPicTempSensor, picTempSensorHasData, the 'E' case of
 handlePRresponse, setting PICtempsensor, otgw-pic/temperature_reading, HA PIC_Temperature_Reading).
-Maintainer (Robert, 2026-11-14): on 2.x only for the PIC Classic; on OT-Direct no PIC is read.
+Maintainer (Robert, 2026-11-14): on 2.x only for the PIC on the Original OTGW; on OT-Direct no PIC is read.
 
 The code under test is REAL:
   - picTempSensorPollGate() from src/OTGW-firmware/PICreturnSensor.h, compiled as is;
