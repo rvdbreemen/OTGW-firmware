@@ -1,0 +1,48 @@
+---
+id: TASK-3920
+title: >-
+  OTGW32: OpenTherm messages are sent too late while many files are written to
+  the gateway
+status: To Do
+assignee: []
+created_date: '2026-12-27T20:24:36Z'
+updated_date: '2026-12-27T20:31:35Z'
+field_updated_at:
+  content: '2026-12-27T20:31:35.829Z'
+labels:
+  - ot-direct
+  - bug
+milestone: 2.0.1
+dependencies: []
+priority: medium
+ordinal: 3876000
+workflow_history:
+  - at: '2026-12-27T20:24:42Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+While files are written to an OTGW32 one after another, the gap between two OpenTherm messages is now and then longer than the 1.15 s of the OpenTherm specification; normal is about 1 s. In 10 minutes of uploads this happened 83 to 102 times, with a longest gap of 1.6 to 1.9 s, and 2.4 s in an earlier run. It is not new: RC4 (2.0.0-beta.1017) has it too. It was seen on the bench only, without a boiler.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The cause of the late messages is shown with a measurement on an OTGW32: what holds up the sending, and for how long
+- [ ] #2 After the fix, 10 minutes of uploads one after another on an OTGW32 give no gap over 1.15 s between two OpenTherm messages; the same test on the old code gives them
+- [ ] #3 All uploaded files are good, the gateway does not restart, and the free memory at rest is not lower than before the fix
+- [ ] #4 python evaluate.py --quick shows no new FAIL
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-27T20:22:57Z: "Taak voor 2.0.1 (Recommended)"; stable does not wait for it. The criteria were written by otgw-docs.
+
+Measurement on an OTGW32 without PSRAM, 2026-12-27, 10 minutes of uploads of 60 kB per run, each after 2 minutes without uploads. Gaps over 1.15 s / uploads / per 100 uploads / longest gap: beta.1017+322dde9 83 / 557 / 14.9 / 1.66 s (one run); beta.1043+4feebba (without TASK-3906) 98 / 502 / 19.5 / 1.62 s and 96 / 485 / 19.8 / 1.69 s; beta.1042+754da91 (with TASK-3906) 96 / 436 / 22.0 / 1.76 s and 102 / 435 / 23.4 / 1.85 s. No gap in the 2 minutes without uploads, in all five runs. All files good, no restart. Evidence: OTGW-field-data/bench-unit2/ram/rc5/ctrl.json and ctrl.out.
+
+What the figures do not show: that TASK-3906 adds to it (both runs with it are higher, but within three times the spread, so a small effect is not ruled out), and that RC5 equals RC4 (RC5 is higher in every run, RC4 has one run). The computer was busy with other tests, so the number of uploads says nothing certain about speed. In a 15 minute soak without uploads one late message was counted. Related: ADR-354 (Proposed), a task of its own for the OpenTherm engine; whether that is the answer is not decided.
+
+2026-12-27, 21:28: RC5 becomes beta.1043+4feebba, without TASK-3906. So the figures of beta.1043 above are those of RC5: 98 and 96 gaps in 10 minutes.
+<!-- SECTION:NOTES:END -->

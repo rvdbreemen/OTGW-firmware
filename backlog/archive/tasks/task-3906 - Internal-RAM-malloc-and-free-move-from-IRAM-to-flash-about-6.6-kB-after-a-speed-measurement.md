@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T17:17:58Z'
+updated_date: '2026-12-27T20:33:59Z'
 field_updated_at:
   status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T17:17:58.793Z'
+  content: '2026-12-27T20:33:59.490Z'
 labels:
   - heap
   - build
@@ -44,6 +44,8 @@ workflow_history:
     unchecked: {ac: [5]}
   - at: '2026-12-27T17:17:57Z'
     checked: {ac: [5]}
+  - at: '2026-12-27T20:31:31Z'
+    unchecked: {ac: [5]}
 ---
 
 ## Description
@@ -64,7 +66,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [x] #2 It is shown that no interrupt that can run while the flash cache is off asks for or frees memory, the WiFi interrupt included. When that cannot be shown, the change is not made
 - [ ] #3 The speed before and after is measured on a unit: malloc and free, the response times of the web page and REST, and the OpenTherm timing. The result that would stop the change is written down before the measurement
 - [x] #4 A check on the linker map fails the build when the heap code is in the wrong place; shown red once
-- [x] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [ ] #5 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #6 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA and file writes under load, without a restart or crash log
 - [x] #7 python evaluate.py --quick shows no new FAIL
 - [x] #8 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
@@ -112,4 +114,16 @@ The coordinator took beta.1042 back as candidate for RC5 for this reason; the ne
 2026-12-27, 18:16: the two notes of 18:06 are overtaken. This change stays in RC5, beta.1042+754da91 is the candidate again, and the limit of 181776 B in 4e8192a7e holds again, so criterion 5 is ticked. The lane is still local.
 
 Waiver AC3, only for the load limit (Robert, interactive 18:14, 2026-12-27T17:14:52Z): "Accepteren en de resultaten accepteer ik. Dus dit blijft erin." for "the extra time of malloc and free, times the measured calls per second, is more than 1 % of one core" (limit 3 of ADR-426). He saw: 1.2 % at rest, 5.9 to 6.0 % under load, limit 1 %. Risk that stays: a malloc or free takes about 8 to 35 times as long on average, the longest single free took 40.7 ms (once, under load; 3.7 and 5.5 ms before the change), and it is not known what that does to the web page, REST and the OpenTherm timing. Follow-up task: none; that measurement is the rest of criterion 3, which stays open.
+
+2026-12-27, 21:28: this change is taken out again and does not go out with RC5. Robert, typed in the coordinator session (2026-12-27T20:28:36Z): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." RC5 becomes beta.1043+4feebba, the same program without this change. The waiver of 18:14 for limit 3 of ADR-426 no longer holds. Criterion 5 is open again, because the limit of 181776 B holds only with this change; without it the limit is 188400 B. The status of ADR-426 stays Accepted until Robert decides; what happens with this task is not decided.
+
+Measured before that decision, on an OTGW32 without PSRAM, 10 minutes of uploads of 60 kB per run: 436 and 435 uploads with this change (beta.1042) against 502 and 485 without it (beta.1043), about 12 % fewer, while the computer was busy with other tests; 96 and 102 OpenTherm gaps over 1.15 s with it, 98 and 96 without it. By the rule written down beforehand an effect on the gaps is not shown; a small effect is not ruled out. The page and REST were not measured apart. Evidence: OTGW-field-data/bench-unit2/ram/rc5/ctrl.json.
+
+Closed on 2026-12-27. Robert, interactive in the coordinator session (2026-12-27T20:31:15Z): "Intrekken, taak sluiten (Recommended)", on the question what to do with ADR-426 and this task. The option said: the ADR is withdrawn with the figures, this task lapses, and nobody tries this again without seeing the figures. ADR-426 is now Deprecated. This replaces the line above that the status stays Accepted.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped, not Done: the change was built and measured, and taken out again before any public release. Reason, in the words of Robert (2026-12-27): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." and "Intrekken, taak sluiten (Recommended)". It gained about 6.6 kB of internal memory. The price on an OTGW32: malloc and free took 1.2 % of one core at rest and 6.0 % under load (limit 1 %), and 8 to 35 times as long on average. In 10 minutes of uploads there were about 12 % fewer uploads with it; the cause of that was not measured. Criteria 3, 5 and 6 are open and lapse with the task. RC5 (beta.1043) goes out without this change; TASK-3905 stays in.
+<!-- SECTION:FINAL_SUMMARY:END -->
