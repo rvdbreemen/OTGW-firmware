@@ -2,9 +2,9 @@
   "schema": 1,
   "stable": null,
   "beta": {
-    "version": "2.0.0-beta.1017",
-    "tag": "v2.0.0-beta.1017",
-    "manifest": "releases/v2.0.0-beta.1017/manifest.json",
-    "label": "RC4"
+    "version": "2.0.0-beta.1044",
+    "tag": "v2.0.0-beta.1044",
+    "manifest": "releases/v2.0.0-beta.1044/manifest.json",
+    "label": "RC5"
   }
 }
