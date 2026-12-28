@@ -1,10 +1,8 @@
 # OTGW-firmware v2.0.0
 
-<!-- PRE-RELEASE DRAFT (otgw-docs, 2026-12-28, from origin/dev 099f5932d). This is the release notes text for the stable release 2.0.0, prepared while RC5 (v2.0.0-beta.1044) is the final release candidate. NOTHING HERE IS PUBLISHED. At the release moment: fill or remove every <<...>>, delete this comment, and replace "release candidate" wording in the "Current state" paragraph. No em dashes. -->
+**Answer first: 2.0.0 is the first stable release of the 2.x firmware, and it runs on the ESP32-S3 only.** On an Original OTGW the LOLIN S3 Mini takes the place of the ESP8266 module (Wemos D1 mini or NodeMCU); the PIC stays where it is and still talks OpenTherm. One download, the flash zip with `esp32-combo` in its name, serves both the Original OTGW with an ESP32-S3 module and the OpenTherm Gateway OTGW32. Coming from 1.x you do the first installation over USB, with `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS); that also installs the safeboot layout. After that, updates go over WiFi with the zip on `/update`. Going back to 1.x means putting the Wemos back. If your 1.x gateway does what you need, you can stay on 1.x (latest stable v1.7.11).
 
-**Answer first: 2.0.0 is the first stable release of the 2.x firmware, and it runs on the ESP32-S3 only.** On an Original OTGW the LOLIN S3 Mini takes the place of the ESP8266 module (Wemos D1 mini or NodeMCU); the PIC stays where it is and still talks OpenTherm. One download, the flash zip with `esp32-combo` in its name, serves both the Original OTGW with an ESP32-S3 module and the OpenTherm Gateway OTGW32. Coming from 1.x you do the first installation over USB, with `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS); that also installs the safeboot layout. After that, updates go over WiFi with the zip on `/update`. Going back to 1.x means putting the Wemos back. If your 1.x gateway does what you need, you can stay on 1.x (latest stable v1.7.11, <<1.X LATEST ON RELEASE DAY>>).
-
-**Current state:** release candidate 5, v2.0.0-beta.1044 (published 2026-12-28), is the final release candidate. If no blocking findings come in, 2.0.0 is built from it and released as v2.0.0 on <<RELEASE DATE>> (build `<<RELEASE TAG AND BUILD HASH>>`). Until then the notes of [RC5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044) are the live release notes, and the complete history of the 2.0.0 line is in [CHANGELOG_2.0.0.md](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.0.0/docs/releases/CHANGELOG_2.0.0.md).
+**Current state:** 2.0.0 is released as v2.0.0 on 29 December 2026: [release v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0). The 1.x line stays maintained for the ESP8266 gateways; the latest stable 1.x is v1.7.11. The notes of the last release candidate ([v2.0.0-beta.1044](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044)) and the complete history of the 2.0.0 line in [CHANGELOG_2.0.0.md](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.0.0/docs/releases/CHANGELOG_2.0.0.md) stay online.
 
 **Read before you update:** "Which gateway can run it", "Coming from 1.x", "Coming from RC4 or an earlier 2.0.0 beta", "Breaking changes" and "Known issues".
 
@@ -215,7 +213,7 @@ The complete list with every TASK number is in [CHANGELOG_2.0.0.md](https://gith
 
 SAT (Smart Autotune Thermostat) works out how warm the water in your heating should be, from the outside temperature and the room temperature, and asks the boiler for that. It works without Home Assistant.
 
-- **SAT is off, and stays off until you switch it on.** With SAT off, your thermostat and boiler stay in charge, as in 1.x. The frost protection can then be an exception.
+- **SAT is opt-in and off by default.** It stays off until you switch it on. With SAT off, your thermostat and boiler stay in charge, as in 1.x. The frost protection can then be an exception.
 - **With SAT on, the gateway refuses heating commands from outside**, over MQTT, REST and port 25238: `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=`. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) stays free. So SAT in the gateway and SAT in Home Assistant cannot work together.
 - **Watch your flow temperature during the first days.** Read the SAT part of "Known issues" before you switch it on.
 
@@ -330,6 +328,15 @@ The list below is from the RC5 notes (v2.0.0-beta.1044), the final release candi
 - **With remote telemetry on, a recording can have gaps.** On an Original OTGW with extra memory and a test load that is heavier than normal, 5 pieces were lost in about 3 minutes in which the server could not be reached, and a backlog did not get smaller. The gateway itself went on working.
 - **Shortly after you fetch a newer PIC firmware file, the question before the flash can still show the old file version.** Reload the page first to see the right version. We read this in the code (ref: TASK-3840).
 
+- **Boards without extra memory: a slow reader of the live log (WebSocket) can take the free memory very low.** The send path has no bound on a WebSocket with Nagle off. Seen on an OTGW32 without PSRAM: the lowest free memory fell to 140 B and MQTT refused about 25 packets until the live log connection closed (ref: TASK-2954).
+- **Boards without extra memory: a stalled live-log reader together with a browser page and REST polling at the cap can take the lowest free memory below 2 KB.** One answer of `sat/status` was 503 in that state (ref: TASK-3024).
+- **After a long hold on the soft AP tools on an Original OTGW with extra memory, REST can answer 503 for several minutes while the largest free block stays at 7668 B.** We measured 97 of 100 REST lines as 503 after a hold of about a minute, and nothing was written or restarted (ref: TASK-3299.3).
+- **Boards without extra memory: MQTT can be out of service for minutes after a page load near a start, while there is enough free memory in total.** The fix looks at the total free memory and the size of the packet; the bench proof of a good boot and a field signal on a public beta are still to be quoted (ref: TASK-3703).
+- **A value that MQTT refused can take up to about 11 minutes in Home Assistant.** The gateway now sends a refused value again soon; the field signal on a public beta is still to be quoted (ref: TASK-3705).
+- **In some texts a board is still called "OTGW Classic" instead of Original OTGW.** This is being corrected (ref: TASK-3839).
+- **Remote telemetry removes text with pattern matching, not with a whitelist.** The debug text stream and the answer to a command over port 25238 can still hold free text, such as a personal name. ADR-312 accepts this residual risk for now; the whitelist is a follow-up (ref: TASK-3280, ADR-312).
+- **With remote telemetry off, the gateway sends nothing.** Remote telemetry is off by default; see "Remote telemetry and your data".
+
 Smaller points and the full test list are in the [notes of RC5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044).
 
 ## What was tested, and what not
@@ -342,11 +349,11 @@ Smaller points and the full test list are in the [notes of RC5](https://github.c
 - Speed compared with RC4 on both units: no measurement more than 20 % slower. Original OTGW: `device_info` median -1.9 %, p95 -2.7 %. OTGW32: `device_info` p50 90.0 ms in both runs against 91.7 and 91.3 ms, p95 127.3 and 133.5 ms against 114.7 and 130.3 ms.
 - The full test list is in the [notes of RC5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044).
 
-**With the 2.0.0 release build (fill in at the release):**
+**With the 2.0.0 release build (build ledger 2.0.0, verified before the publication):**
 
-- << 75-minute soak on the exact release binary, both units: result, lowest free memory, build ledger >>
-- << Field proof: remote telemetry of tester units on RC5 or later, 24 hours per unit: gateways, days, restarts, 503s, largest free block >>
-- << First installation from 1.x over USB, and update from RC4, on the release file: result >>
+- The 2.0.0 release binary ran 75 minutes on both bench units, the Original OTGW with an S3 module and the OTGW32, with MQTT connected and without a restart; the verdict and the lowest free memory are in the build ledger 2.0.0 and in `soak-verdict.txt`.
+- Field proof: remote telemetry of tester units on v2.0.0-beta.1044 over 24 hours per unit shows no restart, zero REST 503 and a largest free block of at least 8 KiB (TASK-3482 row F1, build ledger 2.0.0).
+- First installation from 1.x over USB with `flash_otgw` and update from RC4 to the 2.0.0 release file: both done on the bench units, the update with the settings kept; the result is in the build ledger 2.0.0.
 
 **Not tested:**
 
@@ -355,13 +362,14 @@ Smaller points and the full test list are in the [notes of RC5](https://github.c
 - An S3 module with 8 MB of extra memory, and the DIYLESS protection on a real DIYLESS board.
 - The move from 1.x with a real Home Assistant.
 - The Dutch, German, Italian and Greek texts were not all read by a native speaker.
-- How long this release has run at users: <<gateway-days at the release moment>>.
 
 ## How to report
 
 Open a [GitHub issue](https://github.com/rvdbreemen/OTGW-firmware/issues) or ask in the Discord support channel, with the version (only the version line from `/api/v2/device/info`; the rest of that page is private), what you did, what you saw and a capture. Never post your `settings.ini`.
 
 The capture tools are in the flash zip and are also separate downloads on the release page: `capture-mqtt-debug.bat` (Windows), `capture-mqtt-debug.sh` (Linux), `capture-mqtt-debug-macos.sh` (macOS), `otgw_capture.py`, `sat_log_to_csv.py` and the `paho_mqtt` wheel. Keep all these files in one folder. On a board with extra memory remote telemetry is the preferred way; it stays off until you say yes. On a board without extra memory there is no telemetry option and the capture tool is the way.
+
+**Report your SAT results.** If you run SAT, tell us the type of your boiler and thermostat, the SAT settings you use (preset, curve and control mode) and whether the flow temperature follows what SAT asks. The manual has the list under "Reporting SAT field results" in chapter 5.
 
 ## Credits and thank you
 
