@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:36Z'
-updated_date: '2026-12-27T17:18:00Z'
+updated_date: '2026-12-28T05:58:32Z'
 field_updated_at:
   status: '2026-12-27T08:29:42.829Z'
   assignee: '2026-12-27T08:28:24.957Z'
-  content: '2026-12-27T17:18:00.312Z'
+  content: '2026-12-28T05:58:32.775Z'
 labels:
   - heap
   - build
@@ -43,6 +43,8 @@ workflow_history:
     unchecked: {ac: [4]}
   - at: '2026-12-27T17:18:00Z'
     checked: {ac: [4]}
+  - at: '2026-12-28T05:58:28Z'
+    unchecked: {ac: [4]}
 ---
 
 ## Description
@@ -62,7 +64,7 @@ Robert, typed in the otgw-heap session, 2026-12-27, 09:15: "Voer voorstel 1, 2 e
 - [x] #1 An ADR for this change is accepted by Robert before it goes to dev
 - [x] #2 The list of moved functions is that of the ESP-IDF version in our framework, and a check on the linker map fails the build when a listed function is in the wrong place; shown red once
 - [x] #3 It is shown, from the map or the code, that nothing that runs while the flash cache is off calls a moved function
-- [x] #4 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
+- [ ] #4 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #5 Bench on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): OTA of firmware and web files, and file writes under load, without a restart or crash log; OpenTherm timing and response times next to those of the build before it
 - [x] #6 python evaluate.py --quick shows no new FAIL
 - [x] #7 The gain in internal memory is measured for each commit apart, before and after on the same base, not only computed. A commit without a measured gain is not merged
@@ -102,4 +104,14 @@ Criterion 4 ticked again on 2026-12-27. The limit in scripts/static_ram_baseline
 2026-12-27, 18:06: criterion 4 is open again. The limit of 181776 B in 4e8192a7e was measured with TASK-3906 in the build, and that change does not go into RC5 because it is too slow. This task stays in. The criterion can be ticked again when the limit is recorded on the next candidate.
 
 2026-12-27, 18:16: criterion 4 is ticked again. TASK-3906 stays in RC5 on the word of Robert, so the limit of 181776 B in 4e8192a7e, measured on beta.1042+754da91, holds. For this task alone the saving is 10176 B: beta.1033 (198576 B) against beta.1043+4feebba (188400 B), a build without TASK-3906 that was dropped. The lane is still local.
+
+Criterion 5, measured on 2.0.0-beta.1043+4feebba against RC4 (beta.1017), order 1017, 1043, 1017, 1043. OTGW32 without PSRAM: device/info median and p95 +21 %, sat/status median +12 %, loading the page +13 %, no late OpenTherm message. Original OTGW with PSRAM: medians at most +8 %. Updates and file writes under load went well on both, without a restart or crash log. The share of this task was not measured apart: beta.1043 holds more changes since RC4. Evidence: OTGW-field-data/bench-unit2/ram/speed/run.out, bench-63/speed/chain.out and the ledger of beta.1043.
+
+Closed on 2026-12-28. The limit of Robert for RC5 was 20 % slower than RC4. Robert, interactive in the coordinator session: "Flash-stap terugdraaien" (2026-12-28T05:54:07Z) and, on ADR-424 and this task, "Intrekken, taak sluiten" (2026-12-28T05:55:10Z). ADR-424 is now Deprecated. Criterion 4 is open again, because the lower memory limit goes out together with the change.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped, not Done: the change was built and measured, and taken out again before any public release, on the word of Robert (2026-12-28): "Flash-stap terugdraaien" and "Intrekken, taak sluiten". It gained about 10 kB of internal memory. The build with it (beta.1043) answered device/info 21 % slower than RC4 on an OTGW32, against a limit of 20 %; sat/status was 12 % and loading the page 13 % slower. How much of that comes from this change was not measured apart. Criteria 4 and 5 are open and lapse with the task.
+<!-- SECTION:FINAL_SUMMARY:END -->
