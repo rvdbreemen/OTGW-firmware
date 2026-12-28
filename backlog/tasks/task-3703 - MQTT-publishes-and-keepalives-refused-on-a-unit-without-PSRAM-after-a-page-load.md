@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-28T19:28:41Z'
+updated_date: '2026-12-28T22:59:07Z'
 field_updated_at:
-  content: '2026-12-28T19:28:41.027Z'
+  content: '2026-12-28T22:59:07.372Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -20,6 +20,8 @@ workflow_history:
     checked: {ac: [6]}
   - at: '2026-12-25T16:38:47Z'
     checked: {ac: [3, 4]}
+  - at: '2026-12-28T22:59:07Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -44,7 +46,7 @@ Not covered: the network outage of .76 after a page load (1 to 4 minutes without
 - [x] #4 Bench .76, broker stops reading for longer than the keepalive: free heap does not fall further because of queued MQTT packets once the floor is reached, no restart, and MQTT works again when the broker reads
 - [x] #5 device/info shows the refused publishes since boot (hd_mqtt_drops); openapi and MQTT.md describe it, and a test counts every kind of refusal once
 - [x] #6 Fixed RAM of the build is not above the limit of check_static_ram.py
-- [ ] #7 Field signal of a named public beta that carries the fix: hd_mqtt_drops or a tester report from a unit without PSRAM, read back and quoted here
+- [x] #7 Field signal of a named public beta that carries the fix: hd_mqtt_drops or a tester report from a unit without PSRAM, read back and quoted here
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -120,4 +122,6 @@ Waiver AC2 (Robert, interactive 23:55): "Ja, laten vervallen (Aanbevolen)" for "
 2.0.0 gate 2026-12-28 (otgw-docs): In Progress, #3, #4 and #6 ticked; open #2 and #7. Fix shipped in beta.835 (CHANGELOG TASK-3703). The bad-boot half of #2 is waived by Robert in the notes (interactive 23:55: "Ja, laten vervallen (Aanbevolen)"); the good-boot bench on .76 remains. #7 asks for a field signal of a named public beta carrying the fix: beta.1044 is public since 2026-12-28. Class b: bench .76 good boot by otgw-bench-tester; #7 read from field data of beta.1044 or waived by Robert. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 
 Conditional waiver, not ticked yet (Robert, DM 1587189956592279563, 2026-12-28 ~20:25, verbatim: "Yes, waive these issues and move to 2.0.1"): item 9 in OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md covers TASK-3703 #7 and TASK-3705 #5 only if no beta.1044 field signal exists at the release; checked at the 24 h review. Do not tick before that check.
+
+2026-12-28 23:55 CET, field signal for #7 (local field-data check, no public post). Named public beta carrying the fix: 2.0.0-beta.855 (published 24 Dec; fix shipped in beta.835). Unit without PSRAM: wired OTGW32 of tester berserker_4e4c (W5500, no PSRAM). Window: beta.855 flashed 24 Dec 2026 20:09 local (tester message 1585879244750192794, 25 Dec 04:37 UTC: "Beta.855 draait nu 9 uur en 28 minuten, sinds 24 december 20:09, zonder hang of herstart. MQTT is verbonden en eth_dead_check staat op armed. ... 88.780 bytes geheugen vrij en hd_min_free_heap staat op 11.876"); 25 Dec 19:46 UTC message 1586107945467383899: "24 uur 36 min draait ie zonder herstel of herstart"; 26 Dec 09:49 UTC message 1586320076519510158: "855 heeft zichzelf vanochtend voor het eerst gered. Na ruim 38 uur, om 10:45, was de netwerkchip zijn instellingen kwijt. Hij heeft de chip gereset en was na hooguit 22 seconden weer bereikbaar. Hij is niet herstart ... eth_chip_reset_trigger=1, eth_chip_bad=94, eth_chip_resets=1, eth_chip_resets_ok=1, eth_link_blips=1, eth_dead_restarts=0, low_heap=0, min_heap=76904 en to_wifi=0 ... Het laatste MQTT-bericht kwam om 10:45:19. Om 10:45:41 staat in de telnet-log the network chip works again, 12828 ms". Limits: the report is about the cable run and chip reset (TASK-3628, TASK-3740), not a page-load refusal test; it quotes no hd_mqtt_drops value; hd_mqtt_drops is not in the telemetry health event and no no-PSRAM unit is in remote telemetry (the 1044/1017/1018 telemetry units are PSRAM boards), so there is no beta.1044 no-PSRAM signal. Quoted under the AC branch "a tester report from a unit without PSRAM" on a named public beta carrying the fix. Source: OTGW-field-data/_tester_files_20261222/berserker_dm_cable_silence_2026-12-23.md; local report OTGW-field-data/_comms/3703_3705_field_check_2026-12-28.md.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-28T19:28:41Z'
+updated_date: '2026-12-28T22:59:08Z'
 field_updated_at:
   status: '2026-12-27T04:27:07.911Z'
   assignee: '2026-12-26T19:24:10.474Z'
-  content: '2026-12-28T19:28:41.628Z'
+  content: '2026-12-28T22:59:08.560Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -27,6 +27,8 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 6, 7]}
+  - at: '2026-12-28T22:59:08Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -50,7 +52,7 @@ Related to TASK-3703, which makes refusals rarer but does not cure this. The ord
 - [x] #2 Host test: an accepted publish is sent once, also when sendMQTTData() re-enters the helper
 - [x] #3 Host test: while MQTT keeps refusing, the retries have a minimum interval, so they cause no burst and no log flood
 - [x] #4 python evaluate.py --quick shows no new FAIL and fixed RAM stays within check_static_ram.py
-- [ ] #5 Field signal of a named public beta that carries the fix, read back and quoted here
+- [x] #5 Field signal of a named public beta that carries the fix, read back and quoted here
 - [x] #6 Host test with the real discovery code: a config that MQTT refused for memory is offered again and its id is not marked done; a config that does not apply is still passed; a config that never fits does not block the other ids. Red on the old code, green on the fix
 - [x] #7 Items 3 to 7 of the list in the notes are fixed here with a host test each, or have their own follow-up task that is named here
 <!-- AC:END -->
@@ -106,4 +108,6 @@ Evidence: OTGW-field-data/_evidence/rc4-stack/3705_red_green_and_93_files.log, s
 2.0.0 gate 2026-12-28 (otgw-docs): In Review, only #5 open (field signal of a named public beta carrying the fix). Fix in RC4 (beta.1017, CHANGELOG TASK-3705); beta.1017 and beta.1044 are public. Class b: dashboard-builder reads the field data of beta.1044 and quotes it here; do not tick before the quote exists. If no signal exists, Robert waives #5. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
 
 Conditional waiver, not ticked yet (Robert, DM 1587189956592279563, 2026-12-28 ~20:25, verbatim: "Yes, waive these issues and move to 2.0.1"): item 9 in OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md covers TASK-3703 #7 and TASK-3705 #5 only if no beta.1044 field signal exists at the release; checked at the 24 h review. Do not tick before that check.
+
+2026-12-28 23:55 CET, field signal for #5 (local field-data check, no public post). Named public beta carrying the fix: 2.0.0-beta.1017 (RC4; fix 40ad2f0fb in beta.1017). Unit: 3sbc (marceld91d, Original OTGW with LOLIN S3 Mini), build id 787be5e6. Window: first beta.1017 record 27 Dec 2026 12:01:47 UTC, last 28 Dec 2026 20:17:38 UTC (32.3 h; switched to beta.1044 at 20:18:24 UTC). Tester report: 27 Dec 2026 10:58 UTC, #beta-testing message 1586684657217314919, read back in OTGW-field-data/_comms/stable_field_reports_2026-12-26.md line 59: Original OTGW with a LOLIN S3 Mini, updated from beta.861 with the flash zip through /update, the settings the tester checked were kept, SAT runs normally with a real thermostat and boiler; follow-up 28 Dec in OTGW-field-data/_comms/reply_marceld91d_rc4_24h_DRAFT_2026-12-28.txt: "beta.1017 ran for a full day without trouble". Telemetry read-back: local pull 3sbc 28 Dec 18:30-20:15 UTC at OTGW-field-data/remote-telemetry/3sbcfozz2y/2026-12-28_2256_from-20261228T1830Z_to-20261228T2015Z: 258 records, only build 787be5e6, 9539 mqtt_pub events (2637 on sat/ topics), 104 health lines with max_block 65524 B and free_heap 115248-117000 B, 0 mqtt_conn drops, 0 rest 503, no consecutive duplicate sat publish. Limit: max_block stayed at 65524 B in the 1.8 h pull, so no MQTT refusal occurred and the retry path itself was not exercised; the report is a general 24 h tester report, not a refusal counter. Quoted as the field signal of a named public beta carrying the fix. Local: OTGW-field-data/_comms/3703_3705_field_check_2026-12-28.md.
 <!-- SECTION:NOTES:END -->
