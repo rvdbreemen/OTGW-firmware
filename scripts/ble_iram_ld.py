@@ -78,12 +78,9 @@ def check_framework(libs_dir, memory_type):
     return ld.read_bytes().decode("utf-8")
 
 
-def generate(libs_dir, memory_type, out_dir, more=()):
-    """Write the copy in out_dir and return its path. The file is only touched when the text differs. Each function in more gets the
-    text and gives back the text with its own change (TASK-3905)."""
+def generate(libs_dir, memory_type, out_dir):
+    """Write the copy in out_dir and return its path. The file is only touched when the text differs."""
     text = patch(check_framework(libs_dir, memory_type))
-    for change in more:
-        text = change(text)
     out = Path(out_dir) / OUT_NAME
     out.parent.mkdir(parents=True, exist_ok=True)
     if not out.is_file() or out.read_bytes() != text.encode("utf-8"):

@@ -2886,12 +2886,6 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
                 if rc != 0:
                     print_error("Trimmed framework code check failed (scripts/check_iram_trim.py): see the lines above")
                     sys.exit(1)
-                # TASK-3905: FreeRTOS functions that no interrupt uses are in flash, all others in internal memory.
-                rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_freertos_flash.py"),
-                                   str(elf_src), str(elf_src.with_suffix(".map"))])
-                if rc != 0:
-                    print_error("FreeRTOS place check failed (scripts/check_freertos_flash.py): see the lines above")
-                    sys.exit(1)
                 # ADR-393 / TASK-3235: new (std::nothrow) must be ours, the one of libstdc++ can restart the unit.
                 rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_nothrow_new.py"),
                                    str(elf_src.with_suffix(".map"))])

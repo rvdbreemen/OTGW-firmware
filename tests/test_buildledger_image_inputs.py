@@ -27,7 +27,6 @@ import buildledger as BL  # noqa: E402
 NOT_AN_INPUT = {
     "scripts/check_app_size.py": "reads the finished image",
     "scripts/check_ble_iram.py": "reads the finished image",
-    "scripts/check_freertos_flash.py": "reads the finished image",
     "scripts/check_iram_trim.py": "reads the finished image",
     "scripts/check_nothrow_new.py": "reads the finished image",
     "scripts/check_rtc_layout.py": "reads the finished image",

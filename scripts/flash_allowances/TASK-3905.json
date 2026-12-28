@@ -1,6 +1,0 @@
-{
-  "task": "TASK-3905",
-  "bytes": 736,
-  "reason": "FreeRTOS functions that no interrupt uses run from flash, which gives 9984 B of internal memory back. The code in the image is the same, but a call between internal memory and flash is too far for a short call: the compiler tools then load the address from a table, which costs a few bytes per call. 10176 B left internal memory and 10908 B came into flash. Measured on the builds of beta.1021 and beta.1022 with the same sources apart from this change: 2370352 B and 2371088 B.",
-  "agreed": "otgw-heap; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
-}
