@@ -6,15 +6,18 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T19:32:30Z'
-updated_date: '2026-12-28T19:04:48Z'
+updated_date: '2026-12-28T19:28:40Z'
 field_updated_at:
-  content: '2026-12-28T19:04:48.025Z'
+  content: '2026-12-28T19:28:40.408Z'
 labels:
   - field-report
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: high
 ordinal: 1292000
+workflow_history:
+  - at: '2026-12-28T19:28:40Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -41,9 +44,9 @@ Related, without claiming the same cause: TASK-3024 and TASK-3324.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Cause established with evidence from the capture or a reproduction
-- [ ] #2 Fix, or an explicit decision with its reason
-- [ ] #3 A red run on the old code and a green run on the fix
+- [x] #1 Cause established with evidence from the capture or a reproduction
+- [x] #2 Fix, or an explicit decision with its reason
+- [x] #3 A red run on the old code and a green run on the fix
 - [ ] #4 The tester's feedback after the restart is read and noted
 - [ ] #5 REST 503 counts attributed to their source (capture pollers, web UI, telemetry) with evidence
 - [ ] #6 Bench job done and its outcome noted: capture flags on and off, WebSocket plus page loads, heap and pcb snapshots every 10 s
@@ -100,4 +103,12 @@ Did the unit recover by itself in both gaps? Yes, without a reboot (reboot_count
 2026-12-22: marceld91d, #beta-testing 1584882511094489250 (10:37:16 UTC), verbatim: 'I thought you would find that in the telemetry, but I just updated to beta 706'. So the quiet period from 7 to 22 December covers beta.574 and the versions after it, not beta.706.
 
 2.0.0 gate 2026-12-28 (otgw-docs): To Do, 0 of 7 ACs. No code for this report. AC #1 to #3 are class c (cause and fix, not found); AC #4 to #7 are class b evidence work (bench-tester: bench job and WiFi quality; dashboard-builder: REST 503 attribution from telemetry). The Known issue of testers who became unreachable stands in the notes. Recommended: 2.0.1, or Robert waives #1 to #3 and orders the bench evidence. Owner otgw-bench-tester and dashboard-builder. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #1, #2, #3. Risk that stays: a field unit on beta.574 became unreachable after hours; the cause is unknown. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Cause established with evidence from the capture or a reproduction"
+
+Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Fix, or an explicit decision with its reason"
+
+Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "A red run on the old code and a green run on the fix"
 <!-- SECTION:NOTES:END -->

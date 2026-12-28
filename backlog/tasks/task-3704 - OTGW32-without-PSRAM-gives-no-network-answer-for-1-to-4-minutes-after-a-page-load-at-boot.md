@@ -7,13 +7,13 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-28T19:04:42Z'
+updated_date: '2026-12-28T19:28:36Z'
 field_updated_at:
   status: '2026-12-27T00:30:25.135Z'
   assignee: '2026-12-27T00:30:25.135Z'
-  content: '2026-12-28T19:04:42.652Z'
+  content: '2026-12-28T19:28:36.471Z'
 labels: []
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: high
 ordinal: 3680000
@@ -23,6 +23,8 @@ workflow_history:
   - at: '2026-12-27T00:30:25Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T19:28:36Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -45,7 +47,7 @@ Open questions:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A capture names the layer that stops: WiFi driver, tcpip task or memory shortage, with the state per second from the start of the silence
+- [x] #1 A capture names the layer that stops: WiFi driver, tcpip task or memory shortage, with the state per second from the start of the silence
 - [x] #2 The outage is reproduced with a fixed load script, and a control series without page load is reported next to it
 - [x] #3 After the fix the same load gives no silence of 10 s or longer in at least 5 boots; the old build shows it in the same series
 - [x] #4 The notes say whether TASK-3628 has the same cause, with the evidence
@@ -121,4 +123,8 @@ Robert, interactive in the coordinator session, 2026-12-27, 08:49, to the questi
 2026-12-27, a report from a tester that may belong here, NOT PROVEN TO BE THE SAME (#beta-testing 1586684657217314919). An Original OTGW with an ESP32-S3 module on beta.861 could not be reached for about 2 minutes, by Home Assistant and by the web page. No restart, heating went on, free heap about 96 kB in the hourly figures before and after. Like this task: silent for minutes, then back without a restart, with enough memory. Different: another board, and no page load shortly after a start is mentioned. The tester has not ruled out their own WiFi, and there is no capture. The gateway runs RC4 since then, so it is not a field signal for RC4 yet and it ticks nothing.
 
 2.0.0 gate 2026-12-28 (otgw-docs): In Progress, only AC #1 open. Code in RC5/1044: none for the cause; the silence is in the Known issues of the RC5 and 2.0.0 notes. Class c (the layer that stops is not named; investigation) and d (gate decision). Recommended: keep the Known issue for 2.0.0 and move this task to 2.0.1, or Robert waives AC #1. Owner otgw-heap. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #1. Risk that stays: an OTGW32 without PSRAM can be silent for 1 to 4 minutes after a page load near a start; the cause is unknown. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "A capture names the layer that stops: WiFi driver, tcpip task or memory shortage, with the state per second from the start of the silence"
 <!-- SECTION:NOTES:END -->

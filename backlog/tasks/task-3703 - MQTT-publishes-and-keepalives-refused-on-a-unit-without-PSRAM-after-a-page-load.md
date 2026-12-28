@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-28T19:04:49Z'
+updated_date: '2026-12-28T19:28:41Z'
 field_updated_at:
-  content: '2026-12-28T19:04:49.637Z'
+  content: '2026-12-28T19:28:41.027Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -118,4 +118,6 @@ The bad start, a block below 16384 B after setup, did not occur in 14 starts. Qu
 Waiver AC2 (Robert, interactive 23:55): "Ja, laten vervallen (Aanbevolen)" for "and one bad boot (block below 16384 B)"
 
 2.0.0 gate 2026-12-28 (otgw-docs): In Progress, #3, #4 and #6 ticked; open #2 and #7. Fix shipped in beta.835 (CHANGELOG TASK-3703). The bad-boot half of #2 is waived by Robert in the notes (interactive 23:55: "Ja, laten vervallen (Aanbevolen)"); the good-boot bench on .76 remains. #7 asks for a field signal of a named public beta carrying the fix: beta.1044 is public since 2026-12-28. Class b: bench .76 good boot by otgw-bench-tester; #7 read from field data of beta.1044 or waived by Robert. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Conditional waiver, not ticked yet (Robert, DM 1587189956592279563, 2026-12-28 ~20:25, verbatim: "Yes, waive these issues and move to 2.0.1"): item 9 in OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md covers TASK-3703 #7 and TASK-3705 #5 only if no beta.1044 field signal exists at the release; checked at the 24 h review. Do not tick before that check.
 <!-- SECTION:NOTES:END -->

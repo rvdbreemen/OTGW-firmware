@@ -7,15 +7,15 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-27T09:32:12Z'
-updated_date: '2026-12-28T19:04:09Z'
+updated_date: '2026-12-28T19:28:35Z'
 field_updated_at:
   status: '2026-12-27T10:02:29.061Z'
-  content: '2026-12-28T19:04:09.576Z'
+  content: '2026-12-28T19:28:35.883Z'
 labels:
   - github
   - pr
   - sat
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: high
 ordinal: 3867000
@@ -37,6 +37,8 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-28T19:04:09Z'
     checked: {ac: [6, 8]}
+  - at: '2026-12-28T19:28:35Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -63,7 +65,7 @@ https://github.com/rvdbreemen/OTGW-firmware/pull/752
 - [x] #4 The MQTT topic sat/setpoint_sync no longer gives the same false message, or the notes say why it stays
 - [x] #5 The notes show with file:line that heating control, commands and safety checks do not change
 - [x] #6 The queue items get no extra fields, and static RAM stays within the limit, measured on the build
-- [ ] #7 Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it
+- [x] #7 Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it
 - [x] #8 The affected tests pass and python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
@@ -85,4 +87,8 @@ Evidence for #1 to #5, commits 00af8af4a and 033a92071 (beta.1032, lane/gh751-10
 Read back by otgw-docs, 2026-12-27: the test output and the code, not run again. The test compiles processOT() and the SAT functions from the source, but not the OT-Direct code that makes the lines; the bench of #7 covers that. The warning flag and the two periods are read only for the status, MQTT and REST, checked with git grep on 033a92071. #8 stays open until the full run: tests/test_sat_cs_delivery.py was not run (Defender). The affected run gave 34 of 36, and the two others passed after a repair of the test files.
 
 RC5 close-out 2026-12-28 (otgw-docs): #6 the queue items are unchanged (review note) and the build confirms static RAM 198576 B, within the limit 198576 B (ledger 07:04 note row; baseline from a3e706e51); #8 tests/test_sat_setpoint_warning_3911.py 7 of 7 OK and tests/test_sat_cs_delivery.py 17 OK, 1 skipped in the full round (_evidence/rc5b-full/result.txt 16:50:56 and 18:57:04; 1001/1001). #7 stays open: bench beta.1044 unit 2 step 3 PASS (no warning in the first 60 s after SAT off and on, bench-unit2/ram/rc5_1044/run_part2c.out 14:17:12), but step 1 needs a boiler or simulator that answers MsgID 1 and step 2 could not be tested without boiler answers (ledger 15:12 row), and .63 has no thermostat (_comms/bench-steps-rc5-3911.md). What remains: bench steps 1 and 2 on the Original OTGW and on the OTGW32 with a simulator that answers MsgID 1 and then stops (otgw-bench-tester), or Robert waives the bench for #7; the host tests cover the confirmed, refused and missing answer cases. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #7. Risk that stays: the warning path was not seen on a unit with a boiler that answers every setpoint and then stops; host tests (7 of 7) cover the confirmed, refused and missing answer cases. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC7 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it"
 <!-- SECTION:NOTES:END -->

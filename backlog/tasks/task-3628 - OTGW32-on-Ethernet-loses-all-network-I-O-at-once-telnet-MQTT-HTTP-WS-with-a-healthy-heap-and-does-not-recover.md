@@ -7,17 +7,20 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-28T19:04:44Z'
+updated_date: '2026-12-28T19:28:37Z'
 field_updated_at:
-  content: '2026-12-28T19:04:44.180Z'
+  content: '2026-12-28T19:28:37.807Z'
 labels:
   - bug
   - ethernet
   - network
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: high
 ordinal: 3621000
+workflow_history:
+  - at: '2026-12-28T19:28:37Z'
+    checked: {ac: [2, 3]}
 ---
 
 ## Description
@@ -29,8 +32,8 @@ On an OTGW32 on a network cable all network services (telnet, MQTT, HTTP and Web
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A capture or remote telemetry field row on 686 or newer shows whether the hang still occurs
-- [ ] #2 The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task
-- [ ] #3 Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix
+- [x] #2 The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task
+- [x] #3 Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -153,4 +156,10 @@ For after RC1, not built now (smallest repair for RC1): (1) when the lwIP thread
 2026-12-23: the reason above is also kept by class PowerCutBoardHasNoWire in the same test file: the real functions of OTGW-firmware.h and the real eFuse decode, over all module codes, board modes 0 to 4 and the other inputs, never give restartNeedsPowerCut() and isConfirmedOtgw32() at the same time. A mutant without the isLolinModule() term must go red. A guard inside ethDeadRestart() as a second lock is work for after RC1.
 
 2.0.0 gate 2026-12-28 (otgw-docs): In Progress, AC #2 and #3 open. Causes found in the code were repaired in RC3 (CHANGELOG names TASK-3628 twice) but the hang is not localised and there is no proven fix. Class c (cause not found). Recommended: the Known issue stays for 2.0.0; move to 2.0.1 or Robert waives #2 and #3. Owner otgw-dev and otgw-architect. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #2, #3. Risk that stays: an OTGW32 on a cable can lose HTTP, MQTT, telnet and WS at once until the power is removed. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task"
+
+Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix"
 <!-- SECTION:NOTES:END -->
