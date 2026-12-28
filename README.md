@@ -8,9 +8,9 @@
 
 - Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take the [latest stable release](https://github.com/rvdbreemen/OTGW-firmware/releases/latest) (currently v1.7.11) and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta; the latest version is release candidate 4 (RC4).
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta; the latest version is release candidate 5 (RC5).
 
-> **Disclaimer: v2.0.0-beta.1017 is the fourth release candidate (RC4) for 2.0.0.** It is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of RC4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1017) first, including the known issues.
+> **Disclaimer: v2.0.0-beta.1044 is the fifth release candidate (RC5) for 2.0.0.** It is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of RC5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.1044) first, including the known issues.
 >
 > If you need a gateway that just works, stay on the 1.x line for now: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x) and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
 

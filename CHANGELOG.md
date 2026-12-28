@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.1044] - 2026-12-28
+
+Fifth release candidate (RC5) of 2.0.0.
+
 ### Added
 
 - SAT, experimental: a setting for what happens after a heating stop that paused PWM. The default stays as it was: SAT continues in PWM. The other choice starts in continuous mode. It counts for every stop: no heat needed, valves closed, summer, a boiler fault, a missing temperature or a lost OpenTherm link (TASK-3738)
@@ -12,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **More free memory:** the tables for the connection measurement take memory only while it measures, and the diagnostics of test builds take memory only while they are used (TASK-3755)
 - **The frost protection message on the SAT page is easier to read.** Only its first sentence is bold, and there is some room above it, as on Home. The text is the same. (TASK-3910)
 - Web page: a browser that is set to Italian now shows the page in Italian without a choice in the menu, as it already did for Dutch, German and Greek. The browser then fetches the Italian texts from GitHub at every visit. GitHub sees your internet address and the address of the gateway in your home network. If you do not want that, choose English in the language menu; the first request has been made by then. (TASK-3912)
 - **Remote telemetry on now also means that your gateway is registered, without a question, also if you had turned the registration off earlier.** When you open the web page, your browser sends the firmware version, the board details, WiFi or cable, your location rounded to about 11 km if you set one, that remote telemetry is on, and the gateway ID to the firmware maker, and again after each firmware update. The server also sees your internet address. The page then shows once what was sent. To stop it, turn off remote telemetry in Settings > System, and check there that gateway registration is off too. When you turn telemetry on, the registration goes first, and the text beside the button says so. With telemetry off nothing changes: your own choice for the registration counts. (TASK-3913)
@@ -2066,7 +2071,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1017...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...HEAD
+[2.0.0-beta.1044]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1017...v2.0.0-beta.1044
 [2.0.0-beta.1017]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.999...v2.0.0-beta.1017
 [2.0.0-beta.999]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.934...v2.0.0-beta.999
 [2.0.0-beta.934]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...v2.0.0-beta.934

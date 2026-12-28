@@ -25,6 +25,14 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Behaviour change: remote telemetry on also means that the gateway is registered (TASK-3913, ADR-429)
+
+Until now these were two separate choices. When remote telemetry is on, the browser now registers the gateway the next time somebody opens its page, without a question, and again after each update. This also goes for a gateway whose registration was turned off before. The page shows once what was sent. With remote telemetry off nothing changes.
+
+**Who is affected:** users with remote telemetry on who turned the registration off.
+
+**What to do:** nothing, if that is fine. If you do not want to be registered, turn off remote telemetry in Settings > System before the update, and check there that gateway registration is off too.
+
 ### Behaviour change: frost protection also works with a thermostat connected and with SAT on (TASK-3772, TASK-3780)
 
 When the room is 6 °C or colder and nobody asks the boiler for heat, the gateway asks for water of 30 °C until the room is 7 °C. Before, it did so only with SAT off and without a thermostat. The room temperature of the thermostat now counts too. A `CS=` below 8 no longer switches frost protection off; a `CS=` of 8 or higher still goes first. There is no setting to switch it off.
