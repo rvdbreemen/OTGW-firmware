@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-28T19:46:42Z'
+updated_date: '2026-12-28T21:30:58Z'
 field_updated_at:
-  content: '2026-12-28T19:46:42.371Z'
+  content: '2026-12-28T21:30:58.403Z'
 labels:
   - field-test
   - review
@@ -20,6 +20,8 @@ ordinal: 1392000
 workflow_history:
   - at: '2026-12-28T19:45:45Z'
     checked: {ac: [1, 5, 6]}
+  - at: '2026-12-28T21:30:58Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -31,7 +33,7 @@ The 2026-12-16 In Progress cleanup closes or parks tasks whose last proof needs 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A table in the task notes lists every row with: the waived or field-only proof, the signal that would show it in field data, the data source, the window checked, the result.
-- [ ] #2 After each public beta the coordinator (or otgw-docs on his request) pulls the field data of that beta (captures, remote telemetry, reports) and updates the table; date, build and window are recorded per row.
+- [x] #2 After each public beta the coordinator (or otgw-docs on his request) pulls the field data of that beta (captures, remote telemetry, reports) and updates the table; date, build and window are recorded per row.
 - [ ] #3 Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is confirmed by field data (the row names the data reference), or becomes a bug task (reproducer from the capture, milestone chosen by Robert), or ends as "no data". A row ends as "no data" only when Robert has seen that row with its risk and approved it; his words stand in the row. Row F1 (24 h without a restart and without refused requests) cannot end as "no data".
 - [ ] #4 Each new bug task links back to the waived AC and to the build ledger line of the build that showed it.
 - [x] #5 The ledger line of each reviewed build in OTGW-field-data/_builds/<build>.md names the review-task result (a result without a ledger line is not evidence).
@@ -152,4 +154,6 @@ Notes:
 - TASK-3182 is closed by reference to TASK-3482 (Done 2026-12-17 on Robert's waivers; table now exists, TASK-3482 AC6).
 - Beta.1044 field exposure at 20:40 CET is ~1 h; the 2 tester units updated at 19:45:40 and 19:56:30 CET, bench .63 since 07:06 CET first 1044 record / boot 331 ~14:46:44 CET (readiness 15:08). Next update for F1 and the 50 h / 14 day windows is due after the 24 h pulls on 29 Dec (~15:05 bench .63, 19:50 Unit A, 19:58 Unit B CET).
 - ACs ticked in TASK-3482 with this update: #1 (table in notes), #5 (ledger line in `_builds/2.0.0-beta.1044+4526820.md`), #6 (TASK-3182 closed by reference; table exists). #2 (full cadence including the 24 h pull), #3 (all rows need a final result; F1 pending), #4 (no new bug task from this review; existing bug tasks named in B1/B2/B4) stay open.
+
+Q1 of the interactive batch 22:27, Robert 2026-12-28 22:30 (CLI), verbatim: "1 A": approve all 35 "no data" rows of the field review table for beta.1044 (the rows are in OTGW-field-data/_comms/field_review_2.0.0_beta1044.md and the two DM lists of 20:50). AC2 ticked with the beta.1044 review table (date, build and window per row). AC3 stays open until row F1 has a result (Option B: 1 tester unit or bench .63 24 h telemetry on beta.1044, completes 15:08 on 2026-12-29). AC4 stays open.
 <!-- SECTION:NOTES:END -->
