@@ -1,6 +1,6 @@
 # OTGW-firmware v1.8.0 Release Notes
 
-**Release date:** 2026-12-25
+**Release date:** 2026-12-28
 **Previous release:** v1.7.11
 **Platform:** ESP8266 (1.x maintenance line)
 **Compare:** [v1.7.11...v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/compare/v1.7.11...v1.8.0)

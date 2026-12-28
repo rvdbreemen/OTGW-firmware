@@ -8,7 +8,7 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 ## [Unreleased]
 
-## [1.8.0] - 2026-12-25
+## [1.8.0] - 2026-12-28
 
 ### Added
 
