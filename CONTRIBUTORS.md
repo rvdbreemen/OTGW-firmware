@@ -2,7 +2,7 @@
 
 OTGW-firmware exists because of many people: the maker, the people whose work it builds on, and a community that has tested, reported and helped others since 2021. Thank you.
 
-This file is the full list. The About screen in the web UI shows a short version. It is updated with every public stable release; the counts below are from 2026-11-20.
+This file is the full list. The About screen in the web UI shows a short version. It is updated with every public stable release; the counts below are from 2026-12-28.
 
 Names are shown as people use them in public: a GitHub handle, or a Discord display name. Most active first.
 
@@ -44,6 +44,9 @@ People whose pull requests or commits are in the firmware, most first.
 - **pixelspark** (1 merged PR, 1 commit)
 - **proditaki** (1 merged PR, 1 commit, Discord proditaki)
 - **tjfsteele** (18 commits, 3 issues, Discord tjfs)
+- **MrBambix** (1 merged PR: `boot_id` and `control_revision` on the override answer, PR #750, TASK-3852)
+- **ChetanChekuri** (1 merged PR, documentation)
+- **dafik** (1 issue and a draft PR for the SAT setpoint warning, GitHub #751 and #752, TASK-3911)
 
 ## Community
 

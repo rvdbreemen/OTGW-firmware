@@ -5,9 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-### Changed
+## [2.0.0] - 2026-12-29
 
-- API: `hardware_type` is `otgw-original` on the Original OTGW. The firmware, the web page and the manuals call the boards Original OTGW and OTGW32 (TASK-3839)
+First stable release of the 2.x line (ESP32-S3 only); see the release notes of 2.0.0.
 
 ## [2.0.0-beta.1044] - 2026-12-28
 
@@ -2075,7 +2075,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...v2.0.0
 [2.0.0-beta.1044]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1017...v2.0.0-beta.1044
 [2.0.0-beta.1017]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.999...v2.0.0-beta.1017
 [2.0.0-beta.999]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.934...v2.0.0-beta.999
