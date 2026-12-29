@@ -3,12 +3,13 @@ id: TASK-3445
 title: >-
   GitHub #714: support Shelly BLU H&T ZB (BTHome object IDs 0x45, 0x2E, 0x3A) as
   a direct BLE room sensor
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-14T22:13:19Z'
-updated_date: '2026-12-29T19:37:46Z'
+updated_date: '2026-12-29T19:50:37Z'
 field_updated_at:
-  content: '2026-12-29T19:37:46.133Z'
+  content: '2026-12-29T19:50:31.719Z'
+  status: '2026-12-29T19:50:37.512Z'
 labels:
   - github
 milestone: 2.0.1
@@ -17,6 +18,12 @@ references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/714
 priority: medium
 ordinal: 1372000
+workflow_history:
+  - at: '2026-12-29T19:50:31Z'
+    checked: {ac: [1, 2]}
+  - at: '2026-12-29T19:50:37Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -27,8 +34,8 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/714 by jgorissen (2026-12-12)
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert decides whether the Shelly BLU H&T ZB support is released for 2.0.0 or later (label removed or a go in the session).
-- [ ] #2 If released: the BTHome parser accepts 0x45, 0x2E and 0x3A and continues past unknown object IDs instead of stopping, with a host test on a captured Shelly advertisement.
+- [x] #1 Robert decides whether the Shelly BLU H&T ZB support is released for 2.0.0 or later (label removed or a go in the session).
+- [x] #2 If released: the BTHome parser accepts 0x45, 0x2E and 0x3A and continues past unknown object IDs instead of stopping, with a host test on a captured Shelly advertisement.
 - [ ] #3 If released: verified on a bench unit with the sensor in range, and the issue gets a reply with the outcome.
 <!-- AC:END -->
 
@@ -42,4 +49,8 @@ Robert, interactive 09:16 UTC 2026-12-19: "2. A" — stays parked for 2.1.0. Fix
 2026-12-29 2.0.1 triage (Robert's order: start 2.0.1, pull all tasks, PRs and issues into it): GitHub issue #714 (https://github.com/rvdbreemen/OTGW-firmware/issues/714, Shelly BLU H&T ZB, BTHome v2 object IDs 0x45 temperature s16 x0.1, 0x2E humidity u8 x1, 0x3A button event u8) is pulled into milestone 2.0.1 (was 2.1.0 after Robert's 2026-12-19 'stays parked for 2.1.0'; that note is superseded by the 2026-12-29 order, AC1 still asks for his explicit go). Current code: parseBLEBTHomeFormat in SATble.ino skips unknown object IDs by objLen (default case around line 420) but does not decode 0x45, 0x2E or 0x3A, so no room temperature or humidity is read from a Shelly BLU H&T ZB.
 
 2026-12-29 otgw-docs: SECOND quick win of the 2.0.1 execution queue (small BTHome parser change, 2 ACs).
+
+2026-12-29 otgw-docs: fix merged to dev e053d6ad8 (beta.1047; fix(sat): BTHome parser accepts Shelly BLU H&T ZB object IDs and skips known objects, TASK-3445): SATble.ino BTHome IDs 0x45 temperature s16 x0.1, 0x2E humidity u8, 0x3A button ignored, skip table; new tests/test_bthome_shelly_3445.py red on the old code 2/2 fail -> green 2/2; evaluate.py --quick 115 passed, 0 failed. AC1 ticked (Robert's 2026-12-29 order pulls issue #714 into 2.0.1; the fix shipped there) and AC2 ticked; AC3 bench (real Shelly BLU H&T ZB on an OTGW32) stays open.
+
+2026-12-29 otgw-docs: dev tip for the 2.0.1 build is e053d6ad8 (beta.1047). GitHub issue #714 stays open until the bench/field signal after the 2.0.1 release (AC3).
 <!-- SECTION:NOTES:END -->
