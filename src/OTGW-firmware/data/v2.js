@@ -3848,20 +3848,23 @@
   // temperature: MsgID 24 as before (TASK-1735).
   function satFresh() { return sat.okAt > 0 && Date.now() - sat.okAt < SAT_STALE_MS; }
   function roomFromSat() { return satFresh() && sat.owns === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room); }
-  function roomShown() { return roomFromSat() ? sat.room : model.room; }
+    // TASK-3826: a room temperature that ended (the thermostat stopped MsgID 24, or an MQTT value hit TASK-3771's 5-minute
+    // limit) is no value on Home, by the same age window the graph uses (roomAt, GROOM_STALE_MS).
+    function roomThermostat() { return model.room !== null && !!model.roomAt && Date.now() - model.roomAt > GROOM_STALE_MS ? null : model.room; }
+    function roomShown() { return roomFromSat() ? sat.room : roomThermostat(); }
   function showRoom(id) {
     var el = document.getElementById(id); if (!el) return;
     el.textContent = fmt(roomShown(), 1, '°');
-    var differs = roomDiffers();
-    if (differs && model.room !== null) el.setAttribute('title', t('home.room_sat_tip', { src: satRoomSrcName(), thermostat: fmt(model.room, 1, '°') }));
-    else el.removeAttribute('title');
+    var differs = roomDiffers(), tv = roomThermostat();
+    if (differs && tv !== null) el.setAttribute('title', t('home.room_sat_tip', { src: satRoomSrcName(), thermostat: fmt(tv, 1, '°') }));
+        else el.removeAttribute('title');
     // TASK-3035 (ux proposal 2026-11-25): ROOM · SAT and a visible thermostat line, only while the two can differ; otherwise the tile is as before
     var tag = id === 'aRoom' ? document.getElementById('aRoomTag') : null;
     if (tag) tag.textContent = differs ? t('home.room_sat_label') : t('h_home.svg_room');
     var sub = document.getElementById(id === 'aRoom' ? 'aRoomSub' : 'bRoomSub');
     if (sub) {
-      sub.textContent = !differs ? '' : model.room === null ? t('home.room_thermostat_none')
-        : t('home.room_thermostat_sub', { temp: fmt(model.room, 1, '°'), source: satRoomSrcName() });
+      sub.textContent = !differs ? '' : tv === null ? t('home.room_thermostat_none')
+              : t('home.room_thermostat_sub', { temp: fmt(tv, 1, '°'), source: satRoomSrcName() });
       capSvgText(sub, id === 'aRoom' ? 215 : 220);   // svg units: the schematic edge and the dial width
     }
   }
@@ -7127,16 +7130,21 @@
   // 2 s tick: polls only while Monitor > Values is open, or while the PIC is in PS=1
   // mode (the socket stays open but carries no frames, so Home would freeze). The
   // former classic UI did the same. The tick itself costs no request.
-  function otmonTick() {
-    if (document.hidden) return;
-    var vis = isMonitorVisible('mvalues');
-    // TASK-2959 F4: a failed first seed is retried every 10 s until the first answer, also while the
-    // socket is open (the 20 s fallback only re-seeds a closed socket), so Home cannot wait forever.
-    var reseed = !otmonLastOkMs && !wsLastFrameMs && Date.now() >= otmonSeedRetryAt;
-    if (reseed) otmonSeedRetryAt = Date.now() + 10000;
-    if (vis || psMode || reseed) fetchOtmonitor();
-    if (vis) renderValues();   // keeps the age column and "Updated" chip moving between answers
-  }
+    // TASK-3826: the 2 s tick already runs; when the shown room goes to or from no value it re-renders Home once, no request.
+    var roomEndedRendered = null;
+    function otmonTick() {
+      if (document.hidden) return;
+      var roomEnded = roomShown() === null;
+      if (roomEndedRendered !== null && roomEndedRendered !== roomEnded) scheduleRender();
+      roomEndedRendered = roomEnded;
+      var vis = isMonitorVisible('mvalues');
+      // TASK-2959 F4: a failed first seed is retried every 10 s until the first answer, also while the
+      // socket is open (the 20 s fallback only re-seeds a closed socket), so Home cannot wait forever.
+      var reseed = !otmonLastOkMs && !wsLastFrameMs && Date.now() >= otmonSeedRetryAt;
+      if (reseed) otmonSeedRetryAt = Date.now() + 10000;
+      if (vis || psMode || reseed) fetchOtmonitor();
+      if (vis) renderValues();   // keeps the age column and "Updated" chip moving between answers
+    }
 
   // ---------- PS=1 detection (TASK-1223.14, gap audit row 16) ----------
   // psmode only rides /api/v2/device/time (restAPI.ino sendDeviceTimeV2), which has its
