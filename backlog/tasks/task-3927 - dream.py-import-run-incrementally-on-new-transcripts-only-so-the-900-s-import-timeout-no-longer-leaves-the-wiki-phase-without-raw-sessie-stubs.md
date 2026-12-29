@@ -6,10 +6,10 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-29T04:29:36Z'
-updated_date: '2026-12-29T21:53:21Z'
+updated_date: '2026-12-29T22:02:19Z'
 field_updated_at:
   status: '2026-12-29T21:53:21.325Z'
-  content: '2026-12-29T21:53:21.325Z'
+  content: '2026-12-29T22:02:19.474Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -46,6 +46,8 @@ De importfase van de nightly dream (dream.py, stap 4, roept import-cc-history.py
 2026-12-29 otgw-docs: DONE, evidence from the implementation (2026-12-29 ~22:35-23:00 local). import-cc-history.py (vault .claude/scripts): new --incremental indexes existing raw-sessie stub heads via source_path <stem>.jsonl and skips those before parsing; new summary fields already_imported and pending; new Codex-rollout parser parse_codex_session (dispatch when the first record type=session_meta) so old Codex transcripts get stubs too. dream.py step 4 now calls import-cc-history.py --source <vault>/01-raw/transcripts --incremental --json, parses the JSON and records/logs: import rc=<rc> new=<imported+skipped+errors> stubs=<imported> skipped=<already_imported> pending=<pending> errors=<errors> in st['phases']['import'] and the dream log. dream_wiki.py find_stub now uses a cached one-scan index of 01-raw/sessies (was ~500 stems x 2000 file reads, ~117 s; now O(1)).
 
 2026-12-29 otgw-docs: AC1-AC5 evidence. AC2 dry-run incremental: imported 0, skipped 95, already_imported 1224, pending 351, nothing written. AC1/AC3 real incremental after the Codex parser: rc=0, 27.8 s, imported 65 (new stubs written), skipped 95, already_imported 1224, pending 286 (no user turns); second run rc=0, 18.0 s, imported 0, already_imported 1289; no 900 s timeout, no rc=124. AC4 stub coverage: 507/507 dream work stems have a raw-sessie stub (was 485/507; 22 missing + 65 Codex stubs added; stub count 2069); the 22 missing stems were old Codex-format transcripts (type session_meta/response_item), not OMP (OMP transcripts are archived by dream as Claude-shaped jsonl and handled by the same import); OMP transcripts tonight 42 archived, 42/42 had stubs. AC5 the report/log line names new, stubs, skipped, pending and errors.
+
+2026-12-29 otgw-docs: sweep-failure cause recorded. The nightly sweep phase failed with "memory-sweep: uitgeschakeld (memory_capture=false)" (dream 2026-12-29 pending_left=42 failed) because the RC5-era KennisBank memory_capture pause (27 dec 09:55) was still in place. The open ask in open_asks_robert.md is marked DONE 2026-12-29 ~23:15 local: _settings.py get memory_capture = 1 (kennisbank-settings.json memory_capture true); dream.py --preflight OK (ollama reachable).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
