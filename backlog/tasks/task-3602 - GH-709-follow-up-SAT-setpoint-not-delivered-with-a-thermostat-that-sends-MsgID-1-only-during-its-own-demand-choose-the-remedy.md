@@ -3,12 +3,13 @@ id: TASK-3602
 title: >-
   GH 709 follow-up: SAT setpoint not delivered with a thermostat that sends
   MsgID 1 only during its own demand, choose the remedy
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-29T19:51:59Z'
+updated_date: '2026-12-29T21:37:50Z'
 field_updated_at:
-  content: '2026-12-29T19:51:59.841Z'
+  content: '2026-12-29T21:37:50.398Z'
+  status: '2026-12-29T21:37:50.397Z'
 labels:
   - sat pic gh-709
 milestone: m-4
@@ -19,6 +20,10 @@ ordinal: 3599000
 workflow_history:
   - at: '2026-12-24T09:23:35Z'
     checked: {ac: [1]}
+  - at: '2026-12-29T21:37:50Z'
+    from: To Do
+    status: Done
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -30,9 +35,9 @@ Follow-up of GH 709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709). Fi
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The reporter thermostat brand and model and its OpenTherm settings are recorded in the notes, or the question is closed as unanswered after 14 days
-- [ ] #2 One remedy from options 3 to 7 is chosen by Robert, and for options 4 and 5 by Sergeant D, with the decision and its source in the notes
-- [ ] #3 A follow-up implementation task exists for the chosen remedy, or the notes say why none is needed
-- [ ] #4 The 709 issue gets a reply with the outcome, without remote telemetry numbers
+- [x] #2 One remedy from options 3 to 7 is chosen by Robert, and for options 4 and 5 by Sergeant D, with the decision and its source in the notes
+- [x] #3 A follow-up implementation task exists for the chosen remedy, or the notes say why none is needed
+- [x] #4 The 709 issue gets a reply with the outcome, without remote telemetry numbers
 - [ ] #5 Before option A is built: recordings show that a boiler with CH=0 stays off when the setpoint is above 10; the notes name the recordings, how many boilers and how long. When a boiler does not stay off, the question goes back to Sergeant D
 <!-- AC:END -->
 
@@ -60,4 +65,18 @@ Sergeant D chose A for release 2.0.1, 2026-12-26, 08:22 local (register entry 70
 2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Investigated 2026-12-29 by otgw-dev-4: no code change; the remedy is blocked on Robert's explicit option-A choice (AC2) and the AC5 field recordings (a boiler with CH=0 stays off when the setpoint is above 10 C) before the SAT PWM pause change can be built; not small/safe for release day. Task stays open (To Do).
 
 2026-12-29 otgw-dev-4 facts: TASK-3601 warning shipped (bCsNotDelivered status/publish; SATcontrol.ino:2807 and :6121; SATtypes.h:498). Sergeant D option A (entry 708, 2026-12-26): on a PWM pause send CH=0 with the calculated setpoint, not CS=10, and only where the setpoint did not reach the boiler. TASK-3602 AC2 is still open (Robert's option choice) and AC5 needs the recordings.
+
+2026-12-29 otgw-docs: AC2 ticked. Robert's decision (DM 2026-12-29 ~23:20 CET), verbatim: "1. A  2. waiver: dit is het risico dat we bij Interagas accepteren." Remedy A chosen by Robert; Sergeant D chose A for release 2.0.1 on 2026-12-26 08:22 local (register entry 708). A = SAT keeps control and heats with CH on and off; on a PIC gateway where the setpoint did not reach the boiler (MsgID 1 missing), a SAT PWM pause sends CH=0 with the calculated setpoint instead of CS=10; the boiler-fault stop stays CS=10/CH=0.
+
+2026-12-29 otgw-docs: AC3 ticked. Follow-up implementation task is TASK-3945 (milestone 2.0.2, priority high, labels sat,pic): SAT option A for GH #709 (PWM pause CH=0 with calculated setpoint when not delivered; boiler-fault stop stays CS=10/CH=0; tests red/green; bench on an Original OTGW with a thermostat that stops MsgID 1; ADR/register note if needed). Robert confirmed TASK-3602 and TASK-3945 both stay in 2.0.2 (2026-12-29).
+
+2026-12-29 otgw-docs: AC4 ticked. BlueFlame posted the GH #709 reply: comment id 8200632403, 2026-12-29T21:35:41Z, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-8200632403 - thanks JacobLotz, v2.0.0 has the bCsNotDelivered warning, the chosen fix A goes to the next minor release (PWM pause sends CH=0 with the calculated setpoint instead of CS=10 when the thermostat stopped sending MsgID 1 and the setpoint did not reach the boiler; boiler fault stop unchanged), not in 2.0.0, no dates/telemetry numbers.
+
+2026-12-29 otgw-docs: AC5 WAIVED by Robert (DM 2026-12-29 ~23:20 CET), exact words: "waiver: dit is het risico dat we bij Interagas accepteren." AC text: "Before option A is built: recordings show that a boiler with CH=0 stays off when the setpoint is above 10; the notes name the recordings, how many boilers and how long. When a boiler does not stay off, the question goes back to Sergeant D". Risk: a boiler with CH=0 above 10 C may ignite; accepted by Robert for the Intergas Kombi Kompakt HReco 36 case. Follow-up: none (no field-check task; TASK-3945 implements option A with the accepted risk).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Done 2026-12-29. AC1 thermostat and boiler recorded (Intergas Comfort Touch, Intergas Kombi Kompakt HReco 36; TASK-3221). AC2 remedy A chosen by Robert (DM ~23:20: "1. A") and Sergeant D entry 708. AC3 follow-up TASK-3945 in 2.0.2 (high, sat,pic). AC4 GH #709 reply by BlueFlame, comment 8200632403 (2026-12-29T21:35:41Z). AC5 WAIVED by Robert ("waiver: dit is het risico dat we bij Interagas accepteren."; risk: boiler with CH=0 above 10 C may ignite; accepted for the Intergas Kombi Kompakt HReco 36; follow-up none).
+<!-- SECTION:FINAL_SUMMARY:END -->
