@@ -4,11 +4,11 @@ title: '"OT bus offline" is reported after one missed answer to MsgID 0'
 status: To Do
 assignee: []
 created_date: '2026-12-23T10:48:56Z'
-updated_date: '2026-12-29T19:43:59Z'
+updated_date: '2026-12-29T23:26:28Z'
 field_updated_at:
-  content: '2026-12-29T19:43:59.862Z'
+  content: '2026-12-29T23:26:28.239Z'
 labels: []
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 ordinal: 3701000
 ---

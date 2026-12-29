@@ -4,12 +4,12 @@ title: 'OTGW32: find the cause of the short dips of the free memory'
 status: To Do
 assignee: []
 created_date: '2026-12-24T11:55:06Z'
-updated_date: '2026-12-29T19:44:01Z'
+updated_date: '2026-12-29T23:26:25Z'
 field_updated_at:
-  content: '2026-12-29T19:44:01.476Z'
+  content: '2026-12-29T23:26:25.443Z'
 labels:
   - memory
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3774000

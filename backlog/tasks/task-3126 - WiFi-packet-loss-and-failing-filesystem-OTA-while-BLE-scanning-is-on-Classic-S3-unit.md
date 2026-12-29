@@ -7,13 +7,13 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-27T13:39:00Z'
-updated_date: '2026-12-29T19:43:39Z'
+updated_date: '2026-12-29T23:26:16Z'
 field_updated_at:
-  content: '2026-12-29T19:43:39.119Z'
+  content: '2026-12-29T23:26:16.931Z'
 labels:
   - bug
   - ble
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1179000

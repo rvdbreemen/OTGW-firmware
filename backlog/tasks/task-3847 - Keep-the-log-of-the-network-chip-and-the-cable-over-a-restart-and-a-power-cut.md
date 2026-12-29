@@ -4,14 +4,14 @@ title: Keep the log of the network chip and the cable over a restart and a power
 status: To Do
 assignee: []
 created_date: '2026-12-25T06:42:40Z'
-updated_date: '2026-12-29T19:44:04Z'
+updated_date: '2026-12-29T23:26:22Z'
 field_updated_at:
   labels: '2026-12-25T06:45:17.585Z'
-  content: '2026-12-29T19:44:04.660Z'
+  content: '2026-12-29T23:26:22.974Z'
 labels:
   - network
   - otgw32
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 references:
   - TASK-3740

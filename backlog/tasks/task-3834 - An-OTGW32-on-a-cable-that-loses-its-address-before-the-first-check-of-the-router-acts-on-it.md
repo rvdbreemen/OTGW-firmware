@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T21:37:00Z'
-updated_date: '2026-12-29T19:44:03Z'
+updated_date: '2026-12-29T23:26:21Z'
 field_updated_at:
-  content: '2026-12-29T19:44:03.064Z'
+  content: '2026-12-29T23:26:21.822Z'
 labels:
   - network
   - otgw32
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 references:
   - TASK-3832
