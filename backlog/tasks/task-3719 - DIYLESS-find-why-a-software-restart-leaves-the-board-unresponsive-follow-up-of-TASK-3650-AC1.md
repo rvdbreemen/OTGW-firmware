@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-29T19:45:24Z'
+updated_date: '2026-12-29T19:51:17Z'
 field_updated_at:
-  content: '2026-12-29T19:45:24.133Z'
+  content: '2026-12-29T19:51:17.627Z'
 labels: []
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 ordinal: 3686000
 ---
@@ -36,4 +36,8 @@ Milestone 2.0.1: Robert, typed at 20:05 on 2026-12-22, relayed by the coordinato
 2026-12-29 otgw-docs: for GitHub #738, TASK-3719 (2.0.1) carries the fix; TASK-3650 (2.1.0, In Progress) is the wider follow-up (restart hang, OTA/dead unit, safety).
 
 2026-12-29 kept in 2.0.1 for now: investigate; fix if small, else move at triage (Robert 2026-12-29: 2.0.1 is a small, fast minor release).
+
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29): investigated 2026-12-29 by otgw-dev-4, root cause NOT found, no small proven fix; next experiment is in TASK-3650; Robert wants 2.0.1 as a minor. Task stays open (To Do), AC1 (root cause) not met.
+
+2026-12-29 otgw-dev-4 investigation facts (time-boxed, no root cause): doRestart() helperStuff.ino:1025 -> prepareForReboot() :931 -> delay(2000) -> platformRestart() :1063 = ESP.restart (platform_esp32.h:1081); the path never stops OT-Direct or parks the OT pins; g_rtcBoardHint (OTGW-firmware.ino:279-286) only distinguishes power-on vs soft-reset branch (earlyI2c = bootBoardModeHint()!=4 at :502; a soft reset skips probeProImu/0x26 disarm, :585-596 redoes it for non-DIYLESS only); the duty timer/RMT ISR stays active across reset, there is no shutdown hook. GitHub #738: every software restart hangs after the platformRestart line, cold power-on boots, no crashlog. TASK-3650 records hypotheses H1 early-boot hang and H2 IDF wifi shutdown stall; the reporter's serial-log request is unanswered. (path line numbers as reported by dev-4)
 <!-- SECTION:NOTES:END -->
