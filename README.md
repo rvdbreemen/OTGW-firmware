@@ -250,7 +250,7 @@ Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
 
 ## Latest stable release: v1.8.0
 
-`v1.8.0` is the current stable release on `main`. Cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. No breaking changes, some behaviour changes.
+`v1.8.0` is the current stable release on `release/1.x` (the 1.x release branch; `otgw-1.x.x` is the 1.x maintenance line). Cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. No breaking changes, some behaviour changes.
 
 Full release notes: [RELEASE_NOTES_1.8.0.md](RELEASE_NOTES_1.8.0.md)
 Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0)
