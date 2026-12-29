@@ -40,10 +40,10 @@ set "PATH=%PYTHON_DIR%;%PYTHON_DIR%Scripts;%PATH%"
 set "PYTHONPATH=%SCRIPT_DIR%;%PYTHONPATH%"
 
 call :ensure_pip
-if errorlevel 1 exit /b 1
+if not "%ERRORLEVEL%"=="0" exit /b 1
 
 call :install_requirements
-if errorlevel 1 exit /b 1
+if not "%ERRORLEVEL%"=="0" exit /b 1
 
 "%PYTHON_EXE%" "%SCRIPT_DIR%build.py" %*
 exit /b %ERRORLEVEL%
@@ -54,6 +54,7 @@ rem at runtime, but inside a ( ) block %BASE_PYTHON% expands at parse time (empt
 rem before find_python runs) so the venv command silently no-ops and .build-venv is
 rem never created -> the bogus "Python 3 not found".
 call :find_python
+rem TASK-3829: no base interpreter is not a failure here; the portable bootstrap follows.
 if errorlevel 1 exit /b 0
 rem We only reach here when any existing .build-venv was already rejected as
 rem out-of-range at line 19. Running `python -m venv` over a stale venv built
@@ -80,19 +81,19 @@ rem can hang a non-interactive/hidden process on the "Python not found" Microsof
 rem Store redirect prompt (observed: build.bat stuck for 100s+). `py -3` (bare)
 rem never redirects because at least one 3.x is present, so it is safe.
 call py -3 -c "import sys; v=sys.version_info; raise SystemExit(0 if (v[0]==3 and 10<=v[1]<=13) else 1)" >nul 2>nul
-if not errorlevel 1 (
+if errorlevel 0 if not errorlevel 1 (
     set "BASE_PYTHON=py -3"
     exit /b 0
 )
 
 call python -c "import sys; v=sys.version_info; raise SystemExit(0 if (v[0]==3 and 10<=v[1]<=13) else 1)" >nul 2>nul
-if not errorlevel 1 (
+if errorlevel 0 if not errorlevel 1 (
     set "BASE_PYTHON=python"
     exit /b 0
 )
 
 call python3 -c "import sys; v=sys.version_info; raise SystemExit(0 if (v[0]==3 and 10<=v[1]<=13) else 1)" >nul 2>nul
-if not errorlevel 1 (
+if errorlevel 0 if not errorlevel 1 (
     set "BASE_PYTHON=python3"
     exit /b 0
 )
@@ -106,25 +107,27 @@ rem so a bare version_info[0]==3 check would happily pick the host 3.14 and the
 rem pio run would fail late. Rejecting here forces the portable-3.12 bootstrap.
 if not exist "%~1" exit /b 1
 "%~1" -c "import sys; v=sys.version_info; raise SystemExit(0 if (v[0]==3 and 10<=v[1]<=13) else 1)" >nul 2>nul
-if errorlevel 1 exit /b 1
+if not "%ERRORLEVEL%"=="0" exit /b 1
 set "PYTHON_EXE=%~1"
 set "PYTHON_DIR=%~dp1"
 exit /b 0
 
 :ensure_pip
 "%PYTHON_EXE%" -m pip --version >nul 2>nul
-if not errorlevel 1 exit /b 0
+if errorlevel 0 if not errorlevel 1 exit /b 0
 "%PYTHON_EXE%" -m ensurepip --upgrade >nul 2>nul
 exit /b %ERRORLEVEL%
 
 :install_requirements
 if exist "%SCRIPT_DIR%requirements-build.txt" (
     "%PYTHON_EXE%" -m pip install --disable-pip-version-check --no-input -q -r "%SCRIPT_DIR%requirements-build.txt"
+    if not errorlevel 0 exit /b 1
     if errorlevel 1 exit /b 1
 )
 
 if exist "%SCRIPT_DIR%requirements.txt" (
     "%PYTHON_EXE%" -m pip install --disable-pip-version-check --no-input -q -r "%SCRIPT_DIR%requirements.txt"
+    if not errorlevel 0 exit /b 1
     if errorlevel 1 exit /b 1
 )
 
@@ -132,7 +135,7 @@ exit /b 0
 
 :bootstrap_portable_python
 call :use_python_if_valid "%BOOTSTRAP_PY_EXE%"
-if not errorlevel 1 (
+if errorlevel 0 if not errorlevel 1 (
     call :ensure_bootstrap_python_path
     exit /b 0
 )
@@ -150,20 +153,20 @@ set "GET_PIP_FILE=%TEMP%\get-pip.py"
 echo INFO: Python 3 not found. Bootstrapping portable Python %BOOTSTRAP_PY_VER%...
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '%PYTHON_EMBED_URL%' -OutFile '%PYTHON_EMBED_ZIP%'"
-if errorlevel 1 (
+if not "%ERRORLEVEL%"=="0" (
     echo ERROR: Failed to download portable Python from %PYTHON_EMBED_URL% 1>&2
     exit /b 1
 )
 
 if exist "%BOOTSTRAP_PY_DIR%" rd /s /q "%BOOTSTRAP_PY_DIR%"
 mkdir "%BOOTSTRAP_PY_DIR%" >nul 2>nul
-if errorlevel 1 (
+if not "%ERRORLEVEL%"=="0" (
     echo ERROR: Failed to create portable Python directory: %BOOTSTRAP_PY_DIR% 1>&2
     exit /b 1
 )
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Path '%PYTHON_EMBED_ZIP%' -DestinationPath '%BOOTSTRAP_PY_DIR%' -Force"
-if errorlevel 1 (
+if not "%ERRORLEVEL%"=="0" (
     echo ERROR: Failed to unpack portable Python archive: %PYTHON_EMBED_ZIP% 1>&2
     exit /b 1
 )
@@ -173,19 +176,19 @@ if exist "%BOOTSTRAP_PY_DIR%\python*._pth" (
 )
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile '%GET_PIP_FILE%'"
-if errorlevel 1 (
+if not "%ERRORLEVEL%"=="0" (
     echo ERROR: Failed to download pip bootstrap script. 1>&2
     exit /b 1
 )
 
 "%BOOTSTRAP_PY_EXE%" "%GET_PIP_FILE%" --disable-pip-version-check --no-input --quiet
-if errorlevel 1 (
+if not "%ERRORLEVEL%"=="0" (
     echo ERROR: Failed to install pip into portable Python runtime. 1>&2
     exit /b 1
 )
 
 call :use_python_if_valid "%BOOTSTRAP_PY_EXE%"
-if errorlevel 1 (
+if not "%ERRORLEVEL%"=="0" (
     echo ERROR: Portable Python bootstrap did not produce a valid Python 3 runtime. 1>&2
     exit /b 1
 )
