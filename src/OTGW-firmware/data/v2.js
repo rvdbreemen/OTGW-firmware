@@ -10793,6 +10793,8 @@
     }
     function regNextLabel() { return nextOf('registration') ? satH('sat.continue') : satH(st.reg || telAfter() ? 'sat.setup_finish' : 'sat.setup_skip_finish'); }
     function render(keepLoc) {
+      syncInputs();   // TASK-3830: keep what was typed when a late answer or a late language pack rebuilds the step
+      var ae = document.activeElement, keepSel = (ae && back.contains(ae)) ? (ae.id ? '#' + ae.id : (ae.getAttribute('data-act') ? '[data-act="' + ae.getAttribute('data-act') + '"]' : '')) : '';
       var h = '';
       h += '<div style="display:flex;align-items:center;gap:11px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border)">' +
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
@@ -10885,19 +10887,25 @@
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
       h += '</div></div>';
-      var keepHost = null;   // a language pack that arrives late rebuilds the text around the location view and keeps its state and its lookup
+            var keepHost = null;   // a language pack that arrives late rebuilds the text around the location view and keeps its state and its lookup
       if (keepLoc && st.locMount && st.screen === 'location') { keepHost = back.querySelector('#onbLocHost'); if (keepHost && keepHost.parentNode) keepHost.parentNode.removeChild(keepHost); }
       if (st.locMount && !keepHost) { st.locMount.destroy(); st.locMount = null; }
       back.innerHTML = h;
       if (st.screen === 'sat') { var fb = back.querySelector('[data-act="sat-no"]'); if (fb && fb.focus) fb.focus(); }   // Enter means No
       var lh = back.querySelector('#onbLocHost');
       if (keepHost && lh) { lh.parentNode.replaceChild(keepHost, lh); st.locMount.rerender(); }
-      else if (lh) st.locMount = locMount(lh, {
-        embedded: true,
-        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; if (!document.activeElement || document.activeElement === document.body) nb.focus(); } },   // TASK-3819: the saved view has no control of its own
-        onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
-        onLater: function () { st.screen = 'mqtt'; render(); }
-      });
+            else if (lh) st.locMount = locMount(lh, {
+              embedded: true,
+              onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; if (!document.activeElement || document.activeElement === document.body) nb.focus(); } },   // TASK-3819: the saved view has no control of its own
+              onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
+              onLater: function () { st.screen = 'mqtt'; render(); }
+            });
+            // TASK-3830: render() replaces the page, so the focus goes back to the control that was pressed, else to the heading of this step (the SAT step keeps No, above)
+            if (st.screen !== 'sat') {
+              var kf = keepSel ? back.querySelector(keepSel) : null;
+              if (!kf) { kf = back.querySelector('h1'); if (kf && !kf.hasAttribute('tabindex')) kf.setAttribute('tabindex', '-1'); }
+              if (kf && kf.focus) kf.focus();
+            }
     }
     function focusOn(sel) { var f = back.querySelector(sel); if (f && f.focus) f.focus(); }   // render() replaces the page and drops the focus
     back.addEventListener('click', function (ev) {
