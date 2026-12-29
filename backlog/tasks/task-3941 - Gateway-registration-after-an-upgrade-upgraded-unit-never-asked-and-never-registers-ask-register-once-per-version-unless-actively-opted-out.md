@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:05:19Z'
-updated_date: '2026-12-29T21:28:04Z'
+updated_date: '2026-12-29T21:28:39Z'
 field_updated_at:
-  content: '2026-12-29T21:28:04.363Z'
+  content: '2026-12-29T21:28:39.888Z'
 labels:
   - webui
   - telemetry
@@ -60,4 +60,6 @@ Implementation: otgw-dev-4 works on a lane from dev 76742f6df; when it is merged
 2026-12-29 otgw-docs: clarification from Robert (DM 2026-12-29 ~22:45 CET), verbatim: "Voor Units sonder PSRAM is het niet anders. Alleen daar volgt er geen mogelijkheid voor remote telemetry." Boards WITHOUT PSRAM follow the SAME registration rule: default on, once-ever opt-out dialog (default on), active opt-out in the dialog or Settings suppresses, every upgrade registers the new version automatically unless opted out. The only difference is that remote telemetry is unavailable there (the remote telemetry card shows no switch/rows; the registration card/prompt and the registration record still work). AC7 rewritten to say this explicitly; no AC suggests a different registration/opt-out path without PSRAM. Also recorded in the ADR amendment task TASK-3942.
 
 2026-12-29 otgw-docs: versioning rule from Robert (DM 2026-12-29 ~22:35 CET), verbatim: "De build nummering moet gebaseerd zijn op 2.0.1 (semver) en voor de nieuwe semver, moet je altijd ook de beta nummering herstarten. In dit geval gaan we voor een snelle upgrade naar 2.0.1 dan mag je ook overwegen om geen build of rc te doen." Build numbering follows semver (2.0.1+hash); every new semver resets the prerelease numbering (2.0.1-beta.1, ...); a fast minor may skip a public beta/RC build. After TASK-3941 merges the coordinator does a version commit on dev: version.h PATCH 1, prerelease beta.1, autoinc-semver.py --update-all (all banners); the release/2.x freeze drops the prerelease to 2.0.1 (stable, no beta/RC build for 2.0.1). Recorded in the release-2x skill (Versioning and build numbering) and docs/process/release-workflow.md; docs/releases/RELEASE_NOTES_2.0.1.md created naming v2.0.1 stable.
+
+2026-12-29 otgw-docs: addendum to the versioning rule from Robert (DM 2026-12-29 ~22:40 CET), verbatim: "Dus als je builds doet, dan moet het wel met een reset naar beta.1 en verder." Once 2.0.1 starts, dev is 2.0.1-beta.1 and every subsequent dev build counts up from there (beta.1, beta.2, ..., never beta.1057 from the old series); the fast stable release build from release/2.x is 2.0.1+<githash> without prerelease; the next new semver (2.0.2/2.1.0) restarts at beta.1 again. Recorded in the release-2x skill (Versioning and build numbering), docs/process/release-workflow.md and docs/releases/RELEASE_NOTES_2.0.1.md.
 <!-- SECTION:NOTES:END -->

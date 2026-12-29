@@ -41,6 +41,7 @@ never merges back into dev as a whole: its production commit comments out
 - Every new semver resets the prerelease numbering: `2.0.1-alpha.1`, then `2.0.1-beta.1`, `beta.2`, ... (`python scripts/autoinc-semver.py --prerelease beta.1 --update-all`). Never continue the old beta series across a semver change.
 - A fast minor may skip a public beta/RC build: go straight from the tested dev commit to the stable release build on `release/2.x` (Phase 3, version without prerelease). 2.0.1 does this.
 - After the release `dev` moves to the next version number with `_VERSION_PRERELEASE alpha.1` (Phase 7).
+- Once 2.0.1 starts, dev is `2.0.1-beta.1` and every subsequent dev build counts up from there (`beta.1`, `beta.2`, ..., never `beta.1057` from the old series); the fast stable release build from `release/2.x` is `2.0.1+<githash>` without prerelease; the next new semver (2.0.2/2.1.0) restarts at `beta.1` again (Robert, DM 2026-12-29 ~22:40: "Dus als je builds doet, dan moet het wel met een reset naar beta.1 en verder.").
 
 ## Writing style rules
 
