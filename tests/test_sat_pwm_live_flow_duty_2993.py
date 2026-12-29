@@ -11,12 +11,12 @@ The code under test is the REAL PWM block of SATcontrol.ino, cut and compiled by
 driven with this file's MAIN: one control tick per line of the indigo_light 19 Nov fixture (21:22:30-21:33:00, flame, flow and
 requested setpoint as recorded; tests/fixtures/sat_replay_2987/), through satApplyPWM(), printing state.sat.fPwmDutyCycle and
 satPwmAtMaxDuty() (range 5: MM=T, entries 242/243). Checks:
-  1. the OLD code (OTGW_SAT_INO, default origin/dev) reproduces the logged duty of every tick within 0.01, so the harness drives
-     the same code path as the device did (red/green proof that the test reaches the real duty);
+  1. a mutant of the current source with SAT_PWM_BT_FILTER_MS at 180000UL (the EMA held 180 s instead of 30 s) is red on
+     the live-flow replay and keeps the logged start-up duty; when the mutant does not build, the test FAILS, never skips;
   2. the fix gives (request - 27.2)/(flow - 27.2) after the window: about 1.00 at 21:28:30-21:29:00, then 0.74, 0.57, 0.52 ...
      about 0.47 while the flow rises to 41.9; no range 5 (no MM=T) after 21:28:30;
   3. a synthetic ON phase: the EMA applies only inside the 30 s window (window edge).
-Run: python tests/test_sat_pwm_live_flow_duty_2993.py      Old side: OTGW_DUTY_BASE (default 939f9406b, the code before TASK-2993/2992)
+Run: python tests/test_sat_pwm_live_flow_duty_2993.py
 """
 import csv
 import os
@@ -105,39 +105,44 @@ class LiveFlowDuty(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         d = Path(cls.tmp.name)
         fix = hp.SAT_INO.read_text(encoding="utf-8")
-        old = subprocess.run(["git", "show", f"{BASE_REV}:src/OTGW-firmware/SATcontrol.ino"], cwd=HERE.parent,
-                             capture_output=True, check=True).stdout.decode("utf-8")
+        line = "static const uint32_t SAT_PWM_BT_FILTER_MS = 30000UL;"
+        if fix.count(line) != 1:
+            raise AssertionError("SAT_PWM_BT_FILTER_MS = 30000UL not found once in SATcontrol.ino")
+        mutant = fix.replace(line, "static const uint32_t SAT_PWM_BT_FILTER_MS = 180000UL;")
+        if mutant == fix:
+            raise AssertionError("180 s EMA mutant is identical to the current source")
         cls.exe_fix = build(fix, d, "fix")
-        try:
-            cls.exe_old = build(old, d, "old")
-        except AssertionError:
-            cls.exe_old = None   # the pre-TASK-2993 source needs cold-cut stubs the current shared harness no longer has: old-side cases skip
         if not cls.exe_fix:
-            raise unittest.SkipTest("no host C++ compiler")
+            raise AssertionError("the fix side did not build")
+        cls.exe_old = build(mutant, d, "mut")
+        if not cls.exe_old:
+            raise AssertionError("the 180 s EMA mutant did not build: the test must fail, not skip")
         cls.rows = rows()
         ticks = [(t, int(r["flame"]), r["flow"], r["pid"]) for t, r in cls.rows]
         cls.fix = run(cls.exe_fix, ticks)
-        cls.old = run(cls.exe_old, ticks) if cls.exe_old else None
+        cls.old = run(cls.exe_old, ticks)
+        cls.mut = cls.old
         print()
         for t, r in cls.rows:
-            if cls.old:
-                print("%s logged=%s old=%.2f fix=%.2f mmT(old/fix)=%d/%d flow=%s pid=%s" %
-                      (r["time"], r["duty"], cls.old[t][0], cls.fix[t][0], cls.old[t][1], cls.fix[t][1], r["flow"], r["pid"]))
+            print("%s logged=%s mut=%.2f fix=%.2f mmT(mut/fix)=%d/%d flow=%s pid=%s" %
+                  (r["time"], r["duty"], cls.old[t][0], cls.fix[t][0], cls.old[t][1], cls.fix[t][1], r["flow"], r["pid"]))
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_old_code_reproduces_the_logged_duty(self):
-        if not self.old:
-            self.skipTest("the old side does not build with the current harness")
-        # from the first lit tick on (before it the harness and the device started the phase differently)
-        lit = [t for t, r in self.rows if r["flame"] == "1"]
-        for t, r in self.rows:
-            if t < lit[0]:
-                continue
-            with self.subTest(r["time"]):
-                self.assertAlmostEqual(self.old[t][0], float(r["duty"]), delta=0.011)
+    def test_mutant_keeps_the_logged_start_up_duty(self):
+        # the 180 s filter keeps the logged start-up value at 21:24:30 where the 30 s fix follows the live flow
+        t = [t for t, r in self.rows if r["time"] == "21:24:30"][0]
+        r = next(r for _, r in self.rows if r["time"] == "21:24:30")
+        self.assertAlmostEqual(self.mut[t][0], float(r["duty"]), delta=0.011)
+        self.assertNotAlmostEqual(self.mut[t][0], self.fix[t][0], delta=0.005)
+
+    def test_mutant_is_red_on_the_live_flow_replay(self):
+        want = self.expected()
+        diffs = [r["time"] for t, r in self.rows
+                 if r["time"] >= "21:24:30" and r["mode"] == "2" and abs(self.mut[t][0] - want[t]) > 0.005]
+        self.assertTrue(diffs, "the 180 s EMA mutant must fail the live-flow replay")
 
     def expected(self):
         # Entry 444: a tick in the ON phase (the phase the previous tick left, column 3) uses the live flow, a tick in the OFF phase
@@ -169,10 +174,6 @@ class LiveFlowDuty(unittest.TestCase):
         self.assertEqual(self.fix[t][2], 0, "21:32:00 is an OFF tick in this replay")
         self.assertAlmostEqual(self.fix[t][0], (33.85 - 27.2) / (40.7 - 27.2), delta=0.005)   # 0.49: last ON flow 40.7 (entry 444)
 
-    def test_old_code_was_at_range_5(self):
-        if not self.old:
-            self.skipTest("the old side does not build with the current harness")
-        self.assertTrue(any(self.old[t][1] for t, r in self.rows if r["time"] >= "21:29:30"), "red run proves nothing")
 
 
 class FilterWindow(unittest.TestCase):
@@ -190,8 +191,6 @@ class FilterWindow(unittest.TestCase):
         self.assertAlmostEqual(res[40][0], (34 - 27.2) / (40 - 27.2), delta=0.005, msg=res)    # seed, inside the window
         self.assertAlmostEqual(res[50][0], (34 - 27.2) / (37 - 27.2), delta=0.005, msg=res)    # EMA, 20 s after the ignition
         self.assertAlmostEqual(res[70][0], (34 - 27.2) / (36 - 27.2), delta=0.005, msg=res)    # 40 s after: live flow 36
-        if not self.exe_old:
-            return
         old = run(self.exe_old, ticks)
         self.assertNotAlmostEqual(old[70][0], (34 - 27.2) / (36 - 27.2), delta=0.005, msg=old)  # old: still the EMA/held BT
 
