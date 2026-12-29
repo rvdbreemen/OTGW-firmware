@@ -1012,8 +1012,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .rtel-v .tbtn{min-height:44px;min-width:44px}
   .rtel-copystatus{margin-left:8px;color:var(--muted);font-size:.85rem}
   #setcard-rtel h3{font-size:1.1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .rtel-badge{font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--panel-2)}
   #setcard-rtel .cat-desc{max-width:none}
+  #setcard-rtel #setcard-reg{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
   #telAsk > button.tel-q,#regAsk > button.tel-q{text-decoration:underline dotted;text-underline-offset:3px}
   #telAsk > button.tel-q::before,#regAsk > button.tel-q::before{content:"?";display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;margin-right:6px;text-align:center;border:1px solid currentColor;border-radius:50%;font-weight:700;text-decoration:none}
   /* TASK-3835: registration. The switch row is one button; the list is the same in the wizard, the card and "What is sent" */

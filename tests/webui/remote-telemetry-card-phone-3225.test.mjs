@@ -53,7 +53,7 @@ async function measure(width, lang, id) {
         });
         var cr = card.getBoundingClientRect();
         return { rows: rows, cardRight: cr.right, vw: document.documentElement.clientWidth, scrollW: document.documentElement.scrollWidth,
-          badge: parseFloat(getComputedStyle(document.getElementById('rtelExperimental')).fontSize),
+          badge: !!document.getElementById('rtelExperimental'),
           more: document.getElementById('rtelMore').getBoundingClientRect().height };
       })()`);
     })(), new Promise((_, rej) => { to = setTimeout(() => rej(new Error('hard limit 120 s')), 120000); })]);
@@ -71,7 +71,7 @@ for (const [width, lang, id] of cases) {
     }
     const xs = m.rows.map((r) => Math.round(r.vLeft));
     assert.ok(Math.max(...xs) - Math.min(...xs) <= 1, 'the three values start at the same x: ' + xs);
-    assert.ok(m.badge >= 12, 'Experimental badge ' + m.badge + ' px');
+    assert.equal(m.badge, false, 'no Experimental badge (TASK-3940)');
     assert.ok(m.more >= 44, 'What is sent link ' + m.more + ' px high');
     assert.ok(m.scrollW <= m.vw, 'no sideways scroll: ' + m.scrollW + ' > ' + m.vw);
   });
