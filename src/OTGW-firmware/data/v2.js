@@ -2478,12 +2478,13 @@
   // SAT and override panels) is rebuilt in the new language; each renderer keeps its own state.
   function i18nRerender() {
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
-     function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
-     locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
-     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
-     function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
-     function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
-    ].forEach(function (f) { try { f(); } catch (e) { } });
+         function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
+         locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
+         renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
+         function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
+         syncSatBetaNotice,   // TASK-3861: the SAT beta notice text follows the language
+         function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
+        ].forEach(function (f) { try { f(); } catch (e) { } });
   }
 
   function setLang(lang) {
@@ -8727,30 +8728,41 @@
   function isPrereleaseFw(v) {
     return /^\d+\.\d+\.\d+-[A-Za-z]/.test(('' + (v || '')).trim().replace(/^v/i, '').split('+')[0]);
   }
-  var _satBetaSynced = false;
+    // TASK-3861: the notice text is built by JS, so syncSatBetaNotice() runs again on a language change (i18nRerender).
+    // _satBetaPrerelease is null until device/info answers (the only place that is asked), then true or false.
+    var _satBetaPrerelease = null;
   function syncSatBetaNotice() {
-    if (_satBetaSynced) return;
-    var box = document.getElementById('satBetaNotice'), tx = document.getElementById('satBetaNoticeText');
-    if (!box || !tx) return;
-    _satBetaSynced = true;
-    var closed = false;
-    try { closed = sessionStorage.getItem(SAT_BETA_DISMISS_KEY) === '1'; } catch (e) { }
-    var cb = document.getElementById('satBetaNoticeClose');
-    if (cb && !cb._wired) {
-      cb._wired = true;
-      cb.addEventListener('click', function () {
-        box.style.display = 'none';
-        try { sessionStorage.setItem(SAT_BETA_DISMISS_KEY, '1'); } catch (e) { }
-      });
+      var box = document.getElementById('satBetaNotice'), tx = document.getElementById('satBetaNoticeText');
+      if (!box || !tx) return;
+      var closed = false;
+      try { closed = sessionStorage.getItem(SAT_BETA_DISMISS_KEY) === '1'; } catch (e) { }
+      var cb = document.getElementById('satBetaNoticeClose');
+      if (cb && !cb._wired) {
+        cb._wired = true;
+        cb.addEventListener('click', function () {
+          box.style.display = 'none';
+          try { sessionStorage.setItem(SAT_BETA_DISMISS_KEY, '1'); } catch (e) { }
+        });
+      }
+      if (closed) { box.style.display = 'none'; return; }
+      function paint() {
+        var shut = false;
+        try { shut = sessionStorage.getItem(SAT_BETA_DISMISS_KEY) === '1'; } catch (e) { }
+        if (shut) { box.style.display = 'none'; return; }
+        if (_satBetaPrerelease !== true) return;
+        tx.textContent = t('tools.sat_beta_head') + ' ' + t('tools.sat_beta_body');
+        box.style.display = '';
+      }
+      if (_satBetaPrerelease === null) {
+        withDeviceInfo(function (d) {   // existing device/info snapshot (cached), no extra request path
+          if (!d) return;   // unknown: try again on the next poll
+          _satBetaPrerelease = isPrereleaseFw(d.fwversion);
+          paint();
+        });
+        return;
+      }
+      paint();
     }
-    if (closed) return;
-    withDeviceInfo(function (d) {   // existing device/info snapshot (cached), no extra request path
-      if (!d) { _satBetaSynced = false; return; }   // unknown: try again on the next poll
-      if (!isPrereleaseFw(d.fwversion)) return;
-      tx.textContent = t('tools.sat_beta_head') + ' ' + t('tools.sat_beta_body');
-      box.style.display = '';
-    });
-  }
   var satMarkers = [];
   var satMarkersLoaded = false;
   var satHist = { set: [], flow: [], curve: [], mod: [], flame: [], room: [], out: [], pid: [] };   // TASK-1885: flow = the boiler's actual flow
@@ -11329,7 +11341,8 @@
 
   function showSimModal() {
     if (document.getElementById('simBackdrop')) return;
-    var bd = document.createElement('div'); bd.id = 'simBackdrop'; bd.className = 'sim-backdrop';
+    var bd = document.createElement('div'); var backEl = document.activeElement;   // TASK-3861: the control that had the keyboard before this question
+        bd.id = 'simBackdrop'; bd.className = 'sim-backdrop';
     var m = document.createElement('div'); m.className = 'sim-modal';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'simTitle'); m.tabIndex = -1;
     var h = document.createElement('h3'); h.id = 'simTitle'; h.textContent = '⚙ ' + t('sat.sim_title');
@@ -11345,7 +11358,7 @@
     var no = document.createElement('button'); no.textContent = t('sat.not_now');
     var yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = t('sat.sim_enable');
     var pending = false;
-    function closeSim() { try { localStorage.setItem('otgw-sim-prompted', '1'); } catch (e) { } if (bd.parentNode) bd.parentNode.removeChild(bd); }
+    function closeSim() { try { localStorage.setItem('otgw-sim-prompted', '1'); } catch (e) { } if (bd.parentNode) bd.parentNode.removeChild(bd); if (backEl && backEl.isConnected && backEl.focus) backEl.focus(); }   // TASK-3861: give the keyboard back
     function setPending(on) {
       pending = on; yes.disabled = on; no.disabled = on;
       if (on) { yes.setAttribute('aria-busy', 'true'); yes.textContent = t('sat.sim_enabling'); err.hidden = true; m.focus(); }   // keep focus inside the dialog
@@ -11384,7 +11397,7 @@
     acts.appendChild(no); acts.appendChild(yes);
     m.appendChild(h); m.appendChild(p); m.appendChild(err); m.appendChild(acts); bd.appendChild(m);
     document.body.appendChild(bd);
-    yes.focus();
+    no.focus();   // TASK-3861: the safe answer No has the keyboard when the question opens
   }
   function maybePromptSimulation() {
     try { if (localStorage.getItem('otgw-sim-prompted') === '1') return; } catch (e) { }
