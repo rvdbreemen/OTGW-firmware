@@ -11780,7 +11780,10 @@
     if (!telPsram()) return false;
     return telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS ? telAnswer.on : telOnNow();
   }
-  function regOwn(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
+  // TASK-3941: registration is on by default. Only a stored active opt-out (share off, statisticsasked true) keeps it off;
+  // a never-asked unit (share absent: statistics false, statisticsasked false) counts as on and registers by itself.
+  function regOptedOut(s) { return regKnown(s) && telFlag(s, 'statisticsasked') && !telFlag(s, 'statistics'); }
+  function regOwn(s) { return regKnown(s) && !regOptedOut(s); }
   function regShared(s) { return regByTel() || regOwn(s); }
   function regHeld() { return regOff && !regByTel() && !regFix; }
   // Registers and then runs post(), which turns telemetry on. Telemetry does not wait for a server that does not answer: the
@@ -11897,7 +11900,8 @@
         if (!rec) return 'look';
         limit('retry');
         if (!regResend && regAccepted(rec)) return regStoreVersion(rec.fw);
-        var unasked = !regTold && !regOwn(setData);
+        // TASK-3941: the remote-telemetry note is only for telemetry-on registration without an own "on" answer.
+        var unasked = !regTold && regByTel() && !(telFlag(setData, 'statisticsasked') && telFlag(setData, 'statistics'));
         regSending = true;
         return regSend(rec).then(function (ok) {
           if (!ok) return 'retry';
@@ -11977,7 +11981,9 @@
     });
   }
   function regAnswer(on, source) {
+    var wasOwn = regOwn(setData);
     regOff = !on; regAskOn = !!on;   // a choice that is not stored: the header card starts with it
+    if (on && !wasOwn) regResend = true;   // TASK-3941: turning registration back on registers this release again
     var timer, slow = new Promise(function (r, no) { timer = setTimeout(function () { no({ net: true }); }, 15000); });
     return Promise.race([regPost('statistics', on, source), slow]).then(function () { clearTimeout(timer); return regStored(on, source); }, function (e) {
       clearTimeout(timer); if (e && e.http) return regRefused(e.http);
@@ -12009,7 +12015,7 @@
   // The switch keeps its position while the page is open, also in the new card after a choice that was not stored: off never turns into on by itself.
   var regAskOn = true;
   function regAsk() {
-    var grp = updHdrGroup(); if (!grp || document.getElementById('regAsk')) return;
+    var grp = updHdrGroup(); if (!grp || document.getElementById('regAsk')) return false;
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'regAsk';
     var q = document.createElement('button'); q.type = 'button'; q.className = 'tel-q'; q.textContent = t('reg.chip'); q.setAttribute('data-i18n', 'reg.chip');
     q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'regAskPop');
@@ -12038,6 +12044,7 @@
     });
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
+    return true;
   }
   // ADR-429: once per gateway in this browser, after a registration that nobody pressed a button for. It stays until OK, also after a reload.
   var REG_NOTE_KEY = 'otgw-reg-note', regTold = false;   // regTold: on this page the user was told before the registration
@@ -12052,12 +12059,26 @@
     box.querySelector('button').addEventListener('click', function () { regNoteSet('done ' + uid); box.parentNode.removeChild(box); });
     if (old) old.parentNode.replaceChild(box, old); else at.parentNode.insertBefore(box, at.nextSibling);
   }
+  // TASK-3941 (Robert 2026-12-29 ~22:35): the opt-out dialog is shown ONCE EVER per unit/browser, switch on by default.
+  // After that the answer is fixed: accepting the default or doing nothing is consent for registration now and on every later
+  // firmware upgrade; only an active opt-out (dialog or Settings, stored as share=off) suppresses it. The per-release automatic
+  // registration is driven by statisticsreported, so no per-release dialog key is used.
+  var REG_ASK_KEY = 'otgw-reg-ask', regAskShown = false;
+  function regAskSeen() {
+    if (regAskShown) return true;
+    try { return localStorage.getItem(REG_ASK_KEY) === '1'; } catch (e) { return false; }
+  }
+  function regAskMark() { regAskShown = true; try { localStorage.setItem(REG_ASK_KEY, '1'); } catch (e) { } }
+  function regAskBlocked() {
+    return ['onbBack', 'satOnbBack', 'simBackdrop', 'rtelBackdrop', 'locDlg'].some(function (id) { return document.getElementById(id); });
+  }
   function maybeRegAsk() {
-    if (regByTel()) return;   // registered already, there is nothing to ask
-    if (document.getElementById('regAsk') || telFlag(setData, 'statisticsasked') || (setData.ui_onboarded && !regKnown(setData))) return;   // answered, or an older firmware
+    if (regByTel()) return;   // telemetry on locks registration; no opt-out choice here (ADR-429)
+    // once ever, or already answered, older firmware without the keys, or an active opt-out
+    if (document.getElementById('regAsk') || !regKnown(setData) || regOptedOut(setData) || telFlag(setData, 'statisticsasked') || regAskSeen()) return;
     // waiting is a look at the page, no request: the settings are not in yet, or a wizard or dialog is open
-    if (!telFlag(setData, 'ui_onboarded') || ['onbBack', 'satOnbBack', 'simBackdrop', 'rtelBackdrop', 'locDlg'].some(function (id) { return document.getElementById(id); })) { setTimeout(maybeRegAsk, REG_ASK_AGAIN_MS); return; }
-    regAsk();
+    if (!telFlag(setData, 'ui_onboarded') || regAskBlocked()) { setTimeout(maybeRegAsk, REG_ASK_AGAIN_MS); return; }
+    if (regAsk()) regAskMark();
   }
   function regIdNow() { return rtel ? ('' + (rtel.id || '')) || '-' : ''; }   // '' = no health answer yet, '-' = the gateway has no ID
   function refreshRegCard() {

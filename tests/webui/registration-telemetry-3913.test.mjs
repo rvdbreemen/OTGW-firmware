@@ -75,10 +75,10 @@ test('remote telemetry on means registered (ADR-429)', { skip: !CHROME && 'no Ch
     assert.ok(await waitFor(() => reports(h).length === 2), 'again after an update'); await sleep(1000);
     assert.equal(await h.evalJs(NOTE), '', 'the message comes once');
   }));
-  for (const share of ['never', 'off']) await t.test(`A2 telemetry off, registration ${share}: nothing is sent`, () => withPage({ share }, async (h, g) => {
+  await t.test('A2 telemetry off, active registration opt-out: nothing is sent or asked', () => withPage({ share: 'off' }, async (h, g) => {
     await sleep(6000);
     assert.deepEqual(h.collected, []); assert.deepEqual(g.posts, []); assert.equal(await h.evalJs(NOTE), '');
-    assert.equal(await h.evalJs(`!!document.getElementById('regAsk')`), share === 'never', 'the question only when it was never answered');
+    assert.equal(await h.evalJs(`!!document.getElementById('regAsk')`), false, 'an active opt-out suppresses the ask');
   }));
   await t.test('B1 on in Settings: registered first, then telemetry; the switch is locked, and off gives the own choice back', () => withPage({ share: 'off' }, async (h, g) => {
     await openSystem(h); assert.equal((await h.evalJs(CARD)).off, false);

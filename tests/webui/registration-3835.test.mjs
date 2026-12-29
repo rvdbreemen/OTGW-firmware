@@ -141,8 +141,8 @@ test('registration, unit 1: the report after a firmware change', { skip: !CHROME
   await t.test('R6 after a downgrade one report follows as well', async () => {
     assert.equal((await record({ reported: '2.0.0-beta.950' })).fw, '2.0.0-beta.900');
   });
-  await t.test('R7 nothing is sent: never asked, off, already reported, or a firmware without the three keys', async () => {
-    for (const over of [{ share: 'never', reported: '' }, { share: 'off' }, { reported: '2.0.0-beta.900' }, { keys: false }]) {
+  await t.test('R7 nothing is sent: active opt-out (off), already reported, or a firmware without the three keys', async () => {
+    for (const over of [{ share: 'off' }, { reported: '2.0.0-beta.900' }, { keys: false }]) {
       const g = await silent(over); assert.deepEqual(reportedPosts(g), [], JSON.stringify(over));
     }
   });
