@@ -6,13 +6,13 @@
 
 **Which firmware do you need?**
 
-- Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take the [latest stable release](https://github.com/rvdbreemen/OTGW-firmware/releases/latest) (currently v1.7.11) and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).
+- Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0), the latest stable 1.x release, and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
 - Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is the current stable release (v2.0.0); read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
 > **v2.0.0 is the first stable release of the 2.x firmware.** It runs on the ESP32-S3 only. It has had alpha and beta testing on a group of units, a full evaluation of the release candidate and, before the publication, a 75-minute soak on the release binary and field proof on beta.1044. Save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) first, including the known issues. The release notes are also in [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md), and the whole 2.0.0 line is in [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md).
 >
-> Still on a 1.x gateway (Wemos D1 mini or NodeMCU, ESP8266)? Stay on the 1.x line: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x), latest stable v1.7.11, and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
+> Still on a 1.x gateway (Wemos D1 mini or NodeMCU, ESP8266)? Stay on the 1.x line: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x), latest stable [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0), and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
 
 OTGW-firmware turns the NodoShop OpenTherm Gateway into a networked smart heating controller. It runs on an ESP32-S3 (LOLIN S3 Mini) in the traditional NodoShop OTGW with the PIC co-processor, monitors the OpenTherm bus between your thermostat and boiler, and connects your heating system to your home automation platform via MQTT, a browser-based web interface and a REST API. Firmware 2.0 supports two hardware configurations, described under [Hardware Support](#hardware-support).
 
