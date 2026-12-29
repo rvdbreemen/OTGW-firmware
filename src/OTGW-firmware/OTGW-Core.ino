@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1045
+**  Version  : v2.0.0-beta.1046
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -5703,6 +5703,13 @@ void processPSSummary(const char *buf, int len) {
 
   const bool bFW5 = (commaCount == 33);
   if (commaCount != 24 && commaCount != 33) return;
+
+  // TASK-3938 (GH #753): a valid PS=1 summary is live bus traffic for both sides;
+  // PS=1 sends no raw T/B frames, so note both stamps and evaluate liveness here.
+  const time_t now = time(nullptr);
+  state.otBus.tBoilerLastSeen = now;
+  state.otBus.tThermostatLastSeen = now;
+  evaluateOTBusLiveness(OTBusLivenessTrigger::Frame);
 
   enterPSMode(PSTR("PS mode auto-detected as ON (comma-separated summary)"), nullptr, false);
 
