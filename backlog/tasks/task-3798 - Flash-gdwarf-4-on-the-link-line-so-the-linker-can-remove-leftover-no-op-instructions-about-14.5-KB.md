@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:09Z'
-updated_date: '2026-12-24T18:35:49Z'
+updated_date: '2026-12-29T19:44:45Z'
 field_updated_at:
-  content: '2026-12-24T18:35:49.302Z'
+  content: '2026-12-29T19:44:45.633Z'
 labels:
   - flash-size
   - build
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies:
   - TASK-3797
 references:
@@ -52,4 +52,6 @@ Source lines: addr2line finds the lines in both ELF files, for example setup() a
 Evidence: OTGW-field-data/_builds/audit-777-flash/measure-3798, and the ledgers beta.783+98274a5 and beta.783+0d9967b. AC4 stays open: its second half needs a core dump of a build with this flag, after RC2.
 
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

@@ -7,12 +7,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-24T00:01:49Z'
+updated_date: '2026-12-29T19:43:50Z'
 field_updated_at:
-  content: '2026-12-24T00:01:49.103Z'
+  content: '2026-12-29T19:43:50.052Z'
 labels:
   - firmware
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1319000
@@ -58,4 +58,6 @@ Answers to the coordinator's two open questions, from the capture and the code a
 Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
 
 Robert, interactive in the otgw-docs session, answer read 01:00 on 2026-12-24: "Ja, 3385 houden (Recommended)". TASK-3699 described the same fault and the same repair and is archived; its one extra requirement is the new AC here.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

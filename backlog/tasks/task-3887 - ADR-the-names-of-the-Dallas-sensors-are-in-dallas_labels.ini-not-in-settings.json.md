@@ -7,10 +7,13 @@ status: To Do
 assignee:
   - '@otgw-architect'
 created_date: '2026-12-26T10:30:09Z'
+updated_date: '2026-12-29T19:44:07Z'
+field_updated_at:
+  content: '2026-12-29T19:44:07.886Z'
 labels:
   - docs
   - adr
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: low
 ordinal: 3843000
@@ -35,3 +38,9 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:18: "Ja allebe
 - [ ] #2 Every claim in it names the place in the code. The text of ADR-020 and ADR-033 itself does not change
 - [ ] #3 The ADR lint shows 0 fail and docs/adr/README.md lists the new ADR
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+<!-- SECTION:NOTES:END -->

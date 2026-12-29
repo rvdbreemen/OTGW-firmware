@@ -4,14 +4,14 @@ title: 'Flash: shared helpers for the settings code, about 8 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:19Z'
-updated_date: '2026-12-24T18:35:59Z'
+updated_date: '2026-12-29T19:44:55Z'
 field_updated_at:
-  content: '2026-12-24T18:35:59.974Z'
+  content: '2026-12-29T19:44:55.995Z'
 labels:
   - flash-size
   - settings
   - rest-api
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies:
   - TASK-3797
 references:
@@ -43,4 +43,6 @@ Items A10, A11 and A12: the settings code repeats the same instructions at every
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

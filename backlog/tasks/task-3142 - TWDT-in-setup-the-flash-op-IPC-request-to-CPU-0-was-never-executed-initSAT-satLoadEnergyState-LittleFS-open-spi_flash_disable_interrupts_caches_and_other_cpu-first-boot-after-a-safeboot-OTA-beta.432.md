@@ -9,12 +9,12 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:11:00Z'
-updated_date: '2026-12-23T23:39:09Z'
+updated_date: '2026-12-29T19:43:40Z'
 field_updated_at:
-  content: '2026-12-23T23:39:09.573Z'
+  content: '2026-12-29T19:43:40.675Z'
 labels:
   - crash
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: medium
 ordinal: 1181000
@@ -51,4 +51,6 @@ gruijter's capture holds a core dump of 2026-11-25 20:46:45 'Task watchdog', loo
 2026-12-10 correction of the 2026-12-03 21:0x note: the landing hash 8e9d26b52 is wrong, the gdb script landed on origin/dev as 17a649012 (git log origin/dev -1 17a649012: 'tooling: gdb script that prints the IPC / flash-stall state from a core dump (TASK-3142 AC...)'). The old line stays as written.
 
 Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged. It becomes a known issue in the release notes of 2.0.0.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

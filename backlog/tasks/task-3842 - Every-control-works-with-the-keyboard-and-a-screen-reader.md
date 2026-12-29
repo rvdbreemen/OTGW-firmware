@@ -5,9 +5,12 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:24Z'
+updated_date: '2026-12-29T19:45:00Z'
+field_updated_at:
+  content: '2026-12-29T19:45:00.448Z'
 labels:
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -38,3 +41,9 @@ Item 12, the live log that may flood a screen reader: the effect is not measured
 - [ ] #3 Item 12: the OpenTherm log has aria-live="off", and Diagnose adds only the new text
 - [ ] #4 A page test per item, and for item 4 per group of controls, is red on the old page and green on the new one
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

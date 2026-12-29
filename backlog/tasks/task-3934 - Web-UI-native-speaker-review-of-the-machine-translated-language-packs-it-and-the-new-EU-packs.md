@@ -6,10 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T10:57:06Z'
+updated_date: '2026-12-29T19:45:19Z'
+field_updated_at:
+  content: '2026-12-29T19:45:19.800Z'
 labels:
   - i18n
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: low
 type: task
@@ -33,3 +36,9 @@ Context: existing packs en built-in, nl/de/el local, it remote (machine translat
 - [ ] #2 Reviewed status is recorded in the skill and in the web UI help.
 - [ ] #3 Reviews run in batches per language group; the first batch covers the existing it pack.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

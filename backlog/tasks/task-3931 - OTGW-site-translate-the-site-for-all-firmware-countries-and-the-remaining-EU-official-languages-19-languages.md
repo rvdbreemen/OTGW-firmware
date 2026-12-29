@@ -6,10 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T10:55:30Z'
+updated_date: '2026-12-29T19:45:14Z'
+field_updated_at:
+  content: '2026-12-29T19:45:14.982Z'
 labels:
   - i18n
   - docs
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: high
 type: feature
@@ -40,3 +43,9 @@ Site mechanics: each language is a directory of four HTML pages; the language dr
 - [ ] #5 Flags for every language following the existing assets/flags pattern (gb for en, gr for el as today).
 - [ ] #6 check_site passes on the whole site.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

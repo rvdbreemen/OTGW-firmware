@@ -4,13 +4,13 @@ title: 'Web UI: French (fr) language pack'
 status: To Do
 assignee: []
 created_date: '2026-12-29T10:40:40Z'
-updated_date: '2026-12-29T10:46:32Z'
+updated_date: '2026-12-29T19:45:13Z'
 field_updated_at:
-  content: '2026-12-29T10:46:32.134Z'
+  content: '2026-12-29T19:45:13.405Z'
 labels:
   - i18n
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: medium
 type: feature
@@ -46,4 +46,6 @@ Context: 20 opt-in units, geolocated per country: NL 12, UK 3, BE 1, DE 1, PL 1,
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-29 otgw-docs: blocked by TASK-1724 #1 (named native reviewer) and the font coverage check of TASK-1724 #2. The backlog CLI --add-dep/--dep hung on this dependency and was not applied, so it is recorded here instead.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

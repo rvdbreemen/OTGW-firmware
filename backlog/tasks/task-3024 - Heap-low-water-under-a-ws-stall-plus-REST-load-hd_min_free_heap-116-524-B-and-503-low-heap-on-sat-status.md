@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-29T19:37:25Z'
+updated_date: '2026-12-29T19:43:37Z'
 field_updated_at:
-  content: '2026-12-29T19:37:25.051Z'
+  content: '2026-12-29T19:43:37.399Z'
 labels:
   - heap
   - websocket
   - rest
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1138000
@@ -82,4 +82,6 @@ Waiver AC5 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 Waiver AC6 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on .76 by otgw-bench-tester (prerelease build with the catcher): after a new hd_min step, device/info hd_dipsrc_* names the handler or path for that step and the latest-8 ring plus the lowest entry are readable; evidence in OTGW-field-data"
 
 2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

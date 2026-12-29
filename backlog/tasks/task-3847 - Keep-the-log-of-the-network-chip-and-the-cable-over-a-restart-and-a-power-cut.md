@@ -4,14 +4,14 @@ title: Keep the log of the network chip and the cable over a restart and a power
 status: To Do
 assignee: []
 created_date: '2026-12-25T06:42:40Z'
-updated_date: '2026-12-25T06:46:16Z'
+updated_date: '2026-12-29T19:44:04Z'
 field_updated_at:
   labels: '2026-12-25T06:45:17.585Z'
-  content: '2026-12-25T06:46:16.372Z'
+  content: '2026-12-29T19:44:04.660Z'
 labels:
   - network
   - otgw32
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 references:
   - TASK-3740
@@ -42,3 +42,9 @@ Robert, interactive, 2026-12-25, about 07:41: "2.0.1 (Recommended)". The gateway
 - [ ] #4 The free memory and the size of the image are measured before and after
 - [ ] #5 The gateway writes the last lines only when it decides itself that the cable is dead
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+<!-- SECTION:NOTES:END -->

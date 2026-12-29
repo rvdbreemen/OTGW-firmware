@@ -6,12 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T19:23:09Z'
-updated_date: '2026-12-26T19:23:28Z'
+updated_date: '2026-12-29T19:44:11Z'
 field_updated_at:
-  content: '2026-12-26T19:23:28.103Z'
+  content: '2026-12-29T19:44:11.189Z'
 labels:
   - wifi
-milestone: 2.0.1
+milestone: m-4
 dependencies:
   - TASK-3881
 priority: medium
@@ -42,4 +42,6 @@ The trial needs no new build: RC3 (beta.999) already tries without a pause betwe
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the coordinator session, 2026-12-26, before 20:17, passed on by the coordinator: "Ik ben niet thuis. Dus sla over of test zonder mij.", to the question about the trial with a phone. Before that, about 08:06: "Ook blijven proberen (Aanbevolen)". So the wish stays and the trial comes first. When joining around minute 3 fails or takes clearly longer, the rule becomes tries with a pause in between, and criterion 2 needs a new text from Robert. Description of the trial by otgw-dev: OTGW-field-data/_comms/task-3881/phone-trial_2026-12-26.md (local).
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

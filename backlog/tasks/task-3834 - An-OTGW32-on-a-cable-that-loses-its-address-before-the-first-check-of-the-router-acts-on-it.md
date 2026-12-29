@@ -6,10 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T21:37:00Z'
+updated_date: '2026-12-29T19:44:03Z'
+field_updated_at:
+  content: '2026-12-29T19:44:03.064Z'
 labels:
   - network
   - otgw32
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 references:
   - TASK-3832
@@ -47,3 +50,9 @@ The code places, the way to show it on the old code and an idea for a repair are
 - [ ] #4 A gateway with a fixed address, and a router that answers, behave as before
 - [ ] #5 An ADR amends ADR-364, because a check that is not armed does nothing today
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+<!-- SECTION:NOTES:END -->

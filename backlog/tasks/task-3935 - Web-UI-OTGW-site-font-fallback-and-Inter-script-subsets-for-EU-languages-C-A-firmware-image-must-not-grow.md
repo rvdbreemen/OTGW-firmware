@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T11:03:25Z'
-updated_date: '2026-12-29T11:04:23Z'
+updated_date: '2026-12-29T19:45:21Z'
 field_updated_at:
-  content: '2026-12-29T11:04:23.003Z'
+  content: '2026-12-29T19:45:21.275Z'
 labels:
   - webui
   - i18n
   - docs
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: medium
 type: feature
@@ -46,3 +46,9 @@ Related tasks (separate): OTGW-site translation and review TASK-3931/TASK-3932; 
 - [ ] #5 Screenshots of one or two languages (e.g. pl, el/bg) with the loaded fonts.
 - [ ] #6 Docs, skill glossary, web UI help and site README updated (font origins, OFL licence, how to regenerate the subsets).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

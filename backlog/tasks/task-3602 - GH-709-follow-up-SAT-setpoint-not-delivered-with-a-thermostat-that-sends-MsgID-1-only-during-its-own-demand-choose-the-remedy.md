@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-29T19:34:42Z'
+updated_date: '2026-12-29T19:45:22Z'
 field_updated_at:
-  content: '2026-12-29T19:34:42.738Z'
+  content: '2026-12-29T19:45:22.688Z'
 labels:
   - sat pic gh-709
 milestone: 2.0.1
@@ -54,4 +54,6 @@ Sergeant D chose A for release 2.0.1, 2026-12-26, 08:22 local (register entry 70
 #5 is the check that the question to Sergeant D promised. It is not done yet.
 
 2026-12-29 2.0.1 triage: GitHub issue #709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709, SAT control setpoint stays at 72.6 C while SAT sends lower values; field data). Milestone 2.0.1 (already set), priority high.
+
+2026-12-29 kept in 2.0.1 for now: investigate; fix if small, else move at triage (Robert 2026-12-29: 2.0.1 is a small, fast minor release).
 <!-- SECTION:NOTES:END -->

@@ -4,14 +4,14 @@ title: 'Flash: smaller Home Assistant discovery tables, same messages, about 7.2
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:17Z'
-updated_date: '2026-12-24T18:35:58Z'
+updated_date: '2026-12-29T19:44:54Z'
 field_updated_at:
-  content: '2026-12-24T18:35:58.349Z'
+  content: '2026-12-29T19:44:54.242Z'
 labels:
   - flash-size
   - homeassistant
   - mqtt
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies:
   - TASK-3797
   - TASK-3748
@@ -46,4 +46,6 @@ Items A5, A18 and A19, in the same lane as TASK-3748 because one dump proves all
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

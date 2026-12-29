@@ -6,12 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:12Z'
-updated_date: '2026-12-26T08:56:03Z'
+updated_date: '2026-12-29T19:45:05Z'
 field_updated_at:
-  content: '2026-12-26T08:56:03.256Z'
+  content: '2026-12-29T19:45:05.619Z'
 labels:
   - heap
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 references:
   - OTGW-field-data/_comms/prioriteit_ruimte_2026-12-25.md
@@ -57,4 +57,6 @@ Points for the implementer (from the proposal, not run):
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

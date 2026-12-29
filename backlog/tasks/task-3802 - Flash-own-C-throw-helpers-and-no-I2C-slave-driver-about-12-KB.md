@@ -4,13 +4,13 @@ title: 'Flash: own C++ throw helpers and no I2C slave driver, about 12 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:16Z'
-updated_date: '2026-12-24T18:35:56Z'
+updated_date: '2026-12-29T19:44:52Z'
 field_updated_at:
-  content: '2026-12-24T18:35:56.631Z'
+  content: '2026-12-29T19:44:52.574Z'
 labels:
   - flash-size
   - build
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies:
   - TASK-3797
   - TASK-3746
@@ -51,4 +51,6 @@ Items A4 and A7: two linked parts that the firmware never uses. Two commits. (a)
 AC6: ADR-387 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
 
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

@@ -7,13 +7,13 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-29T19:37:29Z'
+updated_date: '2026-12-29T19:43:56Z'
 field_updated_at:
   status: '2026-12-27T00:30:25.135Z'
   assignee: '2026-12-27T00:30:25.135Z'
-  content: '2026-12-29T19:37:29.884Z'
+  content: '2026-12-29T19:43:56.385Z'
 labels: []
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 3680000
@@ -131,4 +131,6 @@ Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop
 Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "A capture names the layer that stops: WiFi driver, tcpip task or memory shortage, with the state per second from the start of the silence"
 
 2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

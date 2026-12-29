@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-27T20:31:35Z'
+updated_date: '2026-12-29T19:44:15Z'
 field_updated_at:
-  content: '2026-12-27T20:31:35.829Z'
+  content: '2026-12-29T19:44:15.891Z'
 labels:
   - ot-direct
   - bug
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: medium
 ordinal: 3876000
@@ -45,4 +45,6 @@ Measurement on an OTGW32 without PSRAM, 2026-12-27, 10 minutes of uploads of 60 
 What the figures do not show: that TASK-3906 adds to it (both runs with it are higher, but within three times the spread, so a small effect is not ruled out), and that RC5 equals RC4 (RC5 is higher in every run, RC4 has one run). The computer was busy with other tests, so the number of uploads says nothing certain about speed. In a 15 minute soak without uploads one late message was counted. Related: ADR-354 (Proposed), a task of its own for the OpenTherm engine; whether that is the answer is not decided.
 
 2026-12-27, 21:28: RC5 becomes beta.1043+4feebba, without TASK-3906. So the figures of beta.1043 above are those of RC5: 98 and 96 gaps in 10 minutes.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

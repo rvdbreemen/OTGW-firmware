@@ -4,10 +4,13 @@ title: 'Web UI: remaining EU language packs (17 languages) for 2.0.1'
 status: To Do
 assignee: []
 created_date: '2026-12-29T10:56:49Z'
+updated_date: '2026-12-29T19:45:18Z'
+field_updated_at:
+  content: '2026-12-29T19:45:18.411Z'
 labels:
   - i18n
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: medium
 type: feature
@@ -41,3 +44,9 @@ Scope tooling: translate_webui_otgw-firmware skill and i18n/glossary.md; tests i
 - [ ] #6 Docs and skill glossary are updated; firmware, API, MQTT and logs stay English; optional screenshots per language batch.
 - [ ] #7 Phase order followed or justified: es, pt, da, sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga (grouping recommended).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

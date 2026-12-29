@@ -4,13 +4,13 @@ title: 'Web UI: Polish (pl) language pack'
 status: To Do
 assignee: []
 created_date: '2026-12-29T10:40:26Z'
-updated_date: '2026-12-29T10:46:30Z'
+updated_date: '2026-12-29T19:45:11Z'
 field_updated_at:
-  content: '2026-12-29T10:46:30.577Z'
+  content: '2026-12-29T19:45:11.823Z'
 labels:
   - i18n
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: high
 type: feature
@@ -46,4 +46,6 @@ Context: 20 opt-in units, geolocated per country: NL 12, UK 3, BE 1, DE 1, PL 1,
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-29 otgw-docs: blocked by TASK-1724 #1 (named native reviewer) and TASK-1724 #2 (font coverage decision for Polish diacritics). The backlog CLI --add-dep/--dep hung twice on this dependency and was not applied, so it is recorded here instead.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

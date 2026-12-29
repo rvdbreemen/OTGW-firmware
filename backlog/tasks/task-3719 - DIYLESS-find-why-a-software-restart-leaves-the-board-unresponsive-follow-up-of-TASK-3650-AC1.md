@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-29T19:37:42Z'
+updated_date: '2026-12-29T19:45:24Z'
 field_updated_at:
-  content: '2026-12-29T19:37:42.962Z'
+  content: '2026-12-29T19:45:24.133Z'
 labels: []
 milestone: 2.0.1
 dependencies: []
@@ -34,4 +34,6 @@ Milestone 2.0.1: Robert, typed at 20:05 on 2026-12-22, relayed by the coordinato
 2026-12-29 2.0.1 triage: GitHub issue #738 (https://github.com/rvdbreemen/OTGW-firmware/issues/738, software restart never completes on a DIYLESS rig, boardmode 4). This task (milestone 2.0.1) is the 2.0.1 mapping; TASK-3650 (2.1.0, In Progress) carries the wider restart-hang work.
 
 2026-12-29 otgw-docs: for GitHub #738, TASK-3719 (2.0.1) carries the fix; TASK-3650 (2.1.0, In Progress) is the wider follow-up (restart hang, OTA/dead unit, safety).
+
+2026-12-29 kept in 2.0.1 for now: investigate; fix if small, else move at triage (Robert 2026-12-29: 2.0.1 is a small, fast minor release).
 <!-- SECTION:NOTES:END -->

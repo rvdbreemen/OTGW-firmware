@@ -4,13 +4,13 @@ title: 'DIYLESS shields on LOLIN S3 Mini: finish support'
 status: To Do
 assignee: []
 created_date: '2026-12-29T17:01:54Z'
-updated_date: '2026-12-29T17:02:33Z'
+updated_date: '2026-12-29T19:42:08Z'
 field_updated_at:
-  content: '2026-12-29T17:02:33.590Z'
+  content: '2026-12-29T19:42:08.479Z'
 labels:
   - combo
   - hardware
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: medium
 type: feature
@@ -49,4 +49,6 @@ RMT preference rule (Robert 2026-12-29): RMT wins over GPTimer whenever the boar
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-29 otgw-docs, decision recorded from Robert (DM 1587440239268597801, 2026-12-29 12:00Z), verbatim: "RMT heeft voorkeur op GPTimer als dat beschikbaar is." and "Ja zet DIYLESS ook om." Rule for the repo: RMT wins over GPTimer whenever the board profile and the image (OPENTHERM_TX_RMT) have it available; a failed RMT channel allocation still falls back to the GPTimer path (ADR-355) and is visible in the log and the debug counter. ADR-355 is Accepted and its text is not edited here; the rule is recorded in this task and belongs in the board-profile documentation or an ADR-355 amendment through the architect (AC6/AC7).
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): DIYLESS finish includes bench and the RMT TX path; target 2.0.2.
 <!-- SECTION:NOTES:END -->
