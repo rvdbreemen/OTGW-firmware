@@ -304,7 +304,7 @@
       "badge_title": "Remote telemetry is on. You can turn it off under Settings > System > Remote telemetry.",
       "id_hint": "{{id}}",
       "card_title": "Remote telemetry",
-      "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
+      "switch_hint": "Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
       "what_is_sent": "What is sent",
       "guide_link": "Read the full explanation (opens GitHub)",
       "close": "Close",
@@ -318,7 +318,6 @@
       "id_none": "Not available: the gateway could not save it.",
       "id_copy": "Copy",
       "id_copy_aria": "Copy gateway ID",
-      "experimental": "Experimental",
       "id_copied": "Copied",
       "id_copy_failed": "Select the ID and copy it by hand",
       "consent_label": "Consent",
@@ -6039,8 +6038,8 @@
         if (whCard) whCard.appendChild(webhookTestRow());
       }
       if (id === 'system' && locCardOn() && (!q || locCardMatches(q))) wrap.appendChild(locCard());   // TASK-3346: the one place to change the location
-      if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row; none without PSRAM
-      if (id === 'system' && regKnown(setData)) wrap.appendChild(regCard());   // TASK-3835: on every board
+      if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // TASK-3940: remote telemetry, with the registration block in the same card when it applies; none without PSRAM
+      if (id === 'system' && regKnown(setData) && !rtelCardShown()) wrap.appendChild(regCard());   // TASK-3835: on every board; TASK-3940: alone when there is no telemetry card
       cols.appendChild(wrap);
     });
     if (refocusLoc) { var lb = document.getElementById('locRowBtn'); if (lb) lb.focus({ preventScroll: true }); }
@@ -12064,7 +12063,7 @@
   function refreshRegCard() {
     var old = document.getElementById('setcard-reg'); if (!old || !old.parentNode) return;
     var had = old.contains(document.activeElement) ? document.activeElement.id : '';
-    old.parentNode.replaceChild(regCard(), old);
+    old.parentNode.replaceChild(old.parentNode.id === 'setcard-rtel' ? regInner() : regCard(), old);
     // a switch that is disabled while its choice is stored loses the focus: it gets it back, unless the user went to another control (TASK-3819)
     if (!had && !regBusy && regHadFocus && (!document.activeElement || document.activeElement === document.body)) had = 'regSwitch';
     if (!regBusy) regHadFocus = false;
@@ -12072,6 +12071,16 @@
   }
   function regCard() {
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-reg';
+    fillRegBlock(card);
+    return card;
+  }
+  // TASK-3940: the same registration block inside the Remote telemetry card (one card); #setcard-reg stays the block's id inside #setcard-rtel
+  function regInner() {
+    var card = document.createElement('div'); card.className = 'rtel-reg'; card.id = 'setcard-reg';
+    fillRegBlock(card);
+    return card;
+  }
+  function fillRegBlock(card) {
     function el(tag, cls, text, id) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (id) e.id = id; return e; }
     function row(label, node) { var d = el('div', 'rtel-row'); d.appendChild(el('span', 'rtel-k', label)); d.appendChild(node); card.appendChild(d); }
     var on = regShared(setData), locked = regByTel(), rep = setData.statisticsreported ? '' + setData.statisticsreported.value : '', id = regShownId = regIdNow();
@@ -12107,7 +12116,6 @@
     more.addEventListener('click', function () { var b = document.createElement('div'); b.innerHTML = regBodyHtml('reg.intro_what'); showInfoDialog(t('reg.card_title'), b, 'regMore'); });
     card.appendChild(more);
     card.appendChild(el('p', 'cat-desc', t('reg.remove') + ' ' + t('reg.keep'), 'regRemove'));
-    return card;
   }
 
   // ---------- Remote telemetry card in Settings > System (ADR-299; contract: health.remote_telemetry + POST /v2/settings remotetelemetry) ----------
@@ -12142,7 +12150,12 @@
   }
   function refreshRtelCard() {
     var old = document.getElementById('setcard-rtel');
-    if (old && !rtelCardShown()) { old.parentNode.removeChild(old); return; }   // psram false (or the feature gone): remove it, nothing takes its place
+    if (old && !rtelCardShown()) {
+      old.parentNode.removeChild(old);
+      // TASK-3940: the registration block went with the merged card; it stays alone, as before
+      if (regKnown(setData) && !document.getElementById('setcard-reg') && setActiveCat === 'system' && document.getElementById('setCols')) renderSettings();
+      return;
+    }
     if (old) {
       var had = old.contains(document.activeElement) ? document.activeElement.id : '';
       old.parentNode.replaceChild(rtelCard(), old);
@@ -12227,8 +12240,7 @@
   function rtelCard() {
     var r = rtel || {};
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-rtel';
-    var h = document.createElement('h3'); h.textContent = t('rtel.card_title');
-    var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
+    var h = document.createElement('h3'); h.textContent = t('rtel.card_title'); card.appendChild(h);
     var on = r.optin === 1;
     function row(label, node) {
       var d = document.createElement('div'); d.className = 'rtel-row';
@@ -12293,6 +12305,8 @@
     more.addEventListener('click', showRtelInfo);
     card.appendChild(more);
     var dh = document.createElement('p'); dh.className = 'cat-desc'; dh.id = 'rtelDelete'; dh.textContent = t('rtel.delete_hint'); card.appendChild(dh);
+    // TASK-3940: one card: the gateway registration block follows the remote telemetry controls when it applies
+    if (regKnown(setData)) card.appendChild(regInner());
     return card;
   }
 
