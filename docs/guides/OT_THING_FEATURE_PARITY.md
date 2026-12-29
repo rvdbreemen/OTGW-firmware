@@ -16,6 +16,7 @@ Each domain section lists:
 - **REMOVED**: OT-Thing feature that 2.0.0 had and dropped on purpose (TASK-1684)
 
 **Update 2026-11-07 (TASK-1684):** the OT-Thing standalone controller (fixed flow, heating curve, PI room compensation, CH hysteresis; TASK-183 and TASK-582) is intentionally removed from OT-Direct. SAT is the only temperature controller. In OT-Direct master mode without SAT and without a `CS=` override (an external `CS=` must be repeated within 60 s), no flow setpoint is written and CH enable is off. The rows below that describe the controller are history.
+**Decision 2026-12-29 (Robert, DM 1587440309263142983):** "Nee. Ondersteun OTThing niet." No OTThing or ESP32-C3 support is planned; this parity audit is a reference only.
 
 ---
 
