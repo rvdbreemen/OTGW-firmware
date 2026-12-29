@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-26T07:32:26Z'
+updated_date: '2026-12-29T19:34:42Z'
 field_updated_at:
-  content: '2026-12-26T07:32:26.453Z'
+  content: '2026-12-29T19:34:42.738Z'
 labels:
   - sat pic gh-709
 milestone: 2.0.1
@@ -52,4 +52,6 @@ Robert, interactive in the coordinator session, 2026-12-25 about 08:00: "Terugva
 Sergeant D chose A for release 2.0.1, 2026-12-26, 08:22 local (register entry 708, local, not pushed yet). A: SAT keeps control and heats with CH on and off; on a gateway where the setpoint did not reach the boiler before, the PWM pause sends CH=0 with the calculated setpoint, not CS=10; the stop at a boiler fault stays CS=10 and CH=0. #2 stays open: it also needs the choice of Robert.
 
 #5 is the check that the question to Sergeant D promised. It is not done yet.
+
+2026-12-29 2.0.1 triage: GitHub issue #709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709, SAT control setpoint stays at 72.6 C while SAT sends lower values; field data). Milestone 2.0.1 (already set), priority high.
 <!-- SECTION:NOTES:END -->

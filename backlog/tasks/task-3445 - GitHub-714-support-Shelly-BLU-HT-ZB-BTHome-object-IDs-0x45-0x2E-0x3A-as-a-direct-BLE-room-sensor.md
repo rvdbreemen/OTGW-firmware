@@ -6,13 +6,16 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-14T22:13:19Z'
-updated_date: '2026-12-19T09:17:35Z'
+updated_date: '2026-12-29T19:34:46Z'
+field_updated_at:
+  content: '2026-12-29T19:34:46.012Z'
 labels:
   - github
-milestone: 2.1.0
+milestone: 2.0.1
 dependencies: []
 references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/714
+priority: medium
 ordinal: 1372000
 ---
 
@@ -35,4 +38,6 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/714 by jgorissen (2026-12-12)
 Robert, 2026-12-14 (session): "parkeer #714 in 2.1.0". Decision recorded: Shelly BLU H&T ZB support is not released for 2.0.0 and moves to milestone 2.1.0; the needs-maintainer-ok label is removed. No code changed.
 
 Robert, interactive 09:16 UTC 2026-12-19: "2. A" — stays parked for 2.1.0. Fix outline for later (checked on origin/dev d473acf8): parseBLEBTHomeFormat() in SATble.ino returns at the first unknown object ID (default: case, 'we cannot determine its length'). BTHome v2 object lengths are fixed per ID (bthome.io/format), so a PROGMEM length table per object ID lets the parser skip unknown objects instead of stopping. Add 0x45 temperature s16 x0.1, 0x2E humidity u8 x1, 0x3A button u8 (ignored). Shelly sends humidity before temperature, which is why temperature never arrives today. Host test with a captured Shelly advertisement. Note: Shelly reports 1 decimal; Sergeant D (issue comment 2026-12-13) notes SAT works better with 2.
+
+2026-12-29 2.0.1 triage (Robert's order: start 2.0.1, pull all tasks, PRs and issues into it): GitHub issue #714 (https://github.com/rvdbreemen/OTGW-firmware/issues/714, Shelly BLU H&T ZB, BTHome v2 object IDs 0x45 temperature s16 x0.1, 0x2E humidity u8 x1, 0x3A button event u8) is pulled into milestone 2.0.1 (was 2.1.0 after Robert's 2026-12-19 'stays parked for 2.1.0'; that note is superseded by the 2026-12-29 order, AC1 still asks for his explicit go). Current code: parseBLEBTHomeFormat in SATble.ino skips unknown object IDs by objLen (default case around line 420) but does not decode 0x45, 0x2E or 0x3A, so no room temperature or humidity is read from a Shelly BLU H&T ZB.
 <!-- SECTION:NOTES:END -->

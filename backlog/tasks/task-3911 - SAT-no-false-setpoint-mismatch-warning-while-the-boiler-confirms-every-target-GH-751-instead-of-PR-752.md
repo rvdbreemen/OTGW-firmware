@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-27T09:32:12Z'
-updated_date: '2026-12-28T19:28:35Z'
+updated_date: '2026-12-29T19:34:41Z'
 field_updated_at:
   status: '2026-12-27T10:02:29.061Z'
-  content: '2026-12-28T19:28:35.883Z'
+  content: '2026-12-29T19:34:41.164Z'
 labels:
   - github
   - pr
@@ -91,4 +91,6 @@ RC5 close-out 2026-12-28 (otgw-docs): #6 the queue items are unchanged (review n
 Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #7. Risk that stays: the warning path was not seen on a unit with a boiler that answers every setpoint and then stops; host tests (7 of 7) cover the confirmed, refused and missing answer cases. Follow-up: 2.0.1 (this task in milestone 2.0.1).
 
 Waiver AC7 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it"
+
+2026-12-29 2.0.1 triage: GitHub issue #751 (https://github.com/rvdbreemen/OTGW-firmware/issues/751) and open PR #752 (https://github.com/rvdbreemen/OTGW-firmware/pull/752, branch fix/sat-setpoint-mismatch) belong to this task; milestone 2.0.1, priority high. PR review and merge still open.
 <!-- SECTION:NOTES:END -->

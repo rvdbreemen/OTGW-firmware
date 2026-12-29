@@ -6,10 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-15T13:12:00Z'
-updated_date: '2026-11-29T08:33:00Z'
+updated_date: '2026-12-29T19:34:47Z'
+field_updated_at:
+  labels: '2026-12-29T19:34:47.588Z'
+  content: '2026-12-29T19:34:47.588Z'
 labels:
   - github
-milestone: 2.1.0
+  - needs-maintainer-ok
+milestone: 2.0.1
 dependencies: []
 priority: low
 ordinal: 1007000
@@ -37,4 +41,6 @@ Step 1 (2.1.0): publish the raw OEM fault and TSP values (MsgIDs 5, 11, 13, 72, 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-29 decision (Robert, interactive question in the CLI session at 09:27, relayed by the coordinator at 09:30): GitHub issue #10 is planned for 2.1.0, raw OEM and TSP values first, then a user-fillable lookup file per brand. Source: https://github.com/rvdbreemen/OTGW-firmware/issues/10. Milestone is 2.1.0 (already set); the label needs-maintainer-ok is not on this task (labels: github). Plan: step 1 raw OEM fault and TSP values (IDs 5, 11, 13, 72, 73, 89, 91, 115) on MQTT, REST and UI; step 2 lookup file per brand, which needs a Remeha capture first. Not started.
+
+2026-12-29 2.0.1 triage (Robert's order: pull all issues into 2.0.1): GitHub issue #10 (https://github.com/rvdbreemen/OTGW-firmware/issues/10, human readable ASF, RBP flags, TSP, FHB and OEM fault/service codes by STemplar). The generic part is Done in TASK-1642 (ASF/RBP bit topics and OEMFaultCode on the 2.x line in 2.0.0); this task is the per-brand readable-text remainder, moved from milestone 2.1.0 to 2.0.1. Label needs-maintainer-ok stays (Robert's go on the first brand table and its source).
 <!-- SECTION:NOTES:END -->
