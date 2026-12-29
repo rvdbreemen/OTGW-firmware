@@ -8,7 +8,7 @@ With remote telemetry on, the gateway sends a diagnostic recording to a server o
 
 The recorder collects OpenTherm frames, SAT tick lines and the debug output into records, closes a record every 60 s or when a section is full, and posts it over HTTPS from its own task (`RemoteTelemetryDevice.h:8-10`, interval `RemoteTelemetryDevice.h:225`). It never sends more than 30 uploads a minute (`RemoteTelemetryDevice.h:1826`).
 
-The feature is marked experimental: the Settings card carries an "Experimental" badge (`src/OTGW-firmware/data/v2.js:248`, shown at `src/OTGW-firmware/data/v2.js:10282`).
+The feature used to be marked experimental: the Settings card carried an "Experimental" badge (`src/OTGW-firmware/data/v2.js:248`, shown at `src/OTGW-firmware/data/v2.js:10282`). For 2.0.1 the badge and the "Experimental. " wording are removed from the Remote telemetry card (Robert, 2026-12-29), and the Remote telemetry card and the Gateway registration card are one card when both are shown (the registration card stays alone on a board without PSRAM). The feature is still opt-in and off by default; ADR-302 still words it as experimental, so an ADR-302 amendment or superseding record is flagged to the architect (TASK-3940).
 
 ## Which way to send us data
 

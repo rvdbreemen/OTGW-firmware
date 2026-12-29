@@ -95,6 +95,8 @@ Naast het label van elke instelling staat een **i**-knop. Beweeg de muis erheen,
 
 Klik op **Opslaan** onderaan een sectie om de wijzigingen toe te passen. De meeste instellingen zijn onmiddellijk actief; voor sommige (zoals Wi-Fi-instellingen) is een herstart vereist.
 
+Remote telemetry (optioneel, standaard uit) staat onder **Instellingen > Systeem**. Sinds 2.0.1 draagt de Remote telemetry-kaart geen label "Experimental" meer (Robert, 2026-12-29); wanneer de kaart voor de registratie van de gateway ook wordt getoond, zijn het samen één kaart. Op een board zonder PSRAM staat de registratiekaart alleen.
+
 #### Registratie van de gateway
 
 Vanaf v2.0.0-beta.895 kan uw browser uw gateway registreren bij de maker van de firmware. Zo is te zien hoeveel gateways er in gebruik zijn, en met welke firmware en hardware. Het werkt hetzelfde op de Original OTGW (met een ESP32-S3-module) en op de OTGW32. Er gaan geen verwarmingsgegevens mee. Een gateway met remote telemetry aan is altijd geregistreerd.
