@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-28T21:30:55Z'
+updated_date: '2026-12-29T19:37:09Z'
 field_updated_at:
-  content: '2026-12-28T21:30:55.723Z'
+  content: '2026-12-29T19:37:09.884Z'
 labels:
   - rest
   - sat
@@ -33,6 +33,9 @@ Found on the TASK-3011 bench (otgw-bench-tester, 21 Nov): POST room_source=foo r
 - [x] #1 The reply carries the value the setting holds after updateSetting() (read back), or a 4xx when the value was rejected; the choice is recorded
 - [x] #2 Host or REST contract test: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value, red on the old code
 - [x] #3 Web UI callers checked for reliance on the echoed value (otgw-webui)
+- [ ] #4 Fix: POST /api/v2/sat/settings returns the value the setting holds after updateSetting() (read back) for a rejected or clamped value, or a 4xx when the value was rejected; no echo of the posted value.
+- [ ] #5 Host or REST contract test red on the old code and green on the fix: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value or a 4xx.
+- [ ] #6 Web UI callers checked for reliance on the echoed value (the old AC3 follow-up).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,4 +60,6 @@ Waiver AC1 (Robert, interactive 22:30): "2 B" for "The reply carries the value t
 Waiver AC2 (Robert, interactive 22:30): "2 B" for "Host or REST contract test: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value, red on the old code"
 
 Waiver AC3 (Robert, interactive 22:30): "2 B" for "Web UI callers checked for reliance on the echoed value (otgw-webui)"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 <!-- SECTION:NOTES:END -->

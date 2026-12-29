@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-28T19:28:37Z'
+updated_date: '2026-12-29T19:37:28Z'
 field_updated_at:
-  content: '2026-12-28T19:28:37.807Z'
+  content: '2026-12-29T19:37:28.333Z'
 labels:
   - bug
   - ethernet
@@ -34,6 +34,7 @@ On an OTGW32 on a network cable all network services (telnet, MQTT, HTTP and Web
 - [x] #1 A capture or remote telemetry field row on 686 or newer shows whether the hang still occurs
 - [x] #2 The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task
 - [x] #3 Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix
+- [ ] #4 Fix: OTGW32 on an Ethernet cable no longer loses HTTP, MQTT, telnet and WS at once: the hang is localised to one layer with evidence and a fix (if any) is proven by the same reproduction failing on the old build and passing on the fix.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -162,4 +163,6 @@ Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop
 Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task"
 
 Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 <!-- SECTION:NOTES:END -->

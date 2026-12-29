@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-28T19:28:38Z'
+updated_date: '2026-12-29T19:37:17Z'
 field_updated_at:
-  content: '2026-12-28T19:28:38.515Z'
+  content: '2026-12-29T19:37:17.990Z'
 labels:
   - firmware
 milestone: 2.0.1
@@ -32,6 +32,9 @@ On .61 (OTGW32, no PSRAM, beta.403 loopback, SAT on) hd_min_free_heap fell to 14
 - [x] #2 Log latency on /ws stays below 250 ms with the fix
 - [x] #3 Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB
 - [x] #4 ADR via otgw-architect once the measurement is in
+- [ ] #5 Fix the /ws send path so free heap and largest block stay bounded on a board without PSRAM under a slow /ws reader: hd_min stays above 10 KB.
+- [ ] #6 Host or bench reproduction (slow /ws reader, hd_min) red on the old code and green on the fix; log latency on /ws stays below 250 ms.
+- [ ] #7 ADR via otgw-architect once the measurement is in.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -146,4 +149,6 @@ Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB"
 
 Waiver AC4 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "ADR via otgw-architect once the measurement is in"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 <!-- SECTION:NOTES:END -->

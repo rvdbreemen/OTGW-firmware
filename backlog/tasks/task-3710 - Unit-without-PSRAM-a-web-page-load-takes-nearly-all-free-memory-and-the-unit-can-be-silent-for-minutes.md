@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-28T19:28:37Z'
+updated_date: '2026-12-29T19:37:31Z'
 field_updated_at:
-  content: '2026-12-28T19:28:37.164Z'
+  content: '2026-12-29T19:37:31.454Z'
 labels:
   - bug
   - heap
@@ -82,6 +82,7 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 - [x] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
 - [x] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
 - [x] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
+- [ ] #8 Fix: measure what holds the memory during a page load on a unit without PSRAM (bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads), compare at least two ways to limit it with the measured gain and record the choice, then the three loads (S, A, T) keep the lowest free heap at or above the limit written down before the first run with the old build below it in the same series. AC4 (cut answers) stays open as the fix AC.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -177,4 +178,6 @@ Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR."
 
 Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series."
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 <!-- SECTION:NOTES:END -->

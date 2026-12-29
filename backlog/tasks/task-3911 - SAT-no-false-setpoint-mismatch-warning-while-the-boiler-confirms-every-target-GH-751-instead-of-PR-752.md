@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-27T09:32:12Z'
-updated_date: '2026-12-29T19:34:41Z'
+updated_date: '2026-12-29T19:37:33Z'
 field_updated_at:
   status: '2026-12-27T10:02:29.061Z'
-  content: '2026-12-29T19:34:41.164Z'
+  content: '2026-12-29T19:37:33.054Z'
 labels:
   - github
   - pr
@@ -67,6 +67,8 @@ https://github.com/rvdbreemen/OTGW-firmware/pull/752
 - [x] #6 The queue items get no extra fields, and static RAM stays within the limit, measured on the build
 - [x] #7 Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it
 - [x] #8 The affected tests pass and python evaluate.py --quick shows no new FAIL
+- [ ] #9 PR #752 (fix/sat-setpoint-mismatch) is reviewed with its checks green and merged to dev.
+- [ ] #10 Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it (the waived AC7, now due in 2.0.1).
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -93,4 +95,8 @@ Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop
 Waiver AC7 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on an Original OTGW with an ESP32-S3 module and on an OTGW32: no warning while every target is acknowledged, and a warning when the boiler does not get it"
 
 2026-12-29 2.0.1 triage: GitHub issue #751 (https://github.com/rvdbreemen/OTGW-firmware/issues/751) and open PR #752 (https://github.com/rvdbreemen/OTGW-firmware/pull/752, branch fix/sat-setpoint-mismatch) belong to this task; milestone 2.0.1, priority high. PR review and merge still open.
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+2026-12-29 otgw-docs: this task is the PR #752 merge step (review and merge after checks): open PR https://github.com/rvdbreemen/OTGW-firmware/pull/752 (branch fix/sat-setpoint-mismatch) clears the setpoint mismatch timer after a confirmed PIC write of the current target. FIRST quick win of the 2.0.1 queue.
 <!-- SECTION:NOTES:END -->

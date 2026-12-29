@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-28T19:28:39Z'
+updated_date: '2026-12-29T19:37:25Z'
 field_updated_at:
-  content: '2026-12-28T19:28:39.150Z'
+  content: '2026-12-29T19:37:25.051Z'
 labels:
   - heap
   - websocket
@@ -36,6 +36,8 @@ Seen twice on .61 (OTGW32, no PSRAM): (1) beta.413+da42aca: hd_min_free_heap 144
 - [x] #4 Host test calls the real catcher code (wrapper + ring, not a re-implementation): a wrapped handler that lowers the allocator watermark is attributed (path id, step size), a handler that does not is not, two overlapping handlers mark the step shared; the test fails on origin/dev before the catcher and passes on it
 - [x] #5 The wrappers and the ring allocate nothing (static storage, no String, no heap call; ADR-053, ADR-180), shown by the host test or a grep gate, and the static DRAM delta is measured from the build output of the old and the new esp32-combo build and reported in bytes (budget from the 2026-11-28 plan: ring under 200 B)
 - [x] #6 Bench on .76 by otgw-bench-tester (prerelease build with the catcher): after a new hd_min step, device/info hd_dipsrc_* names the handler or path for that step and the latest-8 ring plus the lowest entry are readable; evidence in OTGW-field-data
+- [ ] #7 Fix or agreed floor: under the load recipe (stalled /ws reader + browser page + REST polling at the TX cap) on .61 the lowest free heap stays above the floor agreed with Robert, red/green on the same reproduction.
+- [ ] #8 Name the consumer that takes the heap at the dip (allocation site or subsystem) from the capture, with evidence; host test on the real catcher code and bench on .76 with the catcher.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -78,4 +80,6 @@ Waiver AC4 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 Waiver AC5 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The wrappers and the ring allocate nothing (static storage, no String, no heap call; ADR-053, ADR-180), shown by the host test or a grep gate, and the static DRAM delta is measured from the build output of the old and the new esp32-combo build and reported in bytes (budget from the 2026-11-28 plan: ring under 200 B)"
 
 Waiver AC6 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on .76 by otgw-bench-tester (prerelease build with the catcher): after a new hd_min step, device/info hd_dipsrc_* names the handler or path for that step and the latest-8 ring plus the lowest entry are readable; evidence in OTGW-field-data"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 <!-- SECTION:NOTES:END -->
