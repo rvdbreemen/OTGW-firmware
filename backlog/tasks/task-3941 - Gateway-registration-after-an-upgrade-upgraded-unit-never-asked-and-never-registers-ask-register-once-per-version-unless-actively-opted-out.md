@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:05:19Z'
-updated_date: '2026-12-29T21:28:39Z'
+updated_date: '2026-12-29T21:30:12Z'
 field_updated_at:
-  content: '2026-12-29T21:28:39.888Z'
+  content: '2026-12-29T21:30:12.069Z'
 labels:
   - webui
   - telemetry
@@ -62,4 +62,6 @@ Implementation: otgw-dev-4 works on a lane from dev 76742f6df; when it is merged
 2026-12-29 otgw-docs: versioning rule from Robert (DM 2026-12-29 ~22:35 CET), verbatim: "De build nummering moet gebaseerd zijn op 2.0.1 (semver) en voor de nieuwe semver, moet je altijd ook de beta nummering herstarten. In dit geval gaan we voor een snelle upgrade naar 2.0.1 dan mag je ook overwegen om geen build of rc te doen." Build numbering follows semver (2.0.1+hash); every new semver resets the prerelease numbering (2.0.1-beta.1, ...); a fast minor may skip a public beta/RC build. After TASK-3941 merges the coordinator does a version commit on dev: version.h PATCH 1, prerelease beta.1, autoinc-semver.py --update-all (all banners); the release/2.x freeze drops the prerelease to 2.0.1 (stable, no beta/RC build for 2.0.1). Recorded in the release-2x skill (Versioning and build numbering) and docs/process/release-workflow.md; docs/releases/RELEASE_NOTES_2.0.1.md created naming v2.0.1 stable.
 
 2026-12-29 otgw-docs: addendum to the versioning rule from Robert (DM 2026-12-29 ~22:40 CET), verbatim: "Dus als je builds doet, dan moet het wel met een reset naar beta.1 en verder." Once 2.0.1 starts, dev is 2.0.1-beta.1 and every subsequent dev build counts up from there (beta.1, beta.2, ..., never beta.1057 from the old series); the fast stable release build from release/2.x is 2.0.1+<githash> without prerelease; the next new semver (2.0.2/2.1.0) restarts at beta.1 again. Recorded in the release-2x skill (Versioning and build numbering), docs/process/release-workflow.md and docs/releases/RELEASE_NOTES_2.0.1.md.
+
+2026-12-29 otgw-docs: post-publication rule from Robert (DM 2026-12-29 ~22:50 CET), verbatim: "Bij publicatie van een release moet je dus in de post-publicatie ook altijd de publicatie terug naar dev brengen, en dan gelijk semver toepassen. Dus altijd minimaal een patch level omhoog en beta nummering resetten." After publishing a release, Phase 7 ALWAYS brings the publication back to dev (cherry-pick the release branch changes: docs and release code) and immediately applies semver: at least one patch level up and beta numbering reset to beta.1 (2.0.1 -> dev = 2.0.2-beta.1), all banners via scripts/autoinc-semver.py --update-all, committed and pushed before any next dev build or firmware commit; then dev counts up 2.0.2-beta.1, beta.2, ... and the next release repeats it (2.0.2 -> 2.0.3-beta.1). A release is not complete until dev is at <next patch>-beta.1 with the release content merged back. Recorded in release-2x skill (Phase 7 + versioning section + Important rules), 2.0.0 checklist Phase 7 gate bullet, docs/process/release-workflow.md and docs/releases/RELEASE_NOTES_2.0.1.md.
 <!-- SECTION:NOTES:END -->

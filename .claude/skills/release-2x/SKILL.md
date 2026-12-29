@@ -40,7 +40,7 @@ never merges back into dev as a whole: its production commit comments out
 - The build numbering follows semver: the build id is the semver of the line plus the githash (`2.0.1+<hash>`); the release build carries no prerelease part.
 - Every new semver resets the prerelease numbering: `2.0.1-alpha.1`, then `2.0.1-beta.1`, `beta.2`, ... (`python scripts/autoinc-semver.py --prerelease beta.1 --update-all`). Never continue the old beta series across a semver change.
 - A fast minor may skip a public beta/RC build: go straight from the tested dev commit to the stable release build on `release/2.x` (Phase 3, version without prerelease). 2.0.1 does this.
-- After the release `dev` moves to the next version number with `_VERSION_PRERELEASE alpha.1` (Phase 7).
+- After publishing a release, `dev` moves to the next patch level with `_VERSION_PRERELEASE beta.1` (Phase 7, Robert DM 2026-12-29 ~22:50: at least a patch level up and reset the beta numbering; 2.0.1 -> dev 2.0.2-beta.1); never `alpha.1`.
 - Once 2.0.1 starts, dev is `2.0.1-beta.1` and every subsequent dev build counts up from there (`beta.1`, `beta.2`, ..., never `beta.1057` from the old series); the fast stable release build from `release/2.x` is `2.0.1+<githash>` without prerelease; the next new semver (2.0.2/2.1.0) restarts at `beta.1` again (Robert, DM 2026-12-29 ~22:40: "Dus als je builds doet, dan moet het wel met een reset naar beta.1 en verder.").
 
 ## Writing style rules
@@ -258,18 +258,14 @@ Rules learned from the v2.0.0 publication retro (OTGW-field-data/_retro/2026-12-
 3. **Tell the people who asked for it** (Robert, standing order 2026-11-27, typed in a session, no message id: "Informeer de gebruikers of testers die ideeen, features of taken aangedragen hebben op het moment dat ze gepubliceerd worden als een beta"). The comms session (BlueFlame) owns this step. Map each TASK that shipped to its source: the task file's links, the Discord message, the GitHub issue or PR, `.claude/discord-people.local.md`. Send one short message per person per release, in the place where they asked (their Discord thread or channel, or the GitHub issue), in English, answer first, with the real `<@ID>` mention: what changed, what is and is not verified, and the release link. Only things that actually shipped in this release. Keep a ledger in `OTGW-field-data/_comms/contributor_notices_<tag>.md` (person, task, place, message id); no notice twice. The notes and the CHANGELOG record the source per TASK while the lines are written (Phase 2), so this mapping is cheap.
 4. **Tell Sergeant D what changed in SAT** (Robert, DM 1575991503850053673, 2026-11-27 22:47: "Ook wil dat je voortaan sergeant vertelt wanneer je SAT aanpassing doorgevoerd hebt wat er aangepast is"). Owner: BlueFlame. One post per beta in `#dev-sat-mqtt` (with his real `<@ID>` mention, English, answer first, no build announcement) that lists: the numbers of HIS entries that are implemented in this beta; what the firmware does now, before and after, in plain words; what was tested and what was not (host tests, simulator bench, a real boiler or not); and the beta that carries it. Source: the Final Summaries of the tasks, the "SAT changes in this beta" block of the release notes, and the entries in `docs/sat/decisions`. Only things that shipped in this beta; a change that is not in the build is not announced. Record the message id in the tracking task.
 
-### Phase 7: Back to dev
+### Phase 7: Back to dev (post-publication, mandatory)
 
-1. Cherry-pick the release docs (notes, CHANGELOG section, README) onto dev with
-   `git cherry-pick -x`. Not the production version commit.
-2. On dev, start the next cycle: set the next version (e.g. 2.1.0) and
-   `_VERSION_PRERELEASE alpha.1` with `autoinc-semver.py --prerelease alpha.1 --update-all`;
-   on dev the CHANGELOG keeps an empty `[Unreleased]` above the `[<v>]` section.
-   Ask Robert for the next version number when it is not obvious.
-   Then make the RTC records of this release the base of the check: `python scripts/check_rtc_layout.py --write <the ELF of this
-   release>` and commit `scripts/rtc_layout_release.json` (TASK-3828).
-3. Close the tracking task with evidence per AC (build lines, bench numbers, release
-   URL, SHA match, post links). Remove `../wt-release-2x`.
+Robert's rule (DM 2026-12-29 ~22:50 CET), verbatim: "Bij publicatie van een release moet je dus in de post-publicatie ook altijd de publicatie terug naar dev brengen, en dan gelijk semver toepassen. Dus altijd minimaal een patch level omhoog en beta nummering resetten." A release is NOT complete until dev is at `<next patch>-beta.1` with the release content merged back.
+
+1. Bring the publication back to dev: cherry-pick (or merge) the release branch changes from `release/2.x` to dev - release docs (notes, CHANGELOG section, README) and the release code changes - with `git cherry-pick -x`; do not merge release/2.x blindly because it would comment out dev's prerelease.
+2. IMMEDIATELY, before any next dev build or firmware commit, apply semver on dev: set the PATCH at least one level up (`<v>` released -> next patch, e.g. 2.0.1 -> 2.0.2) with `_VERSION_PRERELEASE beta.1` and run `python scripts/autoinc-semver.py --update-all` (all version banners), commit and push to dev. Dev is then `<next patch>-beta.1` and counts up `beta.1`, `beta.2`, ...; the next release repeats it (release 2.0.2 -> dev 2.0.3-beta.1). Ask Robert for the next version number when a minor/major bump is chosen instead of a patch.
+3. On dev the CHANGELOG keeps an empty `[Unreleased]` above the `[<v>]` section. Then make the RTC records of this release the base of the check: `python scripts/check_rtc_layout.py --write <the ELF of this release>` and commit `scripts/rtc_layout_release.json` (TASK-3828).
+4. Close the tracking task with evidence per AC (build lines, bench numbers, release URL, SHA match, post links). Remove `../wt-release-2x`.
 
 ## Post-publication corrections
 
@@ -291,4 +287,5 @@ cherry-pick the fix to dev. A broken asset means a new patch release.
 - Never touch `release/1.x` in this flow. Never force-push.
 - Build, evaluator and bench gates are mandatory.
 - A stable release is not done until the Pages stable manifest is live (steps 4b and 5b): the header chip showing the release is not enough, /update reads channels.json.
+- A release is not complete until dev is at `<next patch>-beta.1` with the release content merged back (Phase 7, Robert DM 2026-12-29 ~22:50).
 - Do not flash the PIC. Clear any test HTTP password before ending. Never print the webhook URL.
