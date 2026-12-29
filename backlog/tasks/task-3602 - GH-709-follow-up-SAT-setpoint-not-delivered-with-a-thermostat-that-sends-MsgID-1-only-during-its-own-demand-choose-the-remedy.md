@@ -6,12 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-29T19:45:22Z'
+updated_date: '2026-12-29T19:51:59Z'
 field_updated_at:
-  content: '2026-12-29T19:45:22.688Z'
+  content: '2026-12-29T19:51:59.841Z'
 labels:
   - sat pic gh-709
-milestone: 2.0.1
+milestone: m-4
 dependencies:
   - TASK-3601
 priority: high
@@ -56,4 +56,8 @@ Sergeant D chose A for release 2.0.1, 2026-12-26, 08:22 local (register entry 70
 2026-12-29 2.0.1 triage: GitHub issue #709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709, SAT control setpoint stays at 72.6 C while SAT sends lower values; field data). Milestone 2.0.1 (already set), priority high.
 
 2026-12-29 kept in 2.0.1 for now: investigate; fix if small, else move at triage (Robert 2026-12-29: 2.0.1 is a small, fast minor release).
+
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Investigated 2026-12-29 by otgw-dev-4: no code change; the remedy is blocked on Robert's explicit option-A choice (AC2) and the AC5 field recordings (a boiler with CH=0 stays off when the setpoint is above 10 C) before the SAT PWM pause change can be built; not small/safe for release day. Task stays open (To Do).
+
+2026-12-29 otgw-dev-4 facts: TASK-3601 warning shipped (bCsNotDelivered status/publish; SATcontrol.ino:2807 and :6121; SATtypes.h:498). Sergeant D option A (entry 708, 2026-12-26): on a PWM pause send CH=0 with the calculated setpoint, not CS=10, and only where the setpoint did not reach the boiler. TASK-3602 AC2 is still open (Robert's option choice) and AC5 needs the recordings.
 <!-- SECTION:NOTES:END -->
