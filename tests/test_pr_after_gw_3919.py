@@ -88,5 +88,55 @@ int main(int argc, char** argv) {
         self.assertLess(fn.index("const bool rejected"), fn.index("requestGatewayModeReadback();"))
 
 
+
+
+class GatewayModeMinuteTick(unittest.TestCase):
+    """TASK-3919 AC3: a 60 s tick a few ms early must not skip the minute's PR=M."""
+
+    @classmethod
+    def setUpClass(cls):
+        fn = body(CORE, "void queryOTGWgatewaymode(){")
+        stub = r"""
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cstdint>
+#define PSTR(x) x
+#define F(x) x
+#define OTDebugTf(...) do {} while (0)
+#define OTDebugTln(...) do {} while (0)
+struct { struct { bool bAvailable = true; } pic; struct { bool bGatewayModeKnown = true; } otBus; } state;
+static uint32_t g_ms = 0;
+static uint32_t millis() { return g_ms; }
+static bool otgwStreamClientHoldsPIC() { return false; }
+static int g_n = 0; static char g_cmd[16]; static bool g_force = false;
+static void addCommandToQueue(const char* b, int l, bool force) {
+  g_n++; strncpy(g_cmd, b, l); g_cmd[l] = 0; g_force = force;
+}
+""" + fn + r"""
+int main() {
+  state.pic.bAvailable = true; state.otBus.bGatewayModeKnown = true;
+  g_ms = 100000; queryOTGWgatewaymode(); int n1 = g_n;
+  g_ms = 150000; queryOTGWgatewaymode(); int n2 = g_n;
+  g_ms = 159995; queryOTGWgatewaymode(); int n3 = g_n;
+  printf("n=%d,%d,%d cmd=%s force=%d\n", n1, n2, n3, g_cmd, (int)g_force);
+  return 0;
+}
+"""
+        cls.tmp = tempfile.TemporaryDirectory()
+        cpp = Path(cls.tmp.name) / "minute.cpp"
+        cpp.write_text(stub, encoding="utf-8")
+        cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / "minute.exe")
+        if not cls.exe:
+            raise unittest.SkipTest("no host C++ compiler")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_a_few_ms_early_does_not_skip_the_minute_query(self):
+        r = subprocess.run([str(self.exe)], capture_output=True, text=True, check=True)
+        self.assertEqual(r.stdout.strip(), "n=1,1,2 cmd=PR=M force=1")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

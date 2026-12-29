@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1051
+**  Version  : v2.0.0-beta.1052
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1150,6 +1150,7 @@ asynchronously by handlePRresponse() when it arrives via processOT().
 void queryOTGWgatewaymode(){
   static uint32_t lastGatewayModeQueryMs = 0;
   constexpr uint32_t GATEWAY_MODE_QUERY_MIN_INTERVAL_MS = 60000; // max one PR=M per minute
+  constexpr uint32_t GATEWAY_MODE_QUERY_EARLY_MS = 1000;         // TASK-3919 AC3: timer60s runs a few ms early after a late tick
 
   if (!state.pic.bAvailable) {
     OTDebugTln(F("queryOTGWgatewaymode: PIC not available"));
@@ -1159,7 +1160,8 @@ void queryOTGWgatewaymode(){
   if (state.otBus.bGatewayModeKnown && otgwStreamClientHoldsPIC()) return;
 
   const uint32_t now = millis();
-  if (state.otBus.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < GATEWAY_MODE_QUERY_MIN_INTERVAL_MS)) {
+  const uint32_t minGapMs = GATEWAY_MODE_QUERY_MIN_INTERVAL_MS - GATEWAY_MODE_QUERY_EARLY_MS;
+  if (state.otBus.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < minGapMs)) {
     OTDebugTf(PSTR("queryOTGWgatewaymode: throttled\r\n"));
     return;
   }
