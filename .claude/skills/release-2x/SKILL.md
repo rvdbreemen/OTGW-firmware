@@ -223,6 +223,16 @@ The build hashes, the bench results, the soak and the field proof are ledger lin
 5b. Release gate: the release is NOT complete and must not be announced as complete until the Pages stable manifest of step 4b is live: gh-pages pushed with Robert's explicit yes, channels.json "stable" == this tag, check_pages_release PASS, and the /update GitHub source offers the new stable. If the push yes is still pending, record the release as pending for the Pages step in the tracking task and do not close it (v2.0.0 incident 2026-12-29).
 6. Release the peers: "v<v> tag out".
 
+### Phase 5c: Publication completeness gate (after the publish, before Phase 6)
+
+Run `python scripts/check_release_publication.py --tag v<v>` (TASK-3944). It must end with PASS and exit 0 before anything is announced; with any FAIL the release is NOT complete, the tracking task stays open with the failing lines quoted, and nothing is called published. It checks: (a) the GitHub release is latest == tag, the asset count/names and the flash-zip sha256 equal the recorded values; (b) GitHub Pages channels.json "stable" == tag and releases/<tag>/manifest.json sha256/size equal the release .ino.bin and .littlefs.bin; (c) README version and branch references on origin/dev, origin/release/2.x and origin/release/1.x (current stable mentions, 1.x links point at the v1.x tag not /releases/latest, no stale version like v1.7.11); (d) the /update GitHub source condition (channels.json stable).
+Rules learned from the v2.0.0 publication retro (OTGW-field-data/_retro/2026-12-29-2.0.0-publication.md):
+- Announcements: compare with the previous stable post in that channel; no RC comparisons; no TASK numbers; all headline features from the release notes (including frost protection); the complete CONTRIBUTORS list with roles and no counts; one uniform style; no sort wording; no 'leading' claim.
+- Single source: this skill and the release checklist; no ad-hoc runbook beside them.
+- README and branch pointers are part of the gate, not a follow-up.
+- /update is acceptance-tested (channels.json stable) before the release is called complete; the header chip (releases API) alone is not proof.
+- Record the thanks/SAT note status in the tracking task (BlueFlame thanks, Sergeant D SAT note).
+
 ### Phase 6: Announce (CHECKPOINT 3)
 
 1. Draft both posts: Dutch in `#nederlandse-ondersteuning` (`815561033036333076`),
