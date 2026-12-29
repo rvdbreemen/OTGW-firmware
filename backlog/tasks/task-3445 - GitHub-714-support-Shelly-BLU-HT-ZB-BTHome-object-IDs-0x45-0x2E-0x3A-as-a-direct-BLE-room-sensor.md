@@ -6,13 +6,13 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-14T22:13:19Z'
-updated_date: '2026-12-29T19:50:37Z'
+updated_date: '2026-12-29T21:32:05Z'
 field_updated_at:
-  content: '2026-12-29T19:50:31.719Z'
   status: '2026-12-29T19:50:37.512Z'
+  content: '2026-12-29T21:32:05.882Z'
 labels:
   - github
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/714
@@ -53,4 +53,6 @@ Robert, interactive 09:16 UTC 2026-12-19: "2. A" — stays parked for 2.1.0. Fix
 2026-12-29 otgw-docs: fix merged to dev e053d6ad8 (beta.1047; fix(sat): BTHome parser accepts Shelly BLU H&T ZB object IDs and skips known objects, TASK-3445): SATble.ino BTHome IDs 0x45 temperature s16 x0.1, 0x2E humidity u8, 0x3A button ignored, skip table; new tests/test_bthome_shelly_3445.py red on the old code 2/2 fail -> green 2/2; evaluate.py --quick 115 passed, 0 failed. AC1 ticked (Robert's 2026-12-29 order pulls issue #714 into 2.0.1; the fix shipped there) and AC2 ticked; AC3 bench (real Shelly BLU H&T ZB on an OTGW32) stays open.
 
 2026-12-29 otgw-docs: dev tip for the 2.0.1 build is e053d6ad8 (beta.1047). GitHub issue #714 stays open until the bench/field signal after the 2.0.1 release (AC3).
+
+2026-12-29 otgw-docs: Robert decided (DM 2026-12-29 ~23:05 CET), verbatim: "shelly moet naar 2.1.0". TASK-3445 (Shelly BLU H&T ZB BTHome IDs, GH #714) moved from milestone 2.0.1 to 2.1.0. Fix commit e053d6ad8 is reverted on dev for the 2.0.1 release by the coordinator's revert + version commit 2.0.1-beta.1 (the fix stays recoverable in history for 2.1.0). Issue #714 stays OPEN; a comment can say the support is planned for 2.1.0 with no date promise (posted by the coordinator/BlueFlame, docs do not post). 2.0.1 assessment is now a pure patch (bugfixes/tooling + UI card change 3940, no new feature, no breaking changes).
 <!-- SECTION:NOTES:END -->
