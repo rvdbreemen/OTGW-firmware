@@ -3,13 +3,14 @@ id: TASK-3703
 title: >-
   MQTT publishes and keepalives refused on a unit without PSRAM after a page
   load
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-28T22:59:07Z'
+updated_date: '2026-12-29T13:05:04Z'
 field_updated_at:
-  content: '2026-12-28T22:59:07.372Z'
+  content: '2026-12-29T13:05:04.018Z'
+  status: '2026-12-29T13:05:04.018Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -22,6 +23,10 @@ workflow_history:
     checked: {ac: [3, 4]}
   - at: '2026-12-28T22:59:07Z'
     checked: {ac: [7]}
+  - at: '2026-12-29T13:05:04Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -41,7 +46,7 @@ Not covered: the network outage of .76 after a page load (1 to 4 minutes without
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Host test with the real mqttPublishRaw() and Packet.cpp: red on 35c76280a, green on the fix, on MSVC and g++
-- [ ] #2 Bench .76, at least one good boot (block after setup above 16384 B) and one bad boot (block below 16384 B), with page load and connect burst: no packet refused while free heap is above the floor plus the packet, commands subscribed, no disconnect about 90 s after the connect
+- [x] #2 Bench .76, at least one good boot (block after setup above 16384 B) and one bad boot (block below 16384 B), with page load and connect burst: no packet refused while free heap is above the floor plus the packet, commands subscribed, no disconnect about 90 s after the connect
 - [x] #3 Bench .76: lowest free heap and the number of HTTP 503 answers per boot are reported next to the beta.723 boots with the same load; no crash and no restart
 - [x] #4 Bench .76, broker stops reading for longer than the keepalive: free heap does not fall further because of queued MQTT packets once the floor is reached, no restart, and MQTT works again when the broker reads
 - [x] #5 device/info shows the refused publishes since boot (hd_mqtt_drops); openapi and MQTT.md describe it, and a test counts every kind of refusal once
@@ -124,4 +129,12 @@ Waiver AC2 (Robert, interactive 23:55): "Ja, laten vervallen (Aanbevolen)" for "
 Conditional waiver, not ticked yet (Robert, DM 1587189956592279563, 2026-12-28 ~20:25, verbatim: "Yes, waive these issues and move to 2.0.1"): item 9 in OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md covers TASK-3703 #7 and TASK-3705 #5 only if no beta.1044 field signal exists at the release; checked at the 24 h review. Do not tick before that check.
 
 2026-12-28 23:55 CET, field signal for #7 (local field-data check, no public post). Named public beta carrying the fix: 2.0.0-beta.855 (published 24 Dec; fix shipped in beta.835). Unit without PSRAM: wired OTGW32 of tester berserker_4e4c (W5500, no PSRAM). Window: beta.855 flashed 24 Dec 2026 20:09 local (tester message 1585879244750192794, 25 Dec 04:37 UTC: "Beta.855 draait nu 9 uur en 28 minuten, sinds 24 december 20:09, zonder hang of herstart. MQTT is verbonden en eth_dead_check staat op armed. ... 88.780 bytes geheugen vrij en hd_min_free_heap staat op 11.876"); 25 Dec 19:46 UTC message 1586107945467383899: "24 uur 36 min draait ie zonder herstel of herstart"; 26 Dec 09:49 UTC message 1586320076519510158: "855 heeft zichzelf vanochtend voor het eerst gered. Na ruim 38 uur, om 10:45, was de netwerkchip zijn instellingen kwijt. Hij heeft de chip gereset en was na hooguit 22 seconden weer bereikbaar. Hij is niet herstart ... eth_chip_reset_trigger=1, eth_chip_bad=94, eth_chip_resets=1, eth_chip_resets_ok=1, eth_link_blips=1, eth_dead_restarts=0, low_heap=0, min_heap=76904 en to_wifi=0 ... Het laatste MQTT-bericht kwam om 10:45:19. Om 10:45:41 staat in de telnet-log the network chip works again, 12828 ms". Limits: the report is about the cable run and chip reset (TASK-3628, TASK-3740), not a page-load refusal test; it quotes no hd_mqtt_drops value; hd_mqtt_drops is not in the telemetry health event and no no-PSRAM unit is in remote telemetry (the 1044/1017/1018 telemetry units are PSRAM boards), so there is no beta.1044 no-PSRAM signal. Quoted under the AC branch "a tester report from a unit without PSRAM" on a named public beta carrying the fix. Source: OTGW-field-data/_tester_files_20261222/berserker_dm_cable_silence_2026-12-23.md; local report OTGW-field-data/_comms/3703_3705_field_check_2026-12-28.md.
+
+2026-12-29 otgw-docs, bookkeeping pass: #2 ticked and TASK-3703 Done, all 7 ACs ticked/waived. Robert's words for the bad-boot half of #2 (interactive 2026-12-26 23:55), verbatim: "Ja, laten vervallen (Aanbevolen)" for "and one bad boot (block below 16384 B)". Good-boot half of #2: shown by the 4 boots recorded in the notes (largest block 31732 to 38900 B after setup, 0 packets refused, MQTT connected; ledger 17:34), plus the 10 of 10 starts on .76 on 2.0.0-beta.895 of 2026-12-25 (first largest block 31732 to 42996 B, 0 samples under 16384 B, MQTT connected to the end, 0 disconnects, 0 failed subscriptions, no crash). #7 ticked earlier on the beta.855 field signal (berserker's wired OTGW32 without PSRAM, 38 h, 24h36 without restart).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All 7 ACs ticked or waived. #1 host test with the real mqttPublishRaw()/Packet.cpp (red on 35c76280a, green on the fix); #2 good-boot half shown on .76 (4 boots, plus 10 of 10 on beta.895), bad-boot half waived by Robert 2026-12-26 23:55 "Ja, laten vervallen (Aanbevolen)"; #3/#4 bench .76; #5 hd_mqtt_drops in device/info + docs + test; #6 static RAM within limit; #7 field signal on beta.855 (wired OTGW32 without PSRAM, 38 h). Fix in beta.835; 2.0.0 item.
+<!-- SECTION:FINAL_SUMMARY:END -->

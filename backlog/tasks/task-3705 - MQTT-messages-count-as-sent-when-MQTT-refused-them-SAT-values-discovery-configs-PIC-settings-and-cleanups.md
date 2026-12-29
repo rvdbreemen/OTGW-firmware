@@ -3,15 +3,15 @@ id: TASK-3705
 title: >-
   MQTT messages count as sent when MQTT refused them: SAT values, discovery
   configs, PIC settings and cleanups
-status: In Review
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-28T22:59:08Z'
+updated_date: '2026-12-29T13:05:05Z'
 field_updated_at:
-  status: '2026-12-27T04:27:07.911Z'
+  status: '2026-12-29T13:05:05.551Z'
   assignee: '2026-12-26T19:24:10.474Z'
-  content: '2026-12-28T22:59:08.560Z'
+  content: '2026-12-29T13:05:05.551Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -29,6 +29,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4, 6, 7]}
   - at: '2026-12-28T22:59:08Z'
     checked: {ac: [5]}
+  - at: '2026-12-29T13:05:05Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -110,4 +113,12 @@ Evidence: OTGW-field-data/_evidence/rc4-stack/3705_red_green_and_93_files.log, s
 Conditional waiver, not ticked yet (Robert, DM 1587189956592279563, 2026-12-28 ~20:25, verbatim: "Yes, waive these issues and move to 2.0.1"): item 9 in OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md covers TASK-3703 #7 and TASK-3705 #5 only if no beta.1044 field signal exists at the release; checked at the 24 h review. Do not tick before that check.
 
 2026-12-28 23:55 CET, field signal for #5 (local field-data check, no public post). Named public beta carrying the fix: 2.0.0-beta.1017 (RC4; fix 40ad2f0fb in beta.1017). Unit: 3sbc (marceld91d, Original OTGW with LOLIN S3 Mini), build id 787be5e6. Window: first beta.1017 record 27 Dec 2026 12:01:47 UTC, last 28 Dec 2026 20:17:38 UTC (32.3 h; switched to beta.1044 at 20:18:24 UTC). Tester report: 27 Dec 2026 10:58 UTC, #beta-testing message 1586684657217314919, read back in OTGW-field-data/_comms/stable_field_reports_2026-12-26.md line 59: Original OTGW with a LOLIN S3 Mini, updated from beta.861 with the flash zip through /update, the settings the tester checked were kept, SAT runs normally with a real thermostat and boiler; follow-up 28 Dec in OTGW-field-data/_comms/reply_marceld91d_rc4_24h_DRAFT_2026-12-28.txt: "beta.1017 ran for a full day without trouble". Telemetry read-back: local pull 3sbc 28 Dec 18:30-20:15 UTC at OTGW-field-data/remote-telemetry/3sbcfozz2y/2026-12-28_2256_from-20261228T1830Z_to-20261228T2015Z: 258 records, only build 787be5e6, 9539 mqtt_pub events (2637 on sat/ topics), 104 health lines with max_block 65524 B and free_heap 115248-117000 B, 0 mqtt_conn drops, 0 rest 503, no consecutive duplicate sat publish. Limit: max_block stayed at 65524 B in the 1.8 h pull, so no MQTT refusal occurred and the retry path itself was not exercised; the report is a general 24 h tester report, not a refusal counter. Quoted as the field signal of a named public beta carrying the fix. Local: OTGW-field-data/_comms/3703_3705_field_check_2026-12-28.md.
+
+2026-12-29 otgw-docs, bookkeeping pass: all 7 ACs already ticked, status set to Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All 7 ACs ticked. Refused publish is retried on a later pass for every helper, an accepted publish is sent once, retries have a minimum interval, evaluate --quick and static RAM within limits, the discovery config refused for memory is offered again. #5 field signal of named public beta 2.0.0-beta.1017: unit 3sbc (Original OTGW + LOLIN S3 Mini), 32.3 h from 27 Dec 12:01:47 UTC to 28 Dec 20:17:38 UTC plus the tester report of 27 Dec (limits recorded: no MQTT refusal occurred in that window, the retry path itself was not exercised by that report). Fix in beta.1017 (40ad2f0fb); 2.0.0 item.
+<!-- SECTION:FINAL_SUMMARY:END -->
