@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:20:19Z'
+updated_date: '2026-12-29T21:28:05Z'
+field_updated_at:
+  content: '2026-12-29T21:28:05.713Z'
 labels:
   - release
   - tooling
@@ -34,3 +37,9 @@ Robert asked to evaluate the v2.0.0 publication, analyse what was forgotten and 
 - [ ] #5 The release-2x skill and the 2.0.0/2.0.1 checklists call check_release_publication.py as the final publication gate (requires PASS, else 'not complete').
 - [ ] #6 check_release_publication.py is run for v2.0.0 and reports PASS now (result quoted in the notes).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-29 otgw-docs: versioning rule from Robert (DM 2026-12-29 ~22:35 CET), verbatim: "De build nummering moet gebaseerd zijn op 2.0.1 (semver) en voor de nieuwe semver, moet je altijd ook de beta nummering herstarten. In dit geval gaan we voor een snelle upgrade naar 2.0.1 dan mag je ook overwegen om geen build of rc te doen." Build numbering follows semver (2.0.1+hash); every new semver resets the prerelease numbering (2.0.1-beta.1, ...); a fast minor may skip a public beta/RC build. After TASK-3941 merges the coordinator does a version commit on dev: version.h PATCH 1, prerelease beta.1, autoinc-semver.py --update-all (all banners); the release/2.x freeze drops the prerelease to 2.0.1 (stable, no beta/RC build for 2.0.1). Recorded in the release-2x skill (Versioning and build numbering) and docs/process/release-workflow.md; docs/releases/RELEASE_NOTES_2.0.1.md created naming v2.0.1 stable.
+<!-- SECTION:NOTES:END -->

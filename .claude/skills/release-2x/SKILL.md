@@ -35,6 +35,13 @@ cherry-picked hotfix, the production version commit and release-doc fixes. It
 never merges back into dev as a whole: its production commit comments out
 `_VERSION_PRERELEASE`, which dev must keep. Doc fixes go to dev by cherry-pick.
 
+## Versioning and build numbering (Robert, DM 2026-12-29 ~22:35 CET)
+
+- The build numbering follows semver: the build id is the semver of the line plus the githash (`2.0.1+<hash>`); the release build carries no prerelease part.
+- Every new semver resets the prerelease numbering: `2.0.1-alpha.1`, then `2.0.1-beta.1`, `beta.2`, ... (`python scripts/autoinc-semver.py --prerelease beta.1 --update-all`). Never continue the old beta series across a semver change.
+- A fast minor may skip a public beta/RC build: go straight from the tested dev commit to the stable release build on `release/2.x` (Phase 3, version without prerelease). 2.0.1 does this.
+- After the release `dev` moves to the next version number with `_VERSION_PRERELEASE alpha.1` (Phase 7).
+
 ## Writing style rules
 
 - **Never use em dashes.** All release text in English (the NL Discord post in idiomatic Dutch). No emojis.
