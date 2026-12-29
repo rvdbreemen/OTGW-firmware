@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:05:19Z'
-updated_date: '2026-12-29T21:09:07Z'
+updated_date: '2026-12-29T21:10:49Z'
 field_updated_at:
-  content: '2026-12-29T21:09:07.906Z'
+  content: '2026-12-29T21:10:49.822Z'
 labels:
   - webui
   - telemetry
@@ -27,29 +27,33 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Robert's report (2026-12-29 ~22:15 CET, screenshot): after the upgrade to 2.0.0 his unit shows the Gateway registration switch off, Status "Off. No new reports are sent.", Gateway ID x34bhawspi, and no question ever appeared. His words: "after every upgrade the question should come up, at least once per version to register. If its not enabled, and the questions was never asked put it to the user to register it... ALL units should register, and ONLY if the user activily opts out after an upgrade you should NOT register."
 
-Rule CONFIRMED by Robert (DM 2026-12-29 ~22:25 CET), verbatim: "Als je niets doet, dan moet je wel registeren. De gebruiker moet zelf in installingen de registratie ongedaan maken. Het is dus default on voor registratie, met een opt-out dialoog. Als hij akkoord gaat met default, dan is het dus altijd registratie uitvoeren." So registration is DEFAULT ON for all units (including existing units never asked or answered before, and again after every firmware upgrade while not yet registered for the running release); at least once per version an opt-out dialog is shown with the default on; if the user does nothing or accepts the default, registration is ALWAYS executed (automatic, no click required); ONLY an active opt-out (switch off in the dialog or in Settings) means the unit is not registered; the user can undo registration in Settings at any time and that is the only way to stop it.
+Rule CONFIRMED and corrected by Robert (DM 2026-12-29 ~22:35 CET), verbatim: "De opt-out dialoog voor registratie wordt maar 1x ooit aangeboden. Daarna ligt zijn keus vast, of hij gaat akkoord met registratie. En dan is dat ook een toekomstige toestemming. De manier om het uit te schakelen (opt-out) zit in de settings opgenomen. Bij elke upgrade wordt altijd een registratie gedaan van de nieuwe update voor die unit."
+(1) The opt-out dialog is shown ONCE EVER per unit/browser, with the default on. (2) After that the choice is fixed; accepting the default or doing nothing = consent for the future: registration executes now and on EVERY later firmware upgrade the new release is automatically registered for that unit (statisticsreported per release). (3) An active opt-out in the dialog, and the standing switch in Settings (can be toggled back on), suppress registration; only an active opt-out in Settings stops later registration. (4) On every upgrade always register the new version unless opted out in Settings.
 
-Root cause (from code): v2.js maybeRegAsk() skips the ask when (setData.ui_onboarded && !regKnown(setData)) at v2.js:12058 (old onboarded units with firmware share SHARE_NEVER have statistics=false and statisticsasked=false -> regKnown false -> no chip); statisticsasked (share != SHARE_NEVER, restAPI.ino:5042) is once-ever, so after one answer the prompt never returns after an upgrade; firmware default is SHARE_NEVER (StatisticsShare.h:26, :55-60). ADR-401 says sharing is on unless the user switches it off, which is not implemented for existing units; ADR-429 only ties telemetry-on to registering. An ADR-401/429 amendment (registration default on, per version) is flagged to otgw-architect (the architect writes the amendment; docs do not edit ADRs).
+Root cause (from code): v2.js maybeRegAsk() skips the ask when (setData.ui_onboarded && !regKnown(setData)) at v2.js:12058 (old onboarded units with firmware share SHARE_NEVER have statistics=false and statisticsasked=false -> regKnown false -> no chip); statisticsasked (share != SHARE_NEVER, restAPI.ino:5042) is once-ever, so after one answer the prompt never returns after an upgrade; firmware default is SHARE_NEVER (StatisticsShare.h:26, :55-60). ADR-401 says sharing is on unless the user switches it off, which is not implemented for existing units; ADR-429 only ties telemetry-on to registering. An ADR-401/429 amendment (once-ever opt-out dialog, default on, future consent, per-upgrade registration) is flagged to otgw-architect (the architect writes the amendment; docs do not edit ADRs).
 
 Implementation: otgw-dev-4 works on a lane from dev 76742f6df; when it is merged the docs session ticks the ACs.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Registration default on for all units: a never-asked or upgraded unit (running release != statisticsreported, not registered for this version) registers automatically without any click.
-- [ ] #2 An opt-out dialog is shown at least once per version with the default on; if the user does nothing or accepts the default, registration is always executed.
-- [ ] #3 Only an active opt-out (switch off in the dialog or in Settings) means the unit is not registered.
-- [ ] #4 After every firmware upgrade a unit that is not yet registered for the running release registers again and gets the per-version opt-out dialog (once per version).
-- [ ] #5 Settings switch off = opt-out and stays off; the user can undo registration there at any time (the only way to stop it).
-- [ ] #6 No-PSRAM behaviour and the telemetry consent flows are unchanged (no regression).
-- [ ] #7 Tests: web UI/host tests red on the old code and green on the fix; i18n tests green.
-- [ ] #8 ADR-401/429 amendment (registration default on, per version) flagged to otgw-architect, who writes the amendment; ADRs are not edited by docs.
+- [ ] #1 The opt-out dialog is shown once ever per unit/browser, with the default on.
+- [ ] #2 A never-asked or upgraded unit registers automatically without any click (default on).
+- [ ] #3 Accepting the default or doing nothing counts as consent for the future: registration runs now and, on every later firmware upgrade, the new release is automatically registered for that unit (statisticsreported per release).
+- [ ] #4 An active opt-out in the dialog suppresses registration; the choice is fixed after that.
+- [ ] #5 The standing opt-out is the switch in Settings and can be toggled back on; an active opt-out in Settings stops later registration, and only that stops it.
+- [ ] #6 On every upgrade the new version is always registered unless opted out in Settings.
+- [ ] #7 No-PSRAM behaviour and the telemetry consent flows are unchanged (no regression).
+- [ ] #8 Tests: web UI/host tests red on the old code and green on the fix; i18n tests green.
+- [ ] #9 ADR-401/429 amendment (once-ever opt-out dialog, default on, future consent, per-upgrade registration) flagged to otgw-architect, who writes the amendment; docs do not edit ADRs.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-2026-12-29 otgw-docs: root cause recorded. v2.js maybeRegAsk() skips asking when (setData.ui_onboarded && !regKnown(setData)) at v2.js:12058: old onboarded units with firmware share SHARE_NEVER have statistics=false and statisticsasked=false -> regKnown false -> no chip. statisticsasked (share != SHARE_NEVER, restAPI.ino:5042) is once-ever, so after one answer the prompt never returns after an upgrade. Firmware default SHARE_NEVER (StatisticsShare.h:26, :55-60). ADR-401 says sharing is on unless the user switches it off, not implemented for existing units; ADR-429 only ties telemetry-on to registering. Confirmed rule (Robert, DM 2026-12-29 ~22:25, see below): after every upgrade (running release != statisticsreported) and not registered for this version, if not actively opted out -> register and show the ask/card once per version with switch on; active opt-out (switch off confirmed) -> do not register. FLAG to otgw-architect/Robert: ADR-401/429 amendment needed; ADRs not edited here.
+2026-12-29 otgw-docs: root cause recorded. v2.js maybeRegAsk() skips asking when (setData.ui_onboarded && !regKnown(setData)) at v2.js:12058: old onboarded units with firmware share SHARE_NEVER have statistics=false and statisticsasked=false -> regKnown false -> no chip. statisticsasked (share != SHARE_NEVER, restAPI.ino:5042) is once-ever, so after one answer the prompt never returns after an upgrade. Firmware default SHARE_NEVER (StatisticsShare.h:26, :55-60). ADR-401 says sharing is on unless the user switches it off, not implemented for existing units; ADR-429 only ties telemetry-on to registering.
 
-2026-12-29 otgw-docs: Robert confirmed the rule (DM 2026-12-29 ~22:25 CET), verbatim: "Als je niets doet, dan moet je wel registeren. De gebruiker moet zelf in installingen de registratie ongedaan maken. Het is dus default on voor registratie, met een opt-out dialoog. Als hij akkoord gaat met default, dan is het dus altijd registratie uitvoeren." Registration is DEFAULT ON for all units (including existing units never asked/answered before, and again after every firmware upgrade while not yet registered for the running release); at least once per version an opt-out dialog is shown (default on); if the user does nothing or accepts the default, registration is ALWAYS executed (no click required, automatic); ONLY an active opt-out (switch off in dialog or Settings) means NOT registered; the user can undo registration in Settings at any time and that is the only way to stop it. The earlier provisional variant wording is removed; description and ACs now carry the confirmed rule. FLAG to otgw-architect/Robert: ADR-401/429 amendment (registration default on, per version); the architect writes it, ADRs are not edited by docs. Implementation: otgw-dev-4 on a lane from dev 76742f6df; when merged the docs session ticks the ACs.
+2026-12-29 otgw-docs: rule, corrected by Robert (DM 2026-12-29 ~22:35 CET), verbatim: "De opt-out dialoog voor registratie wordt maar 1x ooit aangeboden. Daarna ligt zijn keus vast, of hij gaat akkoord met registratie. En dan is dat ook een toekomstige toestemming. De manier om het uit te schakelen (opt-out) zit in de settings opgenomen. Bij elke upgrade wordt altijd een registratie gedaan van de nieuwe update voor die unit." (His earlier answer of ~22:25 CET, "Als je niets doet, dan moet je wel registeren... default on voor registratie, met een opt-out dialoog", is superseded where it said once per version.) Rule: (1) the opt-out dialog is shown ONCE EVER per unit/browser, default ON; (2) after that the choice is fixed; accepting the default or doing nothing = consent for the future: registration executes now and on EVERY later firmware upgrade the new release is automatically registered for that unit (statisticsreported per release); (3) an active opt-out in the dialog, and the standing switch in Settings (can be toggled back on), suppress registration; only an active opt-out in Settings stops later registration; (4) on every upgrade always register the new version unless opted out in Settings. Description and ACs rewritten to this rule; the per-version dialog ACs are removed.
+
+2026-12-29 otgw-docs: FLAG to otgw-architect/Robert: ADR-401/429 amendment (once-ever opt-out dialog, default on, future consent, per-upgrade registration); the architect writes the amendment, docs do not edit ADRs. Implementation: otgw-dev-4 on a lane from dev 76742f6df; when merged the docs session ticks the ACs.
 <!-- SECTION:NOTES:END -->
