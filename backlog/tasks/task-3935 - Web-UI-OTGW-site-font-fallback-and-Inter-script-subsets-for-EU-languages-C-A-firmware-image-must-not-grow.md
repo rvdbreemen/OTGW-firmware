@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T11:03:25Z'
+updated_date: '2026-12-29T11:04:23Z'
+field_updated_at:
+  content: '2026-12-29T11:04:23.003Z'
 labels:
   - webui
   - i18n
@@ -41,4 +44,5 @@ Related tasks (separate): OTGW-site translation and review TASK-3931/TASK-3932; 
 - [ ] #3 Firmware size unchanged: before/after sizes quoted (app/littlefs/zip), evaluate size gate green, and no new files under src/OTGW-firmware/data.
 - [ ] #4 Per-language character coverage test in the tests tree (red on missing glyphs, green after the change).
 - [ ] #5 Screenshots of one or two languages (e.g. pl, el/bg) with the loaded fonts.
+- [ ] #6 Docs, skill glossary, web UI help and site README updated (font origins, OFL licence, how to regenerate the subsets).
 <!-- AC:END -->
