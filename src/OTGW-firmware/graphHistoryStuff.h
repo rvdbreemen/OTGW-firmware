@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.h
-**  Version  : v2.0.1-beta.2
+**  Version  : v2.0.2-beta.1
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
