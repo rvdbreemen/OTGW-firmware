@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1047
+**  Version  : v2.0.0-beta.1048
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -4039,7 +4039,7 @@ void publishCommandDroppedState() {
   sendMQTTData(F("otgw-firmware/command_retry_exceeded"), CCONOFF(state.pic.bCmdRetryExceeded), true);
 }
 
-static void reportCommandDropped(const char* cmd) {
+void reportCommandDropped(const char* cmd) {
   state.pic.iCmdDropped++;
   sendMQTTData(F("otgw-firmware/command_dropped"), cmd, false);
   if (!state.pic.bCmdRetryExceeded) {
@@ -4048,10 +4048,20 @@ static void reportCommandDropped(const char* cmd) {
   }
 }
 
-static void clearCommandDropped() {
+void clearCommandDropped() {
   if (!state.pic.bCmdRetryExceeded) return;
   state.pic.bCmdRetryExceeded = false;
   publishCommandDroppedState();
+}
+
+// TASK-3904: report a command that is not NUL-terminated (REST/MQTT text ring and direct OT-Direct calls).
+static void reportCommandDroppedLen(const char* buf, int len) {
+  char tmp[32];
+  int n = (len > 0 && len < (int)sizeof(tmp)) ? len : (int)sizeof(tmp) - 1;
+  if (n < 0) n = 0;
+  memcpy(tmp, buf, (size_t)n);
+  tmp[n] = '\0';
+  reportCommandDropped(tmp);
 }
 
 // The PIC refuses a command with one of these codes instead of echoing it:
@@ -4152,13 +4162,19 @@ CmdQueueResult addCommandToQueue(const char* buf, const int len, const bool forc
       if (!platformOnLoopTask() || otdCmdTextMustWait()) {
         if (otdCmdTextPush(buf, len, satOwn)) return CmdQueueResult::Queued;   // TASK-3033: noted by otdCmdTextDrain() once the handler accepts it
         OTDebugTf(PSTR("CmdQueue: OT-Direct command [%.*s] dropped, text ring full\r\n"), len, buf);
+        if (!satOwn) reportCommandDroppedLen(buf, len);
         return CmdQueueResult::Dropped;
       }
       otdCmdTextDrain();
       // TASK-1593: a command the OT-Direct handler refused (ring full, validation error, SAT-owned CS=) is Dropped, not Sent,
       // so SAT does not cache it as delivered.
       const CmdQueueResult otdResult = handleOTDirectCommand(buf, len, satOwn) ? CmdQueueResult::Sent : CmdQueueResult::Dropped;
-      if (otdResult == CmdQueueResult::Sent) otOverrideNoteCommand(buf, len);   // TASK-3033: only an accepted command is noted
+      if (otdResult == CmdQueueResult::Sent) {
+        otOverrideNoteCommand(buf, len);   // TASK-3033: only an accepted command is noted
+        clearCommandDropped();             // TASK-3904: a confirmed OT-Direct command clears the retry-exceeded latch
+      } else if (!satOwn) {
+        reportCommandDroppedLen(buf, len); // TASK-3904: refused when it ran (for example a full OT-Direct queue)
+      }
       return otdResult;
     }
 #endif

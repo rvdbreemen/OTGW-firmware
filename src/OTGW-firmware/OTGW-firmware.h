@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1047
+**  Version  : v2.0.0-beta.1048
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -345,6 +345,8 @@ bool getPicSettingsMqttDirty();            // TASK-3705: a PIC setting was refus
 // TASK-3000: which of the two support lists changed since its last MQTT publish.
 enum : uint8_t { OT_SUPPORT_LIST_BOILER = 1, OT_SUPPORT_LIST_THERMOSTAT = 2, OT_SUPPORT_LIST_OVERRIDE = 4 };   // 4: TASK-3033 thermostat/override_refused
 // TASK-3033: does the thermostat follow a TT=/TC= override? 0 unknown, 1 followed, 2 refused (see OTGW-Core.ino, otOverride block).
+void reportCommandDropped(const char* cmd);   // TASK-3904: also for an OT-Direct command refused later
+void clearCommandDropped();                    // TASK-3904: a confirmed command clears command_retry_exceeded
 void otOverrideNoteCommand(const char* buf, int len);
 void otOverrideNoteUndelivered(const char* buf, int len);   // TASK-3033: the PIC queue gave up on a TT=/TC= (retries used up, PIC refused it)
 bool otOverrideOnThermostatSetpoint(float tr);
