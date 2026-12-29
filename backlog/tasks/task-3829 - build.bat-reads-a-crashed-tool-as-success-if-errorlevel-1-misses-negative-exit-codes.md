@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-24T18:36:29Z'
-updated_date: '2026-12-29T20:04:49Z'
+updated_date: '2026-12-29T20:11:33Z'
 field_updated_at:
   status: '2026-12-29T20:04:49.906Z'
-  content: '2026-12-29T20:04:49.906Z'
+  content: '2026-12-29T20:11:33.906Z'
 labels:
   - tooling
   - build
@@ -47,4 +47,6 @@ The checks on dev 4f4699563 are in build.bat lines 43, 46, 57, 109, 123, 128, 15
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-29 otgw-docs: fix merged to dev e99ccfd73 (fix(build): build.bat treats negative exit codes as failures, TASK-3829; no bump, root tooling). AC1 ticked: build.bat checks use 'not "%ERRORLEVEL%"=="0"' or the pair 'if errorlevel 1'+'if not errorlevel 0'; the deliberate 'if errorlevel 1 exit /b 0' fallback is documented with TASK-3829; new tests/test_build_bat_errorlevel_3829.py green on the new script (1 test OK, run 2026-12-29 by otgw-docs) and red on the old script (16 findings on the old build.bat, dev-4; my run on e99ccfd73^ build.bat fails). AC2 LEFT OPEN: the new test is a static pattern scan of build.bat, it does not run the real build.bat with stand-in tools ending -1, -1073741819, 1 and 0 as the AC text asks; either the static test is accepted as the evidence (coordinator/Robert decision) or the stand-in run is added. AC3 LEFT OPEN: no evidence of a normal build with build.bat after the change; the next build.bat run (the 2.0.1 build) closes it.
+
+2026-12-29 coordinator: the static pattern scan is NOT accepted for AC2; otgw-dev-4 will add the stand-in test that runs the real build.bat with tools returning -1, -1073741819, 1 and 0; AC3 closes with the next normal build.bat run (the 2.0.1 build). Task stays open / In Progress.
 <!-- SECTION:NOTES:END -->

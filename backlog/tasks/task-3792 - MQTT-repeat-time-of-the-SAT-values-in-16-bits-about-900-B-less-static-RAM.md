@@ -4,14 +4,14 @@ title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static 
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2026-12-26T08:55:59Z'
+updated_date: '2026-12-29T20:11:20Z'
 field_updated_at:
-  content: '2026-12-26T08:55:59.164Z'
+  content: '2026-12-29T20:11:20.263Z'
 labels:
   - heap
   - mqtt
   - sat
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 references:
   - TASK-3765
@@ -56,4 +56,6 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
 <!-- SECTION:NOTES:END -->

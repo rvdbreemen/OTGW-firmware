@@ -3,12 +3,13 @@ id: TASK-3874
 title: >-
   SAT: the 16 bit counter behind the average flow and return difference of a
   burn may overflow
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-25T23:01:17Z'
-updated_date: '2026-12-26T08:56:16Z'
+updated_date: '2026-12-29T20:11:29Z'
 field_updated_at:
-  content: '2026-12-26T08:56:16.775Z'
+  content: '2026-12-29T20:11:29.631Z'
+  status: '2026-12-29T20:11:29.631Z'
 labels:
   - sat
   - bug
@@ -19,6 +20,10 @@ ordinal: 3830000
 workflow_history:
   - at: '2026-12-25T23:01:20Z'
     status: To Do
+  - at: '2026-12-29T20:11:29Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [2, 5]}
 ---
 
 ## Description
@@ -38,14 +43,16 @@ Point for the implementer: a wider counter alone leaves a sum of very many small
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The number of samples per second is measured on a unit, and the notes say after how many minutes of burn the counter is full
-- [ ] #2 A test on the real code with more than 65535 samples and a constant difference is red on the old code and gives that difference on the fix; when the test is green on the old code the task is closed without a code change
+- [x] #2 A test on the real code with more than 65535 samples and a constant difference is red on the old code and gives that difference on the fix; when the test is green on the old code the task is closed without a code change
 - [ ] #3 A short burn gives the same average as before, within 0.1 C, and a burn without a return temperature still gives no value
 - [ ] #4 The notes name every place that reads the two values, so that it is clear that SAT controls the boiler as before
-- [ ] #5 python evaluate.py --quick shows no new FAIL and the SAT cycle tests are green
+- [x] #5 python evaluate.py --quick shows no new FAIL and the SAT cycle tests are green
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+
+2026-12-29 otgw-docs: fix merged to dev ae59042c2 (beta.1049; _cycle_deltasamples uint16 -> uint32). tests/test_sat_cycle_deltasamples_3874.py old avg256=32512 != 5120 -> fixed 5120 (test 1/1); evaluate --quick 115 passed, 0 failed. AC2 and AC5 ticked. LEFT OPEN: AC1 (samples per second measured on a unit; after how many minutes the counter is full in the notes - no unit measurement recorded), AC3 (short burn within 0.1 C and a burn without a return temperature gives no value - not quoted in the test evidence), AC4 (notes naming every place that reads the two values - no such notes yet).
 <!-- SECTION:NOTES:END -->

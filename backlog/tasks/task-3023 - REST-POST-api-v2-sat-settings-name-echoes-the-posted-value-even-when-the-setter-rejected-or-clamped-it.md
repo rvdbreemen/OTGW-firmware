@@ -7,13 +7,13 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-29T19:37:09Z'
+updated_date: '2026-12-29T20:11:14Z'
 field_updated_at:
-  content: '2026-12-29T19:37:09.884Z'
+  content: '2026-12-29T20:11:14.561Z'
 labels:
   - rest
   - sat
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: low
 ordinal: 1137000
@@ -62,4 +62,6 @@ Waiver AC2 (Robert, interactive 22:30): "2 B" for "Host or REST contract test: a
 Waiver AC3 (Robert, interactive 22:30): "2 B" for "Web UI callers checked for reliance on the echoed value (otgw-webui)"
 
 2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
 <!-- SECTION:NOTES:END -->
