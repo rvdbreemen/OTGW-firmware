@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1049
+**  Version  : v2.0.0-beta.1050
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1232,6 +1232,16 @@ static bool cmdQueueHasPR(char reg)
         cmdqueue[i].cmd[3] == reg) return true;
   }
   return false;
+}
+
+// TASK-3919: after the PIC accepts GW=0 or GW=1, read the mode back at once instead of waiting up to 60 s.
+// Same guard as the periodic PR=M: no own PR=M while a port 25238 client is connected, and no duplicate.
+static void requestGatewayModeReadback()
+{
+  if (!state.pic.bAvailable) return;
+  if (otgwStreamClientHoldsPIC()) return;
+  if (cmdQueueHasPR('M')) return;
+  addCommandToQueue("PR=M", 4, true);
 }
 
 // Called every 60 s from doTaskEvery60s(). forceQueue=true: without it the queue
@@ -4486,6 +4496,11 @@ void checkCommandResponse(const char *buf, unsigned int len){
   while (*code == ' ') code++;
   const bool rejected = isPicErrorReply(code);
   const bool overrun = rejected && code[0] == 'O' && code[1] == 'E';
+  if (!rejected && cmd[0] == 'G' && cmd[1] == 'W') {   // TASK-3919: PIC echoed GW=0 or GW=1
+    const char* gw = value;
+    while (*gw == ' ') gw++;
+    if (gw[0] == '0' || gw[0] == '1') requestGatewayModeReadback();
+  }
   // TASK-1571: with one command outstanding, an echo with its two letters is its echo. Match it to that exact queue
   // entry (no 2-letter ambiguity between two TP= or PR=), and pace the next send on it.
   // For PR= the register letter and for PM= the DataID must match too ('PM: 15' is not PM=3's echo).
