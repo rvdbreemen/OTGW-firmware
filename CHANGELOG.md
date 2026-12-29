@@ -12,6 +12,13 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 - **An older admin route makes the same checks as the other admin routes.** Without a web password the admin routes stay open, as before. (TASK-4055)
 
+## [1.8.1] - 2026-12-29
+
+### Fixed
+
+- **OpenTherm bus liveness in PS=1 summary mode** (GH #753): a valid PS summary line marks both sides as seen and evaluates the liveness right away, so `thermostatconnected`, `boilerconnected` and `otgwconnected` stay true while summaries arrive; 30 s without a summary still clears them.
+
+
 ## [1.8.0] - 2026-12-28
 
 ### Added

@@ -4,6 +4,10 @@ This document is the cumulative log of breaking changes from **v1.0.0** onwards.
 
 ---
 
+## v1.8.1
+
+**No breaking changes versus v1.8.0.** One fix only: the OpenTherm bus liveness in PS=1 summary mode (GH #753).
+
 ## v1.8.0
 
 **No MQTT topic renames, no REST API removals and no change of existing settings versus v1.7.11.** One new setting, `MQTThaforceupdate`, is off by default. Some behaviour changes can affect your Home Assistant or your scripts.
