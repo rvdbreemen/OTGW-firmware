@@ -3957,6 +3957,8 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
   Old firmware (< v5): 25 fields / 24 commas.
   New firmware (v5+) : 34 fields / 33 commas.
 */
+static void notePSSummaryBusTraffic();
+
 void processPSSummary(const char *buf, int len) {
   int commaCount = 0;
   for (int i = 0; i < len; i++) {
@@ -3965,6 +3967,9 @@ void processPSSummary(const char *buf, int len) {
 
   const bool bFW5 = (commaCount == 33);
   if (commaCount != 24 && commaCount != 33) return;
+
+  // TASK-3936 (GH #753): a valid PS=1 summary is live bus traffic for both sides.
+  notePSSummaryBusTraffic();
 
   enterPSMode(PSTR("PS mode auto-detected as ON (comma-separated summary)"), nullptr, false);
 
@@ -4425,6 +4430,16 @@ void evaluateOTBusLiveness(bool firstMessage)
     // the LWT/birth pair on <toptopic>/<hostname> owns the availability topic.
     bOTGWpreviousstate = state.otgw.bOnline; //remember state, so we can detect statechanges
   }
+}
+
+// TASK-3936 (GH #753): in PS=1 summary mode the PIC sends summary lines, not raw T/B frames.
+// The summary carries both sides values, so a valid line stamps both sides and evaluates liveness at once;
+// the 3 s tick still clears the flags after 30 s without a summary.
+static void notePSSummaryBusTraffic() {
+  const time_t now = time(nullptr);
+  epochBoilerlastseen = now;
+  epochThermostatlastseen = now;
+  evaluateOTBusLiveness(false);
 }
 
 static bool bOTframeDelayed = false;   //delayedOTdata holds a frame that has not been printed yet
