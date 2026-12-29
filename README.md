@@ -5,6 +5,8 @@
 This repository contains the **ESP8266 firmware for the NodoShop OpenTherm Gateway (OTGW)**. It runs on the ESP8266 "devkit" that is part of the NodoShop OTGW and turns the gateway into a standalone network device.
 
 > ⚠️ **This is the 1.x maintenance branch (`otgw-1.x.x`).** The latest stable 1.x release is [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0): cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. If you run v1.7.9 or earlier, v1.7.10 and later also carry the file handler fix (file paths are normalised before the access check). If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
+>
+> ➡️ **Using an ESP32-S3 gateway?** [v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) is the first stable release of the 2.x firmware for the ESP32-S3: the Original OTGW with a LOLIN S3 Mini in the module socket, the OTGW32, and DIYLESS shields on an S3 Mini. The 1.x firmware on this branch stays maintained for the ESP8266 gateways.
 
 ## What's New in v1.8.0
 
