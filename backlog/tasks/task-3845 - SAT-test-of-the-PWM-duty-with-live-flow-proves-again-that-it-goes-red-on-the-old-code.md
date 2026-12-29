@@ -3,12 +3,13 @@ id: TASK-3845
 title: >-
   SAT test of the PWM duty with live flow proves again that it goes red on the
   old code
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-25T06:42:33Z'
-updated_date: '2026-12-26T08:56:26Z'
+updated_date: '2026-12-29T20:32:51Z'
 field_updated_at:
-  content: '2026-12-26T08:56:26.327Z'
+  content: '2026-12-29T20:32:51.098Z'
+  status: '2026-12-29T20:32:51.097Z'
 labels:
   - sat
   - tests
@@ -21,6 +22,10 @@ ordinal: 3801000
 workflow_history:
   - at: '2026-12-25T06:42:35Z'
     status: To Do
+  - at: '2026-12-29T20:32:51Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -37,12 +42,20 @@ Advice of the SAT session: use a mutant of the current code, because that does n
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The old side builds again, or a mutant of the current code (the EMA held for 180 s instead of 30 s) takes its place, and the replay goes red on it
-- [ ] #2 When the old side or the mutant does not build, the test fails. It does not skip
+- [x] #1 The old side builds again, or a mutant of the current code (the EMA held for 180 s instead of 30 s) takes its place, and the replay goes red on it
+- [x] #2 When the old side or the mutant does not build, the test fails. It does not skip
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+
+2026-12-29 otgw-docs: test change merged to dev b169f48e6 (test(sat): replace old-side skip with a 180 s EMA mutant, TASK-3845): tests/test_sat_pwm_live_flow_duty_2993.py uses a mutant of the current code (EMA held for 180 s instead of 30 s) and the replay goes red on it; when the mutant does not build the test fails instead of skipping. AC1 and AC2 ticked.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Done 2026-12-29: b169f48e6 replaces the old-side skip with a 180 s EMA mutant; the replay goes red on the mutant and a non-building mutant fails the test (no skip). Test-only, no firmware change.
+<!-- SECTION:FINAL_SUMMARY:END -->

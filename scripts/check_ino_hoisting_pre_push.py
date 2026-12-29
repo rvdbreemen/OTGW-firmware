@@ -5,7 +5,7 @@ Incident: the first esp32-combo build of TASK-3429 failed on an Arduino prototyp
 or return type that an .ino declares after the first function). The test that catches it existed since TASK-1885
 but nothing ran it: the lane picked its tests by "files that read restAPI.ino", and no hook called it.
 
-For every pushed branch ref (deletes, tags, `main` and `release/*` are skipped, like check_prerelease_bump.py) that
+For every pushed branch ref (deletes, tags and `release/*` are skipped, like check_prerelease_bump.py) that
 changes a file src/OTGW-firmware/*.ino or *.h in the range remote-old-tip..pushed-tip, the check exports
 src/OTGW-firmware of the PUSHED commit (not the working tree) and runs the test against that copy
 (OTGW_FW_DIR). A push without such a file does not run it. A new remote branch is compared with origin/dev.
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ZERO = "0" * 40
 TOUCH = re.compile(r"^src/OTGW-firmware/[^/]+\.(?:ino|h)$")
-SKIP_REFS = re.compile(r"^refs/heads/(?:main|release/.*)$")
+SKIP_REFS = re.compile(r"^refs/heads/release/.*$")
 
 
 def git(root, *args, binary=False):

@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T20:27:33Z'
-updated_date: '2026-12-26T08:56:42Z'
+updated_date: '2026-12-29T19:44:19Z'
 field_updated_at:
-  content: '2026-12-26T08:56:42.124Z'
+  content: '2026-12-29T19:44:19.013Z'
 labels:
   - network
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1395000
@@ -39,4 +39,6 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

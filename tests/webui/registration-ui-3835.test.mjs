@@ -175,16 +175,17 @@ test('registration in the first-run wizard', { skip: !CHROME && 'no Chrome' }, a
 
 const CHIP = `!!document.getElementById('regAsk')`, OPEN = `(function () { var p = document.getElementById('regAskPop'); return !!p && !p.hidden; })()`;
 test('registration for a gateway in use: the header chip and its card', { skip: !CHROME && 'no Chrome' }, async (t) => {
-  await t.test('C1 the card opens only on a click; Escape and a click outside store nothing; OK stores and sends', async () => {
+  await t.test('C1 the card opens only on a click; Escape and a click outside store nothing; OK stores; registration is automatic', async () => {
     await withPage({}, async (h, g) => {
       assert.ok(await h.until(CHIP, 20000), 'chip'); await sleep(1500);
+      assert.ok(await waitFor(() => g.reported === FW), 'the default-on registration ran without a click');
       assert.equal(await h.evalJs(OPEN), false, 'nothing opens by itself');
       await h.evalJs(`document.querySelector('#regAsk > button').click()`); assert.equal(await h.evalJs(OPEN), true);
       assert.equal(await h.evalJs(`document.querySelector('#regAskPop .reg-switch').getAttribute('aria-checked')`), 'true');
       assert.match(await h.evalJs(`document.getElementById('regAskPop').textContent`), /When you press OK, and after each firmware update/);
       await key(h, 'Escape', 27); assert.equal(await h.evalJs(OPEN), false); assert.equal(await h.evalJs(`document.activeElement === document.querySelector('#regAsk > button')`), true, 'focus back on the chip');
       await h.evalJs(`document.querySelector('#regAsk > button').click()`); await h.evalJs(`document.querySelector('main, body').click()`); assert.equal(await h.evalJs(OPEN), false);
-      assert.deepEqual(answers(g), []); assert.deepEqual(h.collected, []); assert.equal(await h.evalJs(CHIP), true, 'the chip stays');
+      assert.deepEqual(answers(g), []); assert.equal(reports(h).length, 1, 'only the automatic report'); assert.equal(await h.evalJs(CHIP), true, 'the chip stays');
       await h.evalJs(`document.querySelector('#regAsk > button').click()`); await click(h, 'reg-ok');
       assert.equal(await h.evalJs(CHIP), false);
       assert.ok(await waitFor(() => g.reported === FW), 'reported'); assert.equal(reports(h).length, 1);
@@ -193,7 +194,7 @@ test('registration for a gateway in use: the header chip and its card', { skip: 
     });
   });
   await t.test('C2 OK with the switch off stores the answer and sends nothing', async () => {
-    await withPage({}, async (h, g) => {
+    await withPage({ reported: FW }, async (h, g) => {
       assert.ok(await h.until(CHIP, 20000)); await h.evalJs(`document.querySelector('#regAsk > button').click()`);
       await click(h, 'reg-toggle'); await click(h, 'reg-ok'); assert.ok(await waitFor(() => g.share === 'off')); await sleep(4000);
       assert.deepEqual(answers(g), [{ name: 'statistics', value: false, source: 'card' }]); assert.deepEqual(h.collected, []); assert.equal(await h.evalJs(CHIP), false);
@@ -204,7 +205,7 @@ test('registration for a gateway in use: the header chip and its card', { skip: 
     await withPage(WIZ(), async (h) => { await h.until(`!!document.getElementById('onbBack')`, 20000); await sleep(4000); assert.equal(await h.evalJs(CHIP), false); });
   });
   await t.test('C5 the card keeps off when it is closed and opened again; the first time it is on', async () => {
-    await withPage({}, async (h, g) => {
+    await withPage({ reported: FW }, async (h, g) => {
       const sw = `document.querySelector('#regAskPop .reg-switch').getAttribute('aria-checked')`, hint = `document.querySelector('#regAskPop .reg-hint').textContent`;
       const chip = () => h.evalJs(`document.querySelector('#regAsk > button').click()`);
       assert.ok(await h.until(CHIP, 20000)); await chip(); assert.equal(await h.evalJs(sw), 'true', 'on at the first opening');
@@ -218,7 +219,7 @@ test('registration for a gateway in use: the header chip and its card', { skip: 
   });
   await t.test('C6 off is not stored: the new card is off, and OK sends off again', async () => {
     for (const [over, re] of [[{ status: 409 }, /^Could not save \(HTTP 409\)/], [{ stores: false }, /^Save failed/]]) {
-      await withPage(over, async (h, g) => {
+      await withPage(Object.assign({ reported: FW }, over), async (h, g) => {
         const chip = () => h.evalJs(`document.querySelector('#regAsk > button').click()`), no = { name: 'statistics', value: false, source: 'card' };
         assert.ok(await h.until(CHIP, 20000)); await chip(); await click(h, 'reg-toggle'); await click(h, 'reg-ok');
         assert.ok(await h.until(`${re}.test(document.getElementById('toast').textContent)`, 16000), 'message'); assert.ok(await h.until(CHIP, 3000), 'the button is back');
@@ -229,7 +230,7 @@ test('registration for a gateway in use: the header chip and its card', { skip: 
     }
   });
   await t.test('C4 not stored: a message, the chip is back, nothing is sent', async () => {
-    await withPage({ status: 409 }, async (h) => {
+    await withPage({ status: 409, reported: FW }, async (h) => {
       assert.ok(await h.until(CHIP, 20000)); await h.evalJs(`document.querySelector('#regAsk > button').click()`); await click(h, 'reg-ok');
       assert.ok(await h.until(`/Could not save \\(HTTP 409\\)/.test(document.getElementById('toast').textContent)`, 8000), 'message'); assert.equal(await h.evalJs(CHIP), true); assert.deepEqual(h.collected, []);
     });

@@ -7,13 +7,13 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-27T13:39:00Z'
-updated_date: '2026-12-23T23:39:05Z'
+updated_date: '2026-12-29T19:43:39Z'
 field_updated_at:
-  content: '2026-12-23T23:39:05.232Z'
+  content: '2026-12-29T19:43:39.119Z'
 labels:
   - bug
   - ble
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: medium
 ordinal: 1179000
@@ -38,4 +38,6 @@ Bench A/B by otgw-bench-tester on the Classic + S3 unit with extra memory (one u
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged. It becomes a known issue in the release notes of 2.0.0.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

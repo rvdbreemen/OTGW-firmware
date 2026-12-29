@@ -5,9 +5,12 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:21Z'
+updated_date: '2026-12-29T19:44:59Z'
+field_updated_at:
+  content: '2026-12-29T19:44:59.120Z'
 labels:
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -37,3 +40,9 @@ Items 5 (option A) and 6 of the review, and the knob of the registration switch,
 - [ ] #3 The knob of the registration switch has a contrast of at least 3 to 1 in the dark theme, on and off; the light theme stays the same
 - [ ] #4 A page test per item is red on the old page and green on the new one
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

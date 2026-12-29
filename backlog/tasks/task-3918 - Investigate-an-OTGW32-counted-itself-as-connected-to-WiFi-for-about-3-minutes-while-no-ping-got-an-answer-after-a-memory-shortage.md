@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T12:58:53Z'
-updated_date: '2026-12-27T15:30:44Z'
+updated_date: '2026-12-29T19:44:14Z'
 field_updated_at:
-  content: '2026-12-27T15:30:44.170Z'
+  content: '2026-12-29T19:44:14.283Z'
 labels:
   - wifi
   - bug
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: medium
 ordinal: 3874000
@@ -50,4 +50,6 @@ More data, 2026-12-27, an Original OTGW with an ESP32-S3 module (PSRAM), the sam
 Observation by otgw-docs from the release times in holds.out and back_s in holds.jsonl: on the Original OTGW all 20 returns fall between 2 min 09 s and 2 min 14 s after a whole five minutes on the clock (14:07:09, 14:12:10, 14:22:09, 14:32:12 and so on), whatever the moment of the release. The return after try 6 on the OTGW32, 11:47:09, and after try 19, 13:07:07, fall at the same place within about 2 s; the four others on that board do not (tries 1, 9, 16 and 20). So something that comes every 5 minutes seems to end the state, and the length of the silence then only depends on when the release falls in those 5 minutes.
 
 Guess, not checked: the access point renews the group key every 5 minutes, the gateway does not answer that, and the access point then ends the connection, after which the gateway connects again. The setting and the log of the access point can confirm or refute this. It does not explain why the gateway gets no traffic through from the release until that moment. Evidence: OTGW-field-data/bench-63/1029 (holds0.out, holds.out, h0 and h) and bench-unit2/1029.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

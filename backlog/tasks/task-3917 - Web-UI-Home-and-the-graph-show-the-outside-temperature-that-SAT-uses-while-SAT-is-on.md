@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T12:58:46Z'
-updated_date: '2026-12-27T12:58:53Z'
+updated_date: '2026-12-29T19:44:12Z'
 field_updated_at:
-  content: '2026-12-27T12:58:53.291Z'
+  content: '2026-12-29T19:44:12.739Z'
 labels:
   - web-ui
   - sat
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 references:
   - src/OTGW-firmware/data/v2.js
@@ -46,4 +46,6 @@ In the code (data/v2.js): fetchWeather() sets model.outside and model.wxValid, a
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the coordinator session, answer read back from the session log of 2026-12-27 12:56 UTC: "Taak voor 2.0.1 (Recommended)". The option said: only what is shown; RC5 and stable are not delayed.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

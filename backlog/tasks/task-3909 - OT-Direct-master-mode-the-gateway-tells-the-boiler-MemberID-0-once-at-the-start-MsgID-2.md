@@ -6,11 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T08:24:06Z'
+updated_date: '2026-12-29T20:11:17Z'
+field_updated_at:
+  content: '2026-12-29T20:11:17.379Z'
 labels:
   - firmware
   - ot-direct
   - github
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/683
@@ -42,3 +45,9 @@ Related: TASK-1861 is about the answer to the thermostat for MsgID 2, TASK-1835 
 - [ ] #3 When something changes: a host test on the real code is red on the old code and green on the fix, and in gateway, monitor and bypass mode the gateway still sends no MsgID 2 of its own
 - [ ] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
+<!-- SECTION:NOTES:END -->

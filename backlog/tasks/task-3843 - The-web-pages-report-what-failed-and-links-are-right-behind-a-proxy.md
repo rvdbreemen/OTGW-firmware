@@ -5,9 +5,12 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:26Z'
+updated_date: '2026-12-29T19:45:01Z'
+field_updated_at:
+  content: '2026-12-29T19:45:01.806Z'
 labels:
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -40,3 +43,9 @@ Item 10, the download links, was not tried behind a proxy.
 - [ ] #5 Item 13: error messages in Log and Diagnose stay until the next command
 - [ ] #6 A page test per item is red on the old page and green on the new one
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

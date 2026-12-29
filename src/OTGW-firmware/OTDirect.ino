@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0
+**  Version  : v2.0.1
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4845,7 +4845,12 @@ void otdCmdTextDrain() {
     otdBridgeLine = c.bridge;
     const bool accepted = handleOTDirectCommand(c.text, c.len, c.satOwn);   // outside the lock: the handler can take its own locks
     otdBridgeLine = prevBridge;
-    if (accepted) otOverrideNoteCommand(c.text, c.len);   // TASK-3033: only an accepted command is noted
+    if (accepted) {
+      otOverrideNoteCommand(c.text, c.len);   // TASK-3033: only an accepted command is noted
+      if (!(c.text[0] == 'P' && (c.text[1] == 'R' || c.text[1] == 'M'))) clearCommandDropped();   // TASK-3904
+    } else if (!c.bridge && !c.satOwn) {
+      reportCommandDropped(c.text);   // TASK-3904: REST/MQTT command refused when it ran
+    }
   }
 }
 

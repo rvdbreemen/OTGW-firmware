@@ -7,14 +7,19 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-22T11:58:50Z'
+updated_date: '2026-12-29T20:11:14Z'
+field_updated_at:
+  content: '2026-12-29T20:11:14.561Z'
 labels:
   - rest
   - sat
-milestone: 2.1.0
+milestone: m-4
 dependencies: []
 priority: low
 ordinal: 1137000
+workflow_history:
+  - at: '2026-12-28T21:30:55Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -25,9 +30,12 @@ Found on the TASK-3011 bench (otgw-bench-tester, 21 Nov): POST room_source=foo r
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The reply carries the value the setting holds after updateSetting() (read back), or a 4xx when the value was rejected; the choice is recorded
-- [ ] #2 Host or REST contract test: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value, red on the old code
-- [ ] #3 Web UI callers checked for reliance on the echoed value (otgw-webui)
+- [x] #1 The reply carries the value the setting holds after updateSetting() (read back), or a 4xx when the value was rejected; the choice is recorded
+- [x] #2 Host or REST contract test: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value, red on the old code
+- [x] #3 Web UI callers checked for reliance on the echoed value (otgw-webui)
+- [ ] #4 Fix: POST /api/v2/sat/settings returns the value the setting holds after updateSetting() (read back) for a rejected or clamped value, or a 4xx when the value was rejected; no echo of the posted value.
+- [ ] #5 Host or REST contract test red on the old code and green on the fix: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value or a 4xx.
+- [ ] #6 Web UI callers checked for reliance on the echoed value (the old AC3 follow-up).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -44,4 +52,16 @@ Facts: handleSAT() settings branch (restAPI.ino ~1660-1790) calls updateSetting(
 2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. Per the coordinator's audit decision: no fix for the echoed value of POST /api/v2/sat/settings exists (AC1-AC3 open) and nobody is working on it. In Progress was wrong; the architect answer and conditions in the notes stay valid. SAT behaviour untouched.
 
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+Waiver after Robert's interactive answer, 2026-12-28 22:30 (CLI), verbatim: "2 B". Q2 of the interactive batch 22:27 (option B: close tomorrow morning the bench and host evidence tasks, and waive the code items TASK-3299.2, TASK-3023, TASK-3116 AC3, TASK-2949.4 and .5, TASK-3839 AC5). Waived for 2.0.0: AC #1, #2, #3. Risk that stays: the SAT REST echo can still reply with the old value for a rejected or clamped setting until a later read. Follow-up: 2.0.1.
+
+Waiver AC1 (Robert, interactive 22:30): "2 B" for "The reply carries the value the setting holds after updateSetting() (read back), or a 4xx when the value was rejected; the choice is recorded"
+
+Waiver AC2 (Robert, interactive 22:30): "2 B" for "Host or REST contract test: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value, red on the old code"
+
+Waiver AC3 (Robert, interactive 22:30): "2 B" for "Web UI callers checked for reliance on the echoed value (otgw-webui)"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
 <!-- SECTION:NOTES:END -->

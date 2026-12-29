@@ -85,7 +85,11 @@ static volatile bool otdBridgeLine = false;   // the ring entry copies it (ADR-3
 #define PSTR(s) (s)
 struct Ran { std::string text; bool onLoop; bool satOwn; };
 static std::vector<Ran> g_ran; static std::mutex g_ranMux;
-static void otOverrideNoteCommand(const char*, int) {}   // TASK-3033: noted once an OT-Direct command is accepted
+static int g_dropN = 0, g_clearN = 0; static std::string g_dropLast;
+static void reportCommandDropped(const char* cmd) { g_dropN++; g_dropLast = cmd; }
+static void clearCommandDropped() { g_clearN++; }
+static void reportCommandDroppedLen(const char* buf, int len) { reportCommandDropped(std::string(buf, len).c_str()); }
+static void otOverrideNoteCommand(const char*, int) {}
 bool handleOTDirectCommand(const char* buf, int len, bool satOwn = false) {
   std::lock_guard<std::mutex> l(g_ranMux); g_ran.push_back({std::string(buf, len), g_loop, satOwn});
   return std::string(buf, len) != "XX=refused";
@@ -136,6 +140,17 @@ int main(int argc, char** argv) {
     t.join(); printf("results %s\n", out.c_str());
     g_loop = true; otdCmdTextDrain(); dump("after");
     std::thread t2([&] { printf("long %s\n", rs(submit("CS=12345678901234567"))); }); t2.join();
+  } else if (mode == "queued_dropped") {
+    std::thread t([] { submit("XX=refused"); }); t.join();
+    g_loop = true; otdCmdTextDrain();
+    printf("drop=%d last=%s clear=%d\n", g_dropN, g_dropLast.c_str(), g_clearN);
+  } else if (mode == "queued_accepted") {
+    std::thread t([] { submit("CS=20"); }); t.join();
+    g_loop = true; otdCmdTextDrain();
+    printf("drop=%d last=%s clear=%d\n", g_dropN, g_dropLast.c_str(), g_clearN);
+  } else if (mode == "direct_dropped") {
+    g_loop = true; submit("XX=refused");
+    printf("drop=%d last=%s clear=%d\n", g_dropN, g_dropLast.c_str(), g_clearN);
   } else if (mode == "race") {      // two producers at once, the loop thread draining meanwhile
     const int N = 400; int dropped[2] = {0, 0};
     auto prod = [&](int p) { for (int i = 0; i < N; i++) { char c[16]; snprintf(c, sizeof c, "P%d=%d", p, i);
@@ -208,6 +223,15 @@ class LoopTaskCommands(unittest.TestCase):
         self.assertEqual(out[0], "results QQQQQQQD")
         self.assertEqual(out[1], "after CS=0@loop CS=1@loop CS=2@loop CS=3@loop CS=4@loop CS=5@loop CS=6@loop")
         self.assertEqual(out[2], "long D", "longer than PIC_CMD_MAX_LEN is Dropped")
+
+    def test_a_queued_rest_command_refused_when_it_runs_is_reported(self):
+        self.assertEqual(run("queued_dropped"), ["drop=1 last=XX=refused clear=0"])
+
+    def test_a_queued_command_accepted_clears_the_retry_latch_and_reports_nothing(self):
+        self.assertEqual(run("queued_accepted"), ["drop=0 last= clear=1"])
+
+    def test_a_direct_loop_refusal_is_reported(self):
+        self.assertEqual(run("direct_dropped"), ["drop=1 last=XX=refused clear=0"])
 
     def test_two_producers_at_once(self):
         out = run("race")[0]

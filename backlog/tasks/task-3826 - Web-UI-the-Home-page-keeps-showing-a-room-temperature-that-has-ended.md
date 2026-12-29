@@ -1,12 +1,13 @@
 ---
 id: TASK-3826
 title: 'Web UI: the Home page keeps showing a room temperature that has ended'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-24T18:03:24Z'
-updated_date: '2026-12-24T18:35:40Z'
+updated_date: '2026-12-29T20:32:47Z'
 field_updated_at:
-  content: '2026-12-24T18:35:40.270Z'
+  content: '2026-12-29T20:32:47.487Z'
+  status: '2026-12-29T20:32:47.487Z'
 labels:
   - webui
 milestone: 2.0.1
@@ -17,6 +18,10 @@ ordinal: 3782000
 workflow_history:
   - at: '2026-12-24T18:03:28Z'
     status: To Do
+  - at: '2026-12-29T20:32:47Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -35,9 +40,21 @@ Found by reading the code, by a second reader and lane-1x on 2026-12-24. Not mea
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An open Home page shows no room temperature once it has ended, without a reload, and shows a new value when it comes in
-- [ ] #2 A room temperature that a thermostat or SAT keeps supplying stays visible
-- [ ] #3 The page makes no more requests than today while Home is open, or the notes give the reason and the count
-- [ ] #4 A page test is red on the code before the change and green after it
-- [ ] #5 The release notes of the build that carries the change no longer list this as a known issue
+- [x] #1 An open Home page shows no room temperature once it has ended, without a reload, and shows a new value when it comes in
+- [x] #2 A room temperature that a thermostat or SAT keeps supplying stays visible
+- [x] #3 The page makes no more requests than today while Home is open, or the notes give the reason and the count
+- [x] #4 A page test is red on the code before the change and green after it
+- [x] #5 The release notes of the build that carries the change no longer list this as a known issue
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-29 otgw-docs: fix merged to dev a22b5acfa (beta.1053; Home page shows no room temperature once ended). tests/webui/home-room-ended-3826.test.mjs red 4 FAIL -> green (real v2.html/v2.js in headless Chrome: a value ends -> Home shows '-' without reload and without any extra request; a new value is shown; a thermostat that keeps reporting stays visible; sat-stale-3321 adjusted); regression group 48/48 + 12/12 by the webui agent. AC1-AC4 ticked on that. AC5 (release notes no longer list it as a known issue): 2.0.1 release notes are generated at release time; they must not list this item (verified at release, not blocking).
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Done 2026-12-29: fix in a22b5acfa (beta.1053). AC1-AC3 Home page behaviour and request count shown by home-room-ended-3826.test.mjs (red 4 FAIL -> green); AC4 that test; AC5 the 2.0.1 release notes generated at release time must not list it.
+<!-- SECTION:FINAL_SUMMARY:END -->

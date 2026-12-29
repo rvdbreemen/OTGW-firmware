@@ -6,15 +6,18 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-24T20:13:18Z'
+updated_date: '2026-12-29T19:43:35Z'
 field_updated_at:
-  content: '2026-12-24T20:13:18.676Z'
+  content: '2026-12-29T19:43:35.721Z'
 labels:
   - firmware
-milestone: 2.0.0
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1089000
+workflow_history:
+  - at: '2026-12-28T19:28:38Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -25,10 +28,13 @@ On .61 (OTGW32, no PSRAM, beta.403 loopback, SAT on) hd_min_free_heap fell to 14
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host or bench reproduction (slow /ws reader, hd_min) red on today's code, green on the fix
-- [ ] #2 Log latency on /ws stays below 250 ms with the fix
-- [ ] #3 Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB
-- [ ] #4 ADR via otgw-architect once the measurement is in
+- [x] #1 Host or bench reproduction (slow /ws reader, hd_min) red on today's code, green on the fix
+- [x] #2 Log latency on /ws stays below 250 ms with the fix
+- [x] #3 Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB
+- [x] #4 ADR via otgw-architect once the measurement is in
+- [ ] #5 Fix the /ws send path so free heap and largest block stay bounded on a board without PSRAM under a slow /ws reader: hd_min stays above 10 KB.
+- [ ] #6 Host or bench reproduction (slow /ws reader, hd_min) red on the old code and green on the fix; log latency on /ws stays below 250 ms.
+- [ ] #7 ADR via otgw-architect once the measurement is in.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -131,4 +137,20 @@ Limits:
 - Not covered: more readers, a page open at the same time, a real boiler, the Classic.
 
 Evidence: OTGW-field-data/bench-76/2999/ (a.jsonl, b_calc.out, pilot.out, pilot2.out, restore.out). The *.local files hold private values.
+
+2.0.0 gate 2026-12-28 (otgw-docs): To Do, 0 of 4 ACs. Code shipped in 2.0.0 line: none. Bench evidence in OTGW-field-data/bench-76/2999. Class c (reproduction and fix, WebSocket send path on no-PSRAM boards). Recommended: 2.0.1, or Robert waives the ACs. Owner otgw-heap. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #1, #2, #3, #4. Risk that stays: a slow /ws reader on a board without PSRAM can take the free heap low (140 B seen) and MQTT refuses packets until it closes. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Host or bench reproduction (slow /ws reader, hd_min) red on today's code, green on the fix"
+
+Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Log latency on /ws stays below 250 ms with the fix"
+
+Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB"
+
+Waiver AC4 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "ADR via otgw-architect once the measurement is in"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

@@ -255,8 +255,9 @@ test('"What is sent": Tab stays inside, Esc closes and focus returns to the link
     assert.equal(await h.evalJs(`document.activeElement && document.activeElement.id`), 'rtelMore', 'focus returns to the link that opened it');
     await h.evalJs(`document.documentElement.setAttribute('data-theme', 'light')`);
     await sleep(300);
-    const badge = await h.evalJs(`(document.getElementById('rtelExperimental') || {}).textContent`);
-    assert.equal(badge, 'Experimental');
+    const badge = await h.evalJs(`!!document.getElementById('rtelExperimental')`);
+    assert.equal(badge, false, 'no Experimental badge on the card (TASK-3940)');
+    assert.doesNotMatch(await h.evalJs(`document.getElementById('setcard-rtel').textContent`), /experimental/i, 'no Experimental wording on the card');
     if (process.env.OTGW_SHOT) await h.shot(process.env.OTGW_SHOT + '-card-light.png');
   } finally { await h.close(); }
 });

@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:29:45Z'
-updated_date: '2026-12-26T09:12:30Z'
+updated_date: '2026-12-29T19:51:18Z'
 field_updated_at:
-  content: '2026-12-26T09:12:30.491Z'
+  content: '2026-12-29T19:51:18.830Z'
 labels:
   - bug
   - safety
@@ -79,4 +79,8 @@ Check of AC2 to AC4 against TASK-3709 (otgw-docs, read in code of 03c9cb576, not
 2026-12-26 otgw-docs, on the order of the coordinator (08:47 and 08:58): moved from milestone 2.0.0 to 2.1.0. Robert, typed in the BlueFlame session on 2026-12-26, about 08:45, passed on by the coordinator: "DIYLESS is voor 2.1.0". The protection in the firmware and the warning in the release notes stay in 2.0.0. The new milestone is no waiver of criterion 3 of TASK-1740 (open bugs with a high priority); that stays open until Robert says something about it himself.
 
 2026-12-26 otgw-docs: Robert, interactive in the coordinator session, 2026-12-26, 09:57, passed on by the coordinator: "Ja, ontheffing" on criterion 3 of TASK-1740, for this task only. The question, the risk and his answer are in the notes of TASK-1740.
+
+2026-12-29 otgw-docs: for GitHub #738, the 2.0.1 fix is carried by TASK-3719 (milestone 2.0.1); this task (2.1.0) is the wider follow-up.
+
+2026-12-29 otgw-docs (next safe experiment from the TASK-3719 investigation): before a software restart stop the OT-Direct timer/RMT and drive the OT pins idle (no OT traffic after the shutdown hook) so the duty timer/RMT ISR is no longer active across ESP.restart; compare with the current doRestart() path (helperStuff.ino:1025 -> prepareForReboot() :931 -> platformRestart() :1063) on the DIYLESS rig (boardmode 4). TASK-3719 (moved to 2.0.2) found no root cause and no small fix.
 <!-- SECTION:NOTES:END -->

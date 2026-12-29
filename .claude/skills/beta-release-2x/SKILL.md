@@ -6,7 +6,7 @@ description: Publish a 2.x (ESP32-S3) beta prerelease from dev: set _VERSION_PRE
 # /beta-release-2x: OTGW-firmware 2.x Beta Prerelease Skill
 
 Publish one 2.x beta to field testers. Lightweight and repeatable. Runs on `dev`,
-does NOT touch `main` or `release/2.x`, does NOT change `_SEMVER_CORE`.
+does NOT touch `release/1.x` or `release/2.x`, does NOT change `_SEMVER_CORE`.
 
 This is the 2.x counterpart of `/beta-prerelease` (1.x only). It codifies the flow
 that shipped v2.0.0-beta.1 on 2026-11-01 (TASK-1504, TASK-1545).
@@ -532,7 +532,7 @@ recorded them, so they were replaced by the commit. New lines follow `.claude/ru
 ## Important rules
 
 - A fact that is not in the build ledger is not evidence (Robert, 2026-11-29).
-- Never push to `main` or `release/2.x` from this flow. Never force-push.
+- Never push to `release/1.x` or `release/2.x` from this flow. Never force-push.
 - Build and evaluator gates are mandatory; a red gate means no tag.
 - Do not flash the PIC. Clear any test HTTP password before ending.
 - Never print the webhook URL.

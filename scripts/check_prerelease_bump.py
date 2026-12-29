@@ -15,7 +15,7 @@ src/libraries/ counts, as in pre-commit. The commit has its own bump when its di
 Which commits: those reachable from the pushed tip and not from the remote's old tip or from <ref>
 (default origin/dev), so commits that are already on dev never block a later push.
 
-Which refs: branches only. Deletes, tags, `main` and `release/*` are skipped (the stable release flow
+Which refs: branches only. Deletes, tags and `release/*` are skipped (the stable release flow
 comments the prerelease define out on release/2.x on purpose, .claude/skills/release-2x/SKILL.md).
 
 Usage: check_prerelease_bump.py --pre-push [--ref origin/dev] [--root DIR]   (ref lines on stdin)
@@ -70,7 +70,7 @@ def checked_ref(remote_ref):
     if not remote_ref.startswith("refs/heads/"):
         return False   # tags and other refs
     name = remote_ref[len("refs/heads/"):]
-    return name != "main" and not name.startswith("release/")
+    return not name.startswith("release/")
 
 
 def report(root, bad):

@@ -58,7 +58,7 @@ function load() {
     'function activeDesign() { return "b"; } function renderA() {}\n' +
     'function isMonitorVisible() { return false; } function renderGraph() {} function renderHomeFrost() {}\n' +
     [extractFunction(SRC, 'fetchSatStatus'), extractFunction(SRC, 'graphRoomLost'), extractFunction(SRC, 'pushGraphSlot'),
-     extractFunction(SRC, 'roomFromSat'), extractFunction(SRC, 'roomShown')]
+     extractFunction(SRC, 'roomFromSat'), extractFunction(SRC, 'roomThermostat'), extractFunction(SRC, 'roomShown')]
       .concat(/function satFresh\(/.test(SRC) ? [extractFunction(SRC, 'satFresh')] : [])
       .join('\n').replace(/\bDate\.now\b/g, 'fakeDate.now') + '\n' +
     'return { sat: sat, model: model, setClock: function (t) { clock = t; }, gHist: function () { return gHist; },' +

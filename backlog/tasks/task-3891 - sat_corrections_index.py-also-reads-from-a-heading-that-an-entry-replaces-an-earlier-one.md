@@ -6,11 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T10:52:39Z'
+updated_date: '2026-12-29T20:14:48Z'
+field_updated_at:
+  content: '2026-12-29T20:14:48.532Z'
 labels:
   - tooling
   - sat
   - docs
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: low
 ordinal: 3847000
@@ -38,3 +41,9 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:46: "SAT-index
 - [ ] #5 The new index is in the register repository, pushed after a yes of Robert
 - [ ] #6 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29): needs the register/index push approval; not a minor item.
+<!-- SECTION:NOTES:END -->

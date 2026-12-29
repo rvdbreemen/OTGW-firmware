@@ -5,9 +5,12 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:29Z'
+updated_date: '2026-12-29T19:45:03Z'
+field_updated_at:
+  content: '2026-12-29T19:45:03.176Z'
 labels:
   - webui
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -37,3 +40,9 @@ Items 14, 15, 16 and 17 of the review. Source: the review of the screens that ha
 - [ ] #4 Item 17: the safeboot page shows the name, the IP address and the version of the gateway
 - [ ] #5 A page test per item is red on the old page and green on the new one
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

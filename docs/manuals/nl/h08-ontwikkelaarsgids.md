@@ -854,7 +854,7 @@ Om een Accepted ADR terug te draaien: maak een nieuwe ADR die deze superseded en
 8. Bouw en bevestig dat er geen compileerfouten zijn: `build.bat` (Windows) of `./build.sh` (Linux/macOS), dat `esp32-combo` bouwt.
 9. Test op echte hardware indien mogelijk. Als er geen hardware beschikbaar is, gebruik dan de OTGW seriele-simulatie-replay (toets `s` / `S` op de telnet-debugconsole, aangestuurd door `state.debug.bOTGWSimulation`) of de Dallas-sensorsimulatie (toets `d`).
 10. Schrijf een final summary in de backlog-taak.
-11. Open een pull request naar de `dev`-branch, niet `main`.
+11. Open een pull request naar de `dev`-branch, niet naar een release-branch.
 12. Vermeld het backlog-taak-ID in de PR-beschrijving.
 
-Pull requests naar `main` worden niet direct geaccepteerd. Alle merges naar `main` verlopen via `dev` en worden gecoordineerd door de maintainer.
+Pull requests naar een release-branch (`release/1.x`, `release/2.x`) worden niet direct geaccepteerd. Alle merges naar `release/2.x` verlopen via `dev` en worden gecoordineerd door de maintainer.

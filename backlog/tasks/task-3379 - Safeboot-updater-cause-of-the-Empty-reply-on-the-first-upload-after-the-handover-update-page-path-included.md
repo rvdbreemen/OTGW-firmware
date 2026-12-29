@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T19:41:13Z'
-updated_date: '2026-12-26T08:56:34Z'
+updated_date: '2026-12-29T19:43:48Z'
 field_updated_at:
-  content: '2026-12-26T08:56:34.706Z'
+  content: '2026-12-29T19:43:48.444Z'
 labels:
   - safeboot
   - ota
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 ordinal: 1314000
 workflow_history:
@@ -43,4 +43,6 @@ Follow-up of TASK-3141 (forced Done by the 2026-12-10 backlog audit). ota_flash.
 Limits: the app image only, and it was the image that was already on the unit; the filesystem image and the update page in the browser are not covered. Open: #1, the cause. Evidence: OTGW-field-data/bench-unit2/3379/run.out, ledger line of 23:41.
 
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

@@ -3,15 +3,15 @@ id: TASK-3912
 title: >-
   Web UI: the page follows the browser language, also for Italian, and always
   keeps the language that the user chose
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-27T09:38:34Z'
-updated_date: '2026-12-27T10:24:02Z'
+updated_date: '2026-12-28T19:04:07Z'
 field_updated_at:
-  status: '2026-12-27T09:38:50.558Z'
+  status: '2026-12-28T19:04:07.047Z'
   assignee: '2026-12-27T09:38:50.558Z'
-  content: '2026-12-27T10:24:02.824Z'
+  content: '2026-12-28T19:04:07.047Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -24,6 +24,10 @@ workflow_history:
   - at: '2026-12-27T09:38:50Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T19:04:07Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
 ---
 
 ## Description
@@ -40,13 +44,13 @@ Not in this task: the pages that the firmware serves itself (update, setup porta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Without an own choice the page follows the first supported language of the browser, also Italian, and the browser then fetches the Italian pack itself
-- [ ] #2 An own choice from the menu is kept in the browser at once, also when the pack does not load, and goes before the browser language at every next visit
-- [ ] #3 The automatic choice is never written to the browser storage
-- [ ] #4 Without internet, or when the pack is missing, the page stays English and works
-- [ ] #5 The tests for 1 and 2 are red on the page before the change and green after it
-- [ ] #6 ADR-428 is Accepted before the change is released, and chapter 3 of the manual (en, nl) describes the new behaviour
-- [ ] #7 The website (another repository) keeps the language that the visitor chooses in the menu; the English page goes to the kept language, or else to the browser language; a direct link such as /de/ keeps its language. Checked in a real browser before it is published
+- [x] #1 Without an own choice the page follows the first supported language of the browser, also Italian, and the browser then fetches the Italian pack itself
+- [x] #2 An own choice from the menu is kept in the browser at once, also when the pack does not load, and goes before the browser language at every next visit
+- [x] #3 The automatic choice is never written to the browser storage
+- [x] #4 Without internet, or when the pack is missing, the page stays English and works
+- [x] #5 The tests for 1 and 2 are red on the page before the change and green after it
+- [x] #6 ADR-428 is Accepted before the change is released, and chapter 3 of the manual (en, nl) describes the new behaviour
+- [x] #7 The website (another repository) keeps the language that the visitor chooses in the menu; the English page goes to the kept language, or else to the browser language; a direct link such as /de/ keeps its language. Checked in a real browser before it is published
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -65,4 +69,12 @@ Not verified: a real Italian browser on a real gateway with the pack from GitHub
 Website, criterion 7: OTGW-site pull request 43, merge fc7e044, live on 2026-12-27 at 10:54. tools/check_lang.mjs in headless Chrome: 26 of 26 checks pass on the branch and again on the live site (10:57), 11 fail on the site before the change. Checked in Chrome only.
 
 Robert, interactive in the coordinator session, 2026-12-27, 11:22: "Accepteren (Recommended)", to the question whether he accepts ADR-428, with one sentence added about the address of the gateway in the home network. The status in the ADR itself is set on the RC5 lane, because the file is not on dev yet.
+
+RC5 close-out 2026-12-28 (otgw-docs), evidence read back: #1 to #5 tests/lang-menu.test.mjs 9 of 9 and tests/webui/i18n-lang.test.mjs 6 of 6 in the full round (_evidence/rc5b-full/result.txt 12:08:05 and 15:11:17); on the beta.1017 page 3 of 9 red (notes); "an Italian browser without an own choice gets Italian by itself, and nothing is stored" covers #3; tests/webui/i18n-remote-packs-3566.test.mjs 13 of 13. Unit 2 with beta.1044: Italian page by itself (pack of beta.1017 because 1044 not published yet), English stays after reload (bench-unit2/ram/rc5_1044/run.out 12:02:58). #6 ADR-428 Accepted 2026-12-27 (docs/adr/ADR-428) and chapter 3 EN/NL updated (docs/manuals/en/ch03-web-interface.md, docs/manuals/nl/h03-webinterface.md). #7 OTGW-site PR 43 merge fc7e044 live 2026-12-27 10:54, tools/check_lang.mjs 26 of 26 (notes).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The web page follows the browser language (also Italian, fetched from GitHub Pages) when the user made no own choice, and always keeps an own choice in browser storage; the website keeps the choice and maps /en to the kept or browser language (beta.1030, in RC5 v2.0.0-beta.1044). ADR-428 accepted 2026-12-27; chapter 3 EN/NL updated; browser tests red on the beta.1017 page and green now (lang-menu 9 of 9, i18n-remote-packs 13 of 13); bench beta.1044 unit 2 confirmed Italian by itself and English kept after reload; website PR 43 (fc7e044) live, check 26 of 26.
+<!-- SECTION:FINAL_SUMMARY:END -->

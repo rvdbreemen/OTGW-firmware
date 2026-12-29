@@ -209,9 +209,20 @@ static int flicker() {
   snap("b");
   return 0;
 }
+static int deltawrap() {
+  settings.sat.fPwmSwitchMargin = 3.0f;
+  state.sat.fFinalSetpoint = 50.0f; _sat_requestedSetpoint = 50.0f; state.sat.fPidOutput = 50.0f;
+  apply(50.0f, CHFLAGS, 1, 0); satCycleOnFlameChange(true);
+  for (int k = 0; k < 70000; k++) { g_ms += 1000; apply(50.0f, CHFLAGS, 1, 0); satCycleSample(); }
+  satCycleOnFlameChange(false);
+  const SATWindowRecord& w = _win4h[(_win4hHead + SAT_WIN4H_SIZE - 1) % SAT_WIN4H_SIZE];
+  printf("avg256=%d\n", (int)w.avgFlowRetDelta256);
+  return 0;
+}
 int main(int argc, char** argv) {
   if (argc > 1 && strcmp(argv[1], "twocycle") == 0) return twoCycle();
   if (argc > 1 && strcmp(argv[1], "flicker") == 0) return flicker();
+  if (argc > 1 && strcmp(argv[1], "deltawrap") == 0) return deltawrap();
   if (argc < 6) return 2;
   settings.sat.fPwmSwitchMargin = 3.0f;
   const float ctrlSp = (float)atof(argv[1]), reqSp = (float)atof(argv[2]);

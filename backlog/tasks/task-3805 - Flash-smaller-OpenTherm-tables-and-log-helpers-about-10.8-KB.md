@@ -4,14 +4,14 @@ title: 'Flash: smaller OpenTherm tables and log helpers, about 10.8 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:21Z'
-updated_date: '2026-12-24T18:36:01Z'
+updated_date: '2026-12-29T19:44:57Z'
 field_updated_at:
-  content: '2026-12-24T18:36:01.637Z'
+  content: '2026-12-29T19:44:57.620Z'
 labels:
   - flash-size
   - opentherm
   - rest-api
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies:
   - TASK-3797
   - TASK-3742
@@ -47,4 +47,6 @@ Items A9, A13, A14, A15 and A17. Five commits. (a) getOTGWValue() (OTGW-Core.ino
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

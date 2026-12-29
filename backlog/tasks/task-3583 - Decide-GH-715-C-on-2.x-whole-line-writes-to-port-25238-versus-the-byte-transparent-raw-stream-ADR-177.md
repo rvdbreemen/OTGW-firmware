@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T09:17:13Z'
-updated_date: '2026-12-22T12:07:18Z'
+updated_date: '2026-12-29T19:34:50Z'
+field_updated_at:
+  content: '2026-12-29T19:34:50.266Z'
 labels:
   - github
   - port-1x
@@ -33,4 +35,6 @@ GH #715 C applies to dev in a different form: drainOTRawQueue() writes raw chunk
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-29 triage: GitHub issue #715 was closed by the coordinator as fixed in v1.8.0 (TASK-3444) and v2.0.0 (TASK-3584, GH #715-A port). This 2.1.0 decision task stays outside 2.0.1.
 <!-- SECTION:NOTES:END -->

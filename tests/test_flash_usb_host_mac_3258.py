@@ -35,6 +35,7 @@ SCRIPT = Path(os.environ.get("OTGW_FLASH_SH", REPO / "flash_otgw.sh"))
 BASH = find_bash()
 
 HOST_MAC = "10:20:BA:21:B4:F8"
+HOST_ETH_MAC = "12:20:BA:21:B4:F8"   # chip MAC with the locally-administered bit 0x02
 OTHER_MAC = "10:20:BA:21:B5:0C"
 SAVED = '{\n  "hostname": "unit-a",\n  "SATcoefficient": 1.50\n}\n'
 
@@ -156,6 +157,12 @@ class UsbBoardIsHost(unittest.TestCase):
         self.assertIn("--port COM8", writes[0], "the write must be pinned to the verified port: " + writes[0])
         self.assertNotIn("--port-filter", writes[0], writes[0])
 
+    def test_a_board_with_the_derived_ethernet_mac_is_the_same_unit(self):
+        # On the cable device/info returns the derived Ethernet MAC; esptool reads the chip MAC.
+        rc, out, writes, state = self.run_tool(HOST_MAC, host_mac=HOST_ETH_MAC)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(writes), 1, out)
+
     def test_an_explicit_port_with_the_matching_mac_still_flashes(self):
         rc, out, writes, state = self.run_tool(HOST_MAC, explicit_port="COM9", port="COM9", nports=0)
         self.assertEqual(rc, 0, out)
@@ -234,6 +241,11 @@ class BatUsbBoardIsHost(unittest.TestCase):
         self.assertEqual(writes, [], out)
         self.assertNotEqual(rc, 0, out)
         self.assertIn("--port", out)
+
+    def test_a_board_with_the_derived_ethernet_mac_is_the_same_unit(self):
+        rc, out, writes, state = self.run_tool(HOST_MAC, host_mac=HOST_ETH_MAC)
+        self.assertIn("USB board on COM8 is the unit at", out, out)
+        self.assertNotIn("different board", out, out)
 
     def test_a_matching_board_passes_the_check_and_the_write_is_pinned(self):
         # The fake unit has a host:port name; the real backup folder is named after the host and a colon is not a legal folder

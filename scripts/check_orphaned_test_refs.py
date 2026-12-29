@@ -23,7 +23,7 @@ The files that remain are printed with the tokens they still use and the commit 
 
 Which commits: those reachable from the pushed tip and not from the remote's old tip or from <ref>
 (default origin/dev), so commits that are already on dev never block a later push. Branches only; deletes,
-tags, `main` and `release/*` are skipped (the same rules as check_prerelease_bump.py).
+tags and `release/*` are skipped (the same rules as check_prerelease_bump.py).
 
 Mode: WARN (exit 0) while ENFORCE is False, REFUSE (exit 1) when a person set it to True. The switch needs the
 overview of false alarms and the coordinator's confirmation (TASK-3331 notes). Until 2026-12-22 a date did it
@@ -145,7 +145,7 @@ def checked_ref(remote_ref):
     if not remote_ref.startswith("refs/heads/"):
         return False
     name = remote_ref[len("refs/heads/"):]
-    return name != "main" and not name.startswith("release/")
+    return not name.startswith("release/")
 
 
 def report(root, found, refuse):

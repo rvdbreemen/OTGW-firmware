@@ -4,13 +4,13 @@ title: 'Flash: NimBLE without pairing and encryption, about 12.5 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:14Z'
-updated_date: '2026-12-24T18:35:54Z'
+updated_date: '2026-12-29T19:44:50Z'
 field_updated_at:
-  content: '2026-12-24T18:35:54.692Z'
+  content: '2026-12-29T19:44:50.830Z'
 labels:
   - flash-size
   - ble
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies:
   - TASK-3797
 references:
@@ -52,4 +52,6 @@ AC6: ADR-388 is accepted. Robert, interactive in the coordinator session, 2026-1
 2026-12-24, otgw-architect: scripts/check_nimble_overrides.py (now line 323-324) also gets the four names of TASK-3742. AC3 stays as it is.
 
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 <!-- SECTION:NOTES:END -->

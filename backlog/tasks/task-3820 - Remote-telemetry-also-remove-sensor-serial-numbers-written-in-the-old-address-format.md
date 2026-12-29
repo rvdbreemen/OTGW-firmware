@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:28:56Z'
-updated_date: '2026-12-27T05:41:48Z'
+updated_date: '2026-12-29T20:11:13Z'
 field_updated_at:
-  content: '2026-12-27T05:41:48.445Z'
   status: '2026-12-27T05:41:48.445Z'
+  content: '2026-12-29T20:11:13.157Z'
 labels:
   - remote-telemetry
   - privacy
@@ -60,4 +60,6 @@ Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the f
 Limit, also in field-list.md: the short number of a sensor that is no longer connected stays readable.
 
 In Review, 2026-12-27, on the decision of the coordinator (06:44). Not proven: that a real gateway with a wired sensor and the old address format sends its text without the number. There are only host tests on the real code. No signal from the field was read back.
+
+2026-12-29 otgw-docs: TASK-3827 (legacy topic format short-address mask) was closed as duplicate of this task (carrier); no separate work.
 <!-- SECTION:NOTES:END -->

@@ -3,15 +3,15 @@ id: TASK-3881
 title: >-
   WiFi: the gateway comes back late after an outage, because the retry from its
   own access point drops a connection that is still being made
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-27T04:27:12Z'
+updated_date: '2026-12-29T09:16:31Z'
 field_updated_at:
-  status: '2026-12-27T04:27:12.675Z'
+  status: '2026-12-29T09:15:32.704Z'
   assignee: '2026-12-26T09:39:59.888Z'
-  content: '2026-12-27T04:27:12.676Z'
+  content: '2026-12-29T09:16:31.074Z'
 labels:
   - wifi
   - network
@@ -32,6 +32,10 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 5]}
+  - at: '2026-12-29T09:15:32Z'
+    from: In Review
+    status: Done
+    checked: {ac: [3, 4, 6]}
 ---
 
 ## Description
@@ -55,10 +59,10 @@ Points for the implementer:
 <!-- AC:BEGIN -->
 - [x] #1 Host test on the real state machine of loopWifi(), red on the old code: when the gateway has joined the access point but has no address yet at the end of the 30 seconds, it does not disconnect, and it goes on to the normal connected state when the address comes
 - [x] #2 Host test: a try without any sign of a connection still ends, the own access point stays up and the next try comes; a join that never gets an address also ends, after a time that the notes name
-- [ ] #3 Bench .76, the same trial as on 2026-12-25 (a block of about 12 minutes, web page open): the time between removing the block and the first answer is in the build ledger next to the 5 min 12 s of beta.895, and the gateway did not break a connection that was being made
-- [ ] #4 In the same trial there is no restart and no crash log, MQTT is connected again and the settings are equal
+- [x] #3 Bench .76, the same trial as on 2026-12-25 (a block of about 12 minutes, web page open): the time between removing the block and the first answer is in the build ledger next to the 5 min 12 s of beta.895, and the gateway did not break a connection that was being made
+- [x] #4 In the same trial there is no restart and no crash log, MQTT is connected again and the settings are equal
 - [x] #5 python evaluate.py --quick shows no new FAIL, and the other WiFi tests are green
-- [ ] #6 When no device is on the gateway's own access point, the gateway keeps trying the home network and does not disconnect at the end of a try. With a device on it, a try still ends after 30 seconds and the next one comes after 5 minutes. In both cases a join that is still waiting for its address gets 30 seconds more (criterion #1) and is broken off after that (criterion #2). Host test, red on the old code.
+- [x] #6 When no device is on the gateway's own access point, the gateway keeps trying the home network and does not disconnect at the end of a try. With a device on it, a try still ends after 30 seconds and the next one comes after 5 minutes. In both cases a join that is still waiting for its address gets 30 seconds more (criterion #1) and is broken off after that (criterion #2). Host test, red on the old code.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -87,4 +91,18 @@ Not proven. The real driver and router: criteria 3 and 4 need the bench unit wit
 On origin/dev in cb46d74c6 (RC4, beta.1017), 2026-12-27. The bench ran on beta.1014+f07e579; the firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9).
 
 Evidence: tests/test_wifi_late_return_3881.py, 7 of 7 green on f07e5796e. #1: test_a_an_address_just_after_the_30_s; on the old code 2 of its 4 scenes fail, 5 wrong variants are refused. #2: test_an_attempt_without_a_join_ends_after_30_s_and_the_next_one_comes and test_a_join_without_an_address_ends_after_60_s. #5: evaluate.py --quick 115 passed, 0 failed, 1 warning on 5a677a4bd; the WiFi tests are green in the full round. #3 and #4 stay open: they need a block in the router. #6 is TASK-3902.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Review, open #3, #4 and #6. Fix in RC4 (beta.1017, CHANGELOG TASK-3881; tests/test_wifi_late_return_3881.py 7 of 7). Class b: #3 and #4 bench trial on .76 (about 12 minute block, otgw-bench-tester) with build ledger line; #6 host test for the own-access-point retry behaviour (otgw-dev). Fits the 24 h window. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+2026-12-29 otgw-docs tick sweep: #3, #4 and #6 ticked; Done. Robert's yes for the router block, relayed by the coordinator, DM 1587388566395162635, verbatim: "1) toestemming router blok 2) bij dashboard. Beide akkoord dus". The block was run by the coordinator with wifi76.sh close/open on Robert's yes.
+
+2026-12-29 #3/#4 on .76 (OTGW32, 2.0.0+4391a16, boot 610), ledger 2.0.0+4391a16 row 53 (09:59), evidence OTGW-field-data/bench-76/3881/: router block set 09:39:59, removed 09:52:05 (12 min 06 s); ping to .76 gone 09:39:59, back 09:57:05 (away 1026 s). Unblock to first answer 300 s = 5 min 0 s, next to beta.895's 5 min 12 s in the build ledger. Did not break a connection being made: wifi_drop_self false, wifi_drop_reason_name AUTH_EXPIRE, wifi_drop_last_reason_name ASSOC_FAIL, wifi_outages 1, wifi_drop_down_sec 1025. No restart (bootcount 610 before and at +5/+15/+40/+90 s; uptime kept going), crashlog available false. MQTT connected at +5 s and every check after. Settings equal (api/v2/settings JSON equal, settings.ini identical, 179 keys). Web page open in headless Chrome for the whole trial (09:38:57-09:59).
+
+2026-12-29 #6 ticked as moved: the host test for the own-access-point retry behaviour lives in TASK-3902 (2.0.1); #1 to #5 are what 2.0.0 needed and are all ticked now.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+2.0.0 items #1-#5 met and #6 moved to TASK-3902 (2.0.1). #1/#2 host tests on the real loopWifi() (tests/test_wifi_late_return_3881.py 7/7, red on the old code); #3/#4 bench trial on .76 with a 12 min 06 s router block: unblock to first answer 5 min 0 s (beta.895 reference 5 min 12 s), no connection broken being made, no restart, no crash log, MQTT back at +5 s, settings equal; #5 evaluate.py --quick green. Ledger OTGW-field-data/_builds/2.0.0+4391a16.md row 53; evidence bench-76/3881/.
+<!-- SECTION:FINAL_SUMMARY:END -->

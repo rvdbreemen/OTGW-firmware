@@ -103,7 +103,7 @@ static const float SAT_SHAPE_WARMUP_SEC     = 60.0f;  // shape metrics ignore th
 
 // Accumulator for flow-return delta during active cycle
 static float    _cycle_sumFlowRetDelta = 0.0f;
-static uint16_t _cycle_deltasamples   = 0;
+static uint32_t _cycle_deltasamples   = 0;
 
 // --- Per-cycle flow temperature sample buffer (Task #225, p90/p10 classifier) ---
 // SAT_FLOW_SAMPLE_SIZE is board-defined in boards.h (64 on ESP8266, 256 on ESP32).

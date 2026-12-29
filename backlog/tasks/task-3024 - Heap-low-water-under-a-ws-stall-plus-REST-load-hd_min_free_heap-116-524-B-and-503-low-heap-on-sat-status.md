@@ -6,15 +6,20 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-11T22:22:44Z'
+updated_date: '2026-12-29T19:43:37Z'
+field_updated_at:
+  content: '2026-12-29T19:43:37.399Z'
 labels:
   - heap
   - websocket
   - rest
-milestone: 2.0.0
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1138000
+workflow_history:
+  - at: '2026-12-28T19:28:39Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -25,12 +30,14 @@ Seen twice on .61 (OTGW32, no PSRAM): (1) beta.413+da42aca: hd_min_free_heap 144
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Reproduction plan executed: 09's load recipe (a stalled /ws reader + a browser page + REST polling at the TX cap) on .61 with a heap capture (hd_min_free_heap, max block, per-event deltas) that reproduces a dip below 2 KB, or shows it does not reproduce
-- [ ] #2 The consumer that takes the heap at the dip is named from the capture (allocation site or subsystem), with evidence
-- [ ] #3 A fix or a bounded limit keeps hd_min_free_heap above an agreed floor under the same load (floor decided with Robert), red/green on the reproduction
-- [ ] #4 Host test calls the real catcher code (wrapper + ring, not a re-implementation): a wrapped handler that lowers the allocator watermark is attributed (path id, step size), a handler that does not is not, two overlapping handlers mark the step shared; the test fails on origin/dev before the catcher and passes on it
-- [ ] #5 The wrappers and the ring allocate nothing (static storage, no String, no heap call; ADR-053, ADR-180), shown by the host test or a grep gate, and the static DRAM delta is measured from the build output of the old and the new esp32-combo build and reported in bytes (budget from the 2026-11-28 plan: ring under 200 B)
-- [ ] #6 Bench on .76 by otgw-bench-tester (prerelease build with the catcher): after a new hd_min step, device/info hd_dipsrc_* names the handler or path for that step and the latest-8 ring plus the lowest entry are readable; evidence in OTGW-field-data
+- [x] #1 Reproduction plan executed: 09's load recipe (a stalled /ws reader + a browser page + REST polling at the TX cap) on .61 with a heap capture (hd_min_free_heap, max block, per-event deltas) that reproduces a dip below 2 KB, or shows it does not reproduce
+- [x] #2 The consumer that takes the heap at the dip is named from the capture (allocation site or subsystem), with evidence
+- [x] #3 A fix or a bounded limit keeps hd_min_free_heap above an agreed floor under the same load (floor decided with Robert), red/green on the reproduction
+- [x] #4 Host test calls the real catcher code (wrapper + ring, not a re-implementation): a wrapped handler that lowers the allocator watermark is attributed (path id, step size), a handler that does not is not, two overlapping handlers mark the step shared; the test fails on origin/dev before the catcher and passes on it
+- [x] #5 The wrappers and the ring allocate nothing (static storage, no String, no heap call; ADR-053, ADR-180), shown by the host test or a grep gate, and the static DRAM delta is measured from the build output of the old and the new esp32-combo build and reported in bytes (budget from the 2026-11-28 plan: ring under 200 B)
+- [x] #6 Bench on .76 by otgw-bench-tester (prerelease build with the catcher): after a new hd_min step, device/info hd_dipsrc_* names the handler or path for that step and the latest-8 ring plus the lowest entry are readable; evidence in OTGW-field-data
+- [ ] #7 Fix or agreed floor: under the load recipe (stalled /ws reader + browser page + REST polling at the TX cap) on .61 the lowest free heap stays above the floor agreed with Robert, red/green on the same reproduction.
+- [ ] #8 Name the consumer that takes the heap at the dip (allocation site or subsystem) from the capture, with evidence; host test on the real catcher code and bench on .76 with the catcher.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +64,24 @@ Where it shows: logger witness_76b (NAS /volume1/docker/otgw-bench/runs/witness_
 2026-12-07 11:3x (otgw-dev): extra datum from the .63 broker-restart run (574+46af8c8, bench-63/2026-12-07_3259_574_46af8c8/restart_log.txt): the unit idles at maxfreeblock 7668 and 10228 alternately (7668 at 11:14:07 before the test, 10228 at 11:14:31-11:14:52, ledger soak lines: 7668 at T+1 min then 10228 at every later read) while hd_min_max_block stayed 8692 until the refill, so the watermark sampler does not catch every dip: a block of 7668 is a normal idle state of this PSRAM unit, below the 8192 REST admission block (ADR-300). Heap lows during a broker refill: min freeheap 17828 and hd_min_free_heap 12472 -> 12212 happened at connect/OT retained/discovery drip, before any SAT echo topic.
 
 2026-12-11 otgw-docs. Field data from otgw-poc-dev's daily report of 2026-12-11, not re-measured by the coordinator or by otgw-docs (local: OTGW-field-data/remote-telemetry/daily_2026-12-11/INDEX.md; unit folders 3sbc, wenu and rexa, each with report.md). (1) 3sbc, build 584 (d4c9b7a): min_free_heap 2004 B first on the health line of 10 Dec 23:44:02 CET at uptime 611 s; the line before, at uptime 551 s, had 4072 B. Free heap on those two lines is 28,260 B and 28,516 B and the largest block is constant at 12,788 B; the report finds no debug line printed with a free heap under 12,000 B and no REST event between the two health lines. (2) wenu (OTGW32, local only, not archived; neither bench unit): min_free_heap falls to 216 B while free heap on every health line is 19,284 B or more and the largest block 8,692 B or more. (3) rexa: min_free_heap 2160 B on the health line at uptime 75 s after a boot (10 Dec 22:17:14 CET). Reading, ours: dips that show only in min_free_heap, on units other than the bench units; the reports give no cause. No AC ticked.
+
+2.0.0 gate 2026-12-28 (otgw-docs): To Do, 0 of 6 ACs. The CHANGELOG names TASK-3024 five times (catcher parts) but the reproduction on .61 and the floor with Robert are not done. Class c (capture and fix). Recommended: 2.0.1. Owner otgw-heap and otgw-bench-tester. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #1, #2, #3, #4, #5, #6. Risk that stays: very low free heap (below 2 KB seen) under a stalled /ws reader plus REST load; one 503 at sat/status was seen. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Reproduction plan executed: 09's load recipe (a stalled /ws reader + a browser page + REST polling at the TX cap) on .61 with a heap capture (hd_min_free_heap, max block, per-event deltas) that reproduces a dip below 2 KB, or shows it does not reproduce"
+
+Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The consumer that takes the heap at the dip is named from the capture (allocation site or subsystem), with evidence"
+
+Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "A fix or a bounded limit keeps hd_min_free_heap above an agreed floor under the same load (floor decided with Robert), red/green on the reproduction"
+
+Waiver AC4 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Host test calls the real catcher code (wrapper + ring, not a re-implementation): a wrapped handler that lowers the allocator watermark is attributed (path id, step size), a handler that does not is not, two overlapping handlers mark the step shared; the test fails on origin/dev before the catcher and passes on it"
+
+Waiver AC5 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The wrappers and the ring allocate nothing (static storage, no String, no heap call; ADR-053, ADR-180), shown by the host test or a grep gate, and the static DRAM delta is measured from the build output of the old and the new esp32-combo build and reported in bytes (budget from the 2026-11-28 plan: ring under 200 B)"
+
+Waiver AC6 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "Bench on .76 by otgw-bench-tester (prerelease build with the catcher): after a new hd_min step, device/info hd_dipsrc_* names the handler or path for that step and the latest-8 ring plus the lowest entry are readable; evidence in OTGW-field-data"
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

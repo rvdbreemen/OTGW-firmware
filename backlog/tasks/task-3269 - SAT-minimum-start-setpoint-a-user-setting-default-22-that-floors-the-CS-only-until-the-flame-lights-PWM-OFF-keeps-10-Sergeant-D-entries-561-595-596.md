@@ -4,13 +4,14 @@ title: >-
   SAT minimum start setpoint: a user setting (default 22) that floors the CS
   only until the flame lights; PWM OFF keeps 10 (Sergeant D entries 561, 595,
   596)
-status: In Review
+status: Done
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-25T16:38:49Z'
+updated_date: '2026-12-29T13:03:34Z'
 field_updated_at:
-  content: '2026-12-25T16:38:49.323Z'
+  content: '2026-12-29T13:03:34.925Z'
+  status: '2026-12-29T13:03:34.925Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,6 +29,10 @@ workflow_history:
     unchecked: {ac: [3]}
   - at: '2026-12-25T12:45:46Z'
     checked: {ac: [3]}
+  - at: '2026-12-29T13:03:34Z'
+    from: In Review
+    status: Done
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -43,7 +48,7 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 - [x] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
 - [x] #4 Host tests on the real control code, red on origin/dev and green on the fix, with a user value above the cold setpoint (e.g. 35 on radiators; at the default 22 the old and new code agree): (1) PWM ON before flame-on: CS >= 35; (2) after satIsFlameOn() the CS is SAT's own value again (mutant: floor kept after flame-on goes red); (3) PWM OFF phase: CS 10; (4) cold cutoff: CS 10; (5) default 22 on radiators and underfloor: CS identical to origin/dev on every path (no behaviour change for users who set nothing)
 - [x] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
-- [ ] #6 python scripts/run_tests.py green, evaluate.py --quick no new FAIL, esp32-combo build; bench by otgw-bench-tester on a unit with the user value above the cold setpoint: CS at the ON start equals the floor until the flame-on edge, then SAT's own CS; PWM OFF phase CS 10; narration shows the floor
+- [x] #6 python scripts/run_tests.py green, evaluate.py --quick no new FAIL, esp32-combo build; bench by otgw-bench-tester on a unit with the user value above the cold setpoint: CS at the ON start equals the floor until the flame-on edge, then SAT's own CS; PWM OFF phase CS 10; narration shows the floor
 - [x] #7 Design (coordinator 2026-12-04 23:03): ONE value for all heating systems. Range: SAT_MIN_SETPOINT 10 (SATcontrol.ino:140) to SAT_MAXTSET_MAX 80 (SATtypes.h:541), the bounds of the max flow setpoint setting (settingStuff.ino:930); at run time the CS keeps the existing ceiling satEffectiveMaxSetpoint (SATcontrol.ino:425). Step 0.1, the CS resolution (satQuantizeTenths in satSendCS, SATcontrol.ino:700). Trigger: satIsFlameOn() (our reading of entry 596's "until the flame lights"). The no-return window of entry 263 gets no floor until Sergeant D says otherwise
 - [x] #8 Stack rule (Sergeant D's decision, Q-MINSP2a option A, register entry 640; first written as our reading by the coordinator 23:03): the pre-flame floor is max(cold setpoint, user value), so entry 7's floor stays and the default 22 changes nothing for anyone. No question is left for him; the code follows entry 640
 <!-- AC:END -->
@@ -112,4 +117,12 @@ AC3, otgw-dev, 2026-12-25 04:49: tests/test_sat_min_start_setpoint_3269.py 41 of
 - 2 warm starts: SAT's own CS was higher (51.8 and 59.4), so the floor did nothing there, as intended.
 - 2 PWM OFF phases: CS=10.0 and CH=0. The narration shows 40.
 Not run for this: run_tests, evaluate and the build that #6 also names.
+
+2026-12-29 otgw-docs, final closure pass: #6 ticked, all 8 ACs ticked, Done. Evidence for #6: (a) bench by otgw-bench-tester on unit .76 on 2.0.0-beta.895+ede7828 passed per the notes of 2026-12-25 (first ON start CS=40.0 until the flame then 38.0 and SAT's own 19.8, control run 22 gave 38.0; 2 warm starts CS 51.8/59.4 the floor idle; 2 PWM OFF phases CS=10.0 CH=0, narration shows 40; sat895.out, sat_round2.out, ledger 17:34); (b) production build 2.0.0+4391a16 exists (release/2.x 4391a1670, buildledger check --for publish green, esp32-combo app 2357792 B fs 655360 B); (c) evaluate.py --quick on origin/dev 49aabb4ec: 124 checks, 115 passed, 0 failed, 1 warning, health 99.2%; (d) full round rc5c-full2 (1004 files, 998 passed, 1 external test_release_assets_3116 fixed cc215229d and rerun green, 4 timeouts all PASS individually, alone 3 and defender 5 PASS; details _evidence/rc5c-full2/rerun_summary_2026-12-29.txt).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All 8 ACs ticked. Setting SATminstartsetpoint (float, default 22, range 10-80) floors the CS only before the flame lights on the PWM ON and continuous start holds, stacked as max(cold setpoint, user value); PWM OFF/cold cutoff keep 10; host tests red on dev and green on the fix; ADR-332 amending ADR-199; docs en/nl, MQTT and REST; bench on .76 on beta.895 confirms the floor until flame-on, then SAT's own CS, PWM OFF CS 10, narration shows the floor. #6 closed on the 2026-12-25 bench, build 2.0.0+4391a16, evaluate 115/0 and the rc5c-full2 round with reruns.
+<!-- SECTION:FINAL_SUMMARY:END -->

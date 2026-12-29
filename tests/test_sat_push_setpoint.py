@@ -61,8 +61,12 @@ static uint32_t g_ms = 0;
 static uint32_t millis() { return g_ms; }
 static bool isPICEnabled() { return true; }
 static char g_sent[512];
+static bool g_drop_tc0 = false;   // TASK-3903 AC2: a queued TC=0 that the queue cannot take
 enum class CmdQueueResult : uint8_t { Queued, Replaced, Sent, Dropped };   // TASK-1574
-static CmdQueueResult addCommandToQueue(const char* c, size_t n, bool, int, bool = false) { strncat(g_sent, c, n); strcat(g_sent, ";"); return CmdQueueResult::Queued; }
+static CmdQueueResult addCommandToQueue(const char* c, size_t n, bool, int, bool = false) {
+  if (g_drop_tc0 && n >= 4 && strncmp(c, "TC=0", 4) == 0) return CmdQueueResult::Dropped;
+  strncat(g_sent, c, n); strcat(g_sent, ";"); return CmdQueueResult::Queued;
+}
 @BODY@
 static float g_target = 20.0f;
 static void tick() { satEnqueueIfChangedTC(g_target); }
@@ -114,6 +118,21 @@ int main(int argc, char** argv) {
   } else if (sc[0] == 'r') {               // TASK-1370: the CS resend never carries TC=; TC= stays event-driven (TASK-1924: 30 s repeat)
     at(100); satSendCS(45.0f); satSendMM(100); satSendCH(1);
     for (uint32_t s = 101; s <= 131; s++) { g_ms = s * 1000UL; g_sent[0] = 0; satCmdResend(); tick(); if (g_sent[0]) printf("%u:%s ", s, g_sent); }
+  } else if (sc[0] == 'o') {               // TASK-3903: push off while a push is in force sends TC=0 once
+    at(100); g_sent[0] = 0;
+    satTCPushOff(); printf("off1=%s ", g_sent);
+    g_sent[0] = 0; satTCPushOff(); printf("off2=%s", g_sent);
+  } else if (sc[0] == 'n') {               // TASK-3903 AC2: push off when no TC= push was in force sends nothing
+    satTCPushOff(); printf("off=%s", g_sent);
+  } else if (sc[0] == 'p') {               // TASK-3903 AC2: TC=0 refused/dropped is retried once, then clears
+    at(100); g_sent[0] = 0;
+    g_drop_tc0 = true; satTCPushOff(); printf("drop=%s ", g_sent);
+    g_drop_tc0 = false; satTCPushOff(); printf("retry=%s ", g_sent); g_sent[0] = 0;
+    satTCPushOff(); printf("again=%s", g_sent);
+  } else if (sc[0] == 's') {               // TASK-3903 AC2: after SAT stops there is no second TC=0
+    at(100); g_sent[0] = 0;
+    satTCPushOff(); printf("off=%s ", g_sent); g_sent[0] = 0;
+    satSendRestore(); printf("restore=%s", g_sent);
   } else if (sc[0] == 'g') {               // no re-push of any kind, whatever MsgID 9 does: 10 min
     for (uint32_t s = 100; s <= 700; s += 10) at(s);
   }
@@ -182,6 +201,18 @@ class PushSetpoint(unittest.TestCase):
         # TASK-1570 (entry 237): the resend repeats CS only; MM and CH are on change
         # TASK-1924 (entries 334, 335): one repeat of the unchanged CS 30 s after it, not every 5 s
         self.assertEqual(self.run_sc("r"), "100:TC=20.0; 131:CS=45.0;")
+
+    def test_o_push_off_sends_tc_zero_once(self):
+        self.assertEqual(self.run_sc("o"), "100:TC=20.0; off1=TC=0; off2=")
+
+    def test_n_push_off_without_a_push_sends_nothing(self):
+        self.assertEqual(self.run_sc("n"), "off=")
+
+    def test_p_push_off_retries_a_dropped_tc_zero_once(self):
+        self.assertEqual(self.run_sc("p"), "100:TC=20.0; drop= retry=TC=0; again=")
+
+    def test_s_no_second_tc_zero_after_sat_stops(self):
+        self.assertEqual(self.run_sc("s"), "100:TC=20.0; off=TC=0; restore=")
 
     def test_f_cache_reset_forces_resend(self):
         self.assertEqual(self.run_sc("f"), "100:TC=20.0; 160:TC=20.0;")

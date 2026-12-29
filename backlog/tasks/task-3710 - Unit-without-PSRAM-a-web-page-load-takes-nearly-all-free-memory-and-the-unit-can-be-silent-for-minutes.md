@@ -7,16 +7,16 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-27T00:26:28Z'
+updated_date: '2026-12-29T19:43:58Z'
 field_updated_at:
-  content: '2026-12-27T00:26:28.965Z'
+  content: '2026-12-29T19:43:58.117Z'
 labels:
   - bug
   - heap
   - webui
   - stability
   - otgw32
-milestone: 2.0.0
+milestone: m-4
 dependencies: []
 priority: high
 type: bug
@@ -26,6 +26,8 @@ workflow_history:
     checked: {ac: [5, 6]}
   - at: '2026-12-27T00:26:28Z'
     checked: {ac: [7]}
+  - at: '2026-12-28T19:28:37Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -73,13 +75,14 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A measurement on a unit without PSRAM names what holds the memory during a page load: bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads. Reading the source alone is not enough.
-- [ ] #2 The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR.
-- [ ] #3 With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series.
+- [x] #1 A measurement on a unit without PSRAM names what holds the memory during a page load: bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads. Reading the source alone is not enough.
+- [x] #2 The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR.
+- [x] #3 With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series.
 - [ ] #4 No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. For files and answers sent in pieces this also holds when the browser can see that the answer is broken and tries again until the page is complete; short answers keep the text above. A test shows this red on the old code and green on the new.
 - [x] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
 - [x] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
 - [x] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
+- [ ] #8 Fix: measure what holds the memory during a page load on a unit without PSRAM (bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads), compare at least two ways to limit it with the measured gain and record the choice, then the three loads (S, A, T) keep the lowest free heap at or above the limit written down before the first run with the old build below it in the same series. AC4 (cut answers) stays open as the fix AC.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -165,4 +168,18 @@ Evidence: OTGW-field-data/bench-76/2026-12-26/rc3 (ab13.out, part2.out, part3.ou
 The silence is a separate fault that is followed in TASK-3704. #3 stays open until the same loads have run on RC4.
 
 Asked by otgw-heap, agreed by the coordinator (2026-12-27, 00:20); otgw-docs compared the figures with the raw files.
+
+2.0.0 gate 2026-12-28 (otgw-docs): In Progress, AC #1 to #4 open. Partial repairs shipped in RC3 to RC5 (no 200 with cut content, page asks again; CHANGELOG names TASK-3710 four times). Class c for #1 to #3 (measurement that names the holders and the chosen limit). #4 has evidence in the RC5 round and notes but the AC text asks for a test red on the old code and green on the new; check before ticking. Recommended: keep the Known issue and move to 2.0.1, or Robert waives #1 to #3. Owner otgw-heap and otgw-webui. See OTGW-field-data/_comms/2.0.0_gate_decision_sheet_2026-12-28.md.
+
+Waivers after Robert's answer, DM 1587189956592279563, 2026-12-28 ~20:25 (laptop clock), verbatim: "Yes, waive these issues and move to 2.0.1". Waived for 2.0.0: AC #1, #2, #3. Risk that stays: loading the web page on a board without PSRAM can still use almost all free memory and cause refused or empty answers. Follow-up: 2.0.1 (this task in milestone 2.0.1).
+
+Waiver AC1 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "A measurement on a unit without PSRAM names what holds the memory during a page load: bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads. Reading the source alone is not enough."
+
+Waiver AC2 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR."
+
+Waiver AC3 (Robert, DM 1587189956592279563): "Yes, waive these issues and move to 2.0.1" for "With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series."
+
+2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

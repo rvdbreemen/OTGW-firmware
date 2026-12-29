@@ -563,6 +563,8 @@ If the body is not valid JSON with a `command` field, the raw body text is used 
 - `409` - Refused: SAT is enabled and controls the boiler, so an external heating command (`CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=`, `BS=`) is not sent (ADR-179, ADR-380). It stays refused while SAT is enabled; other commands are not affected (TASK-1970)
 - `503` - Not queued: the command queue or the OT-Direct command ring is full; retry later
 
+A command that is accepted but refused later when it runs (PIC queue or OTGW32 OT-Direct, for example a full OT-Direct queue) is published on `otgw-firmware/command_dropped` and counted in `cmd_dropped` of `/api/v2/device/info`; the next confirmed command clears `command_retry_exceeded`.
+
 #### `POST /api/v2/otgw/command/{cmd}` | `PUT /api/v2/otgw/command/{cmd}`
 
 Backward compatibility alias. The command is passed in the URL path instead of the request body.

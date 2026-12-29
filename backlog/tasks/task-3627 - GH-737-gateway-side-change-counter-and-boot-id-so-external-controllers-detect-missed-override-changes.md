@@ -3,12 +3,13 @@ id: TASK-3627
 title: >-
   GH 737: gateway-side change counter and boot id so external controllers detect
   missed override changes
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
-updated_date: '2026-12-27T08:00:50Z'
+updated_date: '2026-12-29T19:37:39Z'
 field_updated_at:
-  content: '2026-12-27T08:00:50.942Z'
+  content: '2026-12-29T19:37:39.807Z'
+  status: '2026-12-29T19:37:39.807Z'
 labels:
   - enhancement
   - needs-maintainer-ok
@@ -17,6 +18,10 @@ milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 3620000
+workflow_history:
+  - at: '2026-12-29T19:37:39Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -54,4 +59,14 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 Robert, interactive in the coordinator session, 2026-12-27, 08:50, to the question when to merge PR #750 (code good, 4 test conflicts, extra RAM while 16 B is left, not built and not on a bench): "Toch in 2.0.0". The option said: it can go with RC5, but needs the conflicts solved, room in RAM, a build and a bench run. This replaces his earlier "not for 2.0.0". Milestone 2.1.0 to 2.0.0, with TASK-3852. The replies on issue #737 still say that it comes after 2.0.0.
 
 Robert, interactive in the coordinator session, 2026-12-27, 08:57, on PR #750 and the memory it needs: "Onderzoek wat P750 zo enorm veel geheugen kost voordat je überhaupt de volgende stap met Mersie doet leg mij dat uit en geef mij alternatieve hoe dit kunnen oplossen". So nothing is merged now: first the explanation of the memory cost and the alternatives go to Robert. See TASK-3852.
+
+2026-12-29 triage: GitHub issue #737 was closed by the coordinator as fixed in v2.0.0 by PR #750 (boot_id + control_revision on GET /api/v2/otgw/overrides, TASK-3852 Done). This task (change counter + boot id) is superseded and flagged for closing; not moved to 2.0.1.
+
+2026-12-29 otgw-docs: closed as superseded by TASK-3852 (Done, milestone 2.0.0): boot_id and control_revision are on GET /api/v2/otgw/overrides (PR #750). GitHub #737 was closed by the coordinator as fixed in v2.0.0 with that change; this task's change counter plan is no longer needed. Unchecked AC2 (reply draft) and AC3 (plan) are left unchecked on purpose.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-29 as superseded: GitHub #737 fixed in v2.0.0 by PR #750 (boot_id + control_revision on GET /api/v2/otgw/overrides, TASK-3852 Done). No work needed in 2.0.1; not part of the 2.0.1 queue.
+<!-- SECTION:FINAL_SUMMARY:END -->

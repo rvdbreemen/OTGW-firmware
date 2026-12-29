@@ -22,7 +22,7 @@ CLAUDE.md "share the plan and WAIT for approval" step (Tasks step 4, and the
 plan-approval exception under Auto-advance) is replaced by the self-review of step 3
 plus the #alpha-testing notice of step 4. Do not stop to wait for approval of the plan.
 Stopping is still required for the actions that always need explicit permission (PIC
-flash, release, push to `main`, force-push, merging another person's work).
+flash, release, push to a release branch, force-push, merging another person's work).
 
 ## Models
 
@@ -114,7 +114,7 @@ picked up through step 1.
    - **skip** a task whose ACs need hardware that is not available now, a design
      decision that is not recorded in the task notes, input from a tester, or an
      action that needs explicit maintainer permission (PIC flash, release, push to
-     `main`, force-push). Record in the task notes why it was skipped.
+     a release branch, force-push). Record in the task notes why it was skipped.
    - A task waiting for Sergeant D's OK (see step 4) is resumed first once his answer
      is recorded; until then it is skipped.
    - **Skip every task labelled `needs-maintainer-ok`** (maintainer directive,

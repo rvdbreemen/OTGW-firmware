@@ -351,7 +351,7 @@ Smaller points and the full test list are in the [notes of RC5](https://github.c
 **With the 2.0.0 release build (build ledger 2.0.0, verified before the publication):**
 
 - The 2.0.0 release binary ran 75 minutes on both bench units, the Original OTGW with an S3 module and the OTGW32, with MQTT connected and without a restart; the verdict and the lowest free memory are in the build ledger 2.0.0 and in `soak-verdict.txt`.
-- Field proof: remote telemetry of tester units on v2.0.0-beta.1044 over 24 hours per unit shows no restart, zero REST 503 and a largest free block of at least 8 KiB (TASK-3482 row F1, build ledger 2.0.0). The field proof was measured on RC5 (v2.0.0-beta.1044); compared with RC5 the 2.0.0 release build differs by a text correction only.
+- Field proof: remote telemetry of the tester units on v2.0.0-beta.1044 over 24 hours per unit (TASK-3482 row F1, build ledger 2.0.0). Read on 2026-12-29: unit B met all criteria over 23.99 h (lowest largest free block 69620 B, zero REST 503, no restart, one session, uptime monotonic 65 to 86420 s); unit A was clean on memory and REST 503 over its 23.97 h window (lowest largest free block 69620 B) but had one power-on restart at 17:59:22Z (boot 78, crash log empty), so it did not meet the no-restart criterion. Under the agreed Option B (one tester unit or bench .63 24 h) the row is met by unit B. The field proof was measured on RC5 (v2.0.0-beta.1044); compared with RC5 the 2.0.0 release build differs by a text correction only.
 - First installation from 1.x over USB with `flash_otgw` and update from RC4 to the 2.0.0 release file: both done on the bench units, the update with the settings kept; the result is in the build ledger 2.0.0.
 
 **Not tested:**

@@ -6,10 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T11:15:08Z'
+updated_date: '2026-12-29T19:44:09Z'
+field_updated_at:
+  content: '2026-12-29T19:44:09.472Z'
 labels:
   - telemetry
   - research
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: low
 ordinal: 3850000
@@ -34,3 +37,9 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 12:11, on the que
 - [ ] #2 A test on a copy with invented data stops the database hard right after a series of 200 answers and counts the records that are missing after the restart. The notes say what such a test does not show about a real power failure
 - [ ] #3 The notes name how many seconds of records can be lost, and give options with their cost. Robert chooses
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+<!-- SECTION:NOTES:END -->

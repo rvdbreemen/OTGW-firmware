@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T14:56:27Z'
-updated_date: '2026-12-26T08:56:31Z'
+updated_date: '2026-12-29T20:11:15Z'
 field_updated_at:
-  content: '2026-12-26T08:56:31.774Z'
+  content: '2026-12-29T20:11:15.970Z'
 labels: []
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: low
 ordinal: 1354000
@@ -37,4 +37,6 @@ Bookkeeping task from the coordinator, 2026-12-11; the text is the architect's, 
 2026-12-22 otgw-docs: milestone 2.1.0 to 2.0.0. Robert answered "A" (DM 1584865538147090517, 2026-12-22 09:29:49 UTC, reply to 1584865090946211951) on the advice to move TASK-2032, TASK-3379 and TASK-3420. Stays To Do until no task is In Progress.
 
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+
+2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
 <!-- SECTION:NOTES:END -->

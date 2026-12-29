@@ -153,7 +153,7 @@ rows = [  # action lines, values per column
     (['Push to dev and 1.x · a slot per push'], ['dec', 'no', 'no', 'stand']),
     (['Flash a bench unit'], ['dec', 'no', 'no', 'bench']),
     (['Public 2.x beta · trains 08, 13, 18 h'], ['dec', 'no', 'no', 'stand']),
-    (['Stable release · push to main · force-push', 'PIC flash · merging another person\'s PR'], ['per', 'no', 'no', 'no']),
+    (['Stable release · push to a release branch · force-push', 'PIC flash · merging another person\'s PR'], ['per', 'no', 'no', 'no']),
 ]
 val = {
     'dec': ('decides', P['flame_soft'], P['flame'], None), 'yes': ('yes, directly', P['flame_soft'], P['flame'], None),
@@ -412,7 +412,7 @@ for i, (name, tag, k, l1, l2) in enumerate(enf):
 s.free()
 s.text(40, 1017, 'Codex and Copilot do not load .claude/rules.', size=13, fill=P['muted'], italic=True)
 s.text(EX, 1004, 'In the repo the hard stops are convention:', size=13, fill=P['crit'], italic=True)
-s.text(EX, 1021, 'no hook guards a push to main or a force-push.', size=13, fill=P['crit'], italic=True)
+s.text(EX, 1021, 'no hook guards a push to a release branch or a force-push.', size=13, fill=P['crit'], italic=True)
 
 # =====================================================================================================
 # 7. Knowledge base (right column)

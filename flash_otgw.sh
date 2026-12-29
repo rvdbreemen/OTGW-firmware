@@ -461,7 +461,8 @@ verify_usb_unit_is_host() {
         err "Could not read the port and MAC of the USB board from the esptool output. Nothing was written."
         exit 1
     fi
-    if [ "$usbmac" != "$hostmac" ]; then
+    ethmac="$(printf '%02X:%s' "$((16#${usbmac%%:*} | 2))" "${usbmac#*:}")"
+    if [ "$usbmac" != "$hostmac" ] && [ "$ethmac" != "$hostmac" ]; then
         err "The USB board on $port has MAC $usbmac, but the unit at $ARG_HOST has MAC $hostmac: that is a different board. Nothing was written."
         echo "        Use --port <the port of the unit at $ARG_HOST>, or unplug the other board(s)." >&2
         exit 1

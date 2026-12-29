@@ -19,7 +19,7 @@ release mode also the release notes, `docs/BREAKING_CHANGES.md` and the README.
 | Version bumps | none per commit | every commit rewrites ~49 version banners: banner-only files are skipped |
 | Backlog | MCP tools | `backlog` CLI only (project rule) |
 | Release docs | repo root, plus `RELEASE_GITHUB_<v>.md` | `docs/releases/RELEASE_NOTES_<v>.md` only: the 2.x release skills publish that one file with `--notes-file` |
-| Release mode | called from `/release` on main | called from `/beta-release-2x` (dev) or `/release-2x` (`release/2.x` worktree) |
+| Release mode | called from `/release` on `otgw-1.x.x`/release | called from `/beta-release-2x` (dev) or `/release-2x` (`release/2.x` worktree) |
 | Staging | `git add docs/ ...` | only the files the run changed (the shared tree holds peer files) |
 
 ## Usage
@@ -308,5 +308,5 @@ task with a final summary that says so.
 - Read before writing; scope discipline: only what changed since the base.
 - Accuracy over completeness. A claim without a code or ADR source stays out.
 - openapi.yaml matches `kV2Routes[]` in `restAPI.ino`.
-- Never touch `main` or `otgw-1.x.x` from this skill.
+- Never touch `release/1.x` or `otgw-1.x.x` from this skill.
 - Robert decides on the ESP8266 manual findings; report them, every run.

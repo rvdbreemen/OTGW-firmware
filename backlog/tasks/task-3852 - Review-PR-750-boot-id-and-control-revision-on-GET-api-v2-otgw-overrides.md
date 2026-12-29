@@ -1,12 +1,13 @@
 ---
 id: TASK-3852
 title: 'Review PR #750: boot id and control revision on GET /api/v2/otgw/overrides'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-25T08:54:21Z'
-updated_date: '2026-12-27T09:23:42Z'
+updated_date: '2026-12-28T19:04:08Z'
 field_updated_at:
-  content: '2026-12-27T09:23:42.787Z'
+  content: '2026-12-28T19:04:08.940Z'
+  status: '2026-12-28T19:04:08.940Z'
 labels:
   - github
   - pr
@@ -20,6 +21,10 @@ ordinal: 3808000
 workflow_history:
   - at: '2026-12-25T08:54:23Z'
     status: To Do
+  - at: '2026-12-28T19:04:08Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -34,12 +39,12 @@ Robert welcomed the change on 2026-12-22 for a release after 2.0.0, so the miles
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The pull request is reviewed against the four changes of the review by otgw-architect (OTGW-field-data/_comms/gh737_review_architect_2026-12-24.md)
-- [ ] #2 The changes in the existing tests are reviewed: no test checks less than before without a reason
-- [ ] #3 The tests and the build are green on the head of the pull request
-- [ ] #4 Bench-tested by the bench-tester
-- [ ] #5 Merged only after a yes of Robert for this pull request
-- [ ] #6 The counter also goes up when the thermostat itself ends a TT= or TC=, on every supported board: the OTGW32 and the Original OTGW; a test is red on the old code and green on the fix for both
+- [x] #1 The pull request is reviewed against the four changes of the review by otgw-architect (OTGW-field-data/_comms/gh737_review_architect_2026-12-24.md)
+- [x] #2 The changes in the existing tests are reviewed: no test checks less than before without a reason
+- [x] #3 The tests and the build are green on the head of the pull request
+- [x] #4 Bench-tested by the bench-tester
+- [x] #5 Merged only after a yes of Robert for this pull request
+- [x] #6 The counter also goes up when the thermostat itself ends a TT= or TC=, on every supported board: the OTGW32 and the Original OTGW; a test is red on the old code and green on the fix for both
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -60,4 +65,12 @@ From otgw-dev-2, 2026-12-27: merge prepared for RC5 as beta.1026, local merge co
 Robert, interactive in the coordinator session, 2026-12-27, 10:06, on ADR-427: "Eerst OTGW32 meetellen". The question: the counter does not go up when somebody turns the thermostat and so ends a TT= or TC=, so GH #737 is solved only in part; accept the ADR and keep the PR in RC5? The option that he chose: "Lijkt 1 regel voor de OTGW32, extra commit in RC5; de Original OTGW blijft beperkt. ADR-tekst wordt dan aangepast." So the PR stays in RC5 with an extra commit of otgw-dev-2 (beta.1028), and ADR-427 is not accepted yet. This replaces the last sentences of the note of 10:00 for the OTGW32.
 
 Robert, typed in the coordinator session, 2026-12-27, 10:21: "Verder moet je de veranderingen waar je de tellers ophoogt voor alle boards ondersteunen, niet alleen voor OTG 32. Dus ook de original OTGW moet het krijgen." This replaces "de Original OTGW blijft beperkt" in the note on 10:06. #6 is new and holds this choice.
+
+RC5 close-out 2026-12-28 (otgw-docs), evidence read back: #1 _comms/pr750_review.md (otgw-architect, 2026-12-25): the four changes of the design review are checked and the second read shows A, B and C solved; #2 the same review records the conflicts and compile findings and their repair, the full round is green; #3 tests/test_control_revision.py 6 of 6 OK in the full round (_evidence/rc5b-full/result.txt 16:48:55) and build beta.1044+4526820 SUCCESS (ledger 07:04); merged in RC5 (6e4ad70d2, beta.1026); #4 bench beta.1044: .63 s6 PR 750 PASS (bench-63/1044/s6.out 4.1 to 12) and unit 2 run_part2c.out 4.1 to 4.16 PASS (ledger rows 15:09 and 15:12); #5 Robert, interactive 2026-12-27 09:46: "Overnemen zoals hij is (Recommended)", and 08:50 "Toch in 2.0.0"; merge 92666027f and 6e4ad70d2; #6 be03fb175 (beta.1028) counts when the thermostat ends a TT= or TC= on both boards, tests/test_control_revision.py includes the PIC thermostat-end case and the OT-Direct case and passes 6 of 6.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+PR #750 (GitHub #737) by MrBambix merged in RC5: GET /api/v2/otgw/overrides returns boot_id and control_revision; the counter goes up on an accepted TT=, TC= or GW= command, on a mode change, on a PIC restart and when the thermostat itself ends a TT= or TC=, on both boards (commits 92666027f, 6e4ad70d2, be03fb175; in v2.0.0-beta.1044). Review _comms/pr750_review.md; tests/test_control_revision.py 6 of 6 and build beta.1044 green; bench beta.1044 .63 s6 and unit 2 4.1 to 4.16 PASS; Robert approved the takeover on 2026-12-27; CHANGELOG, API README and ADR updated.
+<!-- SECTION:FINAL_SUMMARY:END -->

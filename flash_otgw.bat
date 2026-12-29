@@ -675,7 +675,9 @@ if "!USB_PORT!"=="" (
     echo [ERROR] Could not read the port of the USB board from the esptool output. Nothing was written.
     exit /b 1
 )
-if /I not "!USB_MAC!"=="!HOST_MAC!" (
+set "USB_ETH_MAC="
+for /f "delims=" %%M in ('powershell -NoProfile -Command "$m='!USB_MAC!'.Split(':'); $m[0]=('{0:X2}' -f ([convert]::ToByte($m[0],16) -bor 2)); ($m -join ':')"') do set "USB_ETH_MAC=%%M"
+if /I not "!USB_MAC!"=="!HOST_MAC!" if /I not "!USB_ETH_MAC!"=="!HOST_MAC!" (
     echo [ERROR] The USB board on !USB_PORT! has MAC !USB_MAC!, but the unit at %ARG_HOST% has MAC !HOST_MAC!: that is a different board. Nothing was written.
     echo         Use --port ^<the port of the unit at %ARG_HOST%^>, or unplug the other board^(s^).
     exit /b 1

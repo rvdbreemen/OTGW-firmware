@@ -625,7 +625,7 @@ The Settings tab contains all device configuration, organized into sections. Aft
 
 Next to each setting label is an **i** button. Hover it, focus it with the keyboard or tap it to read a one- or two-sentence explanation of the setting. A click or tap keeps the text open and **Esc** closes it. The texts come with the firmware (served from `/settings-help.json`), not from the filesystem image.
 
-Remote telemetry (optional, off unless you say yes) is switched under Settings > System. On a board with PSRAM it is the preferred way to send us data; on a board without PSRAM there is no remote telemetry option, and the capture script from the flash zip (`capture-mqtt-debug.bat`, `capture-mqtt-debug.sh` or `otgw_capture.py`) is the way. What it sends, what is masked and how long it is kept: [Remote telemetry guide](guides/remote-telemetry.md).
+Remote telemetry (optional, off unless you say yes) is switched under Settings > System. On a board with PSRAM it is the preferred way to send us data; on a board without PSRAM there is no remote telemetry option, and the capture script from the flash zip (`capture-mqtt-debug.bat`, `capture-mqtt-debug.sh` or `otgw_capture.py`) is the way. What it sends, what is masked and how long it is kept: [Remote telemetry guide](guides/remote-telemetry.md). Since 2.0.1 the Remote telemetry card carries no "Experimental" label (Robert, 2026-12-29); when the Gateway registration card is shown too, the two are one card (on a board without PSRAM the registration card stays alone).
 
 #### Gateway registration
 
@@ -2150,6 +2150,7 @@ A second climate entity (`climate.<hostname>_dhw_control`) exposes DHW setpoint 
 With `OH=1` (the default, as on the PIC) the low byte is copied into the high byte, so the thermostat reads `0x0303` or `0x0101`; `OH=0` leaves the high byte 0 (TASK-1750, TASK-1961).
 
 Both end at `TT=0` / `TC=0`, at a replacement `TT=` / `TC=`, or by the release rule of the PIC, which applies to TT and TC alike: counting starts after the thermostat has read MsgID 9 once. A thermostat MsgID 16 within 0.25 C of the override counts as acceptance. Before acceptance the 4th mismatching MsgID 16 frame releases the override; after acceptance the first mismatch releases it. A thermostat that never reads MsgID 9 never releases the override. In OT-Direct master mode (no thermostat) `TT=` / `TC=` write MsgID 16 and MsgID 100 to the boiler; `TT=0` then puts a `BS=` or MQTT `room_setpoint` value back on MsgID 16 instead of clearing it, as the PIC's `TT=0` leaves `BS=` alone (TASK-1751). The current override mode is reflected in the `PR=O` report as `O=T<v>` (TT), `O=C<v>` (TC), or `O=N` (none). Multi-channel set commands (MQTT, REST, web UI, serial) are coalesced by MsgID inside the OTDirect command queue (TASK-494): repeated WRITE_DATA for the same MsgID within one OT cycle collapses to a latest-value-wins single frame on the bus.
+Switching Push setpoint off while SAT is on and SAT has pushed a `TC=` clears that override once: SAT sends `TC=0` one time. If SAT has pushed nothing, nothing is sent, and switching SAT off after that sends no second `TC=0` (TASK-3903).
 
 **SAT settings entities (Task-81 / Task-284)**: Since 2.0.0, all controllable SAT parameters are exposed as HA entities so the full SAT feature set can be driven from a dashboard without sending raw MQTT messages.
 
@@ -3784,10 +3785,10 @@ To reverse an Accepted ADR: create a new ADR that supersedes it and mark the old
 8. Build and confirm no compile errors: `build.bat` (Windows) or `./build.sh` (Linux/macOS), which builds `esp32-combo`.
 9. Test on real hardware if possible. When hardware is unavailable, use the OTGW serial-simulation replay (`s` / `S` on the telnet debug console, backed by `state.debug.bOTGWSimulation`) or the Dallas sensor simulation (`d`).
 10. Write a final summary in the backlog task.
-11. Open a pull request against the `dev` branch, not `main`.
+11. Open a pull request against the `dev` branch, not against a release branch.
 12. Include the backlog task ID in the PR description.
 
-Pull requests to `main` are not accepted directly. All merges to `main` go through `dev` and are coordinated by the maintainer.
+Pull requests to a release branch (`release/1.x`, `release/2.x`) are not accepted directly. All merges to `release/2.x` go through `dev` and are coordinated by the maintainer.
 
 ---
 

@@ -4,12 +4,12 @@ title: 'Remote telemetry: send a backlog faster'
 status: To Do
 assignee: []
 created_date: '2026-12-26T07:32:20Z'
-updated_date: '2026-12-26T10:55:40Z'
+updated_date: '2026-12-29T19:44:06Z'
 field_updated_at:
-  content: '2026-12-26T10:55:40.377Z'
+  content: '2026-12-29T19:44:06.246Z'
 labels:
   - telemetry
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: medium
 ordinal: 3838000
@@ -52,4 +52,6 @@ ADR-353 sets the retry times and the limit of the catch-up; a change of those ne
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". Criterion 10 of TASK-3516, which stays in 2.0.0, needs this repair.
 
 2026-12-26 otgw-docs, on the answers of Robert of 11:42 and 11:53: the criteria on the loss during a hanging upload (the old #1 and #4) moved word for word to TASK-3890. A refused record and an HTTP 200 without an id are TASK-3893. New here: the wait and the planned restart.
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

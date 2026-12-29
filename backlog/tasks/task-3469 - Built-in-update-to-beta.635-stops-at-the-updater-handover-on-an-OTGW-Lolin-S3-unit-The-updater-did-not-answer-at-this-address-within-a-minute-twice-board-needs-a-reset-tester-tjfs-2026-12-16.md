@@ -7,14 +7,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T14:09:23Z'
-updated_date: '2026-12-26T08:56:37Z'
+updated_date: '2026-12-29T19:43:51Z'
 field_updated_at:
-  content: '2026-12-26T08:56:37.294Z'
+  content: '2026-12-29T19:43:51.624Z'
 labels:
   - firmware
   - update
   - tester-report
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1379000
@@ -65,4 +65,6 @@ Risk with a wrong WiFi login: one radio serves both networks, so a try can distu
 Ruled out: a fixed IP address. tjfs answered "dhcp" (message 1585019382617079939, 2026-12-22 20:40, relayed by the coordinator). That the updater ignores a fixed address is a separate fault, read in the code; it does not explain this report by itself. The cause of this report is still unknown.
 
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". The new milestone is no waiver of criterion 3 of TASK-1740 (open bugs with a high priority).
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

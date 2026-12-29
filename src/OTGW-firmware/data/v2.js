@@ -304,7 +304,7 @@
       "badge_title": "Remote telemetry is on. You can turn it off under Settings > System > Remote telemetry.",
       "id_hint": "{{id}}",
       "card_title": "Remote telemetry",
-      "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
+      "switch_hint": "Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
       "what_is_sent": "What is sent",
       "guide_link": "Read the full explanation (opens GitHub)",
       "close": "Close",
@@ -318,7 +318,6 @@
       "id_none": "Not available: the gateway could not save it.",
       "id_copy": "Copy",
       "id_copy_aria": "Copy gateway ID",
-      "experimental": "Experimental",
       "id_copied": "Copied",
       "id_copy_failed": "Select the ID and copy it by hand",
       "consent_label": "Consent",
@@ -2478,12 +2477,13 @@
   // SAT and override panels) is rebuilt in the new language; each renderer keeps its own state.
   function i18nRerender() {
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
-     function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
-     locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
-     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
-     function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
-     function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
-    ].forEach(function (f) { try { f(); } catch (e) { } });
+         function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
+         locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
+         renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
+         function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
+         syncSatBetaNotice,   // TASK-3861: the SAT beta notice text follows the language
+         function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
+        ].forEach(function (f) { try { f(); } catch (e) { } });
   }
 
   function setLang(lang) {
@@ -3848,20 +3848,23 @@
   // temperature: MsgID 24 as before (TASK-1735).
   function satFresh() { return sat.okAt > 0 && Date.now() - sat.okAt < SAT_STALE_MS; }
   function roomFromSat() { return satFresh() && sat.owns === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room); }
-  function roomShown() { return roomFromSat() ? sat.room : model.room; }
+    // TASK-3826: a room temperature that ended (the thermostat stopped MsgID 24, or an MQTT value hit TASK-3771's 5-minute
+    // limit) is no value on Home, by the same age window the graph uses (roomAt, GROOM_STALE_MS).
+    function roomThermostat() { return model.room !== null && !!model.roomAt && Date.now() - model.roomAt > GROOM_STALE_MS ? null : model.room; }
+    function roomShown() { return roomFromSat() ? sat.room : roomThermostat(); }
   function showRoom(id) {
     var el = document.getElementById(id); if (!el) return;
     el.textContent = fmt(roomShown(), 1, '°');
-    var differs = roomDiffers();
-    if (differs && model.room !== null) el.setAttribute('title', t('home.room_sat_tip', { src: satRoomSrcName(), thermostat: fmt(model.room, 1, '°') }));
-    else el.removeAttribute('title');
+    var differs = roomDiffers(), tv = roomThermostat();
+    if (differs && tv !== null) el.setAttribute('title', t('home.room_sat_tip', { src: satRoomSrcName(), thermostat: fmt(tv, 1, '°') }));
+        else el.removeAttribute('title');
     // TASK-3035 (ux proposal 2026-11-25): ROOM · SAT and a visible thermostat line, only while the two can differ; otherwise the tile is as before
     var tag = id === 'aRoom' ? document.getElementById('aRoomTag') : null;
     if (tag) tag.textContent = differs ? t('home.room_sat_label') : t('h_home.svg_room');
     var sub = document.getElementById(id === 'aRoom' ? 'aRoomSub' : 'bRoomSub');
     if (sub) {
-      sub.textContent = !differs ? '' : model.room === null ? t('home.room_thermostat_none')
-        : t('home.room_thermostat_sub', { temp: fmt(model.room, 1, '°'), source: satRoomSrcName() });
+      sub.textContent = !differs ? '' : tv === null ? t('home.room_thermostat_none')
+              : t('home.room_thermostat_sub', { temp: fmt(tv, 1, '°'), source: satRoomSrcName() });
       capSvgText(sub, id === 'aRoom' ? 215 : 220);   // svg units: the schematic edge and the dial width
     }
   }
@@ -6035,8 +6038,8 @@
         if (whCard) whCard.appendChild(webhookTestRow());
       }
       if (id === 'system' && locCardOn() && (!q || locCardMatches(q))) wrap.appendChild(locCard());   // TASK-3346: the one place to change the location
-      if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row; none without PSRAM
-      if (id === 'system' && regKnown(setData)) wrap.appendChild(regCard());   // TASK-3835: on every board
+      if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // TASK-3940: remote telemetry, with the registration block in the same card when it applies; none without PSRAM
+      if (id === 'system' && regKnown(setData) && !rtelCardShown()) wrap.appendChild(regCard());   // TASK-3835: on every board; TASK-3940: alone when there is no telemetry card
       cols.appendChild(wrap);
     });
     if (refocusLoc) { var lb = document.getElementById('locRowBtn'); if (lb) lb.focus({ preventScroll: true }); }
@@ -7127,16 +7130,21 @@
   // 2 s tick: polls only while Monitor > Values is open, or while the PIC is in PS=1
   // mode (the socket stays open but carries no frames, so Home would freeze). The
   // former classic UI did the same. The tick itself costs no request.
-  function otmonTick() {
-    if (document.hidden) return;
-    var vis = isMonitorVisible('mvalues');
-    // TASK-2959 F4: a failed first seed is retried every 10 s until the first answer, also while the
-    // socket is open (the 20 s fallback only re-seeds a closed socket), so Home cannot wait forever.
-    var reseed = !otmonLastOkMs && !wsLastFrameMs && Date.now() >= otmonSeedRetryAt;
-    if (reseed) otmonSeedRetryAt = Date.now() + 10000;
-    if (vis || psMode || reseed) fetchOtmonitor();
-    if (vis) renderValues();   // keeps the age column and "Updated" chip moving between answers
-  }
+    // TASK-3826: the 2 s tick already runs; when the shown room goes to or from no value it re-renders Home once, no request.
+    var roomEndedRendered = null;
+    function otmonTick() {
+      if (document.hidden) return;
+      var roomEnded = roomShown() === null;
+      if (roomEndedRendered !== null && roomEndedRendered !== roomEnded) scheduleRender();
+      roomEndedRendered = roomEnded;
+      var vis = isMonitorVisible('mvalues');
+      // TASK-2959 F4: a failed first seed is retried every 10 s until the first answer, also while the
+      // socket is open (the 20 s fallback only re-seeds a closed socket), so Home cannot wait forever.
+      var reseed = !otmonLastOkMs && !wsLastFrameMs && Date.now() >= otmonSeedRetryAt;
+      if (reseed) otmonSeedRetryAt = Date.now() + 10000;
+      if (vis || psMode || reseed) fetchOtmonitor();
+      if (vis) renderValues();   // keeps the age column and "Updated" chip moving between answers
+    }
 
   // ---------- PS=1 detection (TASK-1223.14, gap audit row 16) ----------
   // psmode only rides /api/v2/device/time (restAPI.ino sendDeviceTimeV2), which has its
@@ -8719,30 +8727,41 @@
   function isPrereleaseFw(v) {
     return /^\d+\.\d+\.\d+-[A-Za-z]/.test(('' + (v || '')).trim().replace(/^v/i, '').split('+')[0]);
   }
-  var _satBetaSynced = false;
+    // TASK-3861: the notice text is built by JS, so syncSatBetaNotice() runs again on a language change (i18nRerender).
+    // _satBetaPrerelease is null until device/info answers (the only place that is asked), then true or false.
+    var _satBetaPrerelease = null;
   function syncSatBetaNotice() {
-    if (_satBetaSynced) return;
-    var box = document.getElementById('satBetaNotice'), tx = document.getElementById('satBetaNoticeText');
-    if (!box || !tx) return;
-    _satBetaSynced = true;
-    var closed = false;
-    try { closed = sessionStorage.getItem(SAT_BETA_DISMISS_KEY) === '1'; } catch (e) { }
-    var cb = document.getElementById('satBetaNoticeClose');
-    if (cb && !cb._wired) {
-      cb._wired = true;
-      cb.addEventListener('click', function () {
-        box.style.display = 'none';
-        try { sessionStorage.setItem(SAT_BETA_DISMISS_KEY, '1'); } catch (e) { }
-      });
+      var box = document.getElementById('satBetaNotice'), tx = document.getElementById('satBetaNoticeText');
+      if (!box || !tx) return;
+      var closed = false;
+      try { closed = sessionStorage.getItem(SAT_BETA_DISMISS_KEY) === '1'; } catch (e) { }
+      var cb = document.getElementById('satBetaNoticeClose');
+      if (cb && !cb._wired) {
+        cb._wired = true;
+        cb.addEventListener('click', function () {
+          box.style.display = 'none';
+          try { sessionStorage.setItem(SAT_BETA_DISMISS_KEY, '1'); } catch (e) { }
+        });
+      }
+      if (closed) { box.style.display = 'none'; return; }
+      function paint() {
+        var shut = false;
+        try { shut = sessionStorage.getItem(SAT_BETA_DISMISS_KEY) === '1'; } catch (e) { }
+        if (shut) { box.style.display = 'none'; return; }
+        if (_satBetaPrerelease !== true) return;
+        tx.textContent = t('tools.sat_beta_head') + ' ' + t('tools.sat_beta_body');
+        box.style.display = '';
+      }
+      if (_satBetaPrerelease === null) {
+        withDeviceInfo(function (d) {   // existing device/info snapshot (cached), no extra request path
+          if (!d) return;   // unknown: try again on the next poll
+          _satBetaPrerelease = isPrereleaseFw(d.fwversion);
+          paint();
+        });
+        return;
+      }
+      paint();
     }
-    if (closed) return;
-    withDeviceInfo(function (d) {   // existing device/info snapshot (cached), no extra request path
-      if (!d) { _satBetaSynced = false; return; }   // unknown: try again on the next poll
-      if (!isPrereleaseFw(d.fwversion)) return;
-      tx.textContent = t('tools.sat_beta_head') + ' ' + t('tools.sat_beta_body');
-      box.style.display = '';
-    });
-  }
   var satMarkers = [];
   var satMarkersLoaded = false;
   var satHist = { set: [], flow: [], curve: [], mod: [], flame: [], room: [], out: [], pid: [] };   // TASK-1885: flow = the boiler's actual flow
@@ -10785,6 +10804,8 @@
     }
     function regNextLabel() { return nextOf('registration') ? satH('sat.continue') : satH(st.reg || telAfter() ? 'sat.setup_finish' : 'sat.setup_skip_finish'); }
     function render(keepLoc) {
+      syncInputs();   // TASK-3830: keep what was typed when a late answer or a late language pack rebuilds the step
+      var ae = document.activeElement, keepSel = (ae && back.contains(ae)) ? (ae.id ? '#' + ae.id : (ae.getAttribute('data-act') ? '[data-act="' + ae.getAttribute('data-act') + '"]' : '')) : '';
       var h = '';
       h += '<div style="display:flex;align-items:center;gap:11px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border)">' +
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
@@ -10877,19 +10898,25 @@
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
       h += '</div></div>';
-      var keepHost = null;   // a language pack that arrives late rebuilds the text around the location view and keeps its state and its lookup
+            var keepHost = null;   // a language pack that arrives late rebuilds the text around the location view and keeps its state and its lookup
       if (keepLoc && st.locMount && st.screen === 'location') { keepHost = back.querySelector('#onbLocHost'); if (keepHost && keepHost.parentNode) keepHost.parentNode.removeChild(keepHost); }
       if (st.locMount && !keepHost) { st.locMount.destroy(); st.locMount = null; }
       back.innerHTML = h;
       if (st.screen === 'sat') { var fb = back.querySelector('[data-act="sat-no"]'); if (fb && fb.focus) fb.focus(); }   // Enter means No
       var lh = back.querySelector('#onbLocHost');
       if (keepHost && lh) { lh.parentNode.replaceChild(keepHost, lh); st.locMount.rerender(); }
-      else if (lh) st.locMount = locMount(lh, {
-        embedded: true,
-        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; if (!document.activeElement || document.activeElement === document.body) nb.focus(); } },   // TASK-3819: the saved view has no control of its own
-        onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
-        onLater: function () { st.screen = 'mqtt'; render(); }
-      });
+            else if (lh) st.locMount = locMount(lh, {
+              embedded: true,
+              onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; if (!document.activeElement || document.activeElement === document.body) nb.focus(); } },   // TASK-3819: the saved view has no control of its own
+              onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
+              onLater: function () { st.screen = 'mqtt'; render(); }
+            });
+            // TASK-3830: render() replaces the page, so the focus goes back to the control that was pressed, else to the heading of this step (the SAT step keeps No, above)
+            if (st.screen !== 'sat') {
+              var kf = keepSel ? back.querySelector(keepSel) : null;
+              if (!kf) { kf = back.querySelector('h1'); if (kf && !kf.hasAttribute('tabindex')) kf.setAttribute('tabindex', '-1'); }
+              if (kf && kf.focus) kf.focus();
+            }
     }
     function focusOn(sel) { var f = back.querySelector(sel); if (f && f.focus) f.focus(); }   // render() replaces the page and drops the focus
     back.addEventListener('click', function (ev) {
@@ -11313,7 +11340,8 @@
 
   function showSimModal() {
     if (document.getElementById('simBackdrop')) return;
-    var bd = document.createElement('div'); bd.id = 'simBackdrop'; bd.className = 'sim-backdrop';
+    var bd = document.createElement('div'); var backEl = document.activeElement;   // TASK-3861: the control that had the keyboard before this question
+        bd.id = 'simBackdrop'; bd.className = 'sim-backdrop';
     var m = document.createElement('div'); m.className = 'sim-modal';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'simTitle'); m.tabIndex = -1;
     var h = document.createElement('h3'); h.id = 'simTitle'; h.textContent = '⚙ ' + t('sat.sim_title');
@@ -11329,7 +11357,7 @@
     var no = document.createElement('button'); no.textContent = t('sat.not_now');
     var yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = t('sat.sim_enable');
     var pending = false;
-    function closeSim() { try { localStorage.setItem('otgw-sim-prompted', '1'); } catch (e) { } if (bd.parentNode) bd.parentNode.removeChild(bd); }
+    function closeSim() { try { localStorage.setItem('otgw-sim-prompted', '1'); } catch (e) { } if (bd.parentNode) bd.parentNode.removeChild(bd); if (backEl && backEl.isConnected && backEl.focus) backEl.focus(); }   // TASK-3861: give the keyboard back
     function setPending(on) {
       pending = on; yes.disabled = on; no.disabled = on;
       if (on) { yes.setAttribute('aria-busy', 'true'); yes.textContent = t('sat.sim_enabling'); err.hidden = true; m.focus(); }   // keep focus inside the dialog
@@ -11368,7 +11396,7 @@
     acts.appendChild(no); acts.appendChild(yes);
     m.appendChild(h); m.appendChild(p); m.appendChild(err); m.appendChild(acts); bd.appendChild(m);
     document.body.appendChild(bd);
-    yes.focus();
+    no.focus();   // TASK-3861: the safe answer No has the keyboard when the question opens
   }
   function maybePromptSimulation() {
     try { if (localStorage.getItem('otgw-sim-prompted') === '1') return; } catch (e) { }
@@ -11752,7 +11780,10 @@
     if (!telPsram()) return false;
     return telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS ? telAnswer.on : telOnNow();
   }
-  function regOwn(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
+  // TASK-3941: registration is on by default. Only a stored active opt-out (share off, statisticsasked true) keeps it off;
+  // a never-asked unit (share absent: statistics false, statisticsasked false) counts as on and registers by itself.
+  function regOptedOut(s) { return regKnown(s) && telFlag(s, 'statisticsasked') && !telFlag(s, 'statistics'); }
+  function regOwn(s) { return regKnown(s) && !regOptedOut(s); }
   function regShared(s) { return regByTel() || regOwn(s); }
   function regHeld() { return regOff && !regByTel() && !regFix; }
   // Registers and then runs post(), which turns telemetry on. Telemetry does not wait for a server that does not answer: the
@@ -11869,7 +11900,8 @@
         if (!rec) return 'look';
         limit('retry');
         if (!regResend && regAccepted(rec)) return regStoreVersion(rec.fw);
-        var unasked = !regTold && !regOwn(setData);
+        // TASK-3941: the remote-telemetry note is only for telemetry-on registration without an own "on" answer.
+        var unasked = !regTold && regByTel() && !(telFlag(setData, 'statisticsasked') && telFlag(setData, 'statistics'));
         regSending = true;
         return regSend(rec).then(function (ok) {
           if (!ok) return 'retry';
@@ -11949,7 +11981,9 @@
     });
   }
   function regAnswer(on, source) {
+    var wasOwn = regOwn(setData);
     regOff = !on; regAskOn = !!on;   // a choice that is not stored: the header card starts with it
+    if (on && !wasOwn) regResend = true;   // TASK-3941: turning registration back on registers this release again
     var timer, slow = new Promise(function (r, no) { timer = setTimeout(function () { no({ net: true }); }, 15000); });
     return Promise.race([regPost('statistics', on, source), slow]).then(function () { clearTimeout(timer); return regStored(on, source); }, function (e) {
       clearTimeout(timer); if (e && e.http) return regRefused(e.http);
@@ -11981,7 +12015,7 @@
   // The switch keeps its position while the page is open, also in the new card after a choice that was not stored: off never turns into on by itself.
   var regAskOn = true;
   function regAsk() {
-    var grp = updHdrGroup(); if (!grp || document.getElementById('regAsk')) return;
+    var grp = updHdrGroup(); if (!grp || document.getElementById('regAsk')) return false;
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'regAsk';
     var q = document.createElement('button'); q.type = 'button'; q.className = 'tel-q'; q.textContent = t('reg.chip'); q.setAttribute('data-i18n', 'reg.chip');
     q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'regAskPop');
@@ -12010,6 +12044,7 @@
     });
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
+    return true;
   }
   // ADR-429: once per gateway in this browser, after a registration that nobody pressed a button for. It stays until OK, also after a reload.
   var REG_NOTE_KEY = 'otgw-reg-note', regTold = false;   // regTold: on this page the user was told before the registration
@@ -12024,18 +12059,32 @@
     box.querySelector('button').addEventListener('click', function () { regNoteSet('done ' + uid); box.parentNode.removeChild(box); });
     if (old) old.parentNode.replaceChild(box, old); else at.parentNode.insertBefore(box, at.nextSibling);
   }
+  // TASK-3941 (Robert 2026-12-29 ~22:35): the opt-out dialog is shown ONCE EVER per unit/browser, switch on by default.
+  // After that the answer is fixed: accepting the default or doing nothing is consent for registration now and on every later
+  // firmware upgrade; only an active opt-out (dialog or Settings, stored as share=off) suppresses it. The per-release automatic
+  // registration is driven by statisticsreported, so no per-release dialog key is used.
+  var REG_ASK_KEY = 'otgw-reg-ask', regAskShown = false;
+  function regAskSeen() {
+    if (regAskShown) return true;
+    try { return localStorage.getItem(REG_ASK_KEY) === '1'; } catch (e) { return false; }
+  }
+  function regAskMark() { regAskShown = true; try { localStorage.setItem(REG_ASK_KEY, '1'); } catch (e) { } }
+  function regAskBlocked() {
+    return ['onbBack', 'satOnbBack', 'simBackdrop', 'rtelBackdrop', 'locDlg'].some(function (id) { return document.getElementById(id); });
+  }
   function maybeRegAsk() {
-    if (regByTel()) return;   // registered already, there is nothing to ask
-    if (document.getElementById('regAsk') || telFlag(setData, 'statisticsasked') || (setData.ui_onboarded && !regKnown(setData))) return;   // answered, or an older firmware
+    if (regByTel()) return;   // telemetry on locks registration; no opt-out choice here (ADR-429)
+    // once ever, or already answered, older firmware without the keys, or an active opt-out
+    if (document.getElementById('regAsk') || !regKnown(setData) || regOptedOut(setData) || telFlag(setData, 'statisticsasked') || regAskSeen()) return;
     // waiting is a look at the page, no request: the settings are not in yet, or a wizard or dialog is open
-    if (!telFlag(setData, 'ui_onboarded') || ['onbBack', 'satOnbBack', 'simBackdrop', 'rtelBackdrop', 'locDlg'].some(function (id) { return document.getElementById(id); })) { setTimeout(maybeRegAsk, REG_ASK_AGAIN_MS); return; }
-    regAsk();
+    if (!telFlag(setData, 'ui_onboarded') || regAskBlocked()) { setTimeout(maybeRegAsk, REG_ASK_AGAIN_MS); return; }
+    if (regAsk()) regAskMark();
   }
   function regIdNow() { return rtel ? ('' + (rtel.id || '')) || '-' : ''; }   // '' = no health answer yet, '-' = the gateway has no ID
   function refreshRegCard() {
     var old = document.getElementById('setcard-reg'); if (!old || !old.parentNode) return;
     var had = old.contains(document.activeElement) ? document.activeElement.id : '';
-    old.parentNode.replaceChild(regCard(), old);
+    old.parentNode.replaceChild(old.parentNode.id === 'setcard-rtel' ? regInner() : regCard(), old);
     // a switch that is disabled while its choice is stored loses the focus: it gets it back, unless the user went to another control (TASK-3819)
     if (!had && !regBusy && regHadFocus && (!document.activeElement || document.activeElement === document.body)) had = 'regSwitch';
     if (!regBusy) regHadFocus = false;
@@ -12043,6 +12092,16 @@
   }
   function regCard() {
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-reg';
+    fillRegBlock(card);
+    return card;
+  }
+  // TASK-3940: the same registration block inside the Remote telemetry card (one card); #setcard-reg stays the block's id inside #setcard-rtel
+  function regInner() {
+    var card = document.createElement('div'); card.className = 'rtel-reg'; card.id = 'setcard-reg';
+    fillRegBlock(card);
+    return card;
+  }
+  function fillRegBlock(card) {
     function el(tag, cls, text, id) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (id) e.id = id; return e; }
     function row(label, node) { var d = el('div', 'rtel-row'); d.appendChild(el('span', 'rtel-k', label)); d.appendChild(node); card.appendChild(d); }
     var on = regShared(setData), locked = regByTel(), rep = setData.statisticsreported ? '' + setData.statisticsreported.value : '', id = regShownId = regIdNow();
@@ -12078,7 +12137,6 @@
     more.addEventListener('click', function () { var b = document.createElement('div'); b.innerHTML = regBodyHtml('reg.intro_what'); showInfoDialog(t('reg.card_title'), b, 'regMore'); });
     card.appendChild(more);
     card.appendChild(el('p', 'cat-desc', t('reg.remove') + ' ' + t('reg.keep'), 'regRemove'));
-    return card;
   }
 
   // ---------- Remote telemetry card in Settings > System (ADR-299; contract: health.remote_telemetry + POST /v2/settings remotetelemetry) ----------
@@ -12113,7 +12171,12 @@
   }
   function refreshRtelCard() {
     var old = document.getElementById('setcard-rtel');
-    if (old && !rtelCardShown()) { old.parentNode.removeChild(old); return; }   // psram false (or the feature gone): remove it, nothing takes its place
+    if (old && !rtelCardShown()) {
+      old.parentNode.removeChild(old);
+      // TASK-3940: the registration block went with the merged card; it stays alone, as before
+      if (regKnown(setData) && !document.getElementById('setcard-reg') && setActiveCat === 'system' && document.getElementById('setCols')) renderSettings();
+      return;
+    }
     if (old) {
       var had = old.contains(document.activeElement) ? document.activeElement.id : '';
       old.parentNode.replaceChild(rtelCard(), old);
@@ -12198,8 +12261,7 @@
   function rtelCard() {
     var r = rtel || {};
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-rtel';
-    var h = document.createElement('h3'); h.textContent = t('rtel.card_title');
-    var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
+    var h = document.createElement('h3'); h.textContent = t('rtel.card_title'); card.appendChild(h);
     var on = r.optin === 1;
     function row(label, node) {
       var d = document.createElement('div'); d.className = 'rtel-row';
@@ -12264,6 +12326,8 @@
     more.addEventListener('click', showRtelInfo);
     card.appendChild(more);
     var dh = document.createElement('p'); dh.className = 'cat-desc'; dh.id = 'rtelDelete'; dh.textContent = t('rtel.delete_hint'); card.appendChild(dh);
+    // TASK-3940: one card: the gateway registration block follows the remote telemetry controls when it applies
+    if (regKnown(setData)) card.appendChild(regInner());
     return card;
   }
 

@@ -5,6 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-29
+
+Stable patch release of the 2.x line (ESP32-S3 only): bug fixes and small improvements, no new features, no breaking changes. See docs/releases/RELEASE_NOTES_2.0.1.md.
+
+### Fixed
+
+- **PS=1 summary**: updates the OT-bus liveness so the connected flags stay true (TASK-3938).
+- **SAT**: warning when the thermostat stops sending MsgID 1 and the setpoint does not reach the boiler (TASK-3911).
+- **TC=0 on push off** (TASK-3903).
+- **32-bit flow delta** (TASK-3874).
+- **GW= readback** (TASK-3919).
+- **Refused commands** are reported (TASK-3904).
+- **Home room temperature** (TASK-3826).
+- **Setup wizard focus** (TASK-3830).
+- **SAT**: beta notice and simulation question (TASK-3861).
+- **build.bat** exit codes (TASK-3829).
+- **Flash scripts**: Ethernet MAC (TASK-3814).
+
+### Changed
+
+- **Web UI**: the Remote telemetry and Gateway registration cards are one card and the "Experimental" label is gone (TASK-3940).
+- **Gateway registration**: default on for all units, an opt-out dialog shown once ever (default on); doing nothing or accepting registers the unit now and on every later upgrade; only an active opt-out in the dialog or the switch in Settings stops it, and the switch can be turned back on (TASK-3941).
+
+### Tooling
+
+- Test tooling improvements (TASK-3888, TASK-3845).
+
 ## [2.0.0] - 2026-12-29
 
 First stable release of the 2.x line (ESP32-S3 only); see the release notes of 2.0.0.
@@ -2075,7 +2102,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...v2.0.0
 [2.0.0-beta.1044]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1017...v2.0.0-beta.1044
 [2.0.0-beta.1017]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.999...v2.0.0-beta.1017

@@ -4,10 +4,13 @@ title: 'SAT: keep the flow samples of a cycle as 16 bit values, 512 B internal R
 status: To Do
 assignee: []
 created_date: '2026-12-27T08:22:07Z'
+updated_date: '2026-12-29T19:45:08Z'
+field_updated_at:
+  content: '2026-12-29T19:45:08.576Z'
 labels:
   - heap
   - sat
-milestone: 2.0.1
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3863000
@@ -31,3 +34,9 @@ Robert, interactive in the coordinator session, 2026-12-27, 09:15, asked for whi
 - [ ] #3 check_static_ram.py before and after on the same commit base is in the notes, and the limit is lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the SAT tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+<!-- SECTION:NOTES:END -->

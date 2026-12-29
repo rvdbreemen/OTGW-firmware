@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0
+**  Version  : v2.0.1
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -61,7 +61,7 @@
 #endif
 
 #if HAS_PIC_WATCHDOG
-// External secondary I2C watchdog at 0x26 on the OTGW Classic PCB (esp32-classic
+// External secondary I2C watchdog at 0x26 on the Original OTGW PCB (esp32-classic
 // + combo-in-PIC-mode). The ESP32 TWDT is the primary watchdog (ADR-135).
 #define EXT_WD_I2C_ADDRESS 0x26
 #endif
@@ -1150,6 +1150,7 @@ asynchronously by handlePRresponse() when it arrives via processOT().
 void queryOTGWgatewaymode(){
   static uint32_t lastGatewayModeQueryMs = 0;
   constexpr uint32_t GATEWAY_MODE_QUERY_MIN_INTERVAL_MS = 60000; // max one PR=M per minute
+  constexpr uint32_t GATEWAY_MODE_QUERY_EARLY_MS = 1000;         // TASK-3919 AC3: timer60s runs a few ms early after a late tick
 
   if (!state.pic.bAvailable) {
     OTDebugTln(F("queryOTGWgatewaymode: PIC not available"));
@@ -1159,7 +1160,8 @@ void queryOTGWgatewaymode(){
   if (state.otBus.bGatewayModeKnown && otgwStreamClientHoldsPIC()) return;
 
   const uint32_t now = millis();
-  if (state.otBus.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < GATEWAY_MODE_QUERY_MIN_INTERVAL_MS)) {
+  const uint32_t minGapMs = GATEWAY_MODE_QUERY_MIN_INTERVAL_MS - GATEWAY_MODE_QUERY_EARLY_MS;
+  if (state.otBus.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < minGapMs)) {
     OTDebugTf(PSTR("queryOTGWgatewaymode: throttled\r\n"));
     return;
   }
@@ -1232,6 +1234,16 @@ static bool cmdQueueHasPR(char reg)
         cmdqueue[i].cmd[3] == reg) return true;
   }
   return false;
+}
+
+// TASK-3919: after the PIC accepts GW=0 or GW=1, read the mode back at once instead of waiting up to 60 s.
+// Same guard as the periodic PR=M: no own PR=M while a port 25238 client is connected, and no duplicate.
+static void requestGatewayModeReadback()
+{
+  if (!state.pic.bAvailable) return;
+  if (otgwStreamClientHoldsPIC()) return;
+  if (cmdQueueHasPR('M')) return;
+  addCommandToQueue("PR=M", 4, true);
 }
 
 // Called every 60 s from doTaskEvery60s(). forceQueue=true: without it the queue
@@ -1676,7 +1688,7 @@ void sendPICBootCommands(){
 // Two shapes after the ESP8266 drop (ADR-128) + TWDT re-scope (ADR-135):
 //   1. HAS_PIC_WATCHDOG (esp32-classic + combo): the ESP32 Task Watchdog Timer
 //      (TWDT) is the ALWAYS-ON primary safety net; the external 0x26 I2C
-//      watchdog on the OTGW Classic PCB is an OPTIONAL SECONDARY layer.
+//      watchdog on the Original OTGW PCB is an OPTIONAL SECONDARY layer.
 //      Original directive (2026-06-14) was "arm + feed UNCONDITIONALLY", on the
 //      premise that writing to an absent 0x26 is a harmless NACKed no-op. That
 //      premise broke on the ESP32-S3 esp32-hal-i2c-ng driver: a non-responding
@@ -4039,7 +4051,7 @@ void publishCommandDroppedState() {
   sendMQTTData(F("otgw-firmware/command_retry_exceeded"), CCONOFF(state.pic.bCmdRetryExceeded), true);
 }
 
-static void reportCommandDropped(const char* cmd) {
+void reportCommandDropped(const char* cmd) {
   state.pic.iCmdDropped++;
   sendMQTTData(F("otgw-firmware/command_dropped"), cmd, false);
   if (!state.pic.bCmdRetryExceeded) {
@@ -4048,10 +4060,20 @@ static void reportCommandDropped(const char* cmd) {
   }
 }
 
-static void clearCommandDropped() {
+void clearCommandDropped() {
   if (!state.pic.bCmdRetryExceeded) return;
   state.pic.bCmdRetryExceeded = false;
   publishCommandDroppedState();
+}
+
+// TASK-3904: report a command that is not NUL-terminated (REST/MQTT text ring and direct OT-Direct calls).
+static void reportCommandDroppedLen(const char* buf, int len) {
+  char tmp[32];
+  int n = (len > 0 && len < (int)sizeof(tmp)) ? len : (int)sizeof(tmp) - 1;
+  if (n < 0) n = 0;
+  memcpy(tmp, buf, (size_t)n);
+  tmp[n] = '\0';
+  reportCommandDropped(tmp);
 }
 
 // The PIC refuses a command with one of these codes instead of echoing it:
@@ -4152,13 +4174,19 @@ CmdQueueResult addCommandToQueue(const char* buf, const int len, const bool forc
       if (!platformOnLoopTask() || otdCmdTextMustWait()) {
         if (otdCmdTextPush(buf, len, satOwn)) return CmdQueueResult::Queued;   // TASK-3033: noted by otdCmdTextDrain() once the handler accepts it
         OTDebugTf(PSTR("CmdQueue: OT-Direct command [%.*s] dropped, text ring full\r\n"), len, buf);
+        if (!satOwn) reportCommandDroppedLen(buf, len);
         return CmdQueueResult::Dropped;
       }
       otdCmdTextDrain();
       // TASK-1593: a command the OT-Direct handler refused (ring full, validation error, SAT-owned CS=) is Dropped, not Sent,
       // so SAT does not cache it as delivered.
       const CmdQueueResult otdResult = handleOTDirectCommand(buf, len, satOwn) ? CmdQueueResult::Sent : CmdQueueResult::Dropped;
-      if (otdResult == CmdQueueResult::Sent) otOverrideNoteCommand(buf, len);   // TASK-3033: only an accepted command is noted
+      if (otdResult == CmdQueueResult::Sent) {
+        otOverrideNoteCommand(buf, len);   // TASK-3033: only an accepted command is noted
+        clearCommandDropped();             // TASK-3904: a confirmed OT-Direct command clears the retry-exceeded latch
+      } else if (!satOwn) {
+        reportCommandDroppedLen(buf, len); // TASK-3904: refused when it ran (for example a full OT-Direct queue)
+      }
       return otdResult;
     }
 #endif
@@ -4470,6 +4498,11 @@ void checkCommandResponse(const char *buf, unsigned int len){
   while (*code == ' ') code++;
   const bool rejected = isPicErrorReply(code);
   const bool overrun = rejected && code[0] == 'O' && code[1] == 'E';
+  if (!rejected && cmd[0] == 'G' && cmd[1] == 'W') {   // TASK-3919: PIC echoed GW=0 or GW=1
+    const char* gw = value;
+    while (*gw == ' ') gw++;
+    if (gw[0] == '0' || gw[0] == '1') requestGatewayModeReadback();
+  }
   // TASK-1571: with one command outstanding, an echo with its two letters is its echo. Match it to that exact queue
   // entry (no 2-letter ambiguity between two TP= or PR=), and pace the next send on it.
   // For PR= the register letter and for PM= the DataID must match too ('PM: 15' is not PM=3's echo).
@@ -5703,6 +5736,13 @@ void processPSSummary(const char *buf, int len) {
 
   const bool bFW5 = (commaCount == 33);
   if (commaCount != 24 && commaCount != 33) return;
+
+  // TASK-3938 (GH #753): a valid PS=1 summary is live bus traffic for both sides;
+  // PS=1 sends no raw T/B frames, so note both stamps and evaluate liveness here.
+  const time_t now = time(nullptr);
+  state.otBus.tBoilerLastSeen = now;
+  state.otBus.tThermostatLastSeen = now;
+  evaluateOTBusLiveness(OTBusLivenessTrigger::Frame);
 
   enterPSMode(PSTR("PS mode auto-detected as ON (comma-separated summary)"), nullptr, false);
 

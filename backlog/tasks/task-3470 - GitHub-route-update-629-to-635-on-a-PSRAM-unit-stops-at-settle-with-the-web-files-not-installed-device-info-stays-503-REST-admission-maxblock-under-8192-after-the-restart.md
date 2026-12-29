@@ -7,14 +7,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T14:55:22Z'
-updated_date: '2026-12-26T08:56:39Z'
+updated_date: '2026-12-29T19:43:53Z'
 field_updated_at:
-  content: '2026-12-26T08:56:39.615Z'
+  content: '2026-12-29T19:43:53.210Z'
 labels:
   - firmware
   - update
   - bench-finding
-milestone: 2.0.1
+milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1380000
@@ -50,4 +50,6 @@ Stuck-state evidence (bench-tester, .63, 2026-12-16): /api/v2/health answered 20
 Recovery (bench-tester): an fs-only OTA from the public 635 assets took 22 s, and device/info answered 200 30 s later. The bootcount read 1 after the fs write (it was 20 before); the cause is not established, an fs write resetting it is unverified.
 
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". The new milestone is no waiver of criterion 3 of TASK-1740 (open bugs with a high priority).
+
+moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 <!-- SECTION:NOTES:END -->

@@ -111,9 +111,12 @@ static struct { struct { bool bEnable = true, bOnChangePublishing = false, bUseL
 static struct {
   struct { bool bMQTTGate = false; } debug;
   struct { bool bConnected = true; } mqtt;
-  struct { bool bThermostatState = true; uint32_t iTrThermostatMs = 0, iToutsideBoilerMs = 0; int feedTboiler = 0, feedTret = 0; } otBus;
+  struct { bool bThermostatState = true; uint32_t iTrThermostatMs = 0, iToutsideBoilerMs = 0; int feedTboiler = 0, feedTret = 0;
+           time_t tBoilerLastSeen = 0, tThermostatLastSeen = 0; } otBus;
   struct { uint16_t iId15Boiler = 0; uint8_t iShVerdict = 0, iDetectedHeatingSource = 0; } sat;
 } state;
+enum class OTBusLivenessTrigger : uint8_t { Frame, FirstFrame, Tick };
+static void evaluateOTBusLiveness(OTBusLivenessTrigger) {}
 static uint32_t mqttSendSuccessCount = 0;
 // every publish the gate lets through is one output line
 static bool sendMQTTData(const char* t, const char* v, bool = false) { if (!mqttPublishAllowed) return false; mqttSendSuccessCount++; printf("PUB %s=%s\n", t, v); return true; }
