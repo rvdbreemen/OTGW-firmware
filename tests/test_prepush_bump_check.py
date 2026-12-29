@@ -141,9 +141,9 @@ class PrePushBump(unittest.TestCase):
         res = self.r.push([("refs/heads/lane-x", lane_new, "refs/heads/lane-x", lane_old)])
         self.assertEqual(res.returncode, 0, res.stderr)
 
-    def test_release_main_tags_and_deletes_are_not_checked(self):
+    def test_release_tags_and_deletes_are_not_checked(self):
         c = self.r.commit("production build", "src/OTGW-firmware/x.ino")
-        for remote in ("refs/heads/release/2.x", "refs/heads/main", "refs/tags/v2.0.0"):
+        for remote in ("refs/heads/release/2.x", "refs/heads/release/1.x", "refs/tags/v2.0.0"):
             res = self.r.push([(remote, c, remote, self.base)])
             self.assertEqual(res.returncode, 0, f"{remote}: {res.stderr}")
         res = self.r.push([("(delete)", ZERO, "refs/heads/lane-x", self.base)])

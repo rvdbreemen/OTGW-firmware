@@ -8,7 +8,7 @@ The everyday state is a **single working tree on `dev`**; a second worktree is o
 |---|---|---|
 | `.../GitHub/RvdB/OTGW-firmware` | `dev` | **DEFAULT working tree.** 2.0.0 ESP32-S3-only async + FreeRTOS line (epic TASK-865, ADR-123/128; ESP8266 dropped). |
 | (add on demand) | `otgw-1.x.x` | 1.5.x/1.6.x maintenance/LTS line (the former `dev`). Spin up a worktree only when patching 1.x. |
-| (release only) | `main` | ALWAYS the latest public release. Never a working tree; touched only during the release flow. |
+| (release only) | `release/1.x`, `release/2.x` | Release branches: 1.x (formerly `main`, renamed 2026-12-29) and 2.x. Never a working tree; touched only during the release flow after Robert's go. |
 
 **One line, no stray sub-branches (maintainer directive, 2026-06-19, still in force).** Single-lane work commits and pushes DIRECTLY on `dev`, NO sub-branch. Create a sub-branch/worktree ONLY for a genuine parallel lane, and DELETE it immediately after merging back: `git branch -d <sub>`, `git push origin --delete <sub>`, `git worktree remove <dir>`. Codified in `.claude/skills/implement-next-task/SKILL.md`.
 

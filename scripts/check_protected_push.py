@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Pre-push check for two hard stops (TASK-3670): a push to main, and a force-push or delete of a release line.
+"""Pre-push check for two hard stops (TASK-3670): a push to a release branch, and a force-push or delete of a release line.
 
 Robert's explicit yes is needed for each of them (CLAUDE.md, AGENT-CORE block, "Roles"). This check refuses:
-  main    every push to refs/heads/main: a new commit, a reset or a delete
-  force   a push that is not a fast-forward, or a delete, on dev, main, otgw-1.x.x or release/*
+  release every push to refs/heads/release/* (release/1.x, release/2.x, any release/*): a new commit, a reset or a delete
+  force   a push that is not a fast-forward, or a delete, on dev, otgw-1.x.x or release/*
 
 After his yes, for that one push:   OTGW_HARDSTOP_OK="<his words, quoted>" git push ...
 The words are printed and go nowhere else; the task notes or the release record hold the quote with its message id.
@@ -22,7 +22,7 @@ ZERO = "0" * 40
 
 
 def is_line(ref):
-    return ref in ("refs/heads/dev", "refs/heads/main", "refs/heads/otgw-1.x.x") or ref.startswith("refs/heads/release/")
+    return ref in ("refs/heads/dev", "refs/heads/otgw-1.x.x") or ref.startswith("refs/heads/release/")
 
 
 def is_ancestor(root, old, new):
@@ -41,8 +41,8 @@ def problems(root, lines):
         if len(parts) < 4:
             continue
         local, ref, remote = parts[1], parts[2], parts[3]
-        if ref == "refs/heads/main":
-            out.append("a push to main")
+        if ref.startswith("refs/heads/release/"):
+            out.append(f"a push to {ref[len('refs/heads/'):]} (a release branch)")
         if not is_line(ref) or remote == ZERO:
             continue
         name = ref[len("refs/heads/"):]

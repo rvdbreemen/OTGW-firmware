@@ -33,7 +33,7 @@ Stop and tell the user if:
 
 **Never run a 1.x release from this tree or from `dev`.** `dev` is the 2.0.0
 ESP32-S3 line. An older copy of this skill told the reader to `git checkout dev`
-and `git merge dev` into `main`, which would publish the 2.0.0 line as a 1.x
+and `git merge dev` into `release/1.x` (formerly `main`), which would publish the 2.0.0 line as a 1.x
 stable release. A published tag is immutable. For 2.x releases use
 `/release-2x` (stable) or `/beta-release-2x` (beta).
 

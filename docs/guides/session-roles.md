@@ -17,7 +17,7 @@ coordinator's request.
 | Kind of decision | Who |
 |---|---|
 | Scope, priority, milestone, a waiver, accepting an ADR | Robert, asked first, one question per DM with options and a recommendation |
-| Release, PIC flash, push to main, force-push, merging someone else's PR | Robert, an explicit yes for that one action. No delegation covers these |
+| Release, PIC flash, push to a release branch, force-push, merging someone else's PR | Robert, an explicit yes for that one action. No delegation covers these |
 | A public 2.x beta in its publish window | The coordinator, on Robert's standing permission of 2026-11-14 |
 | SAT behaviour | Sergeant D; after 24 hours without an answer the rule in `.claude/rules/sat-ground-truth.md` |
 | Technique inside a task: approach, split, order, who does it, tooling | The coordinator, reported afterwards |

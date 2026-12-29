@@ -194,12 +194,12 @@ class TestPrePush(TempRepo):
         self.assertEqual(rc, 1, err)
         self.assertIn("tests/test_core.py", err)
 
-    def test_pre_push_skips_deletes_tags_main_and_release(self):
+    def test_pre_push_skips_deletes_tags_and_release(self):
         self.write("src/OTGW-firmware/core.ino", "int keepThisOne = 2;\n")
         tip = self.commit("remove the counter")
         lines = (f"(delete) {ZERO} refs/heads/dev {tip}\n"
                  f"refs/tags/v1 {tip} refs/tags/v1 {ZERO}\n"
-                 f"refs/heads/main {tip} refs/heads/main {self.base}\n"
+                 f"refs/heads/release/1.x {tip} refs/heads/release/1.x {self.base}\n"
                  f"refs/heads/r {tip} refs/heads/release/2.x {self.base}\n")
         rc, err = run_script(self.repo, "--pre-push", "--ref", self.base, "--mode", "refuse",
                              "--allow", os.path.join(self.repo, "allow.txt"), stdin=lines)

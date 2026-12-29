@@ -86,11 +86,11 @@ class PrePushHoisting(unittest.TestCase):
             other = self.commit(d, "src/OTGW-firmware/data/app.js", "x")
             self.assertEqual(self.push(d, hdr, other).returncode, 0, "a src file that is not .ino or .h: not run")
 
-    def test_main_a_delete_and_a_tag_are_not_checked(self):
+    def test_release_a_delete_and_a_tag_are_not_checked(self):
         with tempfile.TemporaryDirectory() as d:
             base = self.repo(d)
             bad = self.commit(d, "src/OTGW-firmware/zzz.ino", BAD)
-            for refs in (f"refs/heads/x {bad} refs/heads/main {base}\n", f"(delete) {'0' * 40} refs/heads/dev {base}\n",
+            for refs in (f"refs/heads/x {bad} refs/heads/release/1.x {base}\n", f"(delete) {'0' * 40} refs/heads/dev {base}\n",
                          f"refs/tags/t {bad} refs/tags/t {'0' * 40}\n"):
                 r = subprocess.run(["sh", str(HOOK)], cwd=d, input=refs, capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, refs + r.stderr)

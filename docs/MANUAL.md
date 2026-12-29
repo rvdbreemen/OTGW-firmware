@@ -3784,10 +3784,10 @@ To reverse an Accepted ADR: create a new ADR that supersedes it and mark the old
 8. Build and confirm no compile errors: `build.bat` (Windows) or `./build.sh` (Linux/macOS), which builds `esp32-combo`.
 9. Test on real hardware if possible. When hardware is unavailable, use the OTGW serial-simulation replay (`s` / `S` on the telnet debug console, backed by `state.debug.bOTGWSimulation`) or the Dallas sensor simulation (`d`).
 10. Write a final summary in the backlog task.
-11. Open a pull request against the `dev` branch, not `main`.
+11. Open a pull request against the `dev` branch, not against a release branch.
 12. Include the backlog task ID in the PR description.
 
-Pull requests to `main` are not accepted directly. All merges to `main` go through `dev` and are coordinated by the maintainer.
+Pull requests to a release branch (`release/1.x`, `release/2.x`) are not accepted directly. All merges to `release/2.x` go through `dev` and are coordinated by the maintainer.
 
 ---
 

@@ -24,9 +24,9 @@ The argument is the target version without `v`.
 | `dev` | 2.x development: alphas and betas (`/beta-release-2x`) |
 | `release/2.x` | **Stable 2.x line.** Every stable 2.x tag sits on this branch. Created from dev at the first 2.x stable. |
 | `otgw-1.x.x` | 1.x maintenance/LTS line |
-| `main` | Stays the 1.x stable line until 1.x is end-of-life. Not touched by this flow. |
+| `release/1.x` | 1.x release branch (formerly `main`, renamed 2026-12-29): stays the 1.x stable line until 1.x is end-of-life. Not touched by this flow. |
 
-Why not "merge dev into main" as in `/release`: `main` is not an ancestor of `dev`
+Why not "merge dev into release/1.x" as in `/release`: `release/1.x` (formerly `main`) is not an ancestor of `dev`
 (1840 commits apart on 2026-11-01), so that merge is a large conflict merge, and
 main still carries 1.x users.
 
@@ -268,6 +268,6 @@ cherry-pick the fix to dev. A broken asset means a new patch release.
 
 ## Important rules
 
-- Never touch `main` in this flow. Never force-push.
+- Never touch `release/1.x` in this flow. Never force-push.
 - Build, evaluator and bench gates are mandatory.
 - Do not flash the PIC. Clear any test HTTP password before ending. Never print the webhook URL.

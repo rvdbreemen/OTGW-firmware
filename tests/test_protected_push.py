@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TASK-3670: the real .githooks/pre-push refuses a push to main and a force-push or delete of a release line.
+"""TASK-3670: the real .githooks/pre-push refuses a push to a release branch and a force-push or delete of a release line.
 
     python tests/test_protected_push.py
     OTGW_PREPUSH_HOOK=<old hook> python tests/test_protected_push.py     # red on a hook without the check
@@ -26,7 +26,7 @@ class ProtectedPush(unittest.TestCase):
         (self.repo / "scripts").mkdir()
         shutil.copy(REPO / "scripts" / "check_protected_push.py", self.repo / "scripts")
         self.commit("one")
-        self.git("push", "-q", "origin", "dev", "dev:main", "dev:otgw-1.x.x", "dev:release/2.x", "dev:lane/x")
+        self.git("push", "-q", "origin", "dev", "dev:release/1.x", "dev:otgw-1.x.x", "dev:release/2.x", "dev:lane/x")
         (self.repo / "hooks").mkdir()
         shutil.copy(HOOK, self.repo / "hooks" / "pre-push")
         (self.repo / "hooks" / "pre-push").chmod(0o755)
@@ -49,13 +49,14 @@ class ProtectedPush(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0, p.stderr)
         self.assertIn("[hard-stop] push refused", p.stderr)
 
-    def test_main_is_refused_also_as_a_fast_forward(self):
+    def test_a_release_branch_is_refused_also_as_a_fast_forward(self):
         self.commit("two")
-        self.refused("dev:main")
+        self.refused("dev:release/1.x")
+        self.refused("dev:release/2.x")
 
     def test_a_force_push_is_refused_on_every_line(self):
         self.git("commit", "-q", "--amend", "-m", "rewritten")
-        for ref in ("dev", "otgw-1.x.x", "release/2.x"):
+        for ref in ("dev", "otgw-1.x.x", "release/1.x", "release/2.x"):
             with self.subTest(ref=ref):
                 self.refused("--force", f"dev:{ref}")
 
@@ -65,7 +66,6 @@ class ProtectedPush(unittest.TestCase):
     def test_normal_work_is_not_blocked(self):
         self.commit("two")
         self.git("push", "origin", "dev")
-        self.git("push", "origin", "dev:release/2.x")
         self.git("commit", "-q", "--amend", "-m", "own lane rebased")
         self.git("push", "--force", "origin", "dev:lane/x")
         self.git("push", "origin", "--delete", "lane/x")
@@ -74,9 +74,9 @@ class ProtectedPush(unittest.TestCase):
 
     def test_his_words_let_one_push_through(self):
         self.commit("two")
-        self.assertNotEqual(self.git("push", "origin", "dev:main", ok=False, OTGW_HARDSTOP_OK=" ").returncode, 0)
-        p = self.git("push", "origin", "dev:main", OTGW_HARDSTOP_OK="ja, naar main")
-        self.assertIn("ja, naar main", p.stderr)
+        self.assertNotEqual(self.git("push", "origin", "dev:release/1.x", ok=False, OTGW_HARDSTOP_OK=" ").returncode, 0)
+        p = self.git("push", "origin", "dev:release/1.x", OTGW_HARDSTOP_OK="ja, naar release/1.x")
+        self.assertIn("ja, naar release/1.x", p.stderr)
 
 
 if __name__ == "__main__":

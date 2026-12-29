@@ -41,7 +41,7 @@ Pass 1c runs `scripts/check_rule_change.py`: a commit that changes the AGENT-COR
 
 ### Hard stops in `pre-push` (TASK-3670)
 
-`scripts/check_protected_push.py` refuses a push to `main`, and a force-push or delete of `dev`, `main`, `otgw-1.x.x` or `release/*`. After Robert's yes for that one action: `OTGW_HARDSTOP_OK="<his words>" git push ...`. GitHub refuses a force-push and a delete of `main`, `dev` and `otgw-1.x.x` as well (branch protection, 2026-12-22). Test: `tests/test_protected_push.py`.
+`scripts/check_protected_push.py` refuses a push to any `release/*` branch (`release/1.x`, `release/2.x`), and a force-push or delete of `dev`, `otgw-1.x.x` or `release/*`. After Robert's yes for that one action: `OTGW_HARDSTOP_OK="<his words>" git push ...`. GitHub branch protection on `dev` and `otgw-1.x.x` is the second line; check that `release/1.x` (renamed from `main`, 2026-12-29) carries the same protection after its rename. Test: `tests/test_protected_push.py`.
 
 ### The ADR judge: which copy
 
