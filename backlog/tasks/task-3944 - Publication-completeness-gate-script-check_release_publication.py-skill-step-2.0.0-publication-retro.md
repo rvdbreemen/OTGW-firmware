@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:20:19Z'
-updated_date: '2026-12-29T21:30:13Z'
+updated_date: '2026-12-29T21:39:44Z'
 field_updated_at:
-  content: '2026-12-29T21:30:13.397Z'
+  content: '2026-12-29T21:39:44.324Z'
 labels:
   - release
   - tooling
@@ -46,4 +46,6 @@ Robert asked to evaluate the v2.0.0 publication, analyse what was forgotten and 
 2026-12-29 otgw-docs: addendum to the versioning rule from Robert (DM 2026-12-29 ~22:40 CET), verbatim: "Dus als je builds doet, dan moet het wel met een reset naar beta.1 en verder." Once 2.0.1 starts, dev is 2.0.1-beta.1 and every subsequent dev build counts up from there (beta.1, beta.2, ..., never beta.1057 from the old series); the fast stable release build from release/2.x is 2.0.1+<githash> without prerelease; the next new semver (2.0.2/2.1.0) restarts at beta.1 again. Recorded in the release-2x skill (Versioning and build numbering), docs/process/release-workflow.md and docs/releases/RELEASE_NOTES_2.0.1.md.
 
 2026-12-29 otgw-docs: post-publication rule from Robert (DM 2026-12-29 ~22:50 CET), verbatim: "Bij publicatie van een release moet je dus in de post-publicatie ook altijd de publicatie terug naar dev brengen, en dan gelijk semver toepassen. Dus altijd minimaal een patch level omhoog en beta nummering resetten." After publishing a release, Phase 7 ALWAYS brings the publication back to dev (cherry-pick the release branch changes: docs and release code) and immediately applies semver: at least one patch level up and beta numbering reset to beta.1 (2.0.1 -> dev = 2.0.2-beta.1), all banners via scripts/autoinc-semver.py --update-all, committed and pushed before any next dev build or firmware commit; then dev counts up 2.0.2-beta.1, beta.2, ... and the next release repeats it (2.0.2 -> 2.0.3-beta.1). A release is not complete until dev is at <next patch>-beta.1 with the release content merged back. Recorded in release-2x skill (Phase 7 + versioning section + Important rules), 2.0.0 checklist Phase 7 gate bullet, docs/process/release-workflow.md and docs/releases/RELEASE_NOTES_2.0.1.md.
+
+2026-12-29 otgw-docs: 2.0.1 closure prep (do not tick before the script merge): AC1 release latest/tag/assets/flash-zip sha; AC2 Pages channels.json stable == v2.0.1 + releases/v2.0.1/manifest.json sha256/size == release .ino.bin/.littlefs.bin; AC3 README version and branch refs on dev, release/2.x, release/1.x (dev/release2x README now says v2.0.1, release/1.x must point at the v1.x tag not /releases/latest, no stale v1.7.11); AC4 /update condition + PASS/FAIL + tests; AC5 release-2x skill Phase 5c + 2.0.0 checklist section already call the gate; AC6 run on v2.0.0 and quote PASS. Script name: scripts/check_release_publication.py --tag v<v>.
 <!-- SECTION:NOTES:END -->

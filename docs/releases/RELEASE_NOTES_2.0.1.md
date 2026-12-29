@@ -1,6 +1,39 @@
 # OTGW-firmware v2.0.1
 
-**v2.0.1 is a stable patch release of the 2.x firmware (ESP32-S3 only).** It is built from the tested dev commit on `release/2.x` without a public beta or RC build (Robert's fast-minor rule, 2026-12-29); the version id is `2.0.1+<hash>` with no prerelease part.
+**v2.0.1 is a stable patch release of the 2.x firmware (ESP32-S3 only).** It sits on top of v2.0.0: bug fixes and small improvements, no new features, no breaking changes. It is built from the tested dev commit on `release/2.x` without a public beta or RC build (Robert's fast-minor rule, 2026-12-29); the version id is `2.0.1+<hash>` with no prerelease part.
+
+## Changes since v2.0.0
+
+### Fixes
+
+- PS=1 summary updates the OT-bus liveness so the connected flags stay true (TASK-3938).
+- SAT: warning when the thermostat stops sending MsgID 1 and the setpoint does not reach the boiler (TASK-3911).
+- TC=0 on push off (TASK-3903).
+- 32-bit flow delta (TASK-3874).
+- GW= readback (TASK-3919).
+- Refused commands are reported (TASK-3904).
+- Home room temperature (TASK-3826).
+- Setup wizard focus (TASK-3830).
+- SAT: beta notice and simulation question (TASK-3861).
+- build.bat exit codes (TASK-3829).
+- Flash scripts: Ethernet MAC (TASK-3814).
+
+### Web UI
+
+- Remote telemetry and Gateway registration are one card, and the "Experimental" label is gone (TASK-3940).
+- Gateway registration is default on for all units: an opt-out dialog is shown once ever (default on); doing nothing or accepting means the unit registers now and on every later upgrade; only an active opt-out in the dialog or the switch in Settings stops it; the switch can be turned back on (TASK-3941).
+
+### Tooling
+
+- Test tooling improvements (TASK-3888, TASK-3845).
+
+## Upgrade notes
+
+- From v2.0.0: update over WiFi: open `http://<device-ip>/update` and choose the files from the release zip; your settings stay (save them first anyway).
+- From 1.x (ESP8266): 2.x runs on the ESP32-S3 only. Swap the Wemos D1 mini for a LOLIN S3 Mini and flash over USB first (see the README, Migrating from ESP8266).
+- Shelly BLU H&T ZB BTHome support is not in 2.0.1; it moved to 2.1.0 (issue #714).
+
+## Release process notes (not user-facing)
 
 The user-facing text of these notes is filled at the release by Phase 2 of `/release-2x`. The changes since v2.0.0 are the list in [CHANGELOG.md](../../CHANGELOG.md) (`## [Unreleased]` until the release is cut; at the release the section gets the date and the version `2.0.1`).
 

@@ -1,4 +1,4 @@
-# OTGW-firmware v2.0.0
+# OTGW-firmware v2.0.1
 
 [![Join the Discord chat](https://img.shields.io/discord/812969634638725140.svg?style=flat-square)](https://discord.gg/zjW3ju7vGQ)
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
@@ -8,7 +8,7 @@
 
 - Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0), the latest stable 1.x release, and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/release/1.x) (the `release/1.x` branch; `otgw-1.x.x` is the 1.x maintenance line).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is the current stable release (v2.0.0); read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.1 is the current stable release (v2.0.1); read the [release notes of v2.0.1](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.1).
 
 > **v2.0.0 is the first stable release of the 2.x firmware.** It runs on the ESP32-S3 only. It has had alpha and beta testing on a group of units, a full evaluation of the release candidate and, before the publication, a 75-minute soak on the release binary and field proof on beta.1044. Save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) first, including the known issues. The release notes are also in [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md), and the whole 2.0.0 line is in [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md).
 >
@@ -62,6 +62,16 @@ MQTT is how the gateway talks to Home Assistant. The "broker" is the add-on in H
 Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with its entities already created and ready to use.
 
 ---
+
+## What's New in v2.0.1
+
+Version 2.0.1 is a patch release on top of v2.0.0: bug fixes and small improvements, no new features, no breaking changes. See [docs/releases/RELEASE_NOTES_2.0.1.md](docs/releases/RELEASE_NOTES_2.0.1.md).
+
+- **PS=1 summary**: connected flags stay true (TASK-3938).
+- **SAT**: a warning when the thermostat stops sending MsgID 1 and the setpoint does not reach the boiler (TASK-3911); beta notice and simulation question (TASK-3861).
+- **Web UI**: Remote telemetry and Gateway registration are one card, and the "Experimental" label is gone (TASK-3940); Gateway registration is default on for all units with a once-ever opt-out dialog, an opt-out in Settings, and registration again on every upgrade unless opted out (TASK-3941); Home room temperature (TASK-3826); setup wizard focus (TASK-3830).
+- **Fixes**: TC=0 on push off (TASK-3903), 32-bit flow delta (TASK-3874), GW= readback (TASK-3919), refused commands reported (TASK-3904), build.bat exit codes (TASK-3829), flash scripts Ethernet MAC (TASK-3814).
+- **Tooling**: test tooling improvements (TASK-3888, TASK-3845).
 
 ## What's New in v2.0.0
 
@@ -342,6 +352,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
+| Release notes 2.0.1 | [docs/releases/RELEASE_NOTES_2.0.1.md](docs/releases/RELEASE_NOTES_2.0.1.md) and [release v2.0.1](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.1) |
 | Release notes 2.0.0 | [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md) and [release v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) |
 | Complete changelog of the 2.0.0 line | [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md) |
 
