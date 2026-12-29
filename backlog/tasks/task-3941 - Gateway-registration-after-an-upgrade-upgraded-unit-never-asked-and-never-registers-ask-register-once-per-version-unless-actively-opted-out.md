@@ -6,10 +6,10 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-29T21:05:19Z'
-updated_date: '2026-12-29T21:39:43Z'
+updated_date: '2026-12-29T22:17:50Z'
 field_updated_at:
-  content: '2026-12-29T21:39:43.544Z'
   status: '2026-12-29T21:39:43.543Z'
+  content: '2026-12-29T22:17:50.415Z'
 labels:
   - webui
   - telemetry
@@ -71,6 +71,8 @@ Implementation: otgw-dev-4 works on a lane from dev 76742f6df; when it is merged
 2026-12-29 otgw-docs: post-publication rule from Robert (DM 2026-12-29 ~22:50 CET), verbatim: "Bij publicatie van een release moet je dus in de post-publicatie ook altijd de publicatie terug naar dev brengen, en dan gelijk semver toepassen. Dus altijd minimaal een patch level omhoog en beta nummering resetten." After publishing a release, Phase 7 ALWAYS brings the publication back to dev (cherry-pick the release branch changes: docs and release code) and immediately applies semver: at least one patch level up and beta numbering reset to beta.1 (2.0.1 -> dev = 2.0.2-beta.1), all banners via scripts/autoinc-semver.py --update-all, committed and pushed before any next dev build or firmware commit; then dev counts up 2.0.2-beta.1, beta.2, ... and the next release repeats it (2.0.2 -> 2.0.3-beta.1). A release is not complete until dev is at <next patch>-beta.1 with the release content merged back. Recorded in release-2x skill (Phase 7 + versioning section + Important rules), 2.0.0 checklist Phase 7 gate bullet, docs/process/release-workflow.md and docs/releases/RELEASE_NOTES_2.0.1.md.
 
 2026-12-29 otgw-docs: merged to dev as bfb44275a (fix(registration): default on and once-ever opt-out; register every upgrade unless opted out (TASK-3941) [2.0.1-beta.2], rebased on 6a6576605). Tests per coordinator: tests/webui/registration-default-3941.test.mjs 8/8 (U1-U7 incl. no-PSRAM), telemetry 12/12, registration host 15/15, i18n 13/13; red on the old data. Mapping: AC1/U1-U2 (ask shown once, once ever, not after reload), AC2/U1 (upgraded never-asked unit registers without a click), AC3/U2 (doing nothing = consent; next version registers automatically with no second ask; reported stored per release), AC4/U3-U4 (active opt-out in dialog suppresses; stored opt-out suppresses), AC5/U5 (Settings on resumes for the running release), AC6/U2+U6 (next firmware version registers by itself), AC7/U6-U7 (no-PSRAM same rule, no remote telemetry card/switch), AC8 (tests red on old data and green; i18n green), AC9 (ADR-401/429 amendment flagged and TASK-3942 created, high, label adr). Changed files: src/OTGW-firmware/data/v2.js, restAPI.ino, tests/webui/registration-*.test.mjs, version banners (2.0.1-beta.2).
+
+2026-12-29 otgw-docs bench evidence: bench recheck PASS on .63 (already consenting unit, one card shown) and .76 (no PSRAM: Gateway registration card only, optin 0, ask false; the once-ever dialog is not re-triggered without a fresh unit). No AC changed (all 9 already ticked); TASK-3941 stays Done.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-25T23:01:17Z'
-updated_date: '2026-12-29T20:11:29Z'
+updated_date: '2026-12-29T22:17:53Z'
 field_updated_at:
-  content: '2026-12-29T20:11:29.631Z'
   status: '2026-12-29T20:11:29.631Z'
+  content: '2026-12-29T22:17:53.561Z'
 labels:
   - sat
   - bug
@@ -55,4 +55,6 @@ Point for the implementer: a wider counter alone leaves a sum of very many small
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
 
 2026-12-29 otgw-docs: fix merged to dev ae59042c2 (beta.1049; _cycle_deltasamples uint16 -> uint32). tests/test_sat_cycle_deltasamples_3874.py old avg256=32512 != 5120 -> fixed 5120 (test 1/1); evaluate --quick 115 passed, 0 failed. AC2 and AC5 ticked. LEFT OPEN: AC1 (samples per second measured on a unit; after how many minutes the counter is full in the notes - no unit measurement recorded), AC3 (short burn within 0.1 C and a burn without a return temperature gives no value - not quoted in the test evidence), AC4 (notes naming every place that reads the two values - no such notes yet).
+
+2026-12-29 otgw-docs: no new evidence this round; AC1 (samples/s on a unit), AC3 (short burn average), AC4 (reader list) remain open pending Robert's earlier answers / dev-4 evidence. No tick.
 <!-- SECTION:NOTES:END -->
