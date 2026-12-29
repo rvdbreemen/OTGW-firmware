@@ -8,6 +8,15 @@ This repository contains the **ESP8266 firmware for the NodoShop OpenTherm Gatew
 >
 > ➡️ **Using an ESP32-S3 gateway?** [v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) is the first stable release of the 2.x firmware for the ESP32-S3: the Original OTGW with a LOLIN S3 Mini in the module socket, the OTGW32, and DIYLESS shields on an S3 Mini. The 1.x firmware on this branch stays maintained for the ESP8266 gateways.
 
+## What's New in v1.8.1
+
+v1.8.1 is a small maintenance release for the 1.x (ESP8266) line. No breaking changes.
+
+- **The three connected flags stay true in PS=1 summary mode (GH #753).** In PS=1 summary mode the PIC sends summary lines instead of separate OpenTherm messages. The summary handler did not update the bus liveness, so `thermostatconnected`, `boilerconnected` and `otgwconnected` went false while the summary values kept updating. A valid summary line now marks both sides as seen and evaluates the liveness right away; after 30 seconds without a summary the regular check still clears them, as before.
+
+Full release notes: [RELEASE_NOTES_1.8.1.md](RELEASE_NOTES_1.8.1.md)
+Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
+
 ## What's New in v1.8.0
 
 v1.8.0 is a release for the 1.x (ESP8266) line, driven by your bug reports on v1.7.11. No breaking changes versus v1.7.11, but some behaviour changes: read them in [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md).
@@ -248,12 +257,14 @@ v1.5.0 is the first stable release of the `1.5.x` long-term-support line on **Ar
 Full release notes: [RELEASE_NOTES_1.5.0.md](docs/releases/RELEASE_NOTES_1.5.0.md)  
 Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
 
-## Latest stable release: v1.8.0
+## Latest stable release: v1.8.1
 
-`v1.8.0` is the current stable release on `release/1.x` (the 1.x release branch; `otgw-1.x.x` is the 1.x maintenance line). Cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. No breaking changes, some behaviour changes.
+`v1.8.1` is the current stable release on `release/1.x` (the 1.x release branch; `otgw-1.x.x` is the 1.x maintenance line). The three connected flags stay true in PS=1 summary mode (GH #753). No breaking changes versus v1.8.0.
 
-Full release notes: [RELEASE_NOTES_1.8.0.md](RELEASE_NOTES_1.8.0.md)
-Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0)
+Full release notes: [RELEASE_NOTES_1.8.1.md](RELEASE_NOTES_1.8.1.md)
+Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.1)
+
+## Previous stable release: v1.8.0
 
 ## Previous stable release: v1.7.11
 
