@@ -63,19 +63,6 @@ static const uint8_t BTHOME_V2_FLAG_ENCRYPTED   = 0x01;
 // BTHome v2 object IDs
 static const uint8_t BTHOME_OBJ_TEMPERATURE_S16 = 0x02;  // sint16, factor 0.01
 static const uint8_t BTHOME_OBJ_HUMIDITY_U16    = 0x03;  // uint16, factor 0.01
-static const uint8_t BTHOME_OBJ_HUMIDITY_U8     = 0x2E;  // uint8, factor 1
-static const uint8_t BTHOME_OBJ_BUTTON_EVENT    = 0x3A;  // uint8 event, ignored
-static const uint8_t BTHOME_OBJ_TEMPERATURE_TENTH = 0x45; // sint16, factor 0.1
-// BTHome v2 object length by object id (0x00..0x67); 0 = variable or unknown.
-static const uint8_t BTHOME_OBJ_LEN[0x68] PROGMEM = {
-  1, 1, 2, 2, 3, 3, 2, 2, 2, 1, 3, 3, 2, 2, 2, 1,
-  1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 2, 4, 2,
-  2, 2, 3, 2, 2, 2, 1, 2, 2, 2, 2, 3, 4, 4, 4, 4,
-  4, 2, 2, 0, 0, 4, 2, 1, 1, 1, 2, 4, 4, 2, 2, 2,
-  1, 2, 4, 4, 1, 1, 2, 1,
-};
 static const uint8_t BTHOME_OBJ_BATTERY_U8      = 0x01;  // uint8, factor 1
 
 // NimBLE scan tuning, in milliseconds: NimBLE-Arduino 2.x setInterval()/setWindow()
@@ -261,53 +248,14 @@ static bool parseBLEBTHomeFormat(const uint8_t* data, size_t len, float* temp, f
         pos += 1;
         break;
 
-      case BTHOME_OBJ_HUMIDITY_U8:
-        if (pos + 1 > len) return gotTemp;
-        { uint8_t h = data[pos];
-          if (h <= 100) { *hum = (float)h; gotHum = true; }
-        }
-        pos += 1;
-        break;
-
-      case BTHOME_OBJ_BUTTON_EVENT:
-        if (pos + 1 > len) return gotTemp;
-        pos += 1;
-        break;
-
-      case BTHOME_OBJ_TEMPERATURE_TENTH:
-        if (pos + 2 > len) return gotTemp;
-        { float t = (int16_t)(data[pos] | (data[pos + 1] << 8)) / 10.0f;
-          if (t >= -40.0f && t <= 60.0f) { *temp = t; gotTemp = true; }
-        }
-        pos += 2;
-        break;
-
       case 0x00:  // TASK-498 (2A-M3): BTHome v2 packet-id object — 1-byte payload, skip and continue
         if (pos + 1 > len) return gotTemp;
         pos += 1;
         break;
 
-      default: {
-        size_t skip = 0;
-        if (objId == 0x53 || objId == 0x54) {          // text/raw: length byte + payload
-          if (pos + 1 > len) return gotTemp;
-          skip = 1 + data[pos];
-        } else if (objId == 0x3B) {                     // command: length byte + opcode + args
-          if (pos + 2 > len) return gotTemp;
-          skip = 2 + (data[pos] & 0x1F);
-        } else {
-          uint8_t l = 0;
-          if (objId < sizeof(BTHOME_OBJ_LEN)) l = pgm_read_byte(&BTHOME_OBJ_LEN[objId]);
-          else if (objId == 0xF0) l = 2;
-          else if (objId == 0xF1) l = 4;
-          else if (objId == 0xF2) l = 3;
-          if (l == 0) return gotTemp;                    // truly unknown: stop
-          skip = l;
-        }
-        if (pos + skip > len) return gotTemp;
-        pos += skip;
-        break;
-      }
+      default:
+        // Unknown object: we cannot determine its length, so stop parsing
+        return gotTemp;
     }
   }
   (void)gotHum;  // humidity is optional
