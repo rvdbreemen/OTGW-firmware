@@ -981,6 +981,11 @@ static bool satEnqueueIfChangedTC(float tc) {
 
 // Push setpoint switched off: forget the push, so switching it on again sends the current target.
 static void satTCPushOff() {
+  // TASK-3903: a TC= that SAT pushed stays in force on the thermostat when push setpoint is switched off; clear it once.
+  if (_sat_tcPushed && hasOTCommandInterface() &&
+      addCommandToQueue("TC=0", 4, false, 0, true) != CmdQueueResult::Dropped) {
+    _sat_tcPushed = false;
+  }
   state.sat.bTCAccountedValid = false;
   state.sat.iTCPushMs         = 0;
   state.sat.bPushRefused      = false;
