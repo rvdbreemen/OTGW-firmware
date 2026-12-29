@@ -109,6 +109,14 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
    `git submodule update --init --recursive src/libraries/OpenTherm src/libraries/SimpleTelnet`.
    Never check out release/2.x in the main dev tree.
 
+### Phase 1c: Release type assessment (patch / minor / major) - mandatory before freezing
+
+Before choosing the version number and freezing the candidate (Phase 1/2), classify the changes since the previous stable release by SemVer (Robert, DM 2026-12-29 ~23:00 CET: "En let op, voor een release moet je altijd de inschatting nog doen of het een patch is, een minor of a major release."):
+- breaking changes -> major;
+- new functionality or visible behaviour additions -> minor;
+- bug fixes, tooling or docs only -> patch.
+Record the assessment with a one-line justification in the release notes and the tracking task BEFORE choosing the version number; the post-publication dev bump follows the same level (+1), at least a patch (Phase 7). The 2.0.1 assessment is in `docs/releases/RELEASE_NOTES_2.0.1.md`.
+
 ### Phase 2: Release content (CHECKPOINT 2)
 
 1. `docs/releases/RELEASE_NOTES_<v>.md`: start from the last beta's notes. Remove
