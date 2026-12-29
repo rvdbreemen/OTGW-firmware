@@ -205,7 +205,7 @@ The build hashes, the bench results, the soak and the field proof are ledger lin
    ```
    Not a prerelease. Sizes equal `build/`; the zip holds the capture tools and the
    flash scripts. Anything off: stop and ask.
-4b. Pages manifest for the one-click upgrade (TASK-3240, TASK-3247, ADR-321): write and verify it locally with
+4b. Pages manifest for the one-click upgrade (TASK-3240, TASK-3247, ADR-321), a REQUIRED step of every stable release (2026-12-29: v2.0.0 was published without it, gh-pages stayed on the previous beta and channels.json had "stable": null, so /update could not find 2.0.0): write and verify it locally with
    `python scripts/release_stable_manifest.py --pages-dir <pages-checkout> --tag vX.Y.Z --githash <hex> --app <app.ino.bin> --fs <littlefs.bin> --partition-layout safeboot3 [--needs-usb-from <version>]`
    (stable tags only; it re-reads every image, refuses a missing file, a size or sha256 that differs from the manifest, and a channels.json that
    does not name this release; exit 2 = refused, stop the release). `--verify-only` re-reads an already published tag. The script never pushes:
@@ -213,12 +213,14 @@ The build hashes, the bench results, the soak and the field proof are ledger lin
    Robert's standing permission of 2026-12-10 (DM 1580549858341818459) to push the Pages branch with every public beta covers BETAS ONLY
    (`/beta-release-2x`, `scripts/beta_publish.py`); it does not extend to a stable release. After the push, run
    `python -I scripts/check_pages_release.py --tag vX.Y.Z --expect-app-sha256 <sha256 of the .ino.bin> --wait 900` (GET only) and stop on a FAIL.
+   Then confirm that the /update GitHub source finds the new stable (channels.json "stable" == this tag, not the beta); the header chip (releases API) alone is not enough.
 5. Publish (draft URL is `untagged-<id>`):
    ```bash
    gh release edit untagged-<id> --draft=false --tag v<v> --latest=<true|false per checkpoint 1>
    gh api repos/rvdbreemen/OTGW-firmware/releases/latest --jq .tag_name
    ```
    Download the zip from the release and compare its SHA-256.
+5b. Release gate: the release is NOT complete and must not be announced as complete until the Pages stable manifest of step 4b is live: gh-pages pushed with Robert's explicit yes, channels.json "stable" == this tag, check_pages_release PASS, and the /update GitHub source offers the new stable. If the push yes is still pending, record the release as pending for the Pages step in the tracking task and do not close it (v2.0.0 incident 2026-12-29).
 6. Release the peers: "v<v> tag out".
 
 ### Phase 6: Announce (CHECKPOINT 3)
@@ -270,4 +272,5 @@ cherry-pick the fix to dev. A broken asset means a new patch release.
 
 - Never touch `release/1.x` in this flow. Never force-push.
 - Build, evaluator and bench gates are mandatory.
+- A stable release is not done until the Pages stable manifest is live (steps 4b and 5b): the header chip showing the release is not enough, /update reads channels.json.
 - Do not flash the PIC. Clear any test HTTP password before ending. Never print the webhook URL.
