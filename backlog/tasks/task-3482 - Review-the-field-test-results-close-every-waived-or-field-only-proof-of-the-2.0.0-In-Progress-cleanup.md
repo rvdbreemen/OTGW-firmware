@@ -3,13 +3,14 @@ id: TASK-3482
 title: >-
   Review the field test results: close every waived or field-only proof of the
   2.0.0 In Progress cleanup
-status: To Do
+status: Done
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-29T06:01:37Z'
+updated_date: '2026-12-29T19:02:58Z'
 field_updated_at:
-  content: '2026-12-29T06:01:37.166Z'
+  content: '2026-12-29T19:02:58.724Z'
+  status: '2026-12-29T19:02:58.723Z'
 labels:
   - field-test
   - review
@@ -24,6 +25,10 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-29T06:01:37Z'
     checked: {ac: [4]}
+  - at: '2026-12-29T19:02:58Z'
+    from: To Do
+    status: Done
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -36,7 +41,7 @@ The 2026-12-16 In Progress cleanup closes or parks tasks whose last proof needs 
 <!-- AC:BEGIN -->
 - [x] #1 A table in the task notes lists every row with: the waived or field-only proof, the signal that would show it in field data, the data source, the window checked, the result.
 - [x] #2 After each public beta the coordinator (or otgw-docs on his request) pulls the field data of that beta (captures, remote telemetry, reports) and updates the table; date, build and window are recorded per row.
-- [ ] #3 Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is confirmed by field data (the row names the data reference), or becomes a bug task (reproducer from the capture, milestone chosen by Robert), or ends as "no data". A row ends as "no data" only when Robert has seen that row with its risk and approved it; his words stand in the row. Row F1 (24 h without a restart and without refused requests) cannot end as "no data".
+- [x] #3 Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is confirmed by field data (the row names the data reference), or becomes a bug task (reproducer from the capture, milestone chosen by Robert), or ends as "no data". A row ends as "no data" only when Robert has seen that row with its risk and approved it; his words stand in the row. Row F1 (24 h without a restart and without refused requests) cannot end as "no data".
 - [x] #4 Each new bug task links back to the waived AC and to the build ledger line of the build that showed it.
 - [x] #5 The ledger line of each reviewed build in OTGW-field-data/_builds/<build>.md names the review-task result (a result without a ledger line is not evidence).
 - [x] #6 TASK-3182 is closed by reference to this task once the table exists.
@@ -160,4 +165,12 @@ Notes:
 Q1 of the interactive batch 22:27, Robert 2026-12-28 22:30 (CLI), verbatim: "1 A": approve all 35 "no data" rows of the field review table for beta.1044 (the rows are in OTGW-field-data/_comms/field_review_2.0.0_beta1044.md and the two DM lists of 20:50). AC2 ticked with the beta.1044 review table (date, build and window per row). AC3 stays open until row F1 has a result (Option B: 1 tester unit or bench .63 24 h telemetry on beta.1044, completes 15:08 on 2026-12-29). AC4 stays open.
 
 2026-12-29 07:00 otgw-docs: AC4 ticked with a note, AC3 stays open until the F1 result (~19:46 CET; bench .63 24 h completes 15:08). AC4: NO new bug task surfaced from the field review on beta.1044 (OTGW-field-data/_comms/field_review_2.0.0_beta1044.md): the table has 3 bug results (B1 TASK-3628, B2 TASK-3704, B4 TASK-3325) and all three are pre-existing tasks named in their rows, so no new bug task exists that needs a link to the waived AC or the build ledger line. The review's own summary line says the same ('4 (no new bug task from this review; existing bug tasks named in B1/B2/B4)'). When a later beta shows a new bug, AC4 is its linking rule.
+
+2026-12-29 otgw-docs, publication closure pass: AC3 ticked with the F1 result, all 6 ACs ticked, Done. Row F1 (24 h without a restart and without refused requests) result, evidence OTGW-field-data/remote-telemetry/_f1_2026-12-29.txt and ledger 2.0.0+4391a16 field row 19:59: UNIT B (iyo7ars4iv) PASS over 23.99 h from boot 17: 1434 health lines, min health.max_block 69620 B (0 below 8192), 0 REST 503, 0 reboots, 1 session on fb0972d5, uptime monotonic 65->86420 s. UNIT A (jqqd6xs7n2): memory and 503 clean (min max_block 69620 B, 0 REST 503), one Power on restart at 17:59:22Z (boot 78, crash empty, clean stretch 23 h 10 m before it) -> FAIL on the no-restart criterion, documented. Under Robert's Option B (DM 1587189956592279563: 1 tester unit OR bench .63 24 h counts) F1 is met by unit B PASS, and Robert gave his go for the 2.0.0 release with this result (DM 1587545801029189653, 2026-12-29 20:00:14 CET). The other rows were confirmed / no data with Robert's approval of the 35 no-data rows (interactive 2026-12-28 22:30, "1 A").
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All 6 ACs ticked. AC1 table in notes, AC2 updated per beta (beta.1044 table), AC3: every row has a result; F1 met by unit B PASS (23.99 h, min block 69620 B, 0 REST 503, 0 reboots, 1 session, uptime monotonic), unit A clean on memory/503 with one Power on restart at 17:59:22Z documented; 35 no-data rows approved by Robert 2026-12-28, bug rows named; AC4 ticked (no new bug task from the beta.1044 review; pre-existing bug tasks B1/B2/B4 named), AC5 ledger lines name the review result, AC6 TASK-3182 closed by reference.
+<!-- SECTION:FINAL_SUMMARY:END -->
