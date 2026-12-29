@@ -186,10 +186,13 @@ class OldTools(unittest.TestCase):
                 self.assertNotIn("Downloading OTGW-firmware", out)
 
     def test_every_stable_1x_tag_never_reaches_the_download_branch(self):
-        """AC1 asked for 'the oldest 1.x tag with auto-download'. There is none: probed 2026-12-20 over every stable 1.x
-        tag that has flash_otgw.sh (v1.5.0 to v1.7.11), old and new asset list, API 200 and 403: every one exits 2 in
-        an empty directory before any download or esptool call. A stable 1.x tag that starts to download shows up here,
-        and then the new-list asset names (tests above and below) are what keeps it from flashing a 2.x image."""
+        """AC1 asked for 'the oldest 1.x tag with auto-download'. Up to v1.7.11 every stable 1.x tag that has flash_otgw.sh
+        exits 2 in an empty directory before any download or esptool call, because find_highest_version() fails under
+        set -e + pipefail when nothing matches (probed 2026-12-20, old and new asset list, API 200 and 403).
+        From v1.8.0 that lookup is fixed and the tool enters the download branch; it only asks GitHub for stable v1 tags
+        (matching-refs/tags/v1, never releases/latest). With the stubbed API unavailable it refuses in the documented
+        way: exit 1 (EXIT_GENERIC), 'Auto-download failed', no esptool call and no asset download. Older tags must keep
+        exiting 2 before the download branch, so the guard does not weaken for them."""
         tags = subprocess.run(["git", "tag", "--list", "v1.*", "--sort=v:refname"], cwd=REPO, capture_output=True,
                               text=True).stdout.split()
         stable = [x for x in tags if "-" not in x and subprocess.run(
@@ -199,10 +202,15 @@ class OldTools(unittest.TestCase):
         for tag in stable:
             cls = type("Probe", (OldTools,), {"TAG": tag, "runTest": lambda self: None})
             probe = cls()
+            new_contract = "matching-refs/tags/v1" in probe.script().decode("utf-8", "replace")
             for names in (probe.old_list(), probe.new_list()):
                 for api in ("200", "403"):
                     rc, out, calls = probe.run_old_tool(names, api)
-                    self.assertEqual((rc, calls), (2, []), f"{tag} api={api}: {out[-300:]}")
+                    if new_contract:
+                        self.assertEqual((rc, calls), (1, []), f"{tag} api={api}: {out[-300:]}")
+                        self.assertIn("Auto-download failed", out, f"{tag} api={api}")
+                    else:
+                        self.assertEqual((rc, calls), (2, []), f"{tag} api={api}: {out[-300:]}")
                     self.assertNotIn("Downloading OTGW-firmware", out, tag)
 
     def test_new_asset_list_gives_the_1x_tool_nothing_to_pick(self):
