@@ -5,7 +5,9 @@ status: To Do
 assignee:
   - '@otgw-bench-tester'
 created_date: '2026-11-27T19:10:00Z'
-updated_date: '2026-12-11T13:41:21Z'
+updated_date: '2026-12-29T06:01:35Z'
+field_updated_at:
+  content: '2026-12-29T06:01:35.975Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -36,4 +38,6 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 Waiver AC3 (Robert, interactive 13:56): "A: afvinken op bench + veld" for "A recorded sample checked against the never-collected list (waived: everything the scanned patterns do not cover)"
 
 2026-12-11 otgw-docs, context of the waiver line above and of the tick, on the coordinator's order. Robert answered question 9 of 23 (TASK-3138 AC3) interactive 13:56 (the time the answer batch of questions 2 to 9 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: afvinken op bench + veld' (label as relayed by the coordinator). AC3 is ticked on the two bench rows of the bench-tester on .63 (build ledger OTGW-field-data/_builds/2.0.0-beta.581+a16d813.md, lines 39 and 40: 260 records, debug text decoded from 256, ipv4 0, mac 0, ssid word 0, host name 0, mqtt user word 2, both the numeric preset field of a SAT log line, not a user name). The field rows are support only (TASK-3387: field rows tick no older AC): the same ledger lines 45 to 47 (2 of 2 units with debug text, ip 0, mac 0, host name 0, e-mail 0 in 316365 lines) and OTGW-field-data/_builds/2.0.0-beta.574+46af8c8.md lines 44 to 46 (debug text for 2 of 4 units, ip 0, mac 0, host name 0, e-mail 0 in 5730969 lines); the word hits were read by a human (otgw-poc-dev) and carried no free-text value. The Final Summary names only the scanned patterns (ipv4, mac, ssid word, .local .lan .home .internal host names, e-mail, user and password words) and says: met in one half, waived in the other (TASK-3401). WAIVED half, not covered by those patterns: the blacklist gaps listed in ADR-312, e-mail in the debug text of .63 (the bench scan did not include it), SSID and AP password values on field units, the debug text of 2 of the 4 units on build 574, and the PocketBase record (TASK-3010 AC5). Risk that stays: a value without a recognisable word, a host name with an unknown ending, an MQTT name of 1 or 2 characters. Follow-up: none new; TASK-3280 and TASK-3010 AC5 stay as they are. AC1 of this task stays open.
+
+2026-12-29 07:00 otgw-docs: AC1 stays open. Done: the dialog, consent, upload and switch-off parts (bench-63/3138_20261229/). Still running: the 60-min soak 3138-soak-u63 on .63 from 06:51:58, ends ~07:57 (ledger 2.0.0+4391a16 row 51; analysis and heap/no-restart row after it). Open: 'a block pauses with back-off' awaits Robert's yes for the dashboard-builder pause of the .63 collection point.
 <!-- SECTION:NOTES:END -->
