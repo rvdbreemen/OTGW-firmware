@@ -1,0 +1,43 @@
+---
+id: TASK-3933
+title: 'Web UI: remaining EU language packs (17 languages) for 2.0.1'
+status: To Do
+assignee: []
+created_date: '2026-12-29T10:56:49Z'
+labels:
+  - i18n
+  - webui
+milestone: 2.0.1
+dependencies: []
+priority: medium
+type: feature
+ordinal: 3887000
+workflow_history:
+  - at: '2026-12-29T10:57:05Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert asked (DM 1587423941482512419, 2026-12-29 ~12:25), verbatim: "Do hetzelfde voor de webUI van de firmware. Voor 2.0.1". This task extends the firmware web UI translation coverage to all remaining EU official languages for release 2.0.1.
+
+Context: TASK-3929 (Polish, high) and TASK-3930 (French, medium) already cover pl and fr. The remaining EU official languages for the web UI packs (17) are: bg, cs, da, es, et, fi, ga, hr, hu, lt, lv, mt, pt, ro, sk, sl, sv (EU 24 minus the existing en/nl/de/el/it and new pl/fr; Luxembourgish is not an EU official language). Irish (ga) and Maltese (mt) are co-official with English and are lowest priority. Faroese/Icelandic are not EU; no other languages.
+
+Existing packs: en built-in, nl/de/el local (i18n/packs.json "local"), it remote ("remote"); 2038 English keys, 0 missing, 171 obsolete extra keys each. Translations are UI only: firmware, API, MQTT and logs stay English.
+
+Recommended phase order (group by similarity): es, pt, da, sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga. All new packs must be REMOTE (packs.json "remote", Pages/manifest, downloaded on demand) so the firmware image size does not grow; check staging tests and image size.
+
+Scope tooling: translate_webui_otgw-firmware skill and i18n/glossary.md; tests in tests/webui (i18n-lang, i18n-placeholders, i18n-no-hardcoded, i18n-remote-packs-3566); scripts/check_pages_release; evaluate.py --quick.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A complete pack per language (2038 keys, placeholder parity, no missing keys) is generated/translated with the translate_webui_otgw-firmware skill and labelled as machine translation until reviewed.
+- [ ] #2 All new packs are REMOTE (i18n/packs.json remote, Pages/manifest, downloaded on demand) so the firmware image size does not grow; staging tests and the image size are checked.
+- [ ] #3 Font coverage decisions per script are made (Bulgarian Cyrillic, Polish/Latvian/Lithuanian/Czech/Slovak/Slovene/Croatian/Maltese/Irish diacritics; Inter has no Greek glyphs for el already handled; check each new script) with evidence.
+- [ ] #4 Language menu and browser language detection cover all new languages.
+- [ ] #5 i18n tests pass (coverage, placeholders, no-hardcoded, remote packs 3566), check_pages_release and evaluate.py --quick are green.
+- [ ] #6 Docs and skill glossary are updated; firmware, API, MQTT and logs stay English; optional screenshots per language batch.
+- [ ] #7 Phase order followed or justified: es, pt, da, sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga (grouping recommended).
+<!-- AC:END -->
