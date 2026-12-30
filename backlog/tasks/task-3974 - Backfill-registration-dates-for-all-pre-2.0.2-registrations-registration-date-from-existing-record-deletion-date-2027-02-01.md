@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 16:29'
-updated_date: '2026-12-30T16:31:00Z'
+updated_date: '2026-12-30T17:23:00Z'
 labels:
   - tooling
   - registration
@@ -31,4 +31,6 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 16:31 (ADR-437): the firmware version in the record decides the date, not the missing dates alone: pre-2.0.2 (betas included) -> registration date = existing created/first-seen (or backend now), deletion date 2027-02-01; 2.0.2 and later -> registration date = now, deletion date = now + 24 months. Test both cases, plus a 2.0.1 row sent after the release.
+
+2026-12-30 17:23 Q6 = A: ADR-437 56c2dbb88 Accepted with links in ADR-401 and ADR-431; old pre-2.0.2 rows are replaced on a clean re-registration; the yes on the counts at fill-in is also the yes for automatic deletion on 2 February 2027 without a copy.
 <!-- SECTION:NOTES:END -->
