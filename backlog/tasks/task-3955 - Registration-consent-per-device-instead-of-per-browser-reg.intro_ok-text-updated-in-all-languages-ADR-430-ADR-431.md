@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T14:17:00Z'
+updated_date: '2026-12-30T14:26:00Z'
 labels:
   - registration
   - webui
@@ -49,4 +49,6 @@ Firmware part (Claude-dev), correction of the architect note: restAPI.ino:5041-5
 2026-12-30 Robert chose interactively (15:15, his words: 'optie 2') for the registration dialog wizard step: the same two buttons green 'Akkoord met registratie' / grey 'Nee, geen registratie voor statistieken' in the wizard step, without a switch beforehand; everywhere only after green. The wizard question is answered; ADR-431 still waits for Robert's approval of the end text itself.
 
 2026-12-30 wizard detail (Claude-docs): commit() of the wizard posts statistics as !!st.reg; without an answer that must send nothing, because !! turns no answer into a stored no. Decision: ADR-431 point 7 (Proposed, eb5f4e413).
+
+Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') the two Dutch registration texts: 1) 'Als je akkoord gaat, stuurt je browser dit naar de maker van de firmware, en opnieuw na elke firmware-update:' (without 'nu'); 2) 'Zonder jouw akkoord wordt er niets verstuurd. Je kunt dit later wijzigen bij Instellingen > Systeem.' Claude-webui may use these texts in the dialog and wizard step.
 <!-- SECTION:NOTES:END -->
