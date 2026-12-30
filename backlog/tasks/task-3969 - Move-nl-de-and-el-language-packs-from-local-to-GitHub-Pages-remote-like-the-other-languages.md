@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 15:15'
-updated_date: '2026-12-30T15:15:00Z'
+updated_date: '2026-12-30T15:20:00Z'
 labels:
   - i18n
   - webui
@@ -28,3 +28,9 @@ Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in 
 - [ ] #2 Pages manifest and release publication deliver nl/de/el under releases/<tag>/i18n/; check_pages_release and i18n-remote-packs tests green; i18n-lang/placeholders tests green.
 - [ ] #3 Build and bench the web UI language choice for nl/de/el from Pages; bump included; gh-pages push only after Robert's explicit yes per action.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 16:19 Robert approved interactively ('ja, akkoord met gevolgen en met de adr-362'): nl/de/el move to GitHub Pages (~140 KB less LittleFS); consequences accepted (without internet in the browser only English, also on the emergency access point; GitHub sees the internet address of users of these languages); the existing language choice stays valid (ADR-428). Architect drafts the ADR-362 change (local: empty; remote: all languages; nl/de/el to Pages). Claude-webui implements; gh-pages push is a later action with separate approval at execution.
+<!-- SECTION:NOTES:END -->
