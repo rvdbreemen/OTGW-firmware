@@ -19734,6 +19734,56 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-430",
+      "title": "The names of the Dallas sensors stay in their own file, dallas_labels.ini, not in the settings file (amends ADR-020 and ADR-033)",
+      "path": "ADR-430-the-names-of-the-dallas-sensors-stay-in-their-own-file-dallas-labels-ini-not-in-the-settings-file-amends-adr-020-and-adr-033.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "The names of the Dallas sensors stay in /dallaslabels.ini, a file of their own on LittleFS (the file system in the fl...",
+      "topics": [
+        "backup",
+        "dallas-sensors",
+        "settings"
+      ],
+      "aliases": [
+        "dallas_labels.ini",
+        "sensor names"
+      ],
+      "components": [
+        "Dallas sensors",
+        "Web UI sensor names"
+      ],
+      "symbols": [
+        "loadDallasLabels",
+        "saveDallasLabel",
+        "updateAllDallasLabels"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the names in /dallaslabels.ini, and name that file wherever the documentation speaks about a backup of the names.",
+          "Keep the file in KEEPLIST, so that an update of the file system does not lose the names."
+        ],
+        "must_not": [
+          "Write the names to the settings file as well. Two places could then disagree."
+        ],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20188,6 +20238,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-020",
+      "target": "ADR-430",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-021",
       "target": "ADR-006",
       "type": "related",
@@ -20472,6 +20528,12 @@
     {
       "source": "ADR-033",
       "target": "ADR-034",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-033",
+      "target": "ADR-430",
       "type": "related",
       "resolved": true
     },
@@ -32946,6 +33008,30 @@
     {
       "source": "ADR-429",
       "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-008",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-020",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-033",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-298",
       "type": "related",
       "resolved": true
     }
