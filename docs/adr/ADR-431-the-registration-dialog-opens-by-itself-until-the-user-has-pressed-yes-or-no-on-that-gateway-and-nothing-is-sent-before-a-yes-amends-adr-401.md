@@ -62,6 +62,7 @@ On 2026-12-29 Robert decided that a gateway is also registered when the user doe
 | 14:18, interactive | "akkoord met voorstel adr 431" | The text of that moment, with skipping the step in the wizard as no answer |
 | 14:20, interactive | "Ja" | ADR-429 stays as it is |
 | 14:21, interactive | "B" | The registrations of the versions with the old rule are removed from the server after the release of 2.0.2, see point 9. An earlier "A" (14:19) does not count, because the question named 30 days instead of 24 months |
+| 14:34, interactive | "extra vraag: ja" | A gateway that was registered without an answer gets the dialog too, with a sentence that says so |
 
 The first text of this record had the rule of 29 December. It never became Accepted.
 
@@ -80,6 +81,7 @@ The browser registers a gateway only after the user has pressed yes, and the dia
 7. **The setup wizard has the same two buttons,** and no switch. Nothing is chosen beforehand. A user who leaves the wizard without pressing one of them has given no answer, so nothing is stored or sent and the dialog comes later. This replaces "skipping the step switches sharing off" of ADR-401.
 8. **The same on every board**, also on a board without PSRAM (external pseudo-static memory).
 9. **The registrations of the old rule go.** After the release of 2.0.2 the registrations that came from 2.0.1-beta.2 up to and including v2.0.1, and from the betas of 2.0.2 without this change, are removed from the server once. Until then they stay. Older registrations stay. This includes gateways whose user did press a button, because a registration does not show that. The removal itself needs a separate yes from Robert at that moment.
+10. **Who was registered without an answer is told so.** Such a gateway has no stored answer, so it gets the dialog like any other. The dialog then has one more sentence: a registration has already been sent. *How the page knows it is worked out by Claude-docs:* the gateway has reported a version (`statisticsreported`) and has no answer (`statisticsasked` is false).
 
 What is sent, the ID, how long a new registration is kept and how a user asks for removal do not change (ADR-401). While remote telemetry is on, ADR-429 holds without a change: the gateway is registered, the switch is locked and the dialog is not shown.
 
@@ -118,6 +120,7 @@ Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What 
 - Read the answer from the gateway, not from the browser.
 - Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.
 - Say in the dialog what is sent, and where the choice can be changed.
+- Say in the dialog that a registration has already been sent, when that happened without an answer.
 
 ### Must Not
 
