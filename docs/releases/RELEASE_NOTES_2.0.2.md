@@ -13,7 +13,6 @@ Fixes and improvements:
 - USB-serial: the `IO 11 is not set as GPIO` line flood from a closed thermostat port is gone (GH #754, TASK-3950).
 - USB-serial: the Arduino core error lines are left out of the image (CORE_DEBUG_LEVEL=0) and our own two boot lines are printed directly; the image is about 50 KB smaller (TASK-3799, ADR-389).
 - Safeboot updater: a failed upload reports how many bytes were sent and how long it took (TASK-3379).
-- Filesystem OTA: a missing `reboot_count.txt` and `reboot_log.txt` are filled from the RTC snapshot before it is wiped (TASK-3385).
 - Registration: an explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is a registration sent; old answers from before 2.0.2 (old yes and old no) no longer count, so every gateway is asked again (TASK-3955, ADR-430, ADR-431). Registrations from before 2.0.2 are removed from the server after this release (TASK-3963, separate approval at execution).
 - Internal/tooling: the commit-msg gate requires the updated task markdown in the same commit (TASK-3972); undefined-test fix (TASK-3964); new SAT loop research (TASK-3961, 3965, 3966); scratch-clone backlog guide (TASK-3962); docs and ADR work (ADR-432, ADR-435, ADR-436, TASK-3891).
 
@@ -24,7 +23,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 - No native-speaker review of the 17 new EU language packs (machine translated; sk and ga are single-pass). TASK-3934 stays open for that.
 - The language choice for nl, de and el from GitHub Pages can only be benched after the Pages publication; until then those languages fall back to English on the device.
-- TASK-3948 (self-tune threshold 0.3 C) and TASK-3945 (SAT PWM pause) rely on their bench and field signal; the PSRAM-less OTA fix (TASK-3385) has its host test and its bench open (AC2). TASK-3950 AC2 waits on the bench with the released build.
+- TASK-3948 (self-tune threshold 0.3 C) and TASK-3945 (SAT PWM pause) rely on their bench and field signal; TASK-3385 (PSRAM-less OTA counter/log restore) is NOT in this release (no code/test yet; open). TASK-3950 AC2 waits on the bench with the released build.
 - TASK-3379 AC1 is accepted with a waiver: the update-page path was not tested on a unit; poor WiFi can still cause the Empty-reply error; safeboot still closes at 5 s.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
 

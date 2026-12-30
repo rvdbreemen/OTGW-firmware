@@ -27,7 +27,6 @@ Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languag
 
 - **USB-serial**: the `IO 11 is not set as GPIO` line flood from a closed thermostat port is gone (GH #754, TASK-3950).
 - **Safeboot updater**: a failed upload reports bytes sent and duration (TASK-3379).
-- **Filesystem OTA**: a missing `reboot_count.txt` and `reboot_log.txt` are filled from the RTC snapshot before it is wiped (TASK-3385).
 
 ### Tooling
 
