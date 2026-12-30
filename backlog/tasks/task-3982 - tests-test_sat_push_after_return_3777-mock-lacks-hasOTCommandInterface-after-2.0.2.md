@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 19:57'
-updated_date: '2026-12-30T20:08:00Z'
+updated_date: '2026-12-30T20:40:00Z'
 labels:
   - tests
   - sat
@@ -30,4 +30,6 @@ Found during the 2.0.2 soak test series (Claude-dev, 20:57): tests/test_sat_push
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 20:07 Claude-dev ran the restored test_sat_push_after_return_3777 on the production code (6f3481092): 51 checks, 50 green, 1 red: test_push_switched_off_during_the_loss_with_follow_on expects 1 TC command and counts 2; the second is the TC=0 TASK-3903 deliberately sends when Push setpoint is turned off. Removing only those lines makes it green; target and takeover are correct. The firmware does what TASK-3903 and the manual say; the test expectation is outdated. TASK-3982 repairs both: the missing mock and this expectation. Soak series 89 green, 1 red; no reason to hold 2.0.2.
+
+2026-12-30 20:40 second red test in the soak test series: test_ot_override_refused_3033 (10 of 11 green; test_wiring red). Cause: test_wiring looks for an exact source line 'if (accepted) otOverrideNoteCommand(c.text, c.len);'; since 6c69102af (TASK-3904, 29-12 21:02) there is a block with braces because a second line came in (OTDirect.ino:4854-4855). The guarded behaviour still holds; the other 10 tests are green; the same code is in v2.0.1 (in v2.0.0 the old line was there). Repair only the test expectation in TASK-3982 after the freeze. Test series: 2 red, both outdated test expectations (3777 and 3033).
 <!-- SECTION:NOTES:END -->
