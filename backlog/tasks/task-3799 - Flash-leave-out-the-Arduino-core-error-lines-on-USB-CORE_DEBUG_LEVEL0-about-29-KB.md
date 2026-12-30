@@ -4,9 +4,10 @@ title: >-
   Flash: leave out the Arduino core error lines on USB (CORE_DEBUG_LEVEL=0),
   about 29 KB
 status: To Do
-assignee: []
+assignee:
+  - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T15:12:00Z'
+updated_date: '2026-12-30T15:14:00Z'
 labels:
   - flash-size
   - build
@@ -58,4 +59,6 @@ Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, r
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
 
 2026-12-30 16:11: moved forward as the first flash-saving task straight after the TASK-3950 bench, before other firmware lanes like 3955/3945/3948/3968: the beta.7 image is 2372128 B and check_app_size fails above 98 % = 2376335 B, so only 4207 B remain; ADR-389 gives about 29 KB. TASK-3797 (check_flash_growth, ADR-390) stays 2.1.0 unless Robert says otherwise.
+
+2026-12-30 16:13: assignee Claude-dev-2. Dependencies 3797/3749 are no blocker: 3797 is the growth limit (does not exist yet; AC8 'lower the baseline' is adjusted or deferred until 3797 exists; AC11 evaluate-log_e-check can run); 3749 (WiFiManager debug, about 6 KB) stays separate on 2.1.0 unless Robert says otherwise. TASK-3799 may only LAND after the TASK-3950 bench step 2 on beta.10 has a PASS (otherwise the error line that TASK-3950 must prove disappears); the implementation and branch can start earlier.
 <!-- SECTION:NOTES:END -->

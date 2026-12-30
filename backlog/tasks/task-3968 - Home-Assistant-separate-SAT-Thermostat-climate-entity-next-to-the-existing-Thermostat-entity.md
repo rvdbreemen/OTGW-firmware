@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 15:07'
-updated_date: '2026-12-30T15:07:00Z'
+updated_date: '2026-12-30T15:14:00Z'
 labels:
   - ha
   - mqtt
@@ -28,3 +28,9 @@ Robert chose B (16:06, his words: 'Dan doen we B, een aparte SAT Thermostaat kaa
 - [ ] #2 The existing Thermostat entity stays Off without a thermostat (ADR-156 unchanged).
 - [ ] #3 ADR-248 is amended or superseded; MQTT.md, discovery JSON and MQTT topic list tests are updated; build and bench done.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 16:13 Robert answered interactively 'ja' on ADR-435 point 1: the new SAT Thermostat card may switch SAT on and off (Home Assistant shows those buttons; the price: 'turn all thermostats off' also turns SAT off; 'heat' lifts a safety stop). ADR-435 stays Proposed until points 2 and 3 and the reference rule in ADR-248 are answered.
+<!-- SECTION:NOTES:END -->
