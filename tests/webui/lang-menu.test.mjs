@@ -220,3 +220,19 @@ test('an Italian browser without internet stays English and works', { skip }, as
     assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), null);
   } finally { await h.close(); }
 });
+
+test('language search box filters the 22 entries, scrolls, and Enter selects the first match', { skip }, async () => {
+  const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` });
+  try {
+    assert.ok(await h.until(`!!document.querySelector('.lang-search-input') && !!document.querySelector('details.lang-menu')`));
+    await h.evalJs(`document.querySelector('details.lang-menu summary').click()`);
+    assert.equal(await h.evalJs(`document.querySelector('details.lang-menu').open`), true, 'summary opens it');
+    const sc = await h.evalJs(`(function(){var u=document.querySelector('details.lang-menu ul');return [u.scrollHeight,u.clientHeight];})()`);
+    assert.ok(sc[0] > sc[1], 'the 22-entry list scrolls: ' + JSON.stringify(sc));
+    await h.evalJs(`(function(){var i=document.querySelector('.lang-search-input'); i.value='neder'; i.dispatchEvent(new Event('input'));})()`);
+    const vis = await h.evalJs(`[].slice.call(document.querySelectorAll('details.lang-menu ul li a[data-lang]')).filter(function(a){return !a.closest('li').hidden;}).map(function(a){return a.getAttribute('data-lang');})`);
+    assert.deepEqual(vis, ['nl'], 'neder matches only Nederlands');
+    await h.evalJs(`document.querySelector('.lang-search-input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);
+    assert.ok(await h.until(`localStorage.getItem('otgw.lang')==='nl'`), 'Enter picks the first match');
+  } finally { await h.close(); }
+});

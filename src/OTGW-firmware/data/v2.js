@@ -2509,6 +2509,47 @@
         menu.removeAttribute('open');
       });
     });
+    // Language menu with many packs: the list scrolls (v2.css) and this box on top filters it by native
+    // name, English name, code or country. The input is in v2.html; its label is the existing language key.
+    var aliases = { en: 'english uk britain england', nl: 'dutch netherlands holland', de: 'german germany deutschland',
+      el: 'greek greece', it: 'italian italy', es: 'spanish spain espana', pt: 'portuguese portugal',
+      da: 'danish denmark', sv: 'swedish sweden', fi: 'finnish finland', cs: 'czech czechia', sk: 'slovak slovakia',
+      sl: 'slovenian slovenia', hr: 'croatian croatia', hu: 'hungarian hungary', ro: 'romanian romania',
+      bg: 'bulgarian bulgaria', et: 'estonian estonia', lv: 'latvian latvia', lt: 'lithuanian lithuania',
+      mt: 'maltese malta', ga: 'irish ireland gaeilge' };
+    var search = menu.querySelector('.lang-search-input');
+    var langItems = [];
+    menu.querySelectorAll('ul > li').forEach(function (li) {
+      var a = li.querySelector('a[data-lang]');
+      if (a) {
+        var code = (a.getAttribute('data-lang') || '').toLowerCase();
+        a.setAttribute('data-lang-hay', [li.textContent || '', code, aliases[code] || ''].join(' ').toLowerCase());
+        langItems.push(li);
+      }
+    });
+    function filterLang() {
+      if (!search) return;
+      var words = (search.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      langItems.forEach(function (li) {
+        var a = li.querySelector('a[data-lang]');
+        var hay = (a && a.getAttribute('data-lang-hay')) || '';
+        var ok = words.every(function (w) { return hay.indexOf(w) !== -1; });
+        if (ok) li.removeAttribute('hidden'); else li.setAttribute('hidden', '');
+      });
+    }
+    if (search) {
+      search.addEventListener('input', filterLang);
+      search.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter') return;
+        ev.preventDefault();
+        var first = langItems.filter(function (li) { return !li.hasAttribute('hidden'); })[0];
+        var pick = first && first.querySelector('a[data-lang]');
+        if (pick) pick.click();
+      });
+    }
+    menu.addEventListener('toggle', function () {
+      if (menu.hasAttribute('open') && search) { search.value = ''; filterLang(); search.focus(); }
+    });
     document.addEventListener('pointerdown', function (ev) {
       if (menu.hasAttribute('open') && !menu.contains(ev.target)) menu.removeAttribute('open');
     });

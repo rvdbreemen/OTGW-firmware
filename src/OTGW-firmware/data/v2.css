@@ -75,8 +75,13 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .lang-menu .flag-se{background-image:url(flags/se.svg)} .lang-menu .flag-fi{background-image:url(flags/fi.svg)} .lang-menu .flag-cz{background-image:url(flags/cz.svg)} .lang-menu .flag-sk{background-image:url(flags/sk.svg)} .lang-menu .flag-si{background-image:url(flags/si.svg)} .lang-menu .flag-hr{background-image:url(flags/hr.svg)} .lang-menu .flag-hu{background-image:url(flags/hu.svg)} .lang-menu .flag-ro{background-image:url(flags/ro.svg)} .lang-menu .flag-bg{background-image:url(flags/bg.svg)} .lang-menu .flag-ee{background-image:url(flags/ee.svg)} .lang-menu .flag-lv{background-image:url(flags/lv.svg)} .lang-menu .flag-lt{background-image:url(flags/lt.svg)} .lang-menu .flag-mt{background-image:url(flags/mt.svg)} .lang-menu .flag-ie{background-image:url(flags/ie.svg)}
 /* TASK-3566 (ADR-362): a pack fetched from GitHub Pages is marked in the menu */
 .lang-menu .net{font-size:.75em;opacity:.7;margin-left:auto;padding:0 .4em}
-  .lang-menu ul{position:absolute;right:0;top:calc(100% + 6px);z-index:41;list-style:none;margin:0;padding:6px;min-width:190px;
+  .lang-menu ul{position:absolute;right:0;top:calc(100% + 6px);z-index:41;list-style:none;margin:0;padding:6px;min-width:210px;max-width:calc(100vw - 16px);
+    max-height:min(70vh,460px);overflow-y:auto;overscroll-behavior:contain;
     background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-dropdown)}
+  .lang-menu li.lang-search{position:sticky;top:-6px;z-index:2;margin:-6px -6px 4px;padding:6px;background:var(--panel);border-bottom:1px solid var(--border);border-radius:12px 12px 0 0}
+  .lang-menu .lang-search-input{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel-2);color:var(--text);font:inherit;font-size:.9rem}
+  .lang-menu .lang-search-input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .lang-menu li[hidden]{display:none}
   .lang-menu li a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;min-height:40px;
     color:var(--text);text-decoration:none;font-weight:600;font-size:.95rem}
   .lang-menu li a:hover{background:var(--panel-2)}
