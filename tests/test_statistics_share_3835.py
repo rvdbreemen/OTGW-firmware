@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TASK-3835 (ADR-401): what the gateway stores and answers about its registration.
+"""TASK-3835 (ADR-401) and TASK-3955 (ADR-431): what the gateway stores and answers about its registration.
 
 Compiles the REAL src/OTGW-firmware/StatisticsShare.h, the REAL postStatistics() (cut from restAPI.ino) and the REAL JSON reader
 (cut from jsonStuff.ino) against a small NVS stand-in that can fail, and "boots" it a number of times.
@@ -34,6 +34,8 @@ enum { ESP_OK = 0, ESP_FAIL = -1, ESP_ERR_NVS_NOT_FOUND = 0x1102, ESP_ERR_NVS_IN
 enum { NVS_READONLY = 0, NVS_READWRITE = 1 };
 inline std::map<std::string, std::string> g_nvs;                 // survives a "boot"; empty = the namespace does not exist
 inline bool g_open = true, g_read = true, g_write = true, g_commit = true;
+inline std::string g_badread, g_badwrite;                        // TASK-3955: only this key fails
+inline int g_left = -1;                                          // so many writes still land, then the power is gone; -1 = no limit
 inline int g_writes = 0, g_rw = 0;                               // g_rw: opens for writing; the real one creates the namespace then
 inline esp_err_t nvs_open(const char *ns, int mode, nvs_handle_t *h) {
   *h = mode; if (mode == NVS_READWRITE) g_rw++;
@@ -42,7 +44,7 @@ inline esp_err_t nvs_open(const char *ns, int mode, nvs_handle_t *h) {
 }
 inline void nvs_close(nvs_handle_t) {}
 inline esp_err_t nvs_get_u8(nvs_handle_t, const char *k, uint8_t *v) {
-  if (!g_read) return ESP_FAIL;
+  if (!g_read || g_badread == k) return ESP_FAIL;
   auto it = g_nvs.find(k); if (it == g_nvs.end()) return ESP_ERR_NVS_NOT_FOUND;
   *v = (uint8_t)it->second[0]; return ESP_OK;
 }
@@ -53,7 +55,8 @@ inline esp_err_t nvs_get_str(nvs_handle_t, const char *k, char *v, size_t *n) {
   *n = it->second.size() + 1; memcpy(v, it->second.c_str(), *n); return ESP_OK;
 }
 inline esp_err_t put(nvs_handle_t h, const char *k, const std::string &v) {
-  if (!g_write || h != NVS_READWRITE) return ESP_FAIL;
+  if (!g_write || h != NVS_READWRITE || g_badwrite == k || g_left == 0) return ESP_FAIL;
+  if (g_left > 0) g_left--;
   g_nvs[k] = v; g_writes++; return ESP_OK;
 }
 inline esp_err_t nvs_set_u8(nvs_handle_t h, const char *k, uint8_t v) { return put(h, k, std::string(1, (char)v)); }
@@ -116,7 +119,8 @@ static void post(const char *name, const char *field, const char *body) {
 static void sw(const char *v) { post("-", "statistics", (std::string("{\"name\":\"statistics\",\"value\":") + v + ",\"source\":\"card\"}").c_str()); }
 static void rep(const char *v) { post("-", "statisticsreported", (std::string("{\"name\":\"statisticsreported\",\"value\":\"") + v + "\",\"source\":\"card\"}").c_str()); }
 static void run() { statshare::loop(_SEMVER_FULL); }
-static void fresh() { g_nvs.clear(); g_open = g_read = g_write = g_commit = true; g_run = "2.0.0-beta.876+1a2b3c4"; boot(); }
+static void raw(const char *k, int v) { g_nvs[k] = std::string(1, (char)v); }   // what another release left in NVS
+static void fresh() { g_nvs.clear(); g_badread = g_badwrite = ""; g_left = -1; g_open = g_read = g_write = g_commit = true; g_run = "2.0.0-beta.876+1a2b3c4"; boot(); }
 int main() {
   statshare::Live before{_SEMVER_FULL}; printf("unread share=%d\n", before.share);
   fresh(); show("new"); run(); show("newloop");
@@ -146,6 +150,27 @@ int main() {
   fresh(); sw("true"); rep("2.0.0-beta.876"); run(); show("id0"); statshare::forgetReported(); show("id1"); boot(); show("id2");
   rep("2.0.0-beta.876"); statshare::forgetReported(); run(); show("idlate");
   rep("2.0.0-beta.876"); run(); g_write = false; statshare::forgetReported(); show("idnowrite");
+  // TASK-3955: 2.0.1 and older store only "share"; o = that old answer, n = the new one
+  for (int o = 0; o < 2; o++) {
+    const std::string t = o ? "yes" : "no";
+    fresh(); raw("share", o); g_nvs["reported"] = "2.0.1"; g_run = "2.0.2+5"; boot(); show(("old" + t).c_str()); run(); show(("old" + t + "loop").c_str());
+    for (int n = 0; n < 2; n++) {
+      const std::string u = t + (n ? "yes" : "no");
+      fresh(); raw("share", o); boot(); sw(n ? "true" : "false"); run(); boot(); show(("new" + u).c_str());
+      printf("key%s share=%d\n", u.c_str(), g_nvs["share"][0]);
+      raw("share", 1 - n); boot(); show(("down" + u).c_str());                    // 2.0.1 stored the other answer
+      raw("share", n); boot(); show(("same" + u).c_str());                        // 2.0.1 stored the same answer
+      fresh(); raw("share", o); boot(); g_badwrite = "answer"; sw(n ? "true" : "false"); run(); show(("cut" + u).c_str());
+      g_badwrite = ""; boot(); show(("cutboot" + u).c_str());
+      fresh(); raw("share", o); boot(); g_left = 1; sw(n ? "true" : "false"); run(); g_left = -1; boot(); show(("power" + u).c_str());
+      printf("powerkey%s share=%d\n", u.c_str(), g_nvs["share"][0]);
+      fresh(); sw(o ? "true" : "false"); run(); g_badwrite = "answer"; sw(n ? "true" : "false"); run(); show(("half" + u).c_str());
+      g_badwrite = ""; boot(); show(("halfboot" + u).c_str());                     // a second answer to the new question, half written
+    }
+    fresh(); raw("share", o); raw("answer", o); boot(); show(("earlier" + t).c_str());   // the answer to a question with a lower number
+    fresh(); sw(o ? "true" : "false"); run(); g_badread = "answer"; boot(); show(("badmark" + t).c_str());
+    g_badread = ""; boot(); show(("goodmark" + t).c_str());
+  }
   return 0;
 }
 """
@@ -249,6 +274,44 @@ class Share(unittest.TestCase):
             self.assertEqual(self.st(name), ("on", "-"), name)
         self.assertEqual(self.st("idnowrite"), ("on", "2.0.0-beta.876"), "page and store stay equal")
 
+    def test_12_an_answer_from_before_2_0_2_does_not_count(self):
+        for name in ("oldyes", "oldno", "oldyesloop", "oldnoloop", "earlieryes", "earlierno"):
+            self.assertEqual(self.r[name]["share"], "never", name)
+            self.assertEqual(self.r[name]["writes"], "0", name)
+        self.assertEqual(self.r["oldyes"]["rep"], "2.0.1", "the last registered release is not an answer and stays")
+
+    def test_13_the_new_answer_stays_after_a_restart(self):
+        for old in ("yes", "no"):
+            for new, share in (("yes", "on"), ("no", "off")):
+                self.assertEqual(self.r["new" + old + new]["share"], share, old + new)
+                self.assertEqual(self.r["key" + old + new]["share"], "1" if new == "yes" else "0", "2.0.1 reads the last answer")
+
+    def test_14_an_answer_changed_by_an_older_release_is_asked_again(self):
+        for old in ("yes", "no"):
+            for new, share in (("yes", "on"), ("no", "off")):
+                self.assertEqual(self.r["down" + old + new]["share"], "never", old + new)
+                self.assertEqual(self.r["same" + old + new]["share"], share, old + new)
+
+    def test_15_a_half_written_answer_never_counts(self):
+        for old, share in (("yes", "on"), ("no", "off")):
+            for new in ("yes", "no"):
+                self.assertEqual(self.r["cut" + old + new]["share"], "never", old + new)
+                self.assertEqual(self.r["cutboot" + old + new]["share"], "never", old + new)
+                self.assertEqual(self.r["half" + old + new]["share"], share, "the state in RAM changes only after both writes")
+                self.assertEqual(self.r["halfboot" + old + new]["share"], share if old == new else "never", old + new)
+
+    def test_15b_the_power_goes_after_the_first_write(self):
+        """Whatever key is written first: the user is asked again, and 2.0.1 would follow the answer that was pressed."""
+        for old in ("yes", "no"):
+            for new in ("yes", "no"):
+                self.assertEqual(self.r["power" + old + new]["share"], "never", old + new)
+                self.assertEqual(self.r["powerkey" + old + new]["share"], "1" if new == "yes" else "0", old + new)
+
+    def test_16_an_unreadable_mark_is_not_a_missing_one(self):
+        for old, share in (("yes", "on"), ("no", "off")):
+            self.assertEqual(self.r["badmark" + old]["share"], "hidden", old)
+            self.assertEqual(self.r["goodmark" + old]["share"], share, old)
+
 
 class Wiring(unittest.TestCase):
     def test_1_settings_answer(self):
@@ -257,6 +320,9 @@ class Wiring(unittest.TestCase):
         self.assertIsNotNone(m, "the keys are left out while the store is unread")
         self.assertEqual(re.findall(r'add\w+\(F\("(\w+)"\)', m.group(1)), ["statistics", "statisticsasked", "statisticsreported"])
         self.assertEqual(len(re.findall(r'F\("statistics(?:asked|reported)?"\)', rest)), 3)
+        # TASK-3955: on only after a yes; never answered is off and not asked yet
+        self.assertIn('addBool(F("statistics"), live->stats.share == statshare::SHARE_ON, "b");', m.group(1))
+        self.assertIn('addBool(F("statisticsasked"), live->stats.share != statshare::SHARE_NEVER, "b");', m.group(1))
 
     def test_2_post_order(self):
         rest = read("restAPI.ino")

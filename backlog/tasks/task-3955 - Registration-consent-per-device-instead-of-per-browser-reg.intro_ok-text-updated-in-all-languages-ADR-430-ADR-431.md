@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T13:25:00Z'
-updated_date: '2026-12-30T16:56:33Z'
+updated_date: '2026-12-30T18:37:22Z'
 field_updated_at:
   status: '2026-12-30T16:56:33.118Z'
   assignee: '2026-12-30T16:56:33.119Z'
-  content: '2026-12-30T16:56:33.119Z'
+  content: '2026-12-30T18:37:22.603Z'
 labels:
   - registration
   - webui
@@ -77,4 +77,14 @@ Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') 
 - Not verified: the new answer and wizard tests on the old page (red run still to do for AC5), a build and its image size, a real unit, a screen reader, a gateway with an answer from before 2.0.2.
 - All ACs stay open until the build with the firmware part has been on the bench.
 - Next: firmware sha from Claude-dev, one build with both parts, bench.
+
+2026-12-30 19:37 Claude-dev-2: the firmware part is done, beta.15, lane/claude-3955-fw, on top of the page part (beta.13) and TASK-3969 (beta.14). Design and first version by Claude-dev, agreed with Claude-architect and Claude-webui (ADR-431).
+- NVS has a second key, "answer" = question number * 2 + the answer. The stored answer counts only when both keys fit. An old yes or an old no from before 2.0.2 has no such key, so statistics and statisticsasked are both false and the question comes again.
+- The answer is written first and "answer" after it. A power cut between the two asks again; it never turns an old yes into a new one.
+- After going back to 2.0.1 that release follows the last answer. If the user changes the answer there, 2.0.2 asks again after the upgrade.
+- /api/v2/settings gives statistics = true only after a yes; before, it was also true for a gateway that was never asked (TASK-3941). The field names did not change. The API documents and the manual (en, nl) say so.
+- AC3: no new setting, but there is a small C++ change, because the field that existed cannot tell an old answer from a new one.
+- Evidence: test_statistics_share_3835 has 6 of 21 tests red on the code of before and 21 of 21 green on the change. Three deliberate mistakes (the writes in the other order, only the question number compared, a read error taken as a missing key) each turn it red. test_settings_whitelist 4, test_rest_chunked_determinism 11, test_manual_generated 4 OK; evaluate --quick 116 passed, 1 warning, 0 failed.
+- Not verified: a build and its size, a real unit (real NVS, the upgrade from 2.0.1 with an old yes and an old no), the page tests on this firmware. registration-answer-3955.test.mjs still imitates statistics = true for a gateway that was never asked; the firmware now gives false there.
+- Next: Claude-webui runs the registration page tests on this commit, then one build with all parts, then the bench.
 <!-- SECTION:NOTES:END -->
