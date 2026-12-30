@@ -135,11 +135,12 @@
   }
 
   // ---------- languages (TASK-1689, ADR-219/220/221) ----------
-  // English is built in (I18N_EN) and is the per-key fallback. NL, DE and EL ship as
-  // gzipped packs on LittleFS, fetched as i18n/<lang>.json (relative, so it also
-  // works behind a reverse proxy). TASK-3566 (ADR-362): packs that do not fit on
-  // LittleFS (I18N_REMOTE, listed in i18n/packs.json) are fetched by the browser from
-  // the firmware repo's GitHub Pages, only after the user chose them in the menu. Packs and I18N_EN use the i18next v4 JSON format:
+  // English is built in (I18N_EN) and is the per-key fallback. The packs of all
+  // other languages (I18N_REMOTE, listed in i18n/packs.json) are fetched by the browser
+  // from the firmware repo's GitHub Pages (ADR-362, ADR-428, ADR-436); without internet
+  // the page stays English. A pack that packs.json lists as local would come gzipped from
+  // LittleFS as i18n/<lang>.json (relative, so it also works behind a reverse proxy);
+  // since TASK-3969 there is none. Packs and I18N_EN use the i18next v4 JSON format:
   // nested keys addressed as 'nav.settings', {{name}} placeholders, CLDR plural
   // suffixes (_one, _other, ...). The language is the localStorage override
   // 'otgw.lang', else the first supported navigator.languages base tag, else English.
@@ -2275,7 +2276,7 @@
     }
   };
   var I18N_LANGS = ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga'];
-  var I18N_REMOTE = ['it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga'];   // TASK-3566 (ADR-362): must match "remote" in i18n/packs.json
+  var I18N_REMOTE = ['nl', 'de', 'el', 'it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga'];   // ADR-362, ADR-436: must match "remote" in i18n/packs.json
   var I18N_PAGES = 'https://rvdbreemen.github.io/OTGW-firmware/';
   var i18nLang = 'en';
   var i18nPack = null;
@@ -2327,7 +2328,7 @@
 
   // Some t() output reaches innerHTML or an attribute value, so a pack from another origin may carry no markup of its
   // own (security reviews, TASK-3566): a remote string keeps only the tags of its English string, the same tags in the
-  // same order, and no other '<'; outside those tags '"', '>' and 'outside those tags '"', '>' and '&' appear only as often as in the English string, and' appear at most as often as in the English string, and
+  // same order, and no other '<'; outside those tags '"', '>' and '&' appear at most as often as in the English string, and
   // an apostrophe becomes the typographic one, so the string cannot close an attribute. A key without English
   // (settings.help.*, English in the firmware) counts as English without tags or those characters. Anything else is
   // dropped, so English shows for that key.

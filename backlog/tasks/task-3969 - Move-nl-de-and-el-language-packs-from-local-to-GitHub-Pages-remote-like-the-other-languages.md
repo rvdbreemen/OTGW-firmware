@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T15:15:00Z'
-updated_date: '2026-12-30T16:08:48Z'
+updated_date: '2026-12-30T18:24:30Z'
 field_updated_at:
   status: '2026-12-30T16:08:48.297Z'
   assignee: '2026-12-30T16:08:48.297Z'
-  content: '2026-12-30T16:08:48.297Z'
+  content: '2026-12-30T18:24:30.817Z'
 labels:
   - i18n
   - webui
@@ -56,4 +56,12 @@ Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in 
 - Evidence: page tests without a browser 112/112; test_build_staging 23, test_release_manifest 42, test_release_stable_manifest 14, test_check_pages_release 13, test_board_name_3839 14, test_manual_generated 4, all OK; evaluate --quick 0 failed. The v2.js of dev gives 4 failures in i18n-remote-packs-3566, the packs of dev give 1.
 - Not verified: every browser test (the changed harness has not run with Chrome), the build and the size of LittleFS, a real unit, the real Pages route.
 - Next: TASK-3955 first, then stack, bump, full tests/webui in a slot, build, bench.
+
+2026-12-30 19:25 Claude-webui: committed on lane/claude-3969 on top of TASK-3955, beta.14. The browser tests that were still to do have now run.
+- All page tests (18:24 to 19:19): 1655 tests, 1642 pass, 1 fail, 12 skipped. The language tests with a browser: 36/36.
+- The one failure is "375 px: the popover closes when its chip goes away" in header-chip-tap-3623. It is not from this change: the page of before TASK-3955 fails it too (1 of 1), the new page passes it 3 of 3 when run alone. The chip goes away 18 to 28 s after the change and the test waits 25 s.
+- Skipped: 11 tests need the built files in build/, 1 asks the real GitHub Pages.
+- After that run both commits were moved to a newer dev; the changed lines are the same, and only the light tests were repeated.
+- Not verified: the build, the size of LittleFS, a real unit, the real Pages route. All ACs stay open for that.
+- Order for the release: the packs of nl, de and el must be on GitHub Pages before the release is public (ADR-436). The push to gh-pages is for OMP.
 <!-- SECTION:NOTES:END -->

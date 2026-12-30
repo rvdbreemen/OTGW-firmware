@@ -2021,7 +2021,7 @@
     "ble_state_idle": "El gateway no está buscando porque no hay ningún sensor seleccionado. Pulsa Volver a escanear para buscar.",
     "ble_state_low_memory": "La búsqueda no puede empezar: al gateway le queda muy poca memoria libre. Lo intenta de nuevo cada minuto. Si este mensaje permanece, reinicia el gateway y pulsa Volver a escanear enseguida.",
     "ble_state_failed": "Bluetooth no se inició. Reinicia el gateway para intentarlo de nuevo.",
-    "ble_state_off": "BLE está desactivado, así que el gateway no busca. Activa primero \"Activar sensores BLE\".",
+    "ble_state_off": "BLE está desactivado, así que el gateway no busca. Activa primero “Activar sensores BLE”.",
     "ble_clear": "Borrar lista",
     "ble_clear_confirm": "Pulsa de nuevo para borrar todo",
     "ble_none": "Aún no se ha detectado ningún sensor BLE. Pulsa Volver a escanear y acerca un sensor al alcance.",

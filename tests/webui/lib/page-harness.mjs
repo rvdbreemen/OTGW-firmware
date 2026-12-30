@@ -16,6 +16,8 @@ export const DATA = process.env.OTGW_DATA_DIR || path.join(HERE, '..', '..', '..
 // TASK-3570: the web fonts live on the OTGW site; the harness answers those requests from these copies.
 export const FONT_ORIGIN = 'https://otgw.vandenbreemen.net';
 export const COLLECTOR_ORIGIN = 'https://telemetry.vandenbreemen.net';   // TASK-3835
+// TASK-3969 (ADR-436): v2.html fetches its language packs from here; see answerPages() below.
+export const PAGES_ORIGIN = 'https://rvdbreemen.github.io';
 export const FONT_DIR = path.join(HERE, '..', 'fonts');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 export const CHROME = [
@@ -126,7 +128,7 @@ export async function startPage(opts = {}) {
   const started = {};
   try { return await openPage(opts, started); } catch (e) { if (started.stop) await started.stop(); throw e; }
 }
-async function openPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local', collector }, started) {
+async function openPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local', packs = 'local', collector }, started) {
   const log = [];
   let PORT = 0;
   // TASK-3835: the page can send a registration to the server of the project. No test may reach that server: Chrome cannot
@@ -216,7 +218,7 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
     if (m.method && (m.method.startsWith('Network.') || m.method === 'Runtime.consoleAPICalled')) events.push(m);
     if (m.method === 'Runtime.exceptionThrown') exceptions.push(JSON.stringify(m.params.exceptionDetails).slice(0, 300));
-    if (m.method === 'Fetch.requestPaused') answerFont(m.params);
+    if (m.method === 'Fetch.requestPaused') (m.params.request.url.startsWith(PAGES_ORIGIN + '/') ? answerPages : answerFont)(m.params);
   });
   // TASK-3570 (ADR-361): ds-tokens.css loads the fonts from the OTGW site. A test must not depend on the internet, so
   // those requests are answered here: 'local' serves the copies in tests/webui/fonts (as the site would, CORS *),
@@ -232,6 +234,21 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
     } else {
       send('Fetch.failRequest', { requestId: pr.requestId, errorReason: 'InternetDisconnected' }).catch(() => {});
     }
+  }
+  // TASK-3969: the language packs come from GitHub Pages. No test may depend on that site, so 'local' answers a pack request
+  // with what the fake device gives for /i18n/<lang>.json (the asset handler of the test: its status, its delay), and
+  // channels.json with one release tag. 'offline' fails them, as in a browser without internet. h.pagesRequests holds the
+  // addresses. A test that replaces window.fetch itself never gets here, and update.html is not touched.
+  const pagesRequests = [];
+  async function answerPages(pr) {
+    const url = pr.request.url; pagesRequests.push(url);
+    const reply = (code, body) => send('Fetch.fulfillRequest', { requestId: pr.requestId, responseCode: code, body: Buffer.from(body).toString('base64'),
+      responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }] }).catch(() => {});
+    if (packs === 'offline') { send('Fetch.failRequest', { requestId: pr.requestId, errorReason: 'InternetDisconnected' }).catch(() => {}); return; }
+    if (url === PAGES_ORIGIN + '/OTGW-firmware/channels.json') { reply(200, '{"schema":1,"stable":null,"beta":{"tag":"v0.0.0-test"}}'); return; }
+    const m = /\/OTGW-firmware\/releases\/[^/]+(\/i18n\/[a-z]+\.json)$/.exec(url);
+    if (!m) { reply(404, 'nf'); return; }
+    try { const r = await fetch(`http://${host}:${PORT}${m[1]}`); reply(r.status, Buffer.from(await r.arrayBuffer())); } catch { reply(502, 'nf'); }
   }
   // TASK-1715: every CDP call has a deadline. A headless Chrome that stops answering under load
   // otherwise hangs the test until the node test timeout with no hint of the cause.
@@ -262,7 +279,8 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
     return stalled ? null : evalJs(expr).catch(() => null);
   };
   await send('Page.enable'); await send('Runtime.enable');
-  await send('Fetch.enable', { patterns: [{ urlPattern: FONT_ORIGIN + '/*', requestStage: 'Request' }] });
+  await send('Fetch.enable', { patterns: [{ urlPattern: FONT_ORIGIN + '/*', requestStage: 'Request' }]
+    .concat(page.startsWith('/v2.html') || page === '/' ? [{ urlPattern: PAGES_ORIGIN + '/*', requestStage: 'Request' }] : []) });
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
   if (beforeScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: beforeScript });
@@ -275,5 +293,5 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
     const img = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(file, Buffer.from(img.result.data, 'base64'));
   };
-  return { PORT, log, collected, exceptions, events, fontRequests, send, evalJs, until, sleep, shot, resize, close };
+  return { PORT, log, collected, exceptions, events, fontRequests, pagesRequests, send, evalJs, until, sleep, shot, resize, close };
 }

@@ -48,7 +48,7 @@ function load(base) {
   const body =
     extractVar(SRC, 'I18N_EN') + '\n' +
     "var i18nLang = 'en', i18nPack = null, i18nWanted = 'en';\n" +
-    'var I18N_REMOTE = [];   // TASK-3566: remote packs are tested in i18n-remote-packs-3566.test.mjs\n' +
+    'var I18N_REMOTE = [];   // a pack from the gateway (none since ADR-436); remote packs are tested in i18n-remote-packs-3566.test.mjs\n' +
     'function fetch(u, o) { return globalThis.fetch(new URL(u, BASE), o); }\n' +
     ['i18nPickLang', 'i18nLookup', 'i18nString', 't', 'loadI18nPack'].map(n => extractFunction(SRC, n)).join('\n') + '\n' +
     'return { I18N_EN: I18N_EN, pick: i18nPickLang, t: t,' +

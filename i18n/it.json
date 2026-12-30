@@ -1218,7 +1218,7 @@
       "saterrormon": "Pubblicato come sat/error_monitoring. Al momento non ha altri effetti.",
       "satsolarfreezeint": "Serve a congelare l'integrale del PID durante il guadagno solare. Il firmware lo congela comunque.",
       "satmaxmodulation": "Livello di modulazione massimo che SAT invia alla caldaia (MM=), da 0 a 100 %. Predefinito 100.",
-      "satexternaltemp": "Usa una temperatura interna inviata a SAT, tramite MQTT (<prefix>/set/<node>/sat/indoor_temp, es. 20.8) o REST (POST /api/v2/sat/externaltemp). Scade dopo l'età massima del sensore.",
+      "satexternaltemp": "Usa una temperatura interna inviata a SAT, tramite MQTT (PREFIX/set/NODE/sat/indoor_temp, es. 20.8) o REST (POST /api/v2/sat/externaltemp). Scade dopo l'età massima del sensore.",
       "satpwmswitchmargin": "Una mandata sopra il setpoint PID più questo margine per 60 s passa dalla modalità continua al PWM; lo stesso margine decide se un ciclo di riscaldamento concluso conta come sovraelongazione. Da 0,5 a 5 °C, predefinito 3,0 (come il SAT di riferimento).",
       "satboilercapacity": "Potenza termica massima della caldaia in kW, da 1 a 100. Vale solo se la caldaia non la indica; un massimo indicato dalla caldaia (MsgID 15) ha la precedenza e viene salvato qui. 24 (predefinito) vale come non compilato.",
       "satboilerminpower": "Potenza termica in kW al livello di combustione più basso, da 0 a 100. Un minimo indicato dalla caldaia (MsgID 15) ha la precedenza e viene salvato qui. 0 = sconosciuta: 20 % del massimo. Con la fiamma accesa: potenza = minimo + modulazione x (massimo - minimo).",
