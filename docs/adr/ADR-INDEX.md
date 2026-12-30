@@ -413,3 +413,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-435 | Accepted | - | The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Therm... |
 | ADR-436 | Accepted | - | Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack... |
 | ADR-437 | Accepted | - | Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef... |
+| ADR-438 | Proposed | - | The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced. |
