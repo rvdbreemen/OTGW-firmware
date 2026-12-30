@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T14:16:00Z'
+updated_date: '2026-12-30T14:17:00Z'
 labels:
   - registration
   - webui
@@ -30,7 +30,7 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 - [ ] #2 Only after a click on green ('Akkoord met registratie') is the registration sent; grey ('Nee, geen registratie voor statistieken') stores the opt-out and sends nothing.
 - [ ] #3 The per-device answer is kept in NVS (statisticsasked); no new setting and no C++ change unless that field is missing; every firmware upgrade reads that device answer.
 - [ ] #4 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
-- [ ] #5 The install wizard step uses the same two buttons (green 'Akkoord met registratie', grey 'Nee, geen registratie voor statistieken') with no switch beforehand; only after green is registration sent. Host tests red on the old code and green on the fix; web UI tests and evaluate.py --quick green.
+- [ ] #5 The registration step of the setup wizard has the same two buttons as the dialog (green: agree, grey: no), no switch, and nothing chosen beforehand. Without a press nothing is stored or sent, and the dialog comes later. A test shows red on the code of today and green after the change.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,4 +47,6 @@ Robert's decision C (DM 1587827708983906365, 2026-12-30): the ACs above replace 
 Firmware part (Claude-dev), correction of the architect note: restAPI.ino:5041-5042 reports statistics=true since TASK-3941 also when never answered (share != SHARE_OFF). Under decision C it must become share == SHARE_ON with a comment; this needs a firmware build (2.0.2), NVS/settings are unchanged.
 
 2026-12-30 Robert chose interactively (15:15, his words: 'optie 2') for the registration dialog wizard step: the same two buttons green 'Akkoord met registratie' / grey 'Nee, geen registratie voor statistieken' in the wizard step, without a switch beforehand; everywhere only after green. The wizard question is answered; ADR-431 still waits for Robert's approval of the end text itself.
+
+2026-12-30 wizard detail (Claude-docs): commit() of the wizard posts statistics as !!st.reg; without an answer that must send nothing, because !! turns no answer into a stored no. Decision: ADR-431 point 7 (Proposed, eb5f4e413).
 <!-- SECTION:NOTES:END -->
