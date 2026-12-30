@@ -4328,7 +4328,7 @@ Update sensor labels. Authentication required.
 }
 ```
 
-Labels are persisted to `/dallas_labels.ini` on LittleFS and republished to MQTT.
+Labels are saved in `/dallas_labels.ini` on LittleFS. They are not published to MQTT.
 
 ---
 
