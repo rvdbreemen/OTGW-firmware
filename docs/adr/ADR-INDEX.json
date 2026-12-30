@@ -20237,7 +20237,7 @@
       "title": "The list of overrides always holds the value that the gateway put in (amends ADR-118)",
       "path": "ADR-438-the-list-of-overrides-always-holds-the-value-that-the-gateway-put-in-amends-adr-118.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced.",
       "topics": [
@@ -20268,7 +20268,7 @@
         "must_not": [
           "Store the value of a T, or of an A that is a Write-Ack.",
           "Change what isvaluevalidformastertopic() lets through.",
-          "Land the change for MsgID 56 and 57 before Robert has accepted this record."
+          "Put the change for MsgID 56 and 57 in 2.0.2."
         ],
         "exceptions": [
           "None."
@@ -23162,6 +23162,12 @@
     {
       "source": "ADR-118",
       "target": "ADR-103",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-118",
+      "target": "ADR-438",
       "type": "related",
       "resolved": true
     },

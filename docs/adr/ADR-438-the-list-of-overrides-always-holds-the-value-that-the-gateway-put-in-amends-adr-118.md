@@ -1,7 +1,7 @@
 ---
 id: "ADR-438"
 title: "The list of overrides always holds the value that the gateway put in (amends ADR-118)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-118"
 topics:
   - "overrides"
   - "mqtt"
@@ -24,6 +25,7 @@ symbols:
   - "OTOverrideKind"
   - "otOverrideStore"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -32,7 +34,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -43,6 +45,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Accepted by Robert on Discord, message 1587928852544360592: \"Q21: A in 2.0.3\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -78,7 +85,7 @@ Code references are at origin/dev 74fba93c2: `print_f88()` and `recordOTOverride
 
 The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced.
 
-**Decision Maker:** open, Robert van den Breemen decides. The proposal is by Agent: Claude (otgw-architect), after a finding of Claude-dev in TASK-3981.
+**Decision Maker:** User: Robert van den Breemen, 2026-12-30: "Q21: A in 2.0.3" (Discord message 1587928852544360592, 21:22 local time, 20:22:20 UTC). The change ships in 2.0.3, not in 2.0.2. The proposal was by Agent: Claude (otgw-architect), after a finding of Claude-dev in TASK-3981.
 
 1. **A replaced request.** When an R with a Write-Data replaced a T of the same MsgID, and differs from it, the list stores the value of the R, with the label `substituted`. The value of the T is not stored. For MsgID 27 this does not count when the PIC measures the outside temperature with its own sensor: it sends that measurement to the boiler in the same way.
 2. **An answer of the gateway.** An A is stored, with the label `answer`, only when it is a Read-Ack. A Write-Ack is never stored: it can carry the old value of the thermostat, the value of the gateway, the PIC's own maximum or no value, and the frame does not show which one. For MsgID 56 and 57 a Read-Ack counts only when the gateway had also replaced the request.
@@ -102,7 +109,7 @@ Which other A frames are an override at all is part of TASK-3981 and fits in ADR
 
 - Store the value of a T, or of an A that is a Write-Ack.
 - Change what `is_value_valid_for_master_topic()` lets through.
-- Land the change for MsgID 56 and 57 before Robert has accepted this record.
+- Put the change for MsgID 56 and 57 in 2.0.2.
 
 ### Exceptions
 
