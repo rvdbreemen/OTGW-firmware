@@ -64,6 +64,7 @@ On 2026-12-29 Robert decided that a gateway is also registered when the user doe
 | 14:21, interactive | "B" | Only the registrations of the versions with the old rule are removed. Replaced at 14:39 |
 | 14:34, interactive | "extra vraag: ja" | An extra sentence for a gateway that was registered without an answer. Replaced at 14:39 |
 | 14:39, interactive | "Kan je het eenvoudig houden, namelijk nu gewoon expliciet toestemming vragen. En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?" | All registrations from before 2.0.2 are removed, see point 9. The extra sentence is dropped |
+| 14:41, interactive | "A" | In the question of OMP-Coordinator A was: ask everybody again, also who said no. See point 10 |
 
 The first text of this record had the rule of 29 December. It never became Accepted.
 
@@ -82,6 +83,7 @@ The browser registers a gateway only after the user has pressed yes, and the dia
 7. **The setup wizard has the same two buttons,** and no switch. Nothing is chosen beforehand. A user who leaves the wizard without pressing one of them has given no answer, so nothing is stored or sent and the dialog comes later. This replaces "skipping the step switches sharing off" of ADR-401.
 8. **The same on every board**, also on a board without PSRAM (external pseudo-static memory).
 9. **All registrations from before 2.0.2 go, and the count starts again.** After the release of 2.0.2 every registration whose last reported version is older than 2.0.2, its betas included, is removed from the server once. That includes gateways whose user pressed a button, and gateways that were registered through remote telemetry. Copies, backups and derived collections go too, as far as they hold these registrations. The removal itself needs a separate yes from Robert at that moment.
+10. **Answers from before 2.0.2 no longer count.** 2.0.2 treats every gateway as not answered, whether it had stored a yes or a no, and shows the ordinary dialog. *Reading of Claude-docs:* an answer given in a beta of 2.0.2 that already has the two buttons does count, because that is the new question.
 
 What is sent, the ID, how long a new registration is kept and how a user asks for removal do not change (ADR-401). While remote telemetry is on, ADR-429 holds without a change: the gateway is registered, the switch is locked and the dialog is not shown.
 
@@ -91,6 +93,7 @@ What is sent, the ID, how long a new registration is kept and how a user asks fo
 - "A card with the same text and switch. OK answers it" becomes the two buttons.
 - The step in the setup wizard, "with the switch on", gets the two buttons and no switch. "Switching off in that step is skipping it" goes with it: the grey button is the no, and skipping is no answer.
 - "Rows go only after 24 months or on request" gets one exception: the removal of point 9.
+- A stored answer held until the user changed it. Once, at the update to 2.0.2, it no longer holds (point 10).
 
 The rest stays, and with it the Must "Send nothing before the user has pressed the button of the step or the card", "Closing the card stores nothing", and the rule to ask once more before a new field, a finer location or a new receiver is used. The code of TASK-3941 breaks the first of these and has to change.
 
@@ -98,11 +101,11 @@ The rest stays, and with it the Must "Send nothing before the user has pressed t
 
 For point 9 the server can tell the versions apart: a registration keeps the full version, with the beta number (`regRelease()`, `data/v2.js`). What the server, its derived collections and its backups hold has to be checked before the removal (ADR-328).
 
-Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What the gateway stores does not change.
+Read at origin/dev, commit 1ec2c868e. Most of it is in the web page. Point 10 needs more: the gateway must be able to tell an answer to the new question from an older one, a stored no included. `statisticsreported` cannot show that, because a gateway that said no may never have reported. How it is done (a version kept with the answer, or one reset at the update) is designed in TASK-3955. It needs a firmware build.
 
 | Now | Where | Needed |
 |---|---|---|
-| The gateway keeps "on", "off" or no entry | `StatisticsShare.h:26`, read at `:55-61` | Nothing |
+| The gateway keeps "on", "off" or no entry | `StatisticsShare.h:26`, read at `:55-61` | An answer from before 2.0.2 reads as no entry (point 10) |
 | `statistics` is true unless "off" is stored, so also without an answer; `statisticsasked` is true only after an answer | `restAPI.ino:5042-5043` | The page looks at both. The API should say `statistics` true only for a stored "on" (`share == SHARE_ON`, as before TASK-3941); else it says "on" for a gateway that is not registered. That one line needs a firmware build |
 | No answer counts as on | `regOptedOut()` and `regOwn()`, `data/v2.js:11824-11827` | Only a stored "on" counts as on |
 | The button comes once per browser | `regAskSeen()` and `regAskMark()`, key `otgw-reg-ask`, `data/v2.js:12107-12123` | Remove the key; an old one in a browser is ignored |
@@ -126,7 +129,8 @@ Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What 
 - Send, or store an answer, because the user closed the dialog, skipped the step in the wizard or did nothing.
 - Choose an answer for the user beforehand, in the dialog or in the wizard.
 - Read `statistics` without `statisticsasked`.
-- Offer the dialog again after an answer, also not because of an update.
+- Offer the dialog again after an answer to the new question, also not because of an update.
+- Send on a "yes" that was stored before 2.0.2.
 - Remove a registration that 2.0.2 or a later version sent, in the removal of point 9.
 - Use the word "toestemming", or "consent" in English, in the texts about registration that the user reads.
 
@@ -137,7 +141,7 @@ Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What 
 
 ### Verification
 
-Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default-3941.test.mjs` now checks the opposite in U1, U2 and U6 (registering without a click, and no second offer). It has to change together with the code: red on the code of today, green after it.
+Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default-3941.test.mjs` now checks the opposite in U1, U2 and U6 (registering without a click, and no second offer). It has to change together with the code: red on the code of today, green after it. The cases to cover: an old yes and an old no are both asked again, grey is a no, green is a yes, and no press sends nothing and keeps asking.
 
 ## Alternatives Considered
 
@@ -157,9 +161,10 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 **Trade-offs**
 
 - Fewer registrations than with the rule of 29 December. The number of gateways in the dashboard says less about how many are in use.
+- Who said no before 2.0.2 is asked once more, although that answer was clear.
 - A user who never answers sees the dialog in every new browser session.
 - v2.0.1 registers without an answer until it is updated. The registrations of before the removal go with point 9.
-- That removal also takes gateways out of the count whose user said yes. A gateway that never updates to 2.0.2 does not come back.
+- That removal also takes gateways out of the count whose user said yes. They come back only after a new yes in 2.0.2 or later, or while remote telemetry is on.
 - A gateway that stays on v2.0.1 and has not registered yet can still register without an answer after the removal, so new registrations from before 2.0.2 can come in.
 - Robert decided against a legal check ("ingedaan", which we read as "dropped"). This record does not say that the rule is legally sound; nobody has assessed that.
 
@@ -171,7 +176,7 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 
 - [x] **Does the step in the setup wizard get the two buttons too?** Yes. Robert, interactive, 2026-12-30, "optie 2", passed on by OMP-Coordinator.
 - [x] **What happens to the registrations from before 2.0.2?** All of them are removed after the release of 2.0.2, see point 9. Robert, interactive, 2026-12-30 14:39 UTC, passed on by OMP-Coordinator. This replaces his "B" of 14:21.
-- [ ] **Does a "yes" that a gateway stored before 2.0.2 still count?** As written, it does (point 2), so such a gateway registers again at the update to 2.0.2 without showing the dialog. That does not fit "gewoon opnieuw beginnen", and the wizard of before 2.0.2 stored a yes from a switch that was on beforehand. Advice of Claude-docs: ask those gateways once more, and keep a stored "no" as a no.
+- [x] **Do answers that a gateway stored before 2.0.2 still count?** No, neither a yes nor a no, see point 10. Robert, interactive, 2026-12-30 14:41 UTC, "A", passed on by OMP-Coordinator.
 - [x] **Does ADR-429 stay as it is?** Yes. Robert, interactive, 2026-12-30 14:20 UTC, "Ja", passed on by OMP-Coordinator.
 
 ## Related Decisions

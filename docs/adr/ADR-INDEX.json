@@ -19823,7 +19823,8 @@
           "Send, or store an answer, because the user closed the dialog, skipped the step in the wizard or did nothing.",
           "Choose an answer for the user beforehand, in the dialog or in the wizard.",
           "Read statistics without statisticsasked.",
-          "Offer the dialog again after an answer, also not because of an update.",
+          "Offer the dialog again after an answer to the new question, also not because of an update.",
+          "Send on a \"yes\" that was stored before 2.0.2.",
           "Remove a registration that 2.0.2 or a later version sent, in the removal of point 9.",
           "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
         ],
