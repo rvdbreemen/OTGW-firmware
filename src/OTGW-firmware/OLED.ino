@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OLED.ino
-**  Version  : v2.0.2-beta.10
+**  Version  : v2.0.2-beta.11
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -564,8 +564,9 @@ void initOLEDBeforeDetect() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   if (probeOLED()) {
     oledStart(false);
-    log_e("[oled] no display on the Original OTGW I2C pins, found one on %d/%d before board detection",
-          PIN_I2C_SDA, PIN_I2C_SCL);
+    // ADR-389: not log_e(), which is left out of the image (CORE_DEBUG_LEVEL=0)
+    esp_rom_printf("[oled] no display on the Original OTGW I2C pins, found one on %d/%d before board detection\r\n",
+                   PIN_I2C_SDA, PIN_I2C_SCL);
     return;
   }
   Wire.end();                                   // none there either: back to the live map

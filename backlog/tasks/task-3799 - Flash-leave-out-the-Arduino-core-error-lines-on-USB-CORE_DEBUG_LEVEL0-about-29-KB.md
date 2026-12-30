@@ -3,11 +3,14 @@ id: TASK-3799
 title: >-
   Flash: leave out the Arduino core error lines on USB (CORE_DEBUG_LEVEL=0),
   about 29 KB
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T15:19:00Z'
+updated_date: '2026-12-30T16:14:13Z'
+field_updated_at:
+  status: '2026-12-30T16:12:26.349Z'
+  content: '2026-12-30T16:14:13.392Z'
 labels:
   - flash-size
   - build
@@ -18,14 +21,17 @@ references:
   - ADR-389
 priority: high
 ordinal: 3755000
-field_updated_at:
-  content: '2026-12-29T19:44:47.486Z'
 workflow_history:
   - at: '2026-12-24T01:23:12Z'
     status: To Do
   - at: '2026-12-24T01:31:11Z'
     checked: {ac: [7]}
+  - at: '2026-12-30T16:12:26Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [11]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -44,7 +50,7 @@ Two of our own lines go through the same Arduino log call and would disappear to
 - [ ] #8 Deferred until TASK-3797 exists: the baseline of TASK-3797 is lowered in the same change (the growth limit does not exist yet; done when 3797 is built).
 - [ ] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
-- [ ] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
+- [x] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -61,4 +67,14 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large o
 2026-12-30 16:13: assignee Claude-dev-2. Dependencies 3797/3749 are no blocker: 3797 is the growth limit (does not exist yet; AC8 'lower the baseline' is adjusted or deferred until 3797 exists; AC11 evaluate-log_e-check can run); 3749 (WiFiManager debug, about 6 KB) stays separate on 2.1.0 unless Robert says otherwise. TASK-3799 may only LAND after the TASK-3950 bench step 2 on beta.10 has a PASS (otherwise the error line that TASK-3950 must prove disappears); the implementation and branch can start earlier.
 
 2026-12-30 16:18: formal dependencies 3797/3749 removed (3797 is the growth limit that does not exist yet; AC8 deferred; 3749 stays apart on 2.1.0). TASK-3799 may only land after the TASK-3950 bench step 2 gives PASS on beta.10.
+
+2026-12-30 17:12, Claude-dev-2, first commit (2.0.2-beta.11, lane/claude-3799, on top of the TASK-3950 commit). The board detection line and the display line use esp_rom_printf(), with the line end in the text because log_e() added it. The wrong comment about CORE_DEBUG_LEVEL is gone. tests/test_own_usb_lines_3799.py cuts both real pieces of code out and compiles them with log_e() as the empty macro of level 0: the old code printed nothing (red), the new code prints the exact text without [E] (7 tests OK).
+
+AC11: evaluate.py has the check 'No Arduino core log calls'. It also refuses ESP_LOGx in .ino, .cpp and .h files, because the Arduino core maps those to log_e() there (CONFIG_ARDUHAL_ESP_LOG=1). Red with log_e() put back in OLED.ino (rc 1, Failed 1), green without it (116 passed, 0 failed).
+
+AC2, read in the code and the image, not on a unit: esp_rom_printf and ets_printf, where log_e() ends, are the same ROM address 0x400005d0 (nm on the .elf of beta.7), so platformMuteUart0Console() covers the new call as well. Robert chose today (Q5, option B, passed on by the coordinator) that the flag and the hook both go into 2.0.2. Next step: the flag, then the hook (beta.12); the builds wait for the PASS of bench step 2 of TASK-3950.
+
+2026-12-30 17:14, Claude-dev-2, second commit (still 2.0.2-beta.11, only platformio.ini changes the image). env esp32-combo gets -DCORE_DEBUG_LEVEL=0; until now the core took level 1 from its sdkconfig. Read in the core and in NimBLE: going from level 1 to 0 only takes text away, no other code depends on it. The image of beta.7 has 284 texts of the form [%6u][E], 16610 B; the code around the calls comes on top. A test checks that the normal image has the flag once (red without it).
+
+AC6, half: docs/hardware/combo-esp32-s3-pinout.md says what USB still shows, taken from the code. The manual follows through Claude-docs. AC5 is still open: an error line of the ESP-IDF and a crash text have to be seen on a unit.
 <!-- SECTION:NOTES:END -->
