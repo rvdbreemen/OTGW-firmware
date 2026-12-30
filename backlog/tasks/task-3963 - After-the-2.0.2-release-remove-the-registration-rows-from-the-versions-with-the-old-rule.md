@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T18:43:00Z'
+updated_date: '2026-12-30T19:34:00Z'
 labels:
   - registration
   - tooling
@@ -67,4 +67,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 17:28 Robert's Q6/A: pre-2.0.2 rows are removed from the server after 1 February 2027 unless the user asks earlier; CHANGELOG line updated.
 
 2026-12-30 18:43 Robert answered Q10=A, Q11=A, Q12=A (DM 1587903615111008337). Q10: migration + daily cleanup approved (with the server green); Q11: dashboard release after green; Remote Telemetry stays outside. The concrete dates policy (TASK-3963/3974) applies.
+
+2026-12-30 19:34 Q17 = A (Robert): the dashboard release (TASK-3963/3974 counting line, TASK-3957, TASK-3980 map full screen) goes out after green/test/review.
 <!-- SECTION:NOTES:END -->
