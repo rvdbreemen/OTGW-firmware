@@ -4,7 +4,7 @@
 
 **Heating curve slope reset on the first start of 2.0.2.** On the first start of 2.0.2 the heating curve slope goes back to 2.0 (the default) once, for everyone, also when you set it yourself and also when the self-tune is off. Write your own slope down before the update and set it again after it. With the self-tune off nothing corrects the slope for you. If the heating system is set to underfloor, its 50 C limit still applies. A settings.ini from before 2.0.2 that you put back later is reset again.
 
-In the first hours after the reset the water can be warmer than needed, because SAT keeps what it learned with the old slope. It corrects itself. To start clean, send the MQTT command sat/reset_integral or change the target temperature once.
+After the reset the water can be warmer than needed, because SAT keeps the integral that it built up with the old slope. It is cleared when the target temperature changes, or with the MQTT command sat/reset_integral.
 
 Fixes and improvements:
 - Web UI: the remaining EU language packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) and es, pt, da are available as remote packs from GitHub Pages; nl, de and el move to GitHub Pages too (TASK-3933, TASK-3934, TASK-3969).
