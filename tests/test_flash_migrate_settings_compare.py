@@ -149,6 +149,33 @@ class SettingsCompare(unittest.TestCase):
     def test_sh_the_old_room_age_default_may_change_once(self):
         self.check_room_age(self.run_sh)
 
+    def check_curve_reset(self, run):
+        """TASK-3984: the firmware puts SATcoefficient of a file without SATcurvereset202 back to 2.0 once. Any other change is a loss."""
+        def f(name, slope, marker):
+            extra = ',\n  "SATcurvereset202": true' if marker else ""
+            (self.tmp / name).write_text('{\n  "hostname": "OTGW",\n  "SATcoefficient": %s%s\n}\n' % (slope, extra))
+        f("after.ini", "2.00", True)
+        for slope in ("0.10", "1.40", "2.00"):
+            f("old.ini", slope, False)
+            self.check_same_ok(*run("after.ini", "old.ini"))
+        f("old.ini", "1.40", True)             # a file of the new firmware: 2.0 is a loss
+        rc, out = run("after.ini", "old.ini")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("SATcoefficient", out)
+        f("after.ini", "0.10", True)           # an old file, but not the default
+        f("old.ini", "1.40", False)
+        rc, out = run("after.ini", "old.ini")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("SATcoefficient", out)
+
+    @unittest.skipUnless(os.name == "nt", "cmd only on Windows")
+    def test_bat_the_curve_slope_may_go_to_its_default_once(self):
+        self.check_curve_reset(self.run_bat)
+
+    @unittest.skipUnless(bash(), "no bash")
+    def test_sh_the_curve_slope_may_go_to_its_default_once(self):
+        self.check_curve_reset(self.run_sh)
+
     def test_old_byte_compare_would_have_reported_the_kept_settings(self):
         # the repro of the report: byte for byte the rewritten file differs although nothing was lost
         self.assertNotEqual((self.tmp / "saved.ini").read_bytes(), (self.tmp / "same.ini").read_bytes())

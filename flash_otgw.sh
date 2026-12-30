@@ -49,6 +49,8 @@ compare_settings() {
             if (!(k in b)) { if (k in retired) continue; bad = bad (bad != "" ? ", " : "") k " (missing)"; continue }
             # TASK-3771: a file from before SATpvsurplusmaxage: the firmware changes the old default of this key once
             if (k == "SATsensormaxage" && !("SATpvsurplusmaxage" in a) && a[k] == "21600" && b[k] == "300") continue
+            # TASK-3984: a file from before SATcurvereset202: the firmware puts the heating curve slope back to its default 2.0 once
+            if (k == "SATcoefficient" && !("SATcurvereset202" in a) && isnum(b[k]) && b[k] + 0 == 2) continue
             if (isnum(a[k]) && isnum(b[k])) {
                 d = a[k] - b[k]; if (d < 0) d = -d
                 t = a[k] < 0 ? -a[k] : a[k]; if (t < 1) t = 1
