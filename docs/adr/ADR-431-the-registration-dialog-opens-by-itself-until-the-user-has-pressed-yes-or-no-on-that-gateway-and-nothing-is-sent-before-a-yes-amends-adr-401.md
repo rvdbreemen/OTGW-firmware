@@ -64,7 +64,7 @@ On 2026-12-29 Robert decided that a gateway is also registered when the user doe
 | 14:21, interactive | "B" | Only the registrations of the versions with the old rule are removed. Replaced at 14:39 |
 | 14:34, interactive | "extra vraag: ja" | An extra sentence for a gateway that was registered without an answer. Replaced at 14:39 |
 | 14:39, interactive | "Kan je het eenvoudig houden, namelijk nu gewoon expliciet toestemming vragen. En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?" | All registrations from before 2.0.2 are removed, see point 9. The extra sentence is dropped |
-| 14:41, interactive | "A" | In the question of OMP-Coordinator A was: ask everybody again, also who said no. See point 10 |
+| 14:41, interactive | "A" | The question was from OMP-Coordinator, about answers stored before 2.0.2. A in it was: ask everybody again, also who said no. See point 10 |
 
 The first text of this record had the rule of 29 December. It never became Accepted.
 
@@ -101,12 +101,12 @@ The rest stays, and with it the Must "Send nothing before the user has pressed t
 
 For point 9 the server can tell the versions apart: a registration keeps the full version, with the beta number (`regRelease()`, `data/v2.js`). What the server, its derived collections and its backups hold has to be checked before the removal (ADR-328).
 
-Read at origin/dev, commit 1ec2c868e. Most of it is in the web page. Point 10 needs more: the gateway must be able to tell an answer to the new question from an older one, a stored no included. `statisticsreported` cannot show that, because a gateway that said no may never have reported. How it is done (a version kept with the answer, or one reset at the update) is designed in TASK-3955. It needs a firmware build.
+Read at origin/dev, commit 1ec2c868e. Most of it is in the web page. Point 10 needs more: the gateway must be able to tell an answer to the new question from an older one, a stored no included. `statisticsreported` cannot show that, because a gateway that said no may never have reported. *Design of Claude-architect:* the answer moves to a new key in NVS (non-volatile storage), `share_v2`, and the old key `share` is no longer read. So an old answer is simply not seen, without a reset or a comparison of versions. The old key is still written, with the same value, so that a no stays a no after going back to v2.0.1.
 
 | Now | Where | Needed |
 |---|---|---|
-| The gateway keeps "on", "off" or no entry | `StatisticsShare.h:26`, read at `:55-61` | An answer from before 2.0.2 reads as no entry (point 10) |
-| `statistics` is true unless "off" is stored, so also without an answer; `statisticsasked` is true only after an answer | `restAPI.ino:5042-5043` | The page looks at both. The API should say `statistics` true only for a stored "on" (`share == SHARE_ON`, as before TASK-3941); else it says "on" for a gateway that is not registered. That one line needs a firmware build |
+| The gateway keeps "on", "off" or no entry | `StatisticsShare.h:26`, read at `:55-61` | Reads only `share_v2`; writes `share` first and then `share_v2` |
+| `statistics` is true unless "off" is stored, so also without an answer; `statisticsasked` is true only after an answer | `restAPI.ino:5042-5043` | The page looks at both. The API should say `statistics` true only for a stored "on" (`share == SHARE_ON`, as before TASK-3941); else it says "on" for a gateway that is not registered. With `StatisticsShare.h` this makes two files that need a firmware build |
 | No answer counts as on | `regOptedOut()` and `regOwn()`, `data/v2.js:11824-11827` | Only a stored "on" counts as on |
 | The button comes once per browser | `regAskSeen()` and `regAskMark()`, key `otgw-reg-ask`, `data/v2.js:12107-12123` | Remove the key; an old one in a browser is ignored |
 | The dialog opens after a click, with a switch and OK | `regAsk()`, `data/v2.js:12058-12089` | Opens by itself once per session, with two buttons |
