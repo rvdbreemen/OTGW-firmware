@@ -167,7 +167,9 @@ def source(wrong=None):
     tokens = dial.span(core, "namespace {\n  const char picTok_NG[]", "\n}\n") + dial.fn(core, "static bool handlePICStatusToken(const char *buf) {")
     if has != ("satNotifyThermostat(" in tokens):
         raise RuntimeError("only one of SATcontrol.ino and OTGW-Core.ino has the repair")
-    more = ("static void everyPass() { %s }\n" % ("satPushAgainStep();" if has else "") + dial.fn(sat, "static void satTCPushOff() {")
+    more = ("static void everyPass() { %s }\n" % ("satPushAgainStep();" if has else "")
+            + "static bool hasOTCommandInterface() { return true; }\n"      # satTCPushOff() asks for it since TASK-3903
+            + dial.fn(sat, "static void satTCPushOff() {")
             + "static void controlTick() {\n" + tick + "}\n" + TOKEN_STUBS + tokens + "void coreLine(const char* s) { handlePICStatusToken(s); }\n")
     part = joined.sat_part()
     end = part.rindex("}\n#undef F\n#undef PSTR\n")
@@ -402,8 +404,12 @@ class PushAfterReturn(unittest.TestCase):
         self.check_slow_to_follow()
 
     def check_push_off_during_the_loss(self, exe=None):
-        r = self.go("run=60 away=20 push=0 back=180 run=60 mark=after", foll=1, exe=exe)
-        self.assertEqual((r["after"]["tc"], r["after"]["target"], r["after"]["adopted"]), (1, 180, 1), "with Push off the thermostat leads, as before: %s" % r)
+        # The second TC= is the TC=0 with which satTCPushOff() clears the pushed value once (TASK-3903): it goes out while the thermostat
+        # is still away, and nothing more is sent when it is back.
+        r = self.go("run=60 mark=on away=20 push=0 run=40 mark=off back=180 run=60 mark=after", foll=1, exe=exe)
+        self.assertEqual((r["on"]["tc"], r["off"]["tc"]), (1, 2), "Push off clears the pushed TC= once: %s" % r)
+        self.assertEqual((r["after"]["tc"], r["after"]["target"], r["after"]["adopted"], r["after"]["shown"]), (2, 180, 1, 0),
+                         "with Push off the thermostat leads, as before: %s" % r)
 
     def test_push_switched_off_during_the_loss_with_follow_on(self):
         self.check_push_off_during_the_loss()

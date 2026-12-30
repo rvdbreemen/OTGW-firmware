@@ -1,0 +1,72 @@
+---
+id: TASK-3982
+title: >-
+  tests: test_sat_push_after_return_3777 and test_ot_override_refused_3033
+  follow TASK-3903 and TASK-3904
+status: Done
+assignee:
+  - '@claude'
+created_date: '2026-12-30T19:57:00Z'
+updated_date: '2026-12-30T23:17:41Z'
+field_updated_at:
+  status: '2026-12-30T23:17:41.821Z'
+  assignee: '2026-12-30T22:43:02.846Z'
+  content: '2026-12-30T23:17:41.821Z'
+labels:
+  - tests
+  - sat
+milestone: 2.0.3
+dependencies: []
+priority: low
+workflow_history:
+  - at: '2026-12-30T22:43:02Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-30T23:17:41Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found during the 2.0.2 soak test series (Claude-dev, 20:57): tests/test_sat_push_after_return_3777.py fails to build with 'hasOTCommandInterface: identifier not found'. Cause: TASK-3903 (75a53e353, 29 Dec) added that call to satTCPushOff() and the test's mock lacks it; a full copy of 2.0.1 gives the same error, so not from TASK-3945/3948; the firmware compiles. The behaviour this test guards (TASK-3777, resend the setpoint to the thermostat after dropout) was not checked by this test in 2.0.1 and 2.0.2. Repair after 2.0.2: one line of mock.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 test_sat_push_after_return_3777.py builds and passes on dev with the new hasOTCommandInterface mock; evaluate.py --quick green.
+- [x] #2 test_ot_override_refused_3033.py accepts the braced block of TASK-3904 and is red when a refused command is noted or when the accepted check is gone.
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Tests only, no firmware change. (1) 3777: add a stub of hasOTCommandInterface() to the generated source (satTCPushOff() calls it since TASK-3903). (2) 3777, Push switched off during the loss: a second TC= is right, it is the TC=0 of satTCPushOff(). Not only a higher count: an extra mark while the thermostat is still away shows that the second command belongs to the switch-off, and that nothing is sent when it returns. (3) 3033 test_wiring: the pattern accepts the braced block and the drain notes a command exactly once. Proof: both green on dev; 3777 red on the SAT code before TASK-3903; 3033 red on two deliberate faults.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 20:07 Claude-dev ran the restored test_sat_push_after_return_3777 on the production code (6f3481092): 51 checks, 50 green, 1 red: test_push_switched_off_during_the_loss_with_follow_on expects 1 TC command and counts 2; the second is the TC=0 TASK-3903 deliberately sends when Push setpoint is turned off. Removing only those lines makes it green; target and takeover are correct. The firmware does what TASK-3903 and the manual say; the test expectation is outdated. TASK-3982 repairs both: the missing mock and this expectation. Soak series 89 green, 1 red; no reason to hold 2.0.2.
+
+2026-12-30 20:40 second red test in the soak test series: test_ot_override_refused_3033 (10 of 11 green; test_wiring red). Cause: test_wiring looks for an exact source line 'if (accepted) otOverrideNoteCommand(c.text, c.len);'; since 6c69102af (TASK-3904, 29-12 21:02) there is a block with braces because a second line came in (OTDirect.ino:4854-4855). The guarded behaviour still holds; the other 10 tests are green; the same code is in v2.0.1 (in v2.0.0 the old line was there). Repair only the test expectation in TASK-3982 after the freeze. Test series: 2 red, both outdated test expectations (3777 and 3033).
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Both tests are green again on dev. Tests only, no firmware change.
+
+- test_sat_push_after_return_3777.py did not build since TASK-3903 (75a53e353): satTCPushOff() calls hasOTCommandInterface() and the generated source had no stub. The stub is there now. One expectation was outdated: with Push switched off while the thermostat is away, SAT sends a second TC= on purpose, the TC=0 that clears the pushed value. The test now looks at two moments, so it shows that the second command belongs to the switch-off (thermostat still away) and that nothing is sent when it returns.
+- test_ot_override_refused_3033.py: test_wiring looked for the one-line form of `if (accepted)`. TASK-3904 (6c69102af) made it a block. The pattern accepts the block, and the drain may note a command only once.
+
+Evidence:
+- AC 1: test_sat_push_after_return_3777.py 51 of 51 green (580 s, 2026-12-30 23:57 to 2026-12-31 00:07). On the SAT and OT code from before TASK-3903 (75a53e353^) 2 of 51 red: the changed check counts 1 instead of 2, and so does its own can-go-red check. evaluate.py --quick: 0 failed.
+- AC 2: test_ot_override_refused_3033.py 11 of 11 green. test_wiring is red with a note added for a refused command (2 != 1), and red with the accepted check replaced by `if (true)`.
+
+Consequence for the past releases: test 3777 did not run in 2.0.1 and 2.0.2. With this repair it is green on dev 8884f5cbf, whose firmware source differs from 2.0.2 only in the version lines, so no fault was hidden in 2.0.2. 2.0.1 was not tested.
+
+No waiver. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
