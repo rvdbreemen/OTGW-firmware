@@ -2845,6 +2845,18 @@ The `r` key is the fastest way to recover from a transient network hiccup withou
 | `[drip] slowed to 30s (heap pressure)` | Discovery interval increased due to low heap |
 | `Nightly restart triggered` | Scheduled restart executing at the configured hour |
 
+#### What the USB port shows
+
+The log of the firmware itself is on Telnet, not on USB. With a serial program on the USB port of the ESP32-S3 you only see:
+
+- the text of the boot ROM and the bootloader;
+- one line with the result of the board detection: `[combo] detect: eMode=...`;
+- a line that starts with `[oled]`, when a display was found on the pins of the OTGW32 before the board was known;
+- errors of the ESP-IDF libraries, in the form `E (1234) wifi: ...`;
+- the text of a crash or of the task watchdog.
+
+Up to v2.0.1 there were also error lines of the Arduino core, such as `[  1234][E][Wire.cpp:513] ...`. From v2.0.2 they are no longer in the firmware, which saves flash memory. If you miss them after an update, nothing is wrong.
+
 ---
 
 ### 7.10a Issues Fixed in v2.0.0 (What You May Still See in the Wild)
