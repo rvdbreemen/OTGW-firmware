@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-30T12:35:00Z'
+updated_date: '2026-12-30T13:52:00Z'
 labels:
   - heap
   - websocket
@@ -85,4 +85,6 @@ Waiver AC6 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 
 Floor agreed with Robert for AC7: 10,240 bytes of lowest free heap (Robert DM 1587806998974562386, option 1 of the coordinator's question 1587806874324176897, 2026-12-30; passed on by the coordinator, otgw-docs did not read the DM). AC7 stays open until the load recipe has been run against this floor.
+
+Floor for AC7, Robert, DM 1587806998974562386, 2026-12-30 12:18 UTC: 'optie 1: 10.240 bytes'. The bench request applies it to hd_min_free_heap, the field that AC7 names. The original load of this task (stalled /ws reader, page and REST polling together) was not found on any build from beta.823 on; the nearest run is beta.999 with REST load only, 11160 B. Bench request: OTGW-field-data/_comms/bench-request-3024/REQUEST.md. AC7 and AC8 stay open. Note: AC7 names unit .61, but that OTGW32 is on .76 since 25 November (same correction proposed for TASK-2954 AC3).
 <!-- SECTION:NOTES:END -->
