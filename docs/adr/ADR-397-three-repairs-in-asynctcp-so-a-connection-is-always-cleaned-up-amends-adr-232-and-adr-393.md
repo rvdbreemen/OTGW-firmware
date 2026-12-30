@@ -128,6 +128,8 @@ What this does not show: it is one run on one gateway with extra memory (PSRAM) 
 
 The host test passed on the same build: 21 of 21, as reported by the developer session.
 
+**Added on 2026-12-30:** the runs without free memory were done after the text above, under TASK-3235, on an OTGW32 without PSRAM. With test images that refuse the memory on purpose, the old code restarted the gateway 3 of 3 times and the new code 0 of 3 (2026-12-24 and 2026-12-25). The load test on beta.861 went over its limit for free memory (2026-12-25); nothing stayed lost 10 minutes after the last load. The repeat on 2.0.0-beta.999 (RC3, 2026-12-26 and 2026-12-27) was good: three runs, no restart, and the free memory came back to its value at rest. The lowest free memory there was 11160 B, so that load did not use up the memory.
+
 - Host test `tests/test_espasyncws_accept_patch.py`, on the whole real `AsyncTCP.cpp`. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that stays behind and the lost place. The third one must leave nothing behind and must not call a callback twice.
 - `tests/test_asynctcp_accept_patch.py`: the steps of the patch and the check on the content.
 - The host test has no real tasks, so it cannot prove the order of the lwIP task and `async_tcp`. That part was read in the source; the bench is the check.
