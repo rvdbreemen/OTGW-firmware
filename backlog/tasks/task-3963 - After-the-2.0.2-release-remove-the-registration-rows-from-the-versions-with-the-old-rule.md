@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T17:23:00Z'
+updated_date: '2026-12-30T17:29:00Z'
 labels:
   - registration
   - tooling
@@ -63,4 +63,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:32 Claude-architect ADR-437 (lane/claude-adr-437 56c2dbb88, Proposed, replaces cba1a66ba): a report from 2.0.2 or later updates the registration of a known gateway: registration date = receipt, deletion date = +24 months, and the gateway counts again. A pre-2.0.2 report always gets 2027-02-01. The version chooses the date, not the missing date; unit dates are ignored. Architect's reading: the new report REPLACES the values (no older row of that gateway remains), in one transaction; a 2.0.1 report after a clean registration does not change that registration. Risk noted: reporting works without login, so anyone knowing an ID can overwrite a registration.
 
 2026-12-30 17:23 Robert answered in DM 1587883635376263340: 'Q6. A. Q7. A. Q8. A.' Q6 = ADR-437 56c2dbb88 Accepted + links in ADR-401 and ADR-431; old pre-2.0.2 rows are REPLACED on a clean re-registration (not kept alongside); his yes on the counts at fill-in is also the yes for automatic deletion on 2 February 2027 without a copy.
+
+2026-12-30 17:28 Robert's Q6/A: pre-2.0.2 rows are removed from the server after 1 February 2027 unless the user asks earlier; CHANGELOG line updated.
 <!-- SECTION:NOTES:END -->
