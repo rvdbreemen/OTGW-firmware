@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:41'
+updated_date: '2026-12-30T15:27:00Z'
 labels:
   - tooling
   - docs
@@ -24,3 +25,9 @@ Claude-dashboard-builder's lane/claude-nightly-backup (wt-claude-dash-backup, 5 
 - [ ] #1 The nightly backup lane (lane/claude-nightly-backup, eec8a4d) is reviewed and pushed to dev.
 - [ ] #2 The backup tests pass (11 green, 1 skipped on Windows) and the documented install steps match the scripts.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 16:27 pushed to OTGW-dashboard origin/master: lane/exclude-all 77de0ce (live 0.14.3 code) then lane/claude-nightly-backup eec8a4d (backup lane). Nothing live changed: live stays 0.14.3; installation is a separate release with Robert's yes.
+<!-- SECTION:NOTES:END -->

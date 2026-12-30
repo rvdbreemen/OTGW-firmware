@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:41'
+updated_date: '2026-12-30T15:27:00Z'
 labels:
   - dashboard
   - tooling
@@ -24,3 +25,9 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 - [ ] #1 The chart fixes lane (lane/claude-chart-fixes, 3961d39) is reviewed and pushed to dev.
 - [ ] #2 The chart fix tests pass per module.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 16:27 pushed to OTGW-dashboard origin/master as 9dff48d (eec8a4d..9dff48d, chart fixes 3961d39 + merge of backup lane). Tests: backup+mutants 16 rc0 (1 skipped on Windows), control setpoint/chart gaps/daily report 26 rc0. Nothing live changed: live stays 0.14.3; a separate release with Robert's yes.
+<!-- SECTION:NOTES:END -->
