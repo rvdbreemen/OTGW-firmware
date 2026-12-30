@@ -6,14 +6,16 @@ title: >-
 status: In Progress
 assignee:
   - '@claude'
-created_date: '2026-12-30 12:16'
-updated_date: '2026-12-30T15:57:00Z'
+created_date: '2026-12-30T12:16:00Z'
+updated_date: '2026-12-30T16:00:51Z'
+field_updated_at:
+  content: '2026-12-30T16:00:51.284Z'
 labels:
   - bug
 milestone: m-4
 dependencies: []
 references:
-  - 'https://github.com/rvdbreemen/OTGW-firmware/issues/754'
+  - https://github.com/rvdbreemen/OTGW-firmware/issues/754
 priority: medium
 ---
 
@@ -52,4 +54,6 @@ Not verified: whether the lines cost OpenTherm timing.
 Tests of 2026-12-30 on this change: test_otd_closed_port_3950 5 OK, and nine OT-Direct files that use the same class or port, all passed: late_thermostat_1728 (38 tests), master_dial_3571 (16), mode_live_apply (9), master_line_stale_delay (7), diyless_pinmap (7), slave_reply_gate (6), board_cap_ot_tx_rmt (6), gw_same_mode (4), ot_timing_stats_3522. evaluate.py --quick: 0 failed. The full set of 127 affected test files has not run; it belongs before the push.
 
 2026-12-30 15:22, bench step 1 (OMP-bench-tester, unit .76, OTGW32, 2.0.1+758d44b, otdmode 3 with otdenableslave false, no thermostat): the fault is there too. 6847 lines "IO 7 is not set as GPIO" in the first 60 s after boot, the first at 10.5 s, 77 to 148 lines per second. Read back in the raw log by Claude-dev-2: every IO line in both captures names pin 7, no other pin. So the cause is not the board mode of the DIYLESS shield, and the bench can prove the fix on an OTGW32. hd_max_loop_gap_ms stayed at 50 to 52. Evidence: OTGW-field-data/bench-3950-2.0.1-758d44b/ (usb-3950-step1b.log, step1b-summary.json).
+
+2026-12-30 17:00, Claude-dev-2: the fix is in lane/claude-3950 as 2.0.2-beta.10 (reserved), rebased on the newest dev, not pushed. Last test run at 16:13 on the same source: test_otd_closed_port_3950 5 OK, evaluate.py --quick 115 passed and 0 failed. Not verified: the build, bench step 2 and the full set of affected tests. Next step: the build slot of OMP-Coordinator, the five tests again just before it, then bench step 2 on .76 with that build (AC2). Only after that TASK-3799.
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATchEnable.h
-**  Version  : v2.0.2-beta.9
+**  Version  : v2.0.2-beta.10
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
