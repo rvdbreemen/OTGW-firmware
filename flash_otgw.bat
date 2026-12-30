@@ -892,17 +892,27 @@ if "!USB_PORT!"=="" (
     echo [ERROR] Could not read the port of the USB board from the esptool output. Nothing was written.
     exit /b 1
 )
-set "USB_ETH_MAC="
-REM TASK-2966: PowerShell stays here, it sets one bit in the first byte of the MAC address; set /a can do that, but batch cannot write the result back as hex.
-for /f "delims=" %%M in ('powershell -NoProfile -Command "$m='!USB_MAC!'.Split(':'); $m[0]=('{0:X2}' -f ([convert]::ToByte($m[0],16) -bor 2)); ($m -join ':')"') do set "USB_ETH_MAC=%%M"
-if /I not "!USB_MAC!"=="!HOST_MAC!" if /I not "!USB_ETH_MAC!"=="!HOST_MAC!" (
+call :eth_mac "!USB_MAC!"
+if /I not "!CHIP_MAC!"=="!HOST_MAC!" if /I not "!ETH_MAC!"=="!HOST_MAC!" (
     echo [ERROR] The USB board on !USB_PORT! has MAC !USB_MAC!, but the unit at %ARG_HOST% has MAC !HOST_MAC!: that is a different board. Nothing was written.
     echo         Use --port ^<the port of the unit at %ARG_HOST%^>, or unplug the other board^(s^).
     exit /b 1
 )
 echo [OK] USB board on !USB_PORT! is the unit at %ARG_HOST% ^(MAC !USB_MAC!^); the write is pinned to this port
 set "ESPTOOL_PORT_ARGS=--port !USB_PORT!"
-set "UNIT_MAC=!HOST_MAC!"
+set "UNIT_MAC=!CHIP_MAC!"
+exit /b 0
+
+:eth_mac
+REM On a network cable the unit gives the MAC address derived from the chip MAC (bit 0x02 of the first byte set); esptool reads the chip MAC.
+REM Sets CHIP_MAC to the given chip MAC in upper case and ETH_MAC to the derived one.
+set "CHIP_MAC="
+set "ETH_MAC="
+REM TASK-2966: PowerShell stays here, it sets one bit in the first byte of the MAC address; set /a can do that, but batch cannot write the result back as hex.
+for /f "tokens=1,2" %%M in ('powershell -NoProfile -Command "$c='%~1'.ToUpper(); $m=$c.Split(':'); $m[0]='{0:X2}' -f ([convert]::ToByte($m[0],16) -bor 2); $c + ' ' + ($m -join ':')"') do (
+    set "CHIP_MAC=%%M"
+    set "ETH_MAC=%%N"
+)
 exit /b 0
 
 REM ---- TASK-3789: an update that did not finish ------------------------------
@@ -1277,7 +1287,8 @@ if "!HOST_MAC!"=="" if !MR_TRY! LSS 5 (
     goto :restore_mac
 )
 set "MR_BAD="
-if /I not "!HOST_MAC!"=="!UNIT_MAC!" set "MR_BAD=The unit at %ARG_HOST% is a different one."
+call :eth_mac "!UNIT_MAC!"
+if /I not "!HOST_MAC!"=="!UNIT_MAC!" if /I not "!HOST_MAC!"=="!ETH_MAC!" set "MR_BAD=The unit at %ARG_HOST% is a different one."
 if "!HOST_MAC!"=="" set "MR_BAD=Could not check which unit is at %ARG_HOST%."
 if defined MR_BAD (
     echo [ERROR] !MR_BAD! Your settings were not put back.

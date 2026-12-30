@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-24T17:06:06Z'
+updated_date: '2026-12-30T17:06:40Z'
 field_updated_at:
-  content: '2026-12-24T17:06:06.836Z'
+  content: '2026-12-30T17:06:40.845Z'
 labels:
   - tooling
   - ux
@@ -58,4 +58,8 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 Commit note (otgw-ux-designer, 2026-12-24): flash_otgw.bat read a negative exit code (a program that crashes or is killed) as success, because batch 'if errorlevel 1' means 1 or higher. After a crash of esptool the factory reset printed 'Flash complete'; after a crash of PowerShell the settings counted as restored without a comparison. Fixed for esptool (3 places), curl (2), tar, fc and the comparison. The checks after own subroutines stay: these return 0 to 3 only. Both faults: whole-script test red on e504b389c, green on the fix.
 
 SHA-256 check of the esptool download: not affected. The script compares the text of certutil with the pinned hash, not an exit code. Measured with the real lines of the script and a certutil that crashes (no output, header only, half a hash): exit code 1, download deleted, nothing extracted.
+
+2026-12-30: a gateway on a network cable gives the MAC address derived from the chip MAC (bit 0x02 set), esptool reads the chip MAC. The check before the restore compared them literally, so the settings were not put back (flash_otgw.sh and .bat), and flash_otgw.bat could not finish an interrupted update of such a gateway. Found by test_flash_usb_host_mac_3258. The chip MAC is now the identity in both scripts and in unfinished.txt; the derived address is accepted. Evidence: 3 new tests for both scripts; on the scripts of 0a99d5802 4 of 6 red (the 2 that refuse another gateway stay green), on the fix 6 of 6 green; the red case of test_flash_usb_host_mac_3258 is green. Next step: full run of test_flash_unfinished_update_3789 (now 37 cases per the shared class and its shells), test_flash_usb_host_mac_3258 and the other tests of the two scripts, after the 2.0.2 release. AC9 (bench) stays open. Moves to 2.0.3 (OMP-Coordinator, 17:55).
+
+Correction: test_flash_unfinished_update_3789 has 72 cases (36 per script). The run that was cut off at 600 s had 30 of the then 66 cases ok, not 30 of 34. Its limit in run_tests.py is now 2700 s; expect about 25 minutes.
 <!-- SECTION:NOTES:END -->

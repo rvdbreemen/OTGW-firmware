@@ -558,6 +558,8 @@ host_mac() {     # the MAC address the unit at $ARG_HOST gives, empty when it gi
     curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
         | sed -n 's/.*"macaddress"[[:space:]]*:[[:space:]]*"\([0-9A-Fa-f:]*\)".*/\1/p' | head -n 1 | tr 'a-f' 'A-F' || true
 }
+# On a network cable the unit gives the MAC address derived from the chip MAC (bit 0x02 of the first byte set); esptool reads the chip MAC.
+eth_mac() { printf '%02X:%s' "$((16#${1%%:*} | 2))" "${1#*:}"; }
 verify_usb_unit_is_host() {
     local hostmac out nports usbmac port
     hostmac="$(host_mac)"
@@ -578,8 +580,7 @@ verify_usb_unit_is_host() {
         err "Could not read the port and MAC of the USB board from the esptool output. Nothing was written."
         exit 1
     fi
-    ethmac="$(printf '%02X:%s' "$((16#${usbmac%%:*} | 2))" "${usbmac#*:}")"
-    if [ "$usbmac" != "$hostmac" ] && [ "$ethmac" != "$hostmac" ]; then
+    if [ "$usbmac" != "$hostmac" ] && [ "$(eth_mac "$usbmac")" != "$hostmac" ]; then
         err "The USB board on $port has MAC $usbmac, but the unit at $ARG_HOST has MAC $hostmac: that is a different board. Nothing was written."
         echo "        Use --port <the port of the unit at $ARG_HOST>, or unplug the other board(s)." >&2
         exit 1
@@ -942,7 +943,7 @@ settings_restore() {
         if [ -n "$now_mac" ]; then break; fi
         sleep "$RESTORE_POLL_STEP"
     done
-    if [ -z "$now_mac" ] || [ "$now_mac" != "$UNIT_MAC" ]; then
+    if [ -z "$now_mac" ] || { [ "$now_mac" != "$UNIT_MAC" ] && [ "$now_mac" != "$(eth_mac "$UNIT_MAC")" ]; }; then
         if [ -z "$now_mac" ]; then err "Could not check which unit is at $ARG_HOST. Your settings were not put back."
         else err "The unit at $ARG_HOST is a different one. Your settings were not put back."; fi
         echo "        Saved settings: $backup" >&2

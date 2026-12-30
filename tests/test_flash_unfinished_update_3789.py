@@ -39,6 +39,8 @@ BASH = find_bash()
 
 MAC = "10:20:BA:00:00:01"
 OTHER_MAC = "10:20:BA:00:00:02"
+ETH_MAC = "12:20:BA:00:00:01"         # what the same unit gives on a network cable: the chip MAC with bit 0x02 set
+OTHER_ETH_MAC = "12:20:BA:00:00:02"
 SAVED = ('{\n  "hostname": "unit-a",\n  "MQTTbroker": "broker-of-the-user",\n  "SATcoefficient": 1.50,\n'
          '  "sat_onboarded": true\n}\n')
 DEFAULTS = '{\n  "hostname": "OTGW2",\n  "MQTTbroker": "",\n  "SATcoefficient": 2.00,\n  "sat_onboarded": false\n}\n'
@@ -586,6 +588,32 @@ class Cases:
         self.assertIn("--port", out)
         self.assertEqual(len(self.writes()), n)
         self.assertEqual(len(self.marked()), 1)
+
+    # ---- a unit on a network cable: device/info gives the derived MAC address, esptool reads the chip MAC ------------------------
+    def test_a_unit_on_a_network_cable_gets_its_settings_back(self):
+        for after in (ETH_MAC, MAC):        # MAC: it came back on WiFi
+            with self.subTest(after=after):
+                self.unit.net_mac, self.unit.net_mac_after, self.unit.settings = ETH_MAC, after, SAVED
+                rc, out = self.keep()
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(self.unit.settings, SAVED)
+                self.assertIn("mac=" + MAC, "".join(self.unit.markers[-1].values()))
+                self.assertEqual(self.marked(), [])
+
+    def test_an_update_that_stopped_on_a_network_cable_can_be_finished(self):
+        self.unit.net_mac = self.unit.net_mac_after = ETH_MAC
+        self.failed_write()
+        rc, out = self.keep("Y")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.unit.settings, SAVED)
+        self.assertEqual(self.marked(), [])
+
+    def test_the_settings_never_go_to_another_unit_on_a_network_cable(self):
+        self.unit.net_mac_after = OTHER_ETH_MAC
+        rc, out = self.keep()
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("is a different one. Your settings were not put back.", out)
+        self.assertEqual(self.unit.uploads, 0)
 
     def test_without_an_unfinished_update_the_board_is_not_opened(self):
         self.unit.state = "dead"
