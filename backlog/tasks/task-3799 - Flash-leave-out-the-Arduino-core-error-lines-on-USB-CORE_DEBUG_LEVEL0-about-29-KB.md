@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T16:14:13Z'
+updated_date: '2026-12-30T17:25:27Z'
 field_updated_at:
   status: '2026-12-30T16:12:26.349Z'
-  content: '2026-12-30T16:14:13.392Z'
+  content: '2026-12-30T17:25:27.017Z'
 labels:
   - flash-size
   - build
@@ -30,6 +30,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [11]}
+  - at: '2026-12-30T17:25:27Z'
+    checked: {ac: [3, 4, 10]}
 ---
 
 ## Description
@@ -42,14 +44,14 @@ Two of our own lines go through the same Arduino log call and would disappear to
 <!-- AC:BEGIN -->
 - [ ] #1 First commit: both own lines appear on USB with the same text as before, without the [E] prefix. Shown on a Classic with S3 module and on an OTGW32. The display line needs a board with that display fault, or a host test.
 - [ ] #2 No byte of these lines reaches the PIC: same check as for the UART0 mute.
-- [ ] #3 Size: the .ino.bin of the base commit and of this change on that same commit are built and recorded in the ledger with githash, sha256 and bytes. The difference stands next to the calculated 27,000 for the flag and 1,850 for the hook, measured apart B. When less than half of that is found, the linker map explains why before anything lands.
-- [ ] #4 The image holds no "[%6u][E]" text any more.
+- [x] #3 Size: the .ino.bin of the base commit and of this change on that same commit are built and recorded in the ledger with githash, sha256 and bytes. The difference stands next to the calculated 27,000 for the flag and 1,850 for the hook, measured apart B. When less than half of that is found, the linker map explains why before anything lands.
+- [x] #4 The image holds no "[%6u][E]" text any more.
 - [ ] #5 IDF error lines (esp_log) and a panic text still show on USB.
 - [ ] #6 docs/hardware/combo-esp32-s3-pinout.md and the manual say what USB still shows.
 - [x] #7 ADR-389 is accepted by Robert before the push.
 - [ ] #8 Deferred until TASK-3797 exists: the baseline of TASK-3797 is lowered in the same change (the growth limit does not exist yet; done when 3797 is built).
 - [ ] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
-- [ ] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
+- [x] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 - [x] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
 <!-- AC:END -->
 
@@ -77,4 +79,10 @@ AC2, read in the code and the image, not on a unit: esp_rom_printf and ets_print
 2026-12-30 17:14, Claude-dev-2, second commit (still 2.0.2-beta.11, only platformio.ini changes the image). env esp32-combo gets -DCORE_DEBUG_LEVEL=0; until now the core took level 1 from its sdkconfig. Read in the core and in NimBLE: going from level 1 to 0 only takes text away, no other code depends on it. The image of beta.7 has 284 texts of the form [%6u][E], 16610 B; the code around the calls comes on top. A test checks that the normal image has the flag once (red without it).
 
 AC6, half: docs/hardware/combo-esp32-s3-pinout.md says what USB still shows, taken from the code. The manual follows through Claude-docs. AC5 is still open: an error line of the ESP-IDF and a crash text have to be seen on a unit.
+
+AC3, measured 2026-12-30. Base 2.0.2-beta.10+025e373: .ino.bin 2372224 B, sha256 93dfeb44... With the flag, on that same commit, 2.0.2-beta.11+13bb59f: 2321984 B, sha256 90a03869... That is 50240 B less; calculated was 27000 B. Linker maps: .flash.text -26976 B, .flash.rodata -23256 B. Only error lines of the Arduino core are gone, with their texts, file names, function names and code. The hook (calculated 1850 B) leaves by itself with the flag: __wrap_log_printf and esp_diag are not in the elf, so it cannot be measured apart. Robert, DM 1587883635376263340 (Q8 = A, passed on by OMP-Coordinator): beta.12 with our own hook is dropped, ADR-389 gets a dated correction. Maps and files: OTGW-field-data/size-3799.
+
+AC4: 284 texts [%6u][E] in beta.10, 0 in beta.11. AC10, on 13bb59f34: evaluate.py --quick 117 passed, 0 failed; run_tests -j 2 on the tests that name a changed file: 104 files, 104 passed, 0 failed, 4 single tests skipped by themselves; test_diyless_review_fixes 18 OK, run apart on 95f7281a4 (same code plus the dropped hook).
+
+Bench .76 (OTGW32) on beta.11, 18:00: 0 error lines of the Arduino core (12 on beta.10), the detect line once, whole and equal to beta.10, five ESP-IDF error lines, settings 0 differences, MQTT and health good. The sixth ESP-IDF line (esp_eth) is still in the image; it is exactly 64 bytes when the start takes 10 s or more and then waits in the USB driver of the PC for more output. That is an older gap in platformUsbJtagPutc, not this change; see the ledger of beta.11. Open: AC1 and AC2 on .63 (Original OTGW with PIC), AC5 the crash text, AC6 the manual (lane/claude-docs-3799 9d00c2f6a), AC9 the soak.
 <!-- SECTION:NOTES:END -->
