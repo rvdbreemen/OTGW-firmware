@@ -836,7 +836,7 @@
     "diag_title": "PIC-diagnostik",
     "diag_sub": "interaktiv testmenu på PIC'ens serielinje",
     "diag_desc": "PIC'en kører diagnostisk firmware, så den viser en testmenu i stedet for at tale OpenTherm. Skriv et testnummer, og tryk Enter. Menuen læser en hel linje, så send ét nummer ad gangen.",
-    "diag_ph": "Testnummer, derefter Enter (tomt Enter forlader en kørende test)",
+    "diag_ph": "Testnummer, derefter Enter (tomt Enter afslutter en kørende test)",
     "diag_input_aria": "Diagnosenummer",
     "diag_send": "Send",
     "diag_out_aria": "PIC-diagnoseoutput",

@@ -836,7 +836,7 @@
     "diag_title": "Diagnóstico do PIC",
     "diag_sub": "menu de testes interativo na linha série do PIC",
     "diag_desc": "O PIC está a correr firmware de diagnóstico, por isso oferece um menu de testes em vez de falar OpenTherm. Escreve um número de teste e carrega em Enter. O menu lê uma linha inteira, por isso envia um número de cada vez.",
-    "diag_ph": "Número do teste, depois Enter (Enter vazio mantém um teste em curso)",
+    "diag_ph": "Número do teste, depois Enter (Enter vazio termina um teste em curso)",
     "diag_input_aria": "Número de teste do diagnóstico",
     "diag_send": "Enviar",
     "diag_out_aria": "Saída do diagnóstico do PIC",
