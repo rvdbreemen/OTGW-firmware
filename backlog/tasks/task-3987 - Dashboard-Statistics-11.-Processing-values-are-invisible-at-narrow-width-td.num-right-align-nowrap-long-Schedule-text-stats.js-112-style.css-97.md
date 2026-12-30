@@ -7,19 +7,18 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T22:58:00Z'
-updated_date: '2026-12-30T23:10:50Z'
-field_updated_at:
-  status: '2026-12-30T23:10:50.845Z'
-  content: '2026-12-30T23:10:50.845Z'
+updated_date: '2026-12-30T23:17:00Z'
 labels:
   - bug
 dependencies: []
+field_updated_at:
+  status: '2026-12-30T23:10:50.845Z'
+  content: '2026-12-30T23:10:50.845Z'
 workflow_history:
   - at: '2026-12-30T23:10:50Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -41,4 +40,6 @@ From Robert's screenshot (2026-12-30), via OMP-Coordinator. On narrow screens th
 - Screenshots before and after (synthetic data) at each width, looked at for 726 and 360 px.
 - Not verified: full suite, a real phone, Safari and Firefox, the live page.
 - Next: review, then the dashboard release.
+
+2026-12-31 00:16 Q26 = A (Robert, DM 1587972515144405044): TASK-3987 (Processing table fix) may go in the same dashboard release as TASK-3957, TASK-3963/3974 and TASK-3980, after green tests + review. Stays on lane/claude-stats-processing 498882e; after OMP-reviewer agrees it may be merged together with the other dashboard lanes (fast-forward, never rebase) for the dashboard release; no deploy without coordinator go + Robert yes per release action. Q26 covers the release content; the dashboard release itself gets green+review+go.
 <!-- SECTION:NOTES:END -->
