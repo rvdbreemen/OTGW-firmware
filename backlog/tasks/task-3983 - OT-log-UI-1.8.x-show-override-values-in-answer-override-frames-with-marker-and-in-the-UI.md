@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:00'
-updated_date: '2026-12-30T20:03:00Z'
+updated_date: '2026-12-30T20:06:00Z'
 labels:
   - sat
   - logging
@@ -40,4 +40,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 2026-12-30 20:01 Robert: schedule after the 2.0.2 release as the next priority for both firmwares; high priority.
 
 2026-12-30 20:03 Claude-webui findings (from code and PIC 6.8 sources, not on a device; file _comms/ux/task3976-overrides-2026-12-30/LOG-MARK-webui.md): (1) do not put '*' on every Answer line: if the PIC changed the question, the thermostat gets its own old value in the A line; '*' goes on the line with the value the gateway filled in (R when the question was changed; A for answers the PIC makes itself: 9, 20, 27, 28, 99, 100, SR=). (2) If the boiler does not know MsgID 27 there is no B line: the override is not recognized and also missing in /api/v2/otgw/overrides - confirm with a capture. (3) Only f8.8 values are stored; IDs 0, 20, 71, 99, 100 never in that list. (4) Change only the log text and marker: is_value_valid_for_master_topic() also decides what goes to MQTT; do not touch MQTT/SAT until Robert answers. Q18 advice: 2.0.3 (2.0.2 would need a new build/soak and points 1-2 need a capture first); ADR-103/118 are affected.
+
+2026-12-30 20:05 Claude-architect findings: (1) confirmed gap: T27 without B27 (no outside sensor) -> A27 is now put on MQTT as the main value and missing in /api/v2/otgw/overrides; (2) ADR-103: A without B counts as the boiler value; SAT/HA use it; do not ignore it blindly; (3) A27 without B27 can also be the PIC's own sensor - investigate the distinction first; (4) invalid boiler answers (Data-Invalid/Unknown-DataID) already do not fill the main value; only show them; (5) for changed questions (CS/MM/SW/SH) R is the override and B the valid boiler answer - never ignore B (ADR-433/SAT setpoint); (6) Write-Ack without a meaningful data byte (MsgID 14) shows only the name, no '*'. Advice: change only log/page/override list; MQTT/HA/SAT untouched; Q19 sharpened to Robert (A=B/C new ADR + Sergeant D).
 <!-- SECTION:NOTES:END -->
