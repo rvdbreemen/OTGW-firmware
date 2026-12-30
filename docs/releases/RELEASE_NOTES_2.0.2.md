@@ -11,6 +11,7 @@ Fixes and improvements:
 - SAT: the curve self-tune no longer counts no-demand ticks as too warm when the room is more than 0.3 C above the target (TASK-3948; Sergeant D Q4/Q5, register entries 718 and 719).
 - SAT: a PWM pause sends CH=0 with the calculated setpoint when it is not delivered (TASK-3945, option A for GH #709).
 - USB-serial: the `IO 11 is not set as GPIO` line flood from a closed thermostat port is gone (GH #754, TASK-3950).
+- USB-serial: the Arduino core error lines are left out of the image (CORE_DEBUG_LEVEL=0) and our own two boot lines are printed directly; the image is about 50 KB smaller (TASK-3799, ADR-389).
 - Safeboot updater: a failed upload reports how many bytes were sent and how long it took (TASK-3379).
 - Filesystem OTA: a missing `reboot_count.txt` and `reboot_log.txt` are filled from the RTC snapshot before it is wiped (TASK-3385).
 - Registration: an explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is a registration sent; old answers from before 2.0.2 (old yes and old no) no longer count, so every gateway is asked again (TASK-3955, ADR-430, ADR-431). Registrations from before 2.0.2 are removed from the server after this release (TASK-3963, separate approval at execution).
@@ -25,7 +26,8 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - The language choice for nl, de and el from GitHub Pages can only be benched after the Pages publication; until then those languages fall back to English on the device.
 - TASK-3948 (self-tune threshold 0.3 C) and TASK-3945 (SAT PWM pause) rely on their bench and field signal; the PSRAM-less OTA fix (TASK-3385) has its host test and its bench open (AC2). TASK-3950 AC2 waits on the bench with the released build.
 - TASK-3379 AC1 is accepted with a waiver: the update-page path was not tested on a unit; poor WiFi can still cause the Empty-reply error; safeboot still closes at 5 s.
+- TASK-3950 step 4 (with a thermostat connected) is not tested.
 
 ## Internal (not user-facing)
 
-Release type assessment: PATCH 2.0.2 (bug fixes, language packs, small web UI additions; no breaking changes). After publication dev goes to 2.0.3-beta.1 (patch+1, beta numbering reset) per the standing post-publication rule. Flash space before the release: beta.7 image 2372128 B, 4207 B left under the 98 % limit (2376335 B); TASK-3799 (ADR-389, about 29 KB) is the first saving task after the TASK-3950 bench. Commit gate TASK-3972 landed; ADRs 430, 431, 432, 435 and 436 accepted. Release tag gates prepared: evaluate.py --quick, the task-id and changelog checks, and the release checklist; no release without the coordinator's sign.
+Release type assessment: PATCH 2.0.2 (bug fixes, language packs, small web UI additions; no breaking changes). After publication dev goes to 2.0.3-beta.1 (patch+1, beta numbering reset) per the standing post-publication rule. Beta.11 = TASK-3799 (CORE_DEBUG_LEVEL=0, 2321984 B, 95.8 %); beta.12 is cancelled (Q8). Commit gate TASK-3972 landed; ADRs 430, 431, 432, 435 and 436 accepted. Release tag gates prepared: evaluate.py --quick, the task-id and changelog checks, and the release checklist; no release without the coordinator's sign.
