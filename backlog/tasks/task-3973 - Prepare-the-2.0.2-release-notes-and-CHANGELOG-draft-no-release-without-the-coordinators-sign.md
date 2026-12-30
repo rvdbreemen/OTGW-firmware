@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T18:33:00Z'
+updated_date: '2026-12-30T18:55:00Z'
 labels:
   - release
   - docs
@@ -38,4 +38,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 17:28: removed the TASK-3385 claim from CHANGELOG.md and RELEASE_NOTES_2.0.2.md (no code/test yet); listed as NOT in this release (open). If Claude-dev-2 reports red/green evidence before 19:30 it goes back; otherwise it stays for 2.0.3.
 
 2026-12-30 18:33 Q9 = A (Robert): correct the public v2.0.1 release notes with the DIYLESS USB-only warning ('DIYLESS board mode: update over USB only, not via /update (GH #738)'); BlueFlame updates the GitHub release page; docs/releases/RELEASE_NOTES_2.0.1.md updated on dev.
+
+2026-12-30 18:54 static RAM gate (Claude-dev): limit 198576 B; beta.7/10 198592 B (+16 FAIL), beta.11 198584 B (+8 FAIL), 2.0.1 stable 196076 B (-2500 OK); cause mainly g_tcpRing (1928 B) only present in test builds. Claude-dev-2 runs scripts/check_static_ram.py on the test build and the final build and records the result in the build ledger; on a FAIL on the final build do not silently raise the limit, report first (the stable build should leave it out). The final 2.0.2 build must demonstrably be below the limit; point of attention for the public beta.
 <!-- SECTION:NOTES:END -->
