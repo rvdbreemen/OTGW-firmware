@@ -82,7 +82,7 @@ ids=$(printf '%s' "$msg" \
 
 if [ -n "$trigger" ] && [ "$exempt" -eq 0 ] && [ -z "$ids" ]; then
     cat >&2 <<EOF
-commit-msg: blocked — firmware/docs commit lacks TASK-NNN reference.
+commit-msg: blocked - firmware/docs commit lacks TASK-NNN reference.
 
 Staged paths matching firmware/docs:
 $(printf '%s\n' "$trigger" | sed 's/^/  /')
@@ -147,7 +147,7 @@ if [ -n "$ids" ]; then
     done
     if [ -n "$missing" ]; then
         cat >&2 <<EOF
-commit-msg: blocked — task record(s) not in index for:$missing
+commit-msg: blocked - task record(s) not in index for:$missing
 Two ways out: stage the task file (git add backlog/tasks/task-NNN-*.md) OR drop the TASK-NNN reference from the message; a docs-only or backlog-only commit with no task of its own uses [no-task].
 
 The commit references TASK-NNN identifier(s) above, but no matching
@@ -161,6 +161,58 @@ Fix one of these:
   2. Create the task first via 'npx -y backlog.md@2.0.5 task create ...', which
      writes the markdown file, then 'git add' it.
   3. Drop the unintended TASK-NNN reference from the message.
+
+Bypass once: git commit --no-verify
+EOF
+        exit 1
+    fi
+fi
+# --- Pass 3: every TASK-NNN named must bring an updated task md in the same commit (TASK-3972, Robert 2026-12-30) --
+# A commit that names a task must also carry its backlog task markdown (added, modified or renamed) in the same commit:
+# the backlog is the record of the work, and a code/docs commit without the matching task update leaves it stale.
+if [ -n "$ids" ] && [ "$exempt" -eq 0 ]; then
+    staged_tasks=$(git diff --cached --name-status -- backlog/tasks backlog/archive/tasks backlog/completed 2>/dev/null | awk -F'\t' '$1 ~ /^[AMR]/ {print $NF}')
+    subj_ids=$(printf '%s' "$subject" | grep -oE '[Tt][Aa][Ss][Kk]-[0-9]+' | tr '[:lower:]' '[:upper:]' | sort -u)
+    task_md_in_commit() {
+        num="${1#TASK-}"
+        printf '%s\n' "$staged_tasks" | grep -qE "(^|/)task-${num}(\.md| [-].*\.md|-.*\.md)$"
+    }
+    no_update=""
+    for id in $subj_ids; do
+        if ! task_md_in_commit "$id"; then
+            no_update="$no_update $id"
+        fi
+    done
+    if [ -n "$no_update" ]; then
+        cat >&2 <<EOF
+commit-msg: blocked - task file(s) not updated in this commit for:$no_update
+
+The commit names TASK-NNN in its subject, but no backlog task markdown for it is added, modified or renamed in the same commit
+(git diff --cached --name-status -- backlog/tasks backlog/archive/tasks backlog/completed shows no A/M/R for it).
+
+Fix one of these:
+  1. Update the task (notes, ACs, status) and stage it in this same commit:
+       backlog task edit <id> --append-notes "..."
+       git add backlog/tasks/task-NNN-*.md
+     (OMP-Docs is the only writer of backlog task files; ask them for the text.)
+  2. Drop the TASK-NNN from the subject when this commit does not touch that task.
+  3. For housekeeping commits use [no-task] or a chore(housekeeping|release|meta|daily-report): subject prefix.
+
+Bypass once: git commit --no-verify
+EOF
+        exit 1
+    fi
+    if [ -z "$subj_ids" ] && [ -z "$staged_tasks" ]; then
+        cat >&2 <<EOF
+commit-msg: blocked - body TASK-NNN reference(s) with no updated task md in this commit.
+
+The commit message names TASK-NNN only in its body (not in the subject), so at least one backlog task markdown must be
+added, modified or renamed in the same commit.
+
+Fix one of these:
+  1. Stage the task update in this same commit (backlog task edit ... ; git add backlog/tasks/task-NNN-*.md).
+  2. Drop the body-only TASK-NNN reference from the message.
+  3. For housekeeping commits use [no-task] or a chore(housekeeping|release|meta|daily-report): subject prefix.
 
 Bypass once: git commit --no-verify
 EOF

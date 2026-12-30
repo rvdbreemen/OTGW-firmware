@@ -67,7 +67,7 @@ Bypass: `OTGW_SUBMODULE_HOOK_DISABLE=1 git worktree add ...`
 
 ### `commit-msg` (TASK-659)
 
-Two passes, plus a subject time check (TASK-3098): a subject that starts with `docs(adr)` or `docs(skill)` and contains `Robert` or `Accepted` may not carry a `YYYY-MM-DD HH:MM` or `YYYY-MM-DD ~HH:MM` time later than the commit's author date (read with its UTC offset from `git var GIT_AUTHOR_IDENT`; `scripts/check_commit_subject_time.py`, test `tests/test_commit_subject_time.py`). Past times and planned slots such as `08:00 beta` pass. Bypass: `OTGW_TASKID_HOOK_DISABLE=1`.
+Three passes, plus a subject time check (TASK-3098): a subject that starts with `docs(adr)` or `docs(skill)` and contains `Robert` or `Accepted` may not carry a `YYYY-MM-DD HH:MM` or `YYYY-MM-DD ~HH:MM` time later than the commit's author date (read with its UTC offset from `git var GIT_AUTHOR_IDENT`; `scripts/check_commit_subject_time.py`, test `tests/test_commit_subject_time.py`). Past times and planned slots such as `08:00 beta` pass. Bypass: `OTGW_TASKID_HOOK_DISABLE=1`.
 
 1. **Task reference required for firmware/docs commits** — if any staged path
    matches `src/OTGW-firmware/**`, `src/libraries/**`, `docs/**`, or
@@ -85,6 +85,8 @@ Two passes, plus a subject time check (TASK-3098): a subject that starts with `d
 
    Bypass: `OTGW_TASK_HOOK_DISABLE=1 git commit ...`
    or: `git commit --no-verify` (skips ALL hooks).
+
+3. **The named task must be updated in the same commit** (TASK-3972, Robert 2026-12-30) - every `TASK-NNN` in the commit subject must have its `backlog/tasks/task-NNN-*.md` file added, modified or renamed in the same commit (checked with `git diff --cached --name-status -- backlog/tasks backlog/archive/tasks backlog/completed` as A/M/R). A `TASK-NNN` only in the body needs at least one task markdown A/M/R in the commit. Exemptions stay: `[no-task]` or a `chore(housekeeping|release|meta|daily-report):` subject prefix. Test: `tests/test_commit_msg_task_updated.py` (red on the old hook, green on the new).
 
 ## Why hooks live in `.githooks/` (not `.git/hooks/`)
 
