@@ -3823,7 +3823,8 @@
     requestAnimationFrame(function () { renderPending = false; renderActive(); });
   }
   // TASK-3249 (ADR-318): the Open-Meteo credit next to a value that came from Open-Meteo. Home shows OUTSIDE from the
-  // weather fetch only while model.wxValid is true (the boiler sensor, MsgID 27, otherwise); the sentence is built from
+  // weather fetch only while model.wxValid is true (the boiler sensor, MsgID 27, otherwise), or, while SAT owns the
+  // temperature, when SAT itself uses the weather value (outsideFromSat()); the sentence is built from
   // the credits.* key by splitting on {{link}}, so no HTML sits in the language pack.
   // The sentence comes from locCreditHtml (TASK-3227, same credits.* keys); rebuilt only when the language changed, so a
   // focused link survives the polls.
@@ -3840,10 +3841,10 @@
     el.hidden = !weather;
   }
   function renderWxCredit() {
-    var els = document.querySelectorAll('[data-wx-credit]');
+    var els = document.querySelectorAll('[data-wx-credit]'), weather = outsideFromSat() ? sat.outsideWx : model.wxValid && !outsidePending();
     for (var i = 0; i < els.length; i++) {
-      if (model.wxValid) creditFill(els[i]);
-      els[i].hidden = !model.wxValid;
+      if (weather) creditFill(els[i]);
+      els[i].hidden = !weather;
     }
   }
   function renderActive() {
@@ -3893,6 +3894,12 @@
     // limit) is no value on Home, by the same age window the graph uses (roomAt, GROOM_STALE_MS).
     function roomThermostat() { return model.room !== null && !!model.roomAt && Date.now() - model.roomAt > GROOM_STALE_MS ? null : model.room; }
     function roomShown() { return roomFromSat() ? sat.room : roomThermostat(); }
+  // TASK-3917: while SAT owns the temperature, Home and the live graph show the outside temperature SAT uses (null: it has no
+  // valid one), as the Outside tile on SAT > Control does. Otherwise, or without the outside fields in sat/status, model.outside.
+  // Until the first sat/status request ended the page does not know which of the two it is, and shows no value.
+  function outsideFromSat() { return satFresh() && sat.owns === true && sat.outsideKnown === true; }
+  function outsidePending() { return sat.owns === null && !sat.asked; }
+  function outsideShown() { return outsideFromSat() ? sat.outside : outsidePending() ? null : model.outside; }
   function showRoom(id) {
     var el = document.getElementById(id); if (!el) return;
     el.textContent = fmt(roomShown(), 1, '°');
@@ -3986,7 +3993,7 @@
     // those specific values are being gateway-injected (MsgID 27, resp. 9/16).
     var ovrOut = ovrRows.some(function (o) { return ovrMark(o.id) === 'aOut'; });
     var ovrSet = ovrRows.some(function (o) { return ovrMark(o.id) === 'aRoomSet'; });
-    setMark('aOut', fmt(model.outside, 1, '°'), model.outside !== null && ovrOut);
+    setMark('aOut', fmt(outsideShown(), 1, '°'), outsideShown() !== null && ovrOut && !(outsideFromSat() && sat.outsideWx));   // a weather value of SAT is not the injected one
     showRoom('aRoom');
     // TASK-1342: while SAT controls the boiler its target is the setpoint that counts; the
     // thermostat's own setpoint (MsgID 16) is shown second, as the thermostat may refuse a push.
@@ -4046,7 +4053,7 @@
     // mobile chip strip (≤719px) — same six values as the schematic
     var strip = document.getElementById('aStrip');
     if (strip) {
-      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [dhwView().flow ? t('home.dhw_flow_strip') : t('home.chip_dhw'), dhwText(0), '', dhwView().flow ? t('home.dhw_flow_aria', { temp: dhwText(0).replace('°', '') }) : ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
+      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [dhwView().flow ? t('home.dhw_flow_strip') : t('home.chip_dhw'), dhwText(0), '', dhwView().flow ? t('home.dhw_flow_aria', { temp: dhwText(0).replace('°', '') }) : ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(outsideShown(), 1, '°'), '']];
       strip.textContent = '';
       chips.forEach(function (c) {
         var ch = document.createElement('span'); ch.className = 'mchip';
@@ -4096,7 +4103,7 @@
     txt('bDhw', dhwText(0));
     txt('bDhwState', model.dhw_on ? ((effectiveSource() === 2 || sat.tank) ? t('home.dhw_charging') : t('home.dhw_running')) : t('home.dhw_standby'));
     if (dhwView().flow) txt('bDhwState', document.getElementById('bDhwState').textContent + ' · ' + t('home.dhw_flow_label'));   // TASK-3489
-    txt('bOut', t('home.outside_firmware', { temp: fmt(model.outside, 1, '°') }));
+    txt('bOut', t('home.outside_firmware', { temp: fmt(outsideShown(), 1, '°') }));
     var fill = document.getElementById('bModFill');
     if (fill) fill.style.height = (model.mod === null ? 0 : Math.max(0, Math.min(100, model.mod))) + '%';
     var dot = document.getElementById('bPressDot');
@@ -4143,7 +4150,7 @@
       ['ΔT', (model.flow !== null && model.ret !== null) ? fmt(model.flow - model.ret, 1, '°') : '—', ''],
       [t('home.cell_room'), fmt(roomShown(), 1, '°'), ''],
       [t('home.cell_room_set'), fmt(model.roomSet, 1, '°'), ''],
-      [t('home.cell_outside'), fmt(model.outside, 1, '°'), ''],
+      [t('home.cell_outside'), fmt(outsideShown(), 1, '°'), ''],
       [t('home.cell_modulation'), model.mod === null ? '—' : Math.round(model.mod) + '%', model.flame ? 'ok' : ''],
       [t('home.cell_ch_setpoint'), fmt(model.chSet, 1, '°'), ''],
       [dhwView().flow ? t('home.cell_dhw') + ': ' + t('home.dhw_flow_label') : t('home.cell_dhw'), dhwText(1), ''],
@@ -4420,6 +4427,9 @@
     var r = gStoreSlot(t, now);
     var silent = graphBusSilent(now);   // TASK-3854
     ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'dhw', 'mod'].forEach(function (k) { r[k] = silent && !(k === 'outside' && model.wxValid) ? null : model[k]; });   // dhw: MsgID 26, live only (TASK-1776: not in the device history)
+    // TASK-3917: SAT's own outside value; outX: empty because SAT has none, so the device history must not fill it
+    if (outsideFromSat()) r.outside = sat.outside; else if (outsidePending()) r.outside = null;
+    r.outX = outsideFromSat() && sat.outside === null ? 1 : 0;
     // TASK-2018 (ADR-256): the SAT target while SAT is enabled, the firmware's rule for the device history column
     r.satTarget = (satEnabledLive === true && satFresh() && typeof sat.target === 'number' && !isNaN(sat.target)) ? sat.target : null;
     // TASK-3007 (ADR-291): the room SAT regulates on, while SAT is enabled and its room is not lost (the firmware's rule)
@@ -4517,7 +4527,7 @@
   function graphFillEmpty(rec, dev) {
     var c = null;
     ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'mod', 'satTarget', 'satRoom'].forEach(function (k) {
-      if (typeof dev[k] !== 'number' || (rec[k] !== null && rec[k] !== undefined) || (k === 'room' && rec.roomX) || (k === 'satRoom' && rec.satX)) return;
+      if (typeof dev[k] !== 'number' || (rec[k] !== null && rec[k] !== undefined) || (k === 'room' && rec.roomX) || (k === 'satRoom' && rec.satX) || (k === 'outside' && rec.outX)) return;
       if (!c) { c = {}; Object.keys(rec).forEach(function (x) { c[x] = rec[x]; }); c.f = 1; }
       c[k] = dev[k];
     });
@@ -7470,6 +7480,12 @@
       if (st.heating_source_detected !== undefined) sat.detected = st.heating_source_detected | 0;
       if (st.target_temp !== undefined) sat.target = parseFloat(st.target_temp);
       sat.room = (typeof st.room_temp === 'number' && !isNaN(st.room_temp)) ? st.room_temp : null;   // TASK-2946
+      // TASK-3917: age -1 is "no valid source" (outside_temp can then still hold the old bus value); outside_src is also "none" for a
+      // value restored after a restart, which SAT does use, so it decides only when the age is absent.
+      sat.outsideKnown = st.outside_src !== undefined;
+      var outOk = typeof st.outside_temp === 'number' && (typeof st.outside_temp_age_s === 'number' ? st.outside_temp_age_s >= 0 : st.outside_src !== 'none');
+      sat.outside = outOk ? st.outside_temp : null;
+      sat.outsideWx = outOk && st.outside_src === 'weather';
       sat.roomSrc = SAT_ROOM_SRC[st.room_temp_source] ? st.room_temp_source : null;   // TASK-3035: named in the labels
       if (st.dhw_config_tank !== undefined) sat.tank = !!st.dhw_config_tank;   // TASK-1392
       sat.active = !!st.active;   // TASK-1342: room tile shows SAT's target while SAT controls
@@ -7479,8 +7495,9 @@
       sat.roomLost = !!(st.enabled && st.room_temp_lost);   // TASK-1546
       applyApplianceToggle();
       if (activeDesign() === 'a') renderA();
+      scheduleRender();   // TASK-3917: the outside value of SAT and its credit line, in every design
       homeFrostData = st;
-    }).catch(function () { }).then(renderHomeFrost);   // also after a failed request: an old answer must not stay on the page
+    }).catch(function () { }).then(function () { if (!sat.asked) { sat.asked = true; scheduleRender(); } renderHomeFrost(); });   // also after a failed request: an old answer must not stay on the page
   }
   // TASK-3772 (ADR-379 point 6): frost protection. State, temperature and source are the guard's own fields, never SAT's room temperature.
   // A firmware without the fields, or a state this page does not know, shows nothing.
