@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T13:30:00Z'
+updated_date: '2026-12-30T13:33:00Z'
 labels:
   - registration
   - webui
@@ -31,3 +31,9 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 - [ ] #3 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
 - [ ] #4 Host tests red on the old code and green on the fix; web UI tests and evaluate.py --quick green.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Design note (Claude-architect, 2026-12-30, handoff otgw-architect-note-registration-per-device.md): the device already keeps the answer in NVS (share: none/1/0; statisticsasked true once one answer is stored). No new setting and no C++ change. Remove the browser flag otgw-reg-ask in data/v2.js:12107-12122 (REG_ASK_KEY, regAskSeen, regAskMark, regAskShown); the condition that stays is !statisticsasked. The dialog opens by itself once per visit while there is no device answer, then the header button stays; show the dialog first and send the first registration only after it has been on screen (doing nothing still registers). Closing stores nothing (not 'yes'); OK on stores 1, OK off stores 0. Update the TASK-3941 test expectations (tests/webui/registration-default-3941.test.mjs expects once ever). No 'consent' wording in the privacy texts (Robert's question is open).
+<!-- SECTION:NOTES:END -->
