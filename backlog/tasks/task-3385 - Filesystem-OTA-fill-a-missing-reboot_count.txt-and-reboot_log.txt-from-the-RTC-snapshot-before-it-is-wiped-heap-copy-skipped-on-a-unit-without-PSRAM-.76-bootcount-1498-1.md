@@ -8,7 +8,7 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-30T15:22:00Z'
+updated_date: '2026-12-30T15:25:00Z'
 labels:
   - firmware
 milestone: m-4
@@ -26,7 +26,7 @@ Bench finding of 10 Dec 21:0x on beta.593 (test unit .76, no PSRAM): after a fil
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The cause on .76 is shown from a telnet capture of one filesystem upload (the '[OTA] /reboot_count.txt not kept: low heap (largest block N)' line with N, or the line that names another cause); if another cause, the task is re-scoped before any code
+- [ ] #1 AC1 waived by Robert (interactive 2026-12-30 16:24, his words: 'Vraag Task 3385 ac1: A'): the cause is recorded twice (field 10 December and the .63 capture of 21 December, largest block 8180); no .76 capture is required (on .76 the largest block was 63476 B, no low-heap line, counter 660->662, old log lines intact). The proof is AC3 (host test red on old code, green on fix) and AC4 (bench without loss).
 - [ ] #2 _restoreRuntimeFiles() fills reboot_count.txt and reboot_log.txt from an armed, valid RTC snapshot when the file is missing or empty after the heap restore, with the same 'missing or empty' rule as fsOtaRtcRestoreAtBoot() (one shared helper, no second copy of the rule), then wipes the snapshot as today
 - [ ] #3 Host test that runs the real _restoreRuntimeFiles() and fsOtaRtc* code with a stub LittleFS and platformMaxFreeBlock() forced below 8208 B: the old code ends with no counter and no log (red), the fix restores both byte-identical (green); a heap copy that WAS made is not overwritten; a counter written after the restore is not replaced; and the case where writeSettings() succeeds first, so fsOtaRtcDropSettings() has already moved counter and log down and zeroed len[0]: the fill reads slots 1 and 2 at their shifted offsets
 - [ ] #4 Bench by otgw-bench-tester on .76: app and filesystem via ota_flash.py: the boot count continues (+1 per reboot) and the log keeps its earlier lines including the '[OTA] handover to safeboot' line; .63 unchanged. The heap state at upload start is not deterministic: if the old build does not reproduce the loss on the bench, the host test of AC3 is the red/green proof and the bench shows no regression
@@ -62,4 +62,6 @@ Robert, interactive in the otgw-docs session, answer read 01:00 on 2026-12-24: "
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 
 2026-12-30 16:21 assigned to Claude-dev-2 (after TASK-3950 and TASK-3799). Analysis of the .76 capture on 2.0.2-beta.7: largest block 63476 B, no low-heap line, counter 660->662, 18 old log lines equal; the cause line was recorded twice (field 10 Dec, .63 21 Dec, block 8180); the gap in _restoreRuntimeFiles() (OTGW-ModUpdateServer-esp32.h:913) still exists; the risk is mainly on units without PSRAM since TASK-3508. The coordinator asks Robert whether AC1 is adjusted/waived (advice A) or stays (B); AC3 is the real proof. No AC text change until Robert answers.
+
+2026-12-30 16:24 Robert chose A on AC1: no .76 capture required, use the already recorded cause (field 10 Dec, .63 21 Dec, largest block 8180); proof via AC3 host test and AC4 bench. Remaining risk: on units without PSRAM, with too little heap before the fix, the counter/log can still be lost.
 <!-- SECTION:NOTES:END -->
