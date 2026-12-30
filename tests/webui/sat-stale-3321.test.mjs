@@ -56,7 +56,7 @@ function load() {
     'function fetch() { var a = answers.shift(); return Promise.resolve(a); }\n' +
     'function applyDialMode() {} function noteSatEnabled(e) { if (e !== undefined) satEnabledLive = !!e; } function applyApplianceToggle() {}\n' +
     'function activeDesign() { return "b"; } function renderA() {}\n' +
-    'function isMonitorVisible() { return false; } function renderGraph() {} function renderHomeFrost() {}\n' +
+    'function scheduleRender() {} function isMonitorVisible() { return false; } function renderGraph() {} function renderHomeFrost() {}\n' +
     [extractFunction(SRC, 'fetchSatStatus'), extractFunction(SRC, 'graphRoomLost'), extractFunction(SRC, 'pushGraphSlot'),
      extractFunction(SRC, 'roomFromSat'), extractFunction(SRC, 'roomThermostat'), extractFunction(SRC, 'roomShown')]
       .concat(/function satFresh\(/.test(SRC) ? [extractFunction(SRC, 'satFresh')] : [])
