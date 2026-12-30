@@ -5155,5 +5155,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-30T19:54:00+01:00"
+  },
+  {
+    "id": "bug-8726",
+    "timestamp": "2026-12-30T23:39:04+01:00",
+    "error_message": "flash_otgw --migrate ends with 'The settings were NOT restored' although every setting was restored (TASK-3984)",
+    "file": "flash_otgw.sh, flash_otgw.bat",
+    "root_cause": "The tool compares settings.ini key by key after the restore. A one-time migration in readSettings() changes a value on purpose at the first start (SATcoefficient to 2.0), so the comparison fails, the tool restores again and fails again.",
+    "fix": "Both scripts accept 2.0 for SATcoefficient when the saved file has no SATcurvereset202, the same form as the exception of TASK-3771. Two new tests in tests/test_flash_migrate_settings_compare.py, red on the old scripts.",
+    "tags": [
+      "flash",
+      "migrate",
+      "settings.ini",
+      "one-time-reset"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30T23:39:04+01:00"
   }
 ]
