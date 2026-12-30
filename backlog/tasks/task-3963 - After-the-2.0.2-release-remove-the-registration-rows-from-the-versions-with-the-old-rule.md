@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T16:30:00Z'
+updated_date: '2026-12-30T16:31:00Z'
 labels:
   - registration
   - tooling
@@ -55,4 +55,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:29 Robert: the registration API never trusts dates from the unit; the backend sets registration date and deletion date server-side. New registrations are recognized because registration date and deletion date are missing: the backend fills registration date = now and deletion date = now + 2 years. A clean re-registration of an existing gateway also updates the dates to now/+2 years. One-time backfill for existing records: TASK-3974 (registration date from the existing record created/first-seen; deletion date 2027-02-01; Remote Telemetry out).
 
 2026-12-30 16:29 Claude-architect/ADR-437 (Proposed, lane/claude-adr-437 cba1a66ba; waits for Robert's own DM line): deletion date per row, set by the server; for rows of 2.0.2 and earlier versions (betas included, the version in the row decides) 2027-02-01; otherwise created + 24 months; daily check in PocketBase, logging counts without IDs; a gateway without a row from 2.0.2 or later does not count in the statistics; Remote Telemetry untouched; migration only after 2.0.2, with count check and Robert's yes. The task title/ACs follow this.
+
+2026-12-30 16:30-16:31 backend rule (Robert + ADR-437): never trust dates from the unit; the backend fills registration date and end date. A record without dates: firmware version < 2.0.2 -> registration date = backend now (or the existing record created), end date = 2027-02-01; firmware version >= 2.0.2 -> registration date = now, end date = registration date + 2 years. The ROW's firmware version decides, not the missing dates alone (a pre-backfill row or a 2.0.1 row sent after the release misses the dates too and must not get 2 years). An existing pre-2.0.2 record (end date 2027-02-01) that receives a clean registration from 2.0.2+ gets its dates updated to now + 2 years. Remote Telemetry always out. Test all four cases in processing + daily cleanup + backfill; no delete on the NAS without coordinator/Robert check.
 <!-- SECTION:NOTES:END -->
