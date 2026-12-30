@@ -410,3 +410,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-432 | Accepted | - | The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as... |
 | ADR-433 | Proposed | - | On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P... |
 | ADR-434 | Proposed | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |
+| ADR-435 | Proposed | - | The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Therm... |

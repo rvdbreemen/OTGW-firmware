@@ -1,0 +1,179 @@
+---
+id: "ADR-435"
+title: "SAT gets its own thermostat card in Home Assistant next to the existing one (amends ADR-248)"
+status: "Proposed"
+date: "2026-12-30"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+format: "canonical"
+topics:
+  - "home-assistant"
+  - "mqtt"
+  - "sat"
+aliases:
+  - "SAT Thermostat card"
+  - "separate SAT climate entity"
+components:
+  - "MQTT discovery"
+  - "SAT MQTT state"
+symbols:
+  - "streamClimateDiscovery"
+  - "satPublishCoreState"
+  - "satHandleEnabled"
+context_scope: "selective"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-435 SAT gets its own thermostat card in Home Assistant next to the existing one (amends ADR-248)
+
+## Status
+
+Proposed, 2026-12-30.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-30
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: Initial proposal
+    changed_via: adr-kit
+```
+
+## Context
+
+Terms: HA (Home Assistant), MQTT (the message protocol between the gateway and HA), SAT (Smart Autotune Thermostat, the heating control in the gateway), CH (central heating).
+
+HA shows one thermostat card for the gateway. Its mode and action follow a connected thermostat (ADR-156), so both are Off when there is none. Since ADR-248 its target, room temperature and presets follow SAT while SAT is on. In a house with SAT and without a thermostat the card therefore shows Off while SAT heats the house (GitHub issue #755, v2.0.1).
+
+Robert decided twice on 2026-12-30, both interactive and passed on by OMP-Coordinator:
+
+- 16:03, "B": ADR-156 does not change, the existing card stays Off without a thermostat.
+- 16:06, "Dan doen we B, een aparte SAT Thermostaat kaart. En dan staat de standaard Thermostaat kaart OFF."
+
+ADR-248 had rejected a second card, on the choice of Robert for the approach of Sergeant D (entries 351 to 353). That choice is changed by the second decision.
+
+What the code does now (origin/dev 863939cf7):
+
+- `sat/climate_target` is not always the target of SAT. While SAT is off it shows the setpoint of the thermostat, and a value sent to it goes to the thermostat as `TT=` (`_satClimateTargetCmd()`, `MQTTstuff.ino:691`).
+- `sat/target` is always the target of SAT, as state and as command. Its regular publication is in `satPublishMQTT()` (`SATcontrol.ino:6340`), which stops at once while SAT is off.
+- `sat/enabled` carries `true` or `false`, also while SAT is off (`satPublishCoreState()`, `SATcontrol.ino:6119`). A command on it switches SAT and clears a safety trip (`satHandleEnabled()`, `:4534`). HA already has a switch on this topic.
+- After a safety trip `sat/enabled` stays `true` and `state.sat.bActive` becomes false (`:10044`).
+
+## Decision
+
+The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Thermostat card stays as it is.
+
+**Decision Maker:** Robert van den Breemen decided that there is a separate card and that the existing one shows Off, with the words above. The rest is a proposal by Agent: Claude (otgw-architect), with points of OMP-Coordinator and Claude-dev.
+
+| Part of the card | Source or destination |
+|---|---|
+| Discovery topic, `uniq_id` | `<HaPrefix>/climate/<node>/sat_thermostat/config`, `<node>-sat_thermostat` (the prefix of the SAT entities, the same on every board) |
+| Target, shown and set | `sat/target` and `set/<node>/sat/target`, 5 to 30 C, steps of 0.5 |
+| Room temperature | `sat/climate_current` |
+| Mode, shown | `sat/enabled`: `true` is heat, `false` is off |
+| Mode, set | `set/<node>/sat/enabled`: heat sends `true`, off sends `false` |
+| Action | new topic `sat/hvac_action`: `off`, `idle` or `heating` |
+| Presets | `sat/preset` and `set/<node>/sat/preset`, the same six as on the existing card |
+
+1. **The action.** `off` while `state.sat.bActive` is false: SAT is off, tripped, or has handed the boiler back. Otherwise `heating` when the boiler reports CH active (the slave bit that ADR-156 uses), else `idle`. The flame is not used, because it also burns for hot water.
+2. **Two topics also while SAT is off.** `sat/target` and `sat/hvac_action` are published by the part that always runs (`satPublishCoreState()`). Otherwise the card keeps "heating" after SAT is switched off, and does not show a target that was set while SAT was off.
+3. **A trip is visible.** The card then shows mode heat with action off.
+4. **Always announced**, on every gateway with SAT in the firmware, like the other SAT entities. A card that can switch SAT on has to be there while SAT is off.
+5. **The existing card does not change:** same `uniq_id`, same discovery payload, same routing. While SAT is on, both cards set the same target.
+
+## What this changes in ADR-248
+
+- The rejection of "a separate SAT climate entity next to the existing one" no longer holds.
+- The exception "switching SAT on or off from the card is out of scope" stays for the existing card and does not hold for the new one.
+
+The rest of ADR-248 stays. ADR-156 does not change: its single entity and its "no mode command" are about the card of the thermostat.
+
+## Decision Contract
+
+### Must
+
+- Take the target from `sat/target` and send it to `set/<node>/sat/target`.
+- Publish `sat/target` and `sat/hvac_action` while SAT is off too, retained, on change and with the usual repeat, and include both in `satRepublishCoreState()`.
+- Translate the mode in both directions with a template between `true`/`false` and heat/off.
+- Publish the presets only together with their command topic, without `none` (ADR-248).
+
+### Must Not
+
+- Send `TT=` or any other command to the thermostat from the new card.
+- Change the `uniq_id`, the discovery payload or the routing of the existing card.
+- Use the flame for the action.
+- Hide the card on `SATenabledonce`: that flag stays unset on a gateway that never heard a thermostat (`satEnabledOnceDecide()`, `SATcontrol.ino:2658`), which is the house this card is for.
+
+### Exceptions
+
+- When SAT has taken over after a loss of MQTT, `sat/enabled` can be `false` while SAT is active. The action then tells the truth. HA cannot see it during the loss itself.
+
+### Verification
+
+Guideline-level (ADR-080): no gate yet. The tests below become the gate. TASK-3968 holds the criteria:
+
+- A host test on the real `streamClimateDiscovery()`: the fields of the table above, and the payload of the existing card unchanged, byte for byte.
+- A host test on the publishers: SAT from on to off gives action `off`; a target set while SAT is off comes back on `sat/target`; hot water with the flame on is not `heating`; a trip gives action `off`.
+- A target sent from the new card while SAT is off puts nothing in the command queue.
+- Home Assistant with a gateway without a thermostat, and one with: screenshots of both cards with SAT on and off.
+
+## Alternatives Considered
+
+- **Let the existing card follow SAT, also in mode and action.** One card, and the smallest change for the user. This is what the reporter of #755 suggested. Not chosen: Robert chose a separate card.
+- **Leave it as it is and only explain it.** No firmware change. This was the first decision of that day. It leaves a user without a thermostat with a card that says Off while the house is heated.
+- **Use `sat/climate_target` for the new card.** The topic exists and is published while SAT is off. Rejected: with SAT off the SAT card would show and change the setpoint of the thermostat.
+- **Announce the card only after SAT has been used.** Fewer cards for users without SAT. Rejected: the stored flag for it stays unset without a thermostat, and the card would be missing for whoever wants to switch SAT on with it.
+- **A card that shows the mode but cannot set it.** No accidental switching. Not proposed: HA shows the mode buttons anyway, and they would do nothing.
+
+## Consequences
+
+**Benefits**
+
+- A house with SAT and without a thermostat has a card that shows what SAT does.
+- SAT can be switched, set and read from one card.
+- Dashboards and automations on the existing card keep working.
+
+**Trade-offs**
+
+- There are two thermostat cards for one gateway. With a thermostat and SAT on, both show heat and set the same target. The manual has to say which one to use.
+- A user who does not use SAT gets a card that is Off.
+- One more state topic and one more discovery message.
+- "SAT Thermostat" on the card cannot show cooling. SAT only heats.
+
+**Risks and mitigations**
+
+- *Risk:* an automation or voice command that switches off all climate entities now also switches SAT off, and that is stored. Without a thermostat nothing asks for heat after that. *Mitigation:* the manual and the release notes name it. The frost guard, when it is on, also works while SAT is off (`satFrostGuardService()`).
+- *Risk:* heat on the card, also from an automation, clears a safety trip. *Mitigation:* the existing SAT switch in HA does the same, so this is not new. The manual names it.
+- *Risk:* a user without SAT presses heat and SAT takes over the boiler. *Mitigation:* the name of the card says SAT, and off gives the boiler back.
+
+## Open Questions
+
+- [ ] **May the card switch SAT on and off?** Advice: yes. HA shows the buttons anyway, and there is already a switch for it. The price is the first risk above.
+- [ ] **Does everybody get the card, or can it be hidden for users without SAT?** Advice: everybody, like the other SAT entities. A user can switch an entity off in HA.
+- [ ] **Does the existing card keep setting the target of SAT while SAT is on (ADR-248)?** Advice: yes. Otherwise automations of current users stop working. "Off" of 16:06 is then only the mode without a thermostat, which is how OMP-Coordinator passed it on.
+
+## Related Decisions
+
+- **ADR-248**: amended, see above.
+- **ADR-156**: unchanged. The action of the new card uses the same rule for heating.
+- **ADR-179**: unchanged. While SAT is on, SAT owns the control setpoint.
+- **ADR-101**: `sat/hvac_action` is one value per topic.
+- **ADR-140**: the same single device in HA.
+- **ADR-174**: the two topics join the republish when HA comes back.
+
+## References
+
+- GitHub issue #755, TASK-3951 (the first decision), TASK-3968 (this card), TASK-1979 (the existing card).
+- SAT decision register, entries 351, 352 and 353.
+- Home Assistant MQTT climate: https://www.home-assistant.io/integrations/climate.mqtt/
+
+## Enforcement
+
+Guideline-level (ADR-080): no gate yet, see Verification.

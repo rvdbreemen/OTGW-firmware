@@ -20037,6 +20037,68 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-435",
+      "title": "SAT gets its own thermostat card in Home Assistant next to the existing one (amends ADR-248)",
+      "path": "ADR-435-sat-gets-its-own-thermostat-card-in-home-assistant-next-to-the-existing-one-amends-adr-248.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "The gateway announces a second climate entity, \"SAT Thermostat\", that shows and sets SAT only, and the existing Therm...",
+      "topics": [
+        "home-assistant",
+        "mqtt",
+        "sat"
+      ],
+      "aliases": [
+        "SAT Thermostat card",
+        "separate SAT climate entity"
+      ],
+      "components": [
+        "MQTT discovery",
+        "SAT MQTT state"
+      ],
+      "symbols": [
+        "satHandleEnabled",
+        "satPublishCoreState",
+        "streamClimateDiscovery"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the target from sat/target and send it to set/ /sat/target.",
+          "Publish sat/target and sat/hvacaction while SAT is off too, retained, on change and with the usual repeat, and include both in satRepublishCoreState().",
+          "Translate the mode in both directions with a template between true/false and heat/off.",
+          "Publish the presets only together with their command topic, without none (ADR-248)."
+        ],
+        "must_not": [
+          "Send TT= or any other command to the thermostat from the new card.",
+          "Change the uniqid, the discovery payload or the routing of the existing card.",
+          "Use the flame for the action.",
+          "Hide the card on SATenabledonce: that flag stays unset on a gateway that never heard a thermostat (satEnabledOnceDecide(), SATcontrol.ino:2658), which is the house this card is for."
+        ],
+        "exceptions": [
+          "When SAT has taken over after a loss of MQTT, sat/enabled can be false while SAT is active. The action then tells the truth. HA cannot see it during the loss itself."
+        ],
+        "verification": [
+          "A host test on the real streamClimateDiscovery(): the fields of the table above, and the payload of the existing card unchanged, byte for byte.",
+          "A host test on the publishers: SAT from on to off gives action off; a target set while SAT is off comes back on sat/target; hot water with the flame on is not heating; a trip gives action off.",
+          "A target sent from the new card while SAT is off puts nothing in the command queue.",
+          "Home Assistant with a gateway without a thermostat, and one with: screenshots of both cards with SAT on and off."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33459,6 +33521,42 @@
     {
       "source": "ADR-434",
       "target": "ADR-412",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-140",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-156",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-174",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-248",
       "type": "related",
       "resolved": true
     }
