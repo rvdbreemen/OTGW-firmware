@@ -1,12 +1,13 @@
 ---
 id: TASK-3963
 title: >-
-  After the 2.0.2 release: mark pre-2.0.2 unit registrations legacy; delete only
-  if no new clean registration within 1 month
+  Registration records: add a registration date and a deletion date; pre-2.0.2
+  records expire 2027-02-01, new ones registration date + 2 years (Remote
+  Telemetry out of scope)
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T16:24:00Z'
+updated_date: '2026-12-30T16:25:00Z'
 labels:
   - registration
   - tooling
@@ -23,10 +24,10 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Pre-2.0.2 unit registrations are marked legacy/niet-schoon-geregistreerd (soft, reversible), not deleted; Remote Telemetry rows are fully untouched.
-- [ ] #2 When a gateway re-registers cleanly from a 2.0.2+ build within 1 month after the 2.0.2 release, its legacy mark is cleared and the registration counts normally again.
-- [ ] #3 Marked rows stay out of the counts and statistics until re-registration.
-- [ ] #4 Only if no new clean registration of that gateway is seen within 1 month after the 2.0.2 release may the still marked rows be deleted, with coordinator/Robert check. The 2.0.2 release date is recorded as the start of the 30-day period.
+- [ ] #1 Each registration record in the backend carries a registration date and a deletion date.
+- [ ] #2 All existing registrations from before 2.0.2 get deletion date 2027-02-01; new registrations get deletion date = registration date + 2 years (24 months).
+- [ ] #3 A new clean registration of a gateway updates the record/date to registration date + 2 years.
+- [ ] #4 An automatic cleanup task deletes records whose deletion date has passed; Remote Telemetry is fully out of this policy; migration runs after the 2.0.2 release with coordinator/Robert check on counts.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +46,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:22 Robert changed the plan (decision 2026-12-30): do NOT delete the pre-2.0.2 unit registrations directly. Mark them legacy/not-clean-registered (soft, reversible); leave Remote Telemetry fully out. If a gateway later registers cleanly with a 2.0.2+ build (new consent version / two buttons), the mark falls away and the registration counts normally again. If that clean re-registration stays absent for 3 releases (proposal 2.0.2, 2.0.3, 2.0.4), only then may the still marked rows be deleted, with coordinator/Robert check. Execution of the marking only after the 2.0.2 release. Marked rows stay out of the counts/statistics until re-registration. ADR-431 point 9 must be adjusted (Claude-architect).
 
 2026-12-30 16:24 Robert simplified the TASK-3963 policy: NO 3-release term. Pre-2.0.2 unit registrations are marked (soft, Remote Telemetry out of scope); if within 1 month after the 2.0.2 release no new (clean) registration from that gateway is seen, the still marked rows may be deleted. A new registration within that month clears the mark and counts normally. No release counter; the 2.0.2 release date is recorded as the start of the 30-day period; deletion after that with coordinator/Robert check. Marked rows stay out of counts/statistics until re-registration. ADR-431 point 9 to be adjusted; the superseded 3-release wording in the previous note does not apply.
+
+2026-12-30 16:25 Robert concretized the policy: give every registration record in the backend a registration date and a deletion date. All existing registrations from before 2.0.2: deletion date 2027-02-01. All new registrations: deletion date = registration date + 2 years (24 months); a new clean registration of a gateway updates the record/date to registration date + 2 years. An automatic cleanup task removes records whose deletion date has passed. Remote Telemetry stays fully outside this policy. No 3-release or 1-month counter: only these dates. Execution/migration after the 2.0.2 release and with coordinator/Robert check on counts.
 <!-- SECTION:NOTES:END -->
