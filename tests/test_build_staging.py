@@ -121,10 +121,9 @@ class TestStagingOnRealData(unittest.TestCase):
 
 
     def test_language_packs_gzipped_and_nothing_else_new(self):
-        # ADR-221: nl and de packs as .json.gz; no other new gzip file in the image.
-        self.assertEqual(PACKS, {"i18n/nl.json.gz", "i18n/de.json.gz", "i18n/el.json.gz"})  # TASK-1764 added el
-        # TASK-3566 (ADR-362): remote packs (it) are not in the image; neither is the pack list.
-        self.assertNotIn("i18n/it.json.gz", self.staged)
+        # ADR-436 (TASK-3969): every pack comes from GitHub Pages, so the image holds none, and not the pack list either.
+        self.assertEqual(PACKS, set())
+        self.assertFalse([rel for rel in self.staged if rel.startswith("i18n/")])
         self.assertFalse(any(Path(rel).name.startswith("packs.json") for rel in self.staged))
         for name in PACKS:
             src = (I18N_DIR / Path(name).stem).read_bytes().replace(b"\r\n", b"\n")

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.2-beta.12
+**  Version  : v2.0.2-beta.15
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -5038,8 +5038,8 @@ void sendDeviceSettings()
 #endif
   // TASK-3835 (ADR-401): the registration. All three are left out while NVS is not read or cannot be read; the page then asks and sends nothing.
   if (live->stats.share != statshare::SHARE_UNREAD) {
-    // TASK-3941: absent share (never asked) is on by default; only a stored off is an active opt-out.
-    addBool(F("statistics"), live->stats.share != statshare::SHARE_OFF, "b");
+    // TASK-3955 (ADR-431): on only after a yes to the question of now. Never answered, or only before 2.0.2: off, and not asked yet.
+    addBool(F("statistics"), live->stats.share == statshare::SHARE_ON, "b");
     addBool(F("statisticsasked"), live->stats.share != statshare::SHARE_NEVER, "b");
     addStr(F("statisticsreported"), live->stats.reported, "r", 32);   // written only by the page after a registration, never by hand
   }

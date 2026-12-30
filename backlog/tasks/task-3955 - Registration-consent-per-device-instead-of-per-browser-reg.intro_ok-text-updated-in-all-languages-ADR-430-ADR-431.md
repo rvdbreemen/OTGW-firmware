@@ -3,10 +3,15 @@ id: TASK-3955
 title: >-
   Registration consent per device instead of per browser; reg.intro_ok text
   updated in all languages (ADR-430, ADR-431)
-status: To Do
-assignee: []
-created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T15:26:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-30T13:25:00Z'
+updated_date: '2026-12-30T18:37:22Z'
+field_updated_at:
+  status: '2026-12-30T16:56:33.118Z'
+  assignee: '2026-12-30T16:56:33.119Z'
+  content: '2026-12-30T18:37:22.603Z'
 labels:
   - registration
   - webui
@@ -16,6 +21,10 @@ references:
   - docs/adr/ADR-430
   - docs/adr/ADR-431
 priority: high
+workflow_history:
+  - at: '2026-12-30T16:56:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -59,4 +68,23 @@ Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') 
 2026-12-30 15:41 Robert answered A to the coordinator's question about old stored answers: stored answers from before 2.0.2 (old yes and old no) no longer apply; 2.0.2 treats every gateway as unanswered and shows the regular dialog with green/grey. The page and firmware must ignore an old answer from before 2.0.2 (consent epoch, or a one-time reset of statisticsasked+share on update to 2.0.2, or an equivalent; architect/dev/webui design it; no new consent without green except remote telemetry on per ADR-429). Tests: an old yes and an old no are both asked again, grey=no, green=yes, no click=nothing sent and keeps asking.
 
 2026-12-30 16:25 Claude-webui: the key reg.intro_ok is now reg.intro_agree (same approved text, 22 languages), so an older language pack from GitHub Pages cannot show the old consent text.
+
+2026-12-30 Claude-webui: the page part is done, beta.13, lane/claude-3955. It may not go out without the firmware part of Claude-dev: until then the firmware still reports an answer from before 2.0.2.
+- The registration dialog and the registration step of the setup wizard have two buttons, green (agree) and grey (no), no switch and nothing chosen beforehand. No press sends and stores nothing, and the dialog comes back on a next visit. The browser flag of TASK-3941 is gone.
+- The two texts Robert approved are in all 22 languages; the text key is now reg.intro_agree. Claude-ux-designer approved the design of both screens.
+- registration-default-3941.test.mjs is removed, because it checked the rule that is now replaced; registration-answer-3955.test.mjs takes its place.
+- Evidence: registration, language, wizard and remote telemetry page tests 315/315, 0 skipped (17:36 to 17:52, on f7175b7d1). The phone test gives 0/12 on the previous page for the button width and 12/12 now.
+- Not verified: the new answer and wizard tests on the old page (red run still to do for AC5), a build and its image size, a real unit, a screen reader, a gateway with an answer from before 2.0.2.
+- All ACs stay open until the build with the firmware part has been on the bench.
+- Next: firmware sha from Claude-dev, one build with both parts, bench.
+
+2026-12-30 19:37 Claude-dev-2: the firmware part is done, beta.15, lane/claude-3955-fw, on top of the page part (beta.13) and TASK-3969 (beta.14). Design and first version by Claude-dev, agreed with Claude-architect and Claude-webui (ADR-431).
+- NVS has a second key, "answer" = question number * 2 + the answer. The stored answer counts only when both keys fit. An old yes or an old no from before 2.0.2 has no such key, so statistics and statisticsasked are both false and the question comes again.
+- The answer is written first and "answer" after it. A power cut between the two asks again; it never turns an old yes into a new one.
+- After going back to 2.0.1 that release follows the last answer. If the user changes the answer there, 2.0.2 asks again after the upgrade.
+- /api/v2/settings gives statistics = true only after a yes; before, it was also true for a gateway that was never asked (TASK-3941). The field names did not change. The API documents and the manual (en, nl) say so.
+- AC3: no new setting, but there is a small C++ change, because the field that existed cannot tell an old answer from a new one.
+- Evidence: test_statistics_share_3835 has 6 of 21 tests red on the code of before and 21 of 21 green on the change. Three deliberate mistakes (the writes in the other order, only the question number compared, a read error taken as a missing key) each turn it red. test_settings_whitelist 4, test_rest_chunked_determinism 11, test_manual_generated 4 OK; evaluate --quick 116 passed, 1 warning, 0 failed.
+- Not verified: a build and its size, a real unit (real NVS, the upgrade from 2.0.1 with an old yes and an old no), the page tests on this firmware. registration-answer-3955.test.mjs still imitates statistics = true for a gateway that was never asked; the firmware now gives false there.
+- Next: Claude-webui runs the registration page tests on this commit, then one build with all parts, then the bench.
 <!-- SECTION:NOTES:END -->

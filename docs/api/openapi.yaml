@@ -489,10 +489,11 @@ paths:
         remote telemetry is on.
 
         Registration (TASK-3835, ADR-401): `statistics` (boolean, share the
-        registration), `statisticsasked` (boolean, read only: the user answered once)
-        and `statisticsreported` (the release that was registered last, without the
-        part after `+`, empty when none). They live in NVS, not in `settings.ini`. All
-        three are absent while the gateway has not read NVS yet, or cannot read it; a
+        registration; true only after a yes), `statisticsasked` (boolean, read only:
+        the user answered the question; an answer from before 2.0.2 does not count, so
+        both are then false, TASK-3955) and `statisticsreported` (the release that was
+        registered last, without the part after `+`, empty when none). They live in
+        NVS, not in `settings.ini`. All three are absent while the gateway has not read NVS yet, or cannot read it; a
         client must then ask nothing and send nothing. A POST of `statistics` or
         `statisticsreported` needs `source` `wizard`, `card` or `settings`, else
         `400`, for on and for off; so a posted copy of the settings changes nothing.

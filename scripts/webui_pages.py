@@ -100,7 +100,7 @@ PACK_LIST = "packs.json"
 
 def read_pack_list(i18n_dir):
     """TASK-3566 (ADR-362): i18n/packs.json names every language pack once, as
-    {"local": [...], "remote": [...]}. Local packs go into LittleFS; remote packs
+    {"local": [...], "remote": [...]}. Local packs go into LittleFS (none since ADR-436); remote packs
     are published on GitHub Pages by the release flow and fetched by the browser.
     Returns (local, remote) as lists; a missing, malformed or inconsistent list
     (a pack file not listed, a listed pack without its file, a pack listed twice)

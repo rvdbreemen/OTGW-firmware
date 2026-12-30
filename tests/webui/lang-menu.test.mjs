@@ -1,6 +1,6 @@
 // TASK-1764: the header language dropdown (Dutch, English, German, Greek) of the v2 web UI.
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. The fake device serves
-// the packs from the repo-root i18n/ folder (the build stages them into LittleFS as i18n/<lang>.json).
+// the packs from the repo-root i18n/ folder (the harness gives them to the page as GitHub Pages would).
 // Point OTGW_DATA_DIR at an older copy of data/ to see it red.
 //
 // Run: node --test tests/webui/lang-menu.test.mjs
@@ -33,7 +33,7 @@ const EN_KEYS = Object.keys(flatten(EN_OBJ, '', {}));
 const EL_NAV = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'el.json'), 'utf8')).nav;
 const GREEK_NAV = [EL_NAV.home, EL_NAV.sat, EL_NAV.monitor, EL_NAV.settings, EL_NAV.advanced, EL_NAV.credits].join('|');
 
-// The packs live outside data/: serve i18n/<lang>.json like the device does.
+// The packs live outside data/: serve i18n/<lang>.json; the harness answers the GitHub Pages address with it.
 const asset = (p, q, s) => {
   const m = /^\/i18n\/([a-z]+)\.json$/.exec(p);
   if (!m) return false;
@@ -140,7 +140,7 @@ test('a late Greek pack does not override a newer English choice', { skip }, asy
   } finally { await h.close(); }
 });
 
-// A pack that cannot be loaded (the device answers 503 twice) keeps the current language and is not stored.
+// A pack that cannot be loaded (every address answers 503) keeps the current language.
 const failEl = (p, q, s) => {
   if (p !== '/i18n/el.json') return asset(p, q, s);
   s.writeHead(503); s.end('busy'); return true;
@@ -150,7 +150,7 @@ test('a Greek pack that fails to load keeps English on the page, and the choice 
   try {
     assert.ok(await h.until(`!!document.querySelector('.connsum') && !!document.querySelector('details.lang-menu')`));
     await h.evalJs(`document.querySelector('details.lang-menu a[lang="el"]').click()`);
-    await new Promise(r => setTimeout(r, 4500));   // first try, 3 s pause, second try
+    await new Promise(r => setTimeout(r, 4500));
     assert.equal(await h.evalJs(NAV), ENGLISH_NAV);
     assert.equal((await h.evalJs(MENU)).code, 'EN');
     assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), 'el', 'the own choice is kept');
@@ -211,6 +211,23 @@ test('an Italian browser without an own choice gets Italian by itself, and nothi
     assert.deepEqual(await h.evalJs('window.__gh.filter(function (u) { return /i18n/.test(u); })'), [], 'and GitHub is not asked for a pack');
   } finally { await h.close(); }
 });
+// TASK-3969 (ADR-436): Dutch was on the gateway. An update keeps the choice; the pack now comes from GitHub Pages.
+for (const packs of ['local', 'offline']) {
+  test(`a Dutch choice of an older version: ${packs === 'local' ? 'Dutch from GitHub Pages' : 'English without internet'}, and the choice stays`, { skip }, async () => {
+    const asked = [], h = await startPage({ packs, asset: (p, q, s) => { if (p.startsWith('/i18n/')) asked.push(p); return asset(p, q, s); }, beforeScript: `try { localStorage.setItem('otgw.lang', 'nl'); } catch (e) {}` });
+    try {
+      if (packs === 'local') assert.ok(await h.until(`document.documentElement.lang === 'nl'`, 15000), 'the page is Dutch');
+      else {
+        for (let i = 0; i < 75 && !h.pagesRequests.length; i++) await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 1000));
+        assert.equal(await h.evalJs(NAV), ENGLISH_NAV); assert.equal((await h.evalJs(MENU)).code, 'EN'); assert.deepEqual(asked, [], 'the gateway is not asked for a pack');
+      }
+      assert.ok(h.pagesRequests.length >= 1, 'GitHub Pages was asked');
+      assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), 'nl');
+      assert.deepEqual(h.exceptions, []);
+    } finally { await h.close(); }
+  });
+}
 test('an Italian browser without internet stays English and works', { skip }, async () => {
   const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` + browserIs(['it-IT'], `Promise.reject(new TypeError('offline'))`) });
   try {
