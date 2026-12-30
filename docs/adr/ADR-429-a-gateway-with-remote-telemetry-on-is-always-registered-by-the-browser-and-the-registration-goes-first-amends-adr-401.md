@@ -14,6 +14,7 @@ related:
   - "ADR-302"
   - "ADR-401"
   - "ADR-415"
+  - "ADR-431"
 topics:
   - "web-ui"
   - "privacy"

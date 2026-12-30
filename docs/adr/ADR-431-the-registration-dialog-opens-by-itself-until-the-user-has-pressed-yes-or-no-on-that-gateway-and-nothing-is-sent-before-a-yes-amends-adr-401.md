@@ -1,7 +1,7 @@
 ---
 id: "ADR-431"
 title: "The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -9,7 +9,9 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-related: []
+related:
+  - "ADR-401"
+  - "ADR-429"
 topics:
   - "registration"
   - "privacy"
@@ -33,7 +35,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -44,6 +46,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-docs)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: "Robert accepted it: direct message 1587845475174977687 (\"ADR-431 cb4002174 Accepted, en de link in ADR-401 en ADR-429 mag\"), 2026-12-30 14:51:02 UTC, in reply to 1587844981274579109"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

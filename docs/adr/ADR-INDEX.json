@@ -19790,7 +19790,7 @@
       "title": "The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)",
       "path": "ADR-431-the-registration-dialog-opens-by-itself-until-the-user-has-pressed-yes-or-no-on-that-gateway-and-nothing-is-sent-before-a-yes-amends-adr-401.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the...",
       "topics": [
@@ -32731,6 +32731,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-431",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -33291,6 +33297,12 @@
     {
       "source": "ADR-429",
       "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-429",
+      "target": "ADR-431",
       "type": "related",
       "resolved": true
     },

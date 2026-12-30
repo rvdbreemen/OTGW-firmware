@@ -406,7 +406,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-428 | Accepted | - | Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and... |
 | ADR-429 | Accepted | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |
 | ADR-430 | Accepted | - | The names of the Dallas sensors stay in /dallaslabels.ini, a file of their own on LittleFS (the file system in the fl... |
-| ADR-431 | Proposed | - | The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the... |
+| ADR-431 | Accepted | - | The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the... |
 | ADR-432 | Proposed | - | The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as... |
 | ADR-433 | Proposed | - | On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P... |
 | ADR-434 | Proposed | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |

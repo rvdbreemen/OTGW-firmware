@@ -19,6 +19,7 @@ related:
   - "ADR-407"
   - "ADR-415"
   - "ADR-429"
+  - "ADR-431"
 topics:
   - "registration"
   - "statistics"
