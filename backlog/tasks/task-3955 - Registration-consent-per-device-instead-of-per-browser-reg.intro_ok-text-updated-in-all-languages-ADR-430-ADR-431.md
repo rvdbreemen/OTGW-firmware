@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T13:33:00Z'
+updated_date: '2026-12-30T13:37:00Z'
 labels:
   - registration
   - webui
@@ -36,4 +36,6 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 
 <!-- SECTION:NOTES:BEGIN -->
 Design note (Claude-architect, 2026-12-30, handoff otgw-architect-note-registration-per-device.md): the device already keeps the answer in NVS (share: none/1/0; statisticsasked true once one answer is stored). No new setting and no C++ change. Remove the browser flag otgw-reg-ask in data/v2.js:12107-12122 (REG_ASK_KEY, regAskSeen, regAskMark, regAskShown); the condition that stays is !statisticsasked. The dialog opens by itself once per visit while there is no device answer, then the header button stays; show the dialog first and send the first registration only after it has been on screen (doing nothing still registers). Closing stores nothing (not 'yes'); OK on stores 1, OK off stores 0. Update the TASK-3941 test expectations (tests/webui/registration-default-3941.test.mjs expects once ever). No 'consent' wording in the privacy texts (Robert's question is open).
+
+Robert's privacy answer (DM 1587825847857979474, reply to 1587825071676858561, 2026-12-30, relayed by the coordinator): '1. ja laat weg. 2. juridische toets ingedaan, beste is om expliciet de dialoog te laten zien. Daar kan iemand dan op Groen: Akkoord met registratie knop klikken. Of, Grijs: Nee, geen registratie voor statistieken.' So: avoid the word 'toestemming'; the legal review is dropped; show the dialog explicitly with a green button 'Akkoord met registratie' and a grey button 'Nee, geen registratie voor statistieken'; registration is on by default, doing nothing registers, and the dialog keeps offering until per device OK or opt-out.
 <!-- SECTION:NOTES:END -->
