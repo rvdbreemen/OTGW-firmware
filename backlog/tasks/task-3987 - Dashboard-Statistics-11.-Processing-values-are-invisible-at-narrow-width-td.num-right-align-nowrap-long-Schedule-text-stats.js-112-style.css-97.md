@@ -3,14 +3,21 @@ id: TASK-3987
 title: >-
   Dashboard Statistics '11. Processing' values are invisible at narrow width
   (td.num right-align + nowrap + long Schedule text; stats.js:112, style.css:97)
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dashboard-builder'
-created_date: '2026-12-30 22:58'
-updated_date: '2026-12-30T22:58:00Z'
+created_date: '2026-12-30T22:58:00Z'
+updated_date: '2026-12-30T23:10:50Z'
+field_updated_at:
+  status: '2026-12-30T23:10:50.845Z'
+  content: '2026-12-30T23:10:50.845Z'
 labels:
   - bug
 dependencies: []
+workflow_history:
+  - at: '2026-12-30T23:10:50Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -24,3 +31,14 @@ From Robert's screenshot (2026-12-30), via OMP-Coordinator. On narrow screens th
 - [ ] #1 The '11. Processing' values are visible at a narrow viewport width; regression test proves it goes red before and green after.
 - [ ] #2 Screenshots before and after at narrow width are attached to the task.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 00:12 Claude-dashboard-builder: fixed in OTGW-dashboard 498882e, lane/claude-stats-processing on 9dff48d. Local: not pushed, not live.
+- Labels and values wrap and the values are left-aligned (stats.js, style.css). The desktop view with two columns had the same fault.
+- New test tests/test_frontend_stats_processing.py at 726, 480, 360 and 1280 px: red at all four on 9dff48d, green on 498882e. Four mutants of this table are red. Neighbouring tests 22 of 22 OK, run before the last change to the new test file.
+- Screenshots before and after (synthetic data) at each width, looked at for 726 and 360 px.
+- Not verified: full suite, a real phone, Safari and Firefox, the live page.
+- Next: review, then the dashboard release.
+<!-- SECTION:NOTES:END -->
