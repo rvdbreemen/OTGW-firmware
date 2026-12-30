@@ -3,10 +3,15 @@ id: TASK-3969
 title: >-
   Move nl, de and el language packs from local to GitHub Pages (remote) like the
   other languages
-status: To Do
-assignee: []
-created_date: '2026-12-30 15:15'
-updated_date: '2026-12-30T15:48:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-30T15:15:00Z'
+updated_date: '2026-12-30T16:08:48Z'
+field_updated_at:
+  status: '2026-12-30T16:08:48.297Z'
+  assignee: '2026-12-30T16:08:48.297Z'
+  content: '2026-12-30T16:08:48.297Z'
 labels:
   - i18n
   - webui
@@ -14,6 +19,10 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-30T16:08:48Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -39,4 +48,12 @@ Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in 
 2026-12-30 16:35 Robert answered interactively: '1. ADR-436 c33d8067e Accepted, en de links in ADR-219, ADR-248, ADR-362 en ADR-428 mogen.' ADR-436 accepted (c33d8067e) with the links in ADR-219/248/362/428. gh-pages push for nl/de/el is approved: execution at release time, publish the nl/de/el packs too.
 
 2026-12-30 16:47: ADR-436 Accepted landed on dev 2307c791b (all language packs come from GitHub Pages, links in ADR-219/362/428). The three packs (nl, de, el) must be on Pages before the first public release that carries this change.
+
+2026-12-30 Claude-webui: written and lightly tested in lane/claude-3969 (worktree wt-claude-3969), not committed yet; it goes on top of TASK-3955.
+- packs.json has no local pack; I18N_REMOTE and data-remote carry nl, de and el. The scripts for the Pages manifest needed no change: they read packs.json.
+- Seven translated texts that the check on remote packs dropped are repaired in the packs (nl 2, de 1, el 2, es 1, it 1). A new test fails when a translated text is dropped. settings.help.remotetelemetry is still English in the packs, so nothing is lost there.
+- The page test harness answers the GitHub Pages address itself. The manual (en, nl) is changed.
+- Evidence: page tests without a browser 112/112; test_build_staging 23, test_release_manifest 42, test_release_stable_manifest 14, test_check_pages_release 13, test_board_name_3839 14, test_manual_generated 4, all OK; evaluate --quick 0 failed. The v2.js of dev gives 4 failures in i18n-remote-packs-3566, the packs of dev give 1.
+- Not verified: every browser test (the changed harness has not run with Chrome), the build and the size of LittleFS, a real unit, the real Pages route.
+- Next: TASK-3955 first, then stack, bump, full tests/webui in a slot, build, bench.
 <!-- SECTION:NOTES:END -->
