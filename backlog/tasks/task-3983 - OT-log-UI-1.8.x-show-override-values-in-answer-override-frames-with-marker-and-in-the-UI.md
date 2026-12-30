@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:00'
-updated_date: '2026-12-30T20:00:00Z'
+updated_date: '2026-12-30T20:01:00Z'
 labels:
   - sat
   - logging
@@ -31,3 +31,9 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 - [ ] #2 The override value is visible in the 1.x UI (linked TASK-3978).
 - [ ] #3 Implemented on the correct 1.x branch (1.8.x), not on dev 2.x; test red/green; what was not tested written down.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 20:00 Robert addition: because with an override no valid value from the boiler can come back, the value that comes from the boiler for that OT id may be ignored (e.g. Toutside: boiler returns Unknown-Data-Id/0/stale). Show/use the override value as override (log '*' + value; UI override indicator); ignoring the boiler value must not overwrite the canonical/measurement view. Applies to all PIC override OT ids.
+<!-- SECTION:NOTES:END -->
