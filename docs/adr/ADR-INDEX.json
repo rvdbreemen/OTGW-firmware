@@ -20068,14 +20068,15 @@
       "decision_contract": {
         "must": [
           "Take the target from sat/target and send it to set/ /sat/target.",
-          "Publish sat/target and sat/hvacaction while SAT is off too, retained, on change and with the usual repeat, and include both in satRepublishCoreState().",
+          "Take the room temperature from sat/roomtemp.",
+          "Publish sat/target, sat/roomtemp and sat/hvacaction while SAT is off too, on change and with the usual repeat, and include them in satRepublishCoreState(). sat/target and sat/hvacaction are retained; sat/roomtemp stays not retained, as i...",
           "Translate the mode in both directions with a template between true/false and heat/off.",
           "Publish the presets only together with their command topic, without none (ADR-248)."
         ],
         "must_not": [
           "Send TT= or any other command to the thermostat from the new card.",
           "Change the uniqid, the discovery payload or the routing of the existing card.",
-          "Use the flame for the action.",
+          "Use the flame of the real boiler for the action.",
           "Hide the card on SATenabledonce: that flag stays unset on a gateway that never heard a thermostat (satEnabledOnceDecide(), SATcontrol.ino:2658), which is the house this card is for."
         ],
         "exceptions": [
@@ -20084,6 +20085,8 @@
         "verification": [
           "A host test on the real streamClimateDiscovery(): the fields of the table above, and the payload of the existing card unchanged, byte for byte.",
           "A host test on the publishers: SAT from on to off gives action off; a target set while SAT is off comes back on sat/target; hot water with the flame on is not heating; a trip gives action off.",
+          "SAT off, no thermostat, and an external sensor that changes: sat/roomtemp follows.",
+          "In a simulation the action follows the simulated boiler, whatever the real CH bit says.",
           "A target sent from the new card while SAT is off puts nothing in the command queue.",
           "Home Assistant with a gateway without a thermostat, and one with: screenshots of both cards with SAT on and off."
         ]
