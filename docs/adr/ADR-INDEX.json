@@ -20108,7 +20108,7 @@
       "title": "All language packs come from GitHub Pages and none is on the gateway any more (amends ADR-362, ADR-219 and ADR-428)",
       "path": "ADR-436-all-language-packs-come-from-github-pages-and-none-is-on-the-gateway-any-more-amends-adr-362-adr-219-and-adr-428.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack...",
       "topics": [
@@ -27118,6 +27118,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-219",
+      "target": "ADR-436",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-220",
       "target": "ADR-219",
       "type": "related",
@@ -27900,6 +27906,12 @@
     {
       "source": "ADR-248",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-248",
+      "target": "ADR-435",
       "type": "related",
       "resolved": true
     },
@@ -31426,6 +31438,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-362",
+      "target": "ADR-436",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-363",
       "target": "ADR-127",
       "type": "related",
@@ -33402,6 +33420,12 @@
     {
       "source": "ADR-428",
       "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-428",
+      "target": "ADR-436",
       "type": "related",
       "resolved": true
     },

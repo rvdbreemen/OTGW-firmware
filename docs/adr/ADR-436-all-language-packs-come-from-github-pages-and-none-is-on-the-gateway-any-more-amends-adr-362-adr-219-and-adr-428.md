@@ -1,7 +1,7 @@
 ---
 id: "ADR-436"
 title: "All language packs come from GitHub Pages and none is on the gateway any more (amends ADR-362, ADR-219 and ADR-428)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -9,7 +9,10 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-219"
+  - "ADR-362"
+  - "ADR-428"
 topics:
   - "web-ui"
   - "i18n"
@@ -27,6 +30,7 @@ symbols:
   - "i18nSafeRemotePack"
   - "stage_i18n_packs"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -35,7 +39,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -46,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, Discord DM 1587859088040271885, 2026-12-30T15:45:07Z: \"ADR-436 c33d8067e Accepted, en de links in ADR-219, ADR-248, ADR-362 en ADR-428 mogen\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

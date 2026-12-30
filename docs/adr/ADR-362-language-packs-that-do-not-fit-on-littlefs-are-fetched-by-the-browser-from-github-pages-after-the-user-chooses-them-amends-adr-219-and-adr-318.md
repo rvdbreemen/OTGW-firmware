@@ -18,6 +18,7 @@ related:
   - "ADR-321"
   - "ADR-401"
   - "ADR-428"
+  - "ADR-436"
 topics:
   - "web-ui"
   - "i18n"
