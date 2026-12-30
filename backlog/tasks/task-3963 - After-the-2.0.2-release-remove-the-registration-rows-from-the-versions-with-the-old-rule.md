@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T14:42:00Z'
+updated_date: '2026-12-30T14:46:00Z'
 labels:
   - registration
   - tooling
@@ -32,4 +32,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 15:39 Robert simplified the approach ('En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?'): this task is broadened from the old-rule rows to ALL registrations from before 2.0.2, including rows from devices that clicked earlier; also copies/backups per ADR-328 where present; check what the server and derived collections contain. After that the start is clean: every gateway sees the normal dialog. Robert is asked for approval of the deletion itself as a separate action. The earlier answer B (only old-rule versions) is replaced.
 
 2026-12-30 15:41 Robert answered A: all stored answers from before 2.0.2 (old yes and old no) no longer apply; 2.0.2 treats every gateway as unanswered. This task stays: remove ALL registrations from before 2.0.2 from the server after/at the 2.0.2 release, then start clean.
+
+2026-12-30 15:44: delete on the firmware version recorded in the row, not on the creation date. Release notes of 2.0.2: state that even users who said no earlier get the question again.
 <!-- SECTION:NOTES:END -->
