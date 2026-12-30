@@ -40,7 +40,8 @@ static bool isOTDirectEnabled() { return state.hw.eMode == HW_MODE_OT_DIRECT; }
 static uint32_t millis() { return 1000; }
 static void DebugTln(const char*) {}
 static void DebugTf(const char*, ...) {}
-#define log_e(...) do { std::printf("   log_e: "); std::printf(__VA_ARGS__); std::printf("\n"); } while (0)
+#define log_e(...) do { } while (0)          // the image is built with CORE_DEBUG_LEVEL=0 (ADR-389)
+#define esp_rom_printf(...) do { std::printf("   usb: "); std::printf(__VA_ARGS__); } while (0)
 
 // ---- fake I2C bus -----------------------------------------------------------
 static int  gBusSda = -1, gBusScl = -1;
