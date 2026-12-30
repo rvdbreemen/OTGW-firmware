@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 15:15'
-updated_date: '2026-12-30T15:21:00Z'
+updated_date: '2026-12-30T15:35:00Z'
 labels:
   - i18n
   - webui
@@ -35,4 +35,6 @@ Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in 
 2026-12-30 16:19 Robert approved interactively ('ja, akkoord met gevolgen en met de adr-362'): nl/de/el move to GitHub Pages (~140 KB less LittleFS); consequences accepted (without internet in the browser only English, also on the emergency access point; GitHub sees the internet address of users of these languages); the existing language choice stays valid (ADR-428). Architect drafts the ADR-362 change (local: empty; remote: all languages; nl/de/el to Pages). Claude-webui implements; gh-pages push is a later action with separate approval at execution.
 
 2026-12-30 Claude-webui pre-study: saving ~140 KB gzip (43.1 + 44.5 + 52.7); the external packet filter drops nl 3, de 2, el 3 of 2213 texts (Settings help texts, e.g. remote telemetry) - translate them in this task so it becomes 0; test builds between the change and the first Pages publication are English for nl/de/el (bench the real route only after publication; until then simulate the Pages address); browser tests that load nl/el from the device must be converted; record the existing choice/browser language with a test. Do this task after TASK-3955 in its own worktree; ADR-362 change waits for architect/Robert.
+
+2026-12-30 16:35 Robert answered interactively: '1. ADR-436 c33d8067e Accepted, en de links in ADR-219, ADR-248, ADR-362 en ADR-428 mogen.' ADR-436 accepted (c33d8067e) with the links in ADR-219/248/362/428. gh-pages push for nl/de/el is approved: execution at release time, publish the nl/de/el packs too.
 <!-- SECTION:NOTES:END -->
