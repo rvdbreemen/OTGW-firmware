@@ -5,6 +5,34 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-30
+
+Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. See `docs/releases/RELEASE_NOTES_2.0.2.md`.
+
+### Added
+
+- **Web UI language packs**: 14 new EU packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) plus es, pt, da, delivered as remote packs from GitHub Pages (TASK-3933, TASK-3934); nl, de and el move to GitHub Pages too (TASK-3969).
+- **Web UI**: the heating curve card explains the self-tune and offers a reset (TASK-3949).
+- **Web UI**: Home and the graph show the outside temperature that SAT uses while SAT is on (TASK-3917).
+- **SAT**: the curve self-tune no longer counts no-demand ticks as too warm when the room is more than 0.3 C above the target (TASK-3948; register entries 718 and 719).
+- **SAT**: PWM pause sends CH=0 with the calculated setpoint when it is not delivered (TASK-3945, option A for GH #709).
+- **Registration**: explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is registration sent; old answers from before 2.0.2 no longer count and every gateway is asked again (TASK-3955, ADR-430, ADR-431). Pre-2.0.2 registrations are removed from the server after the release (TASK-3963).
+
+### Changed
+
+- Board names read "Original OTGW" in all language packs (TASK-3953, TASK-3967).
+- Two ambiguous English source texts are corrected, with all 22 language packs (TASK-3958).
+
+### Fixed
+
+- **USB-serial**: the `IO 11 is not set as GPIO` line flood from a closed thermostat port is gone (GH #754, TASK-3950).
+- **Safeboot updater**: a failed upload reports bytes sent and duration (TASK-3379).
+- **Filesystem OTA**: a missing `reboot_count.txt` and `reboot_log.txt` are filled from the RTC snapshot before it is wiped (TASK-3385).
+
+### Tooling
+
+- The commit-msg gate requires the updated task markdown in the same commit (TASK-3972); undefined-test fix (TASK-3964); SAT loop research (TASK-3961, 3965, 3966); backlog guide (TASK-3962); ADR work (ADR-432, ADR-435, ADR-436, TASK-3891).
+
 ## [2.0.1] - 2026-12-29
 
 Stable patch release of the 2.x line (ESP32-S3 only): bug fixes and small improvements, no new features, no breaking changes. See docs/releases/RELEASE_NOTES_2.0.1.md.
