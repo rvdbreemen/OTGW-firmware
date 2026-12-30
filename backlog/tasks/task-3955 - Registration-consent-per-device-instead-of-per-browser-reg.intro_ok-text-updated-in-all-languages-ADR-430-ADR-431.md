@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-30T13:25:00Z'
-updated_date: '2026-12-30T22:39:36Z'
+updated_date: '2026-12-30T22:49:10Z'
 field_updated_at:
   status: '2026-12-30T22:39:36.459Z'
   assignee: '2026-12-30T16:56:33.119Z'
-  content: '2026-12-30T22:39:36.459Z'
+  content: '2026-12-30T22:49:10.802Z'
 labels:
   - registration
   - webui
@@ -112,4 +112,10 @@ AC5: tests W1 and W10 in registration-ui-3835.test.mjs fail on the old page and 
 NOT verified: a click on green on a real gateway with a report that arrives at the real server; the wizard step on a real gateway; an upgrade from 2.0.1 itself with an old answer (beta.11 stood in for it); a screen reader; the 20 languages other than English and Dutch by a native speaker.
 In Review until the first registration of a gateway on 2.0.2 has been seen on the server: that proves the click on green.
 Logs: OTGW-field-data/bench-202-final-2.0.2/webui-tests-3955 (final.log, red55.log), unit-63, unit-76, unit-76-d.
+
+2026-12-30 23:48 Claude-dashboard-builder: looked at the registration server at 22:47Z, reading only (counts and versions).
+- There are 2 registrations with version 2.0.2, from 2 gateways, received 21:24Z and 21:25Z. Both gateways had registered before with an older version. A third gateway registered with 2.0.2-beta.7 at 21:24Z.
+- This proves that a report from 2.0.2 arrives at the real server and is stored.
+- It does NOT prove the click on green, and it corrects the line above that says it would. A stored row does not say how the report was sent (green, Settings, or remote telemetry on) nor whose gateway it is.
+- Still open for the click on green: a click on a known gateway, with its time noted, matched to a row on the server. The task stays In Review (OMP-Coordinator, 22:48Z).
 <!-- SECTION:NOTES:END -->
