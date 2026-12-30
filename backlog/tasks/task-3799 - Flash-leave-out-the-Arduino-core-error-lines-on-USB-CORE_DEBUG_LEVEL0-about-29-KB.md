@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T17:50:41Z'
+updated_date: '2026-12-30T22:39:11Z'
 field_updated_at:
   status: '2026-12-30T16:12:26.349Z'
-  content: '2026-12-30T17:50:41.705Z'
+  content: '2026-12-30T22:39:11.349Z'
 labels:
   - flash-size
   - build
@@ -34,6 +34,8 @@ workflow_history:
     checked: {ac: [3, 4, 10]}
   - at: '2026-12-30T17:50:41Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-30T22:39:11Z'
+    checked: {ac: [9]}
 ---
 
 ## Description
@@ -52,7 +54,7 @@ Two of our own lines go through the same Arduino log call and would disappear to
 - [x] #6 docs/hardware/combo-esp32-s3-pinout.md and the manual say what USB still shows.
 - [x] #7 ADR-389 is accepted by Robert before the push.
 - [ ] #8 Deferred until TASK-3797 exists: the baseline of TASK-3797 is lowered in the same change (the growth limit does not exist yet; done when 3797 is built).
-- [ ] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
+- [x] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [x] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 - [x] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
 <!-- AC:END -->
@@ -97,4 +99,7 @@ AC2, .63 on beta.11: PIC found at that start (picEnabled=1), version 6.8, pic16f
 One ESP-IDF line on .63, 'E (5501) task_wdt: esp_task_wdt_reset(707): task not found', is not new: 3 of 5 starts of .63 on 2.0.0-beta.999 had it on 26 December (bench-63/3745). It comes when initWatchDog() takes the idle task of core 0 off the watchdog (task_wdt.c:273 of ESP-IDF 9bb7aa84fe) while that task reports. That it was that task in this start is inferred, not measured. No effect; nothing changed.
 
 AC5 half shown: ESP-IDF lines still appear (.76 five, .63 one). The text of a crash was not tested, so AC5 stays open. AC9 waits for the soak of the final 2.0.2 build. Dropped: the third commit with a hook of our own (Robert, Q8 = A).
+
+2026-12-30 23:39 Claude-dev-2, AC9. The binary that landed is v2.0.2, build 2.0.2+0e8b78d (.ino.bin sha256 eeffccb1..., CORE_DEBUG_LEVEL=0 in platformio.ini). Its soak line is in OTGW-field-data/_builds/2.0.2+0e8b78d.md: 75.1 minutes on .63 and .76, 299 of 299 samples good per unit, no restart, MQTT connected in every sample. The raw samples were read and calculated again by Claude-dev-2. One soak covers all tasks of 2.0.2.
+Still open: AC5, the text of a crash on USB was not tested (ESP-IDF error lines were seen on both units with beta.11). AC8 waits for TASK-3797.
 <!-- SECTION:NOTES:END -->
