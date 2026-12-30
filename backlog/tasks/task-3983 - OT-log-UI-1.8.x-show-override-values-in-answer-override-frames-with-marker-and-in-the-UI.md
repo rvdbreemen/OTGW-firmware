@@ -11,7 +11,7 @@ labels:
   - sat
   - logging
   - webui
-milestone: 1.8.0
+milestone: 1.8.2
 dependencies: []
 references:
   - TASK-3978
@@ -36,4 +36,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 20:00 Robert addition: because with an override no valid value from the boiler can come back, the value that comes from the boiler for that OT id may be ignored (e.g. Toutside: boiler returns Unknown-Data-Id/0/stale). Show/use the override value as override (log '*' + value; UI override indicator); ignoring the boiler value must not overwrite the canonical/measurement view. Applies to all PIC override OT ids.
+
+2026-12-30 20:01 Robert: schedule after the 2.0.2 release as the next priority for both firmwares; high priority.
 <!-- SECTION:NOTES:END -->
