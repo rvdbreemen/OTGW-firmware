@@ -32,6 +32,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
 - TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
+- Of Claude-dev's 176-file SAT/OT/settings test selection, 162 files were not run on the TASK-3945/3948 change if the clock did not allow; targeted tests and evaluate.py --quick are green; the rest follows after 2.0.2.
 
 ## Internal (not user-facing)
 
