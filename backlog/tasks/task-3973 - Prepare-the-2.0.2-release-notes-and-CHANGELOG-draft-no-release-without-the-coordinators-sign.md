@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T19:07:00Z'
+updated_date: '2026-12-30T19:12:00Z'
 labels:
   - release
   - docs
@@ -52,4 +52,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 19:05 corrected the test-count line: 162 of 210 (Claude-dev: 176 was only the remainder list; 210 is the selection). The final count comes after the TASK-3948 round, around 21:00, and is updated before the production commit. Q16 (ADR-389 text) does not touch 2.0.2 and does not block the production commit.
 
 2026-12-30 19:06 agreed wording for the Not verified test-count line: 'Of our selection of 211 SAT, OpenTherm and settings test files, <N> were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check.' <N> = number run and green (not the number not run); 211 changes if the selection changes. Current on dev: 210 and 48 (not final); Claude-dev's final numbers after the TASK-3948 round replace it before the production commit. During the 75-min soak Claude-dev runs the remaining tests on the production commit; a red is reported before publication.
+
+2026-12-30 19:12 proefbuild in stable form from 52f576367 succeeded (19:59:34-20:11:45, rc 0): static RAM 196068 B (limit 198576, 2508 B under; g_tcpRing absent); image 2305568 B = 95.08 % of the slot (70767 B under the 98 % build limit, 52704 B smaller than 2.0.1). Not final: no TASK-3945/3948, never run on a unit; the final build is measured again.
 <!-- SECTION:NOTES:END -->
