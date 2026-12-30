@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.2-beta.19
+**  Version  : v2.0.2-beta.20
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -832,17 +832,15 @@ void readSettings(bool show)
   }
   // [sat-roomage-migrate:end]
   // [sat-curvereset-migrate:begin] TASK-3984 (Robert, 2026-12-30). Before TASK-3948 the self-tune counted night setback hours and could lower
-  // the slope down to 0.1. A file without SATcurvereset202 is from before that fix: with the self-tune on, the slope goes back to the default
-  // once and the self-tune starts again with an empty window and an empty step history. The firmware cannot tell a wrong step from a right
-  // one, so this holds for every stored slope. With the self-tune off nothing would tune the slope again: it stays. The deferred flush
-  // writes the marker, so a slope set or tuned after this boot stays.
+  // the slope down to 0.1. A file without SATcurvereset202 is from before that fix: the slope goes back to the default once and the
+  // self-tune starts again with an empty window and an empty step history. The firmware cannot tell a wrong step from a right one, so this
+  // holds for every stored slope, also with the self-tune off (Robert). The deferred flush writes the marker, so a slope set or tuned after
+  // this boot stays.
   if (!g_sawSatCurveResetKey) {
-    if (settings.sat.bCurveSelfTune) {
-      DebugTf(PSTR("[Settings] no SATcurvereset202 marker: heating curve slope %.2f becomes 2.00 once, the self-tune starts again\r\n"),
-              (double)settings.sat.fHeatingCurveCoeff);
-      settings.sat.fHeatingCurveCoeff = 2.0f;   // the default of SATtypes.h
-      satCurveTuneForgetStored();
-    }
+    DebugTf(PSTR("[Settings] no SATcurvereset202 marker: heating curve slope %.2f becomes 2.00 once, the self-tune starts again\r\n"),
+            (double)settings.sat.fHeatingCurveCoeff);
+    settings.sat.fHeatingCurveCoeff = 2.0f;   // the default of SATtypes.h
+    satCurveTuneForgetStored();
     settingsDirty = true;
   }
   // [sat-curvereset-migrate:end]

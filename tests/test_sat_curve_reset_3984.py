@@ -2,9 +2,9 @@
 """TASK-3984: 2.0.2 puts the heating curve slope back to the default 2.0 once, and the self-tune starts again.
 
 Robert, 2026-12-30. Before TASK-3948 the self-tune counted night setback hours as "too warm" and could lower the slope down
-to 0.1. A settings file without the marker SATcurvereset202 is from before that fix. With the self-tune on, the slope becomes
-2.0 and the stored window (/sat_tune.json) and step history (/sat_tune_steps.json) go. With the self-tune off nothing would
-tune the slope again, so it stays. The marker is written in both cases, so it never happens twice.
+to 0.1. A settings file without the marker SATcurvereset202 is from before that fix: the slope becomes 2.0 and the stored
+window (/sat_tune.json) and step history (/sat_tune_steps.json) go. This holds for every stored slope, also with the self-tune
+off (Robert, 2026-12-30: always). The marker is written with it, so it never happens twice.
 
 The code under test is REAL, cut from the firmware sources: the setter lines and write lines of SATcoefficient,
 SATcurveselftune and SATcurvereset202, clampSettingFloat(), the "[sat-curvereset-migrate:begin]" block of readSettings(), the
@@ -213,16 +213,16 @@ class CurveReset(unittest.TestCase):
                 b = run("SATcoefficient=" + v, "SATcurveselftune=true", "boot")["boot1"]
                 self.assertEqual((b["slope"], b["window"], b["steps"]), (2.0, 0, 0))
 
-    def test_self_tune_off_keeps_the_slope(self):
-        r = run("SATcoefficient=0.60", "SATcurveselftune=false", "boot", "boot")
-        self.assertEqual((r["boot1"]["slope"], r["boot1"]["window"], r["boot1"]["steps"], r["boot1"]["dirty"]), (0.6, 1, 1, 1))
-        self.assertEqual((r["boot2"]["slope"], r["boot2"]["dirty"], r["boot2"]["marker"]), (0.6, 0, 1))
+    def test_with_the_self_tune_off_it_happens_too_and_once(self):
+        r = run("SATcoefficient=0.60", "SATcurveselftune=false", "boot", "set=0.60", "boot")
+        self.assertEqual((r["boot1"]["slope"], r["boot1"]["window"], r["boot1"]["steps"], r["boot1"]["dirty"]), (2.0, 0, 0, 1))
+        self.assertEqual((r["boot2"]["slope"], r["boot2"]["dirty"], r["boot2"]["marker"]), (0.6, 0, 1), "the user sets it again: it stays")
 
-    def test_the_order_of_the_keys_in_the_file_does_not_matter(self):
-        self.assertEqual(run("SATcurveselftune=false", "SATcoefficient=0.60", "boot")["boot1"]["slope"], 0.6)
-        self.assertEqual(run("SATcurveselftune=true", "SATcoefficient=0.60", "boot")["boot1"]["slope"], 2.0)
+    def test_the_marker_counts_wherever_it_is_in_the_file(self):
+        self.assertEqual(run("SATcurvereset202=true", "SATcoefficient=0.60", "boot")["boot1"]["slope"], 0.6)
+        self.assertEqual(run("SATcoefficient=0.60", "SATcurvereset202=true", "boot")["boot1"]["slope"], 0.6)
 
-    def test_a_file_without_the_self_tune_key_uses_its_default_on(self):
+    def test_a_file_without_the_self_tune_key(self):
         self.assertEqual(run("SATcoefficient=0.60", "boot")["boot1"]["slope"], 2.0)
 
     def test_a_new_install_has_the_marker_at_once(self):

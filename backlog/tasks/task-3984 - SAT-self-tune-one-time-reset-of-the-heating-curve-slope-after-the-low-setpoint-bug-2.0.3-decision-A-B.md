@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T20:36:00Z'
-updated_date: '2026-12-30T20:58:09Z'
+updated_date: '2026-12-30T20:59:43Z'
 field_updated_at:
   status: '2026-12-30T20:46:31.039Z'
   assignee: '2026-12-30T20:46:31.040Z'
-  content: '2026-12-30T20:58:09.007Z'
+  content: '2026-12-30T20:59:43.444Z'
 labels:
   - sat
 milestone: m-4
@@ -23,6 +23,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-30T20:50:49Z'
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-30T20:59:43Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -33,9 +35,9 @@ Follow-up of TASK-3948 (Claude-dev, 2026-12-30, read on 6f3481092, nothing run).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 On the first start of 2.0.2 with the self-tune on, the heating curve slope becomes the default 2.0, and the window (/sat_tune.json) and the step history (/sat_tune_steps.json) are gone. Host test, red on 6f3481092 and green on the fix.
+- [x] #1 On the first start of 2.0.2 the heating curve slope becomes the default 2.0, always, also with the self-tune off, and the window (/sat_tune.json) and the step history (/sat_tune_steps.json) are gone. Host test, red on 6f3481092 and green on the fix.
 - [x] #2 It happens once: after the marker SATcurvereset202 is stored, a next start keeps the slope, also one that the self-tune or the user set after the reset. Host test.
-- [x] #3 With the self-tune off the slope and the files stay, and the marker is stored. Host test.
+- [x] #3 After a USB migration flash_otgw.sh and flash_otgw.bat accept the reset and still report any other change of SATcoefficient. Test, red on the old scripts.
 - [ ] #4 Bench: a unit with a slope other than 2.0 and no marker starts 2.0.2 with slope 2.0 and the marker in settings.ini, and a second restart keeps a slope set after it.
 <!-- AC:END -->
 
@@ -62,7 +64,11 @@ Limits, for the release notes: (1) every stored slope goes to 2.0, also one that
 
 2026-12-30 20:53 reset shipped in 2.0.2 (Claude-dev commit 6d220624a, 2.0.2-beta.19, test 10/10 green, 8/10 red on 6f3481092; 41 existing test files green; evaluate --quick 0 fail). In 2.0.2: on the first start the slope goes back to 2.0 once (only with bCurveSelfTune ON), the self-tune window is emptied, marker SATcurvereset202 in settings.ini, /sat_tune.json and /sat_tune_steps.json are removed; a settings.ini from before 2.0.2 put back later is reset again; a slope the user set stays only with the self-tune off. Bench AC4: set slope 1.30 on the old build -> flash -> 2.00 + SATcurvereset202; then set 1.70 -> restart -> stays; restore the old value and start the soak.
 
-2026-12-30 21:59 Second commit: flash_otgw.sh and flash_otgw.bat compare settings.ini key by key after a USB migration. The one-time reset changed SATcoefficient, so the tool restored twice and ended with 'The settings were NOT restored'. Both scripts now accept 2.0 for this key when the saved file has no SATcurvereset202, the same form as the exception of TASK-3771. Test: tests/test_flash_migrate_settings_compare.py, 13 tests OK; the 2 new ones are red on the scripts of 6d220624a. Found by a second read before the merge.
+2026-12-30 20:58 Q24 = 'de reset geld altijd' (Robert, DM 1587937542991388774): the one-time reset to 2.0 applies also when the self-tune is off. Release notes updated: removed 'With the self-tune off your slope stays'.
 
-Trial build by Claude-dev-2 (21:53 to 21:57): exit 0, app image 2306416 B, 576 B more than 6f3481092 (95.12 % of the slot), static RAM 196108 B, the same. scripts/flash_allowances/TASK-3984.json gives the reason (ADR-390).
+2026-12-30 22:00 Robert decided (DM 1587937542991388774, passed on by OMP-Coordinator): 'Q24: de reset geld altijd.' The condition on the self-tune is gone; this replaces the scope note of 21:51. Evidence: tests/test_sat_curve_reset_3984.py, 10 tests OK; 7 of the 10 are red on 6f3481092.
+
+flash_otgw.sh and flash_otgw.bat compare settings.ini key by key after a USB migration. The reset changes SATcoefficient, so the tool restored twice and ended with 'The settings were NOT restored'. Both scripts now accept 2.0 for this key when the saved file has no SATcurvereset202, the same form as the exception of TASK-3771. Test: tests/test_flash_migrate_settings_compare.py, 13 tests OK; the 2 new ones are red on the old scripts. Found by a second read before the merge.
+
+Trial build by Claude-dev-2 (21:53 to 21:57, still with the condition): exit 0, app image 2306416 B, 576 B more than 6f3481092 (95.12 % of the slot), static RAM 196108 B, the same. scripts/flash_allowances/TASK-3984.json gives the reason (ADR-390).
 <!-- SECTION:NOTES:END -->
