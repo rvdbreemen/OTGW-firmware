@@ -74,6 +74,7 @@ static void satNoteExternalCS(const char*) {}   // TASK-3021: the frost guard ho
 static bool g_inflight = false;     // the old global in-flight flag (read only by the code before TASK-1575)
 static bool satCommandInFlight() { return g_inflight; }
 static void triggerPICsettingsReadout() {}
+static void requestGatewayModeReadback() {}   // TASK-3919: PR=M after a GW= echo, tested in tests/test_pr_after_gw_3919.py
 static char cMsg[128];
 static void sendEventToWebSocket(char, const char*) {}
 // Dropped-command feedback (TASK-1439) sits inside the cut-out range.
