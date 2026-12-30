@@ -5,19 +5,19 @@ title: >-
   RTC snapshot before it is wiped (heap copy skipped on a unit without PSRAM,
   .76 bootcount 1498 -> 1)
 status: To Do
-assignee: []
+assignee:
+  - '@claude-dev-2'
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-29T19:43:50Z'
-field_updated_at:
-  content: '2026-12-29T19:43:50.052Z'
+updated_date: '2026-12-30T15:22:00Z'
 labels:
   - firmware
 milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1319000
+field_updated_at:
+  content: '2026-12-29T19:43:50.052Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -60,4 +60,6 @@ Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by 
 Robert, interactive in the otgw-docs session, answer read 01:00 on 2026-12-24: "Ja, 3385 houden (Recommended)". TASK-3699 described the same fault and the same repair and is archived; its one extra requirement is the new AC here.
 
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+
+2026-12-30 16:21 assigned to Claude-dev-2 (after TASK-3950 and TASK-3799). Analysis of the .76 capture on 2.0.2-beta.7: largest block 63476 B, no low-heap line, counter 660->662, 18 old log lines equal; the cause line was recorded twice (field 10 Dec, .63 21 Dec, block 8180); the gap in _restoreRuntimeFiles() (OTGW-ModUpdateServer-esp32.h:913) still exists; the risk is mainly on units without PSRAM since TASK-3508. The coordinator asks Robert whether AC1 is adjusted/waived (advice A) or stays (B); AC3 is the real proof. No AC text change until Robert answers.
 <!-- SECTION:NOTES:END -->
