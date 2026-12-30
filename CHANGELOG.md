@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ## [2.0.2] - 2026-12-30
+- **Upgrade on DIYLESS board mode**: USB only - v2.0.1 refuses the web-Reboot (Crash-Evans on real hardware, GH #738 comment 8218611428; only that button is tested).
 
 Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. See `docs/releases/RELEASE_NOTES_2.0.2.md`.
 
