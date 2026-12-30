@@ -1150,7 +1150,7 @@ Two climate entities are published:
 - Thermostat climate: shows the current room temperature, the active setpoint, and allows setting a new target temperature from the HA dashboard.
 - DHW climate: exposes domestic hot water control as a climate entity.
 
-If SAT is enabled, the thermostat climate is the SAT-driven one and supports mode and preset selection.
+If SAT is enabled, the thermostat climate is the SAT-driven one and supports preset selection. The mode on the card is read-only: SAT has its own switch entity.
 
 ##### HVAC mode and action (off / heat / cool)
 
@@ -1165,6 +1165,13 @@ The thermostat climate entity supports the HVAC modes `off`, `heat`, and `cool`.
 - `hvac_action` follows the slave (boiler) actual bits: `cooling` when the cooling bit is set, `heating` when the central-heating bit is set, `idle` otherwise, and `off` when no thermostat is connected.
 
 The mode is reflective: the firmware mirrors state, it does not command the thermostat. The thermostat owns heat/cool switching. Note that `hvac_action` derives from the central-heating and cooling status bits, not the flame, so a domestic-hot-water draw does not read as heating.
+
+**The card shows Off without a thermostat, also while SAT heats.** In a setup without a thermostat on the OpenTherm bus, `hvac_mode` and `hvac_action` are both `off`, so the card shows Off. This is by design. SAT keeps working, and with SAT enabled the target and room temperature on the card are correct. Do not use `hvac_mode`, `hvac_action` or `thermostat_connected` in an automation to see whether the house is being heated in such a setup. Use these topics:
+
+| Topic | Payload | Tells you |
+|---|---|---|
+| `<pub>/sat/active` | `true` / `false` | Whether SAT is in control |
+| `<pub>/centralheating` | `ON` / `OFF` | Whether the boiler reports that it is working for the heating |
 
 Both values are also exposed as two standalone, discoverable Home Assistant sensors (`hvac_mode` and `hvac_action`). They auto-discover on first boot alongside the other non-OT entities, so they appear even if you do not use the climate entity itself.
 
@@ -2119,7 +2126,7 @@ Published to MQTT as `sat/power` (kW) and `sat/energy_total` (kWh), and as `sat/
 
 When MQTT is enabled, SAT entities are automatically discovered by Home Assistant.
 
-**Climate entity**: The firmware publishes a thermostat climate entity via HA auto-discovery (`climate.<hostname>_thermostat`). It shows current room temperature, target temperature, and mode. HA-visible modes are `off` and `heat`; the `off` / `heat` mapping is driven by the `thermostat_connected` state of the PIC, so switching heat off in HA releases SAT control. Target temperature bounds follow the HA discovery config: min 12 C, max 28 C, step 0.5 C, precision 0.1 C. Setting the target in HA sends a `TT=` command, which SAT persists to ESP flash. Presets (comfort, eco, away, sleep, home, activity) are pushed through `sat/preset` when configured.
+**Climate entity**: The firmware publishes a thermostat climate entity via HA auto-discovery (`climate.<hostname>_thermostat`). It shows current room temperature, target temperature, and mode. The mode (`off`, `heat` or `cool`) is read-only: you cannot switch SAT on or off with it. It follows the thermostat on the OpenTherm bus, so without a thermostat the card shows Off, also while SAT heats. See "HVAC mode and action" in Chapter 4 for the topics to use in automations. Target temperature bounds follow the HA discovery config: min 5 C, max 30 C, step 0.5 C, precision 0.1 C. While SAT is enabled, a new target from HA goes to SAT. While SAT is off, it is sent to the thermostat as a `TT=` command. Presets (comfort, eco, away, sleep, home, activity) are pushed through `sat/preset` when configured.
 
 The climate entity also publishes `sat/climate_attributes` (a JSON blob) as the HA `json_attributes_topic` (TASK-594). HA surfaces the SAT operational state as climate-card attributes (mode, PID output, error, curve recommendation, etc.) without requiring template sensors.
 

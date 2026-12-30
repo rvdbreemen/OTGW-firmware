@@ -203,7 +203,7 @@ For the full setup, see [Enabling SAT](docs/manuals/en/ch05-sat-thermostat.md#53
 
 When SAT is enabled and MQTT is configured, Home Assistant receives:
 
-- A `climate` entity with target temperature control and heat/off mode selection
+- A `climate` entity with target temperature control and presets; the mode (off, heat, cool) is read-only
 - 40+ sensor and binary_sensor entities for SAT state, diagnostics, and settings
 - BLE sensor entities (ESP32 only): temperature and humidity per sensor
 

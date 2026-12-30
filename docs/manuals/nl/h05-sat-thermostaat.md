@@ -685,10 +685,10 @@ Wanneer SAT is ingeschakeld en MQTT met auto-discovery is geconfigureerd, public
 
 | Entiteit | Beschrijving |
 |---|---|
-| `climate.<hostname>_thermostat` | Thermostaat-klimaatentiteit, modi `off` / `heat`, bereik 12 C tot 28 C, stap 0,5 C, precisie 0,1 C |
+| `climate.<hostname>_thermostat` | Thermostaat-klimaatentiteit, modi `off` / `heat` / `cool` (alleen-lezen), bereik 5 C tot 30 C, stap 0,5 C, precisie 0,1 C |
 | `climate.<hostname>_dhw_control` | Optionele warmwater-klimaatentiteit, modi `off` / `auto`, bereik 40 C tot 60 C |
 
-De HA-zichtbare modi zijn `off` en `heat`. De mode-status volgt de `thermostat_connected`-status van de PIC, dus als u in HA naar `off` schakelt, laat SAT de setpoint-override los. Het instellen van de doeltemperatuur via HA stuurt een `TT=` commando, dat SAT persisteert naar ESP-flash. Presets (comfort, eco, away, sleep, home, activity) worden doorgestuurd via `sat/preset` als ze zijn geconfigureerd.
+De modus (`off`, `heat` of `cool`) is alleen-lezen: u kunt SAT er niet mee in- of uitschakelen. Hij volgt de thermostaat op de OpenTherm-bus, dus zonder thermostaat toont de kaart Off, ook als SAT verwarmt. Zie "HVAC mode en action" in hoofdstuk 4 voor de topics voor automatiseringen. Is SAT ingeschakeld, dan gaat een nieuwe doeltemperatuur uit HA naar SAT. Staat SAT uit, dan gaat hij als `TT=` commando naar de thermostaat. Presets (comfort, eco, away, sleep, home, activity) worden doorgestuurd via `sat/preset` als ze zijn geconfigureerd.
 
 De klimaatentiteit publiceert ook `sat/climate_attributes` (een JSON-blob) als `json_attributes_topic` (TASK-594). HA toont de SAT-bedrijfstoestand zo als attributen van de klimaat-kaart (modus, PID-uitvoer, fout, curve-aanbeveling enz.) zonder dat template-sensors nodig zijn.
 

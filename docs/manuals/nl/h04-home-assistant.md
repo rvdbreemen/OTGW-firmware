@@ -304,7 +304,7 @@ Er worden twee climate-entiteiten gepubliceerd:
 - Thermostaat-climate: toont de huidige ruimtetemperatuur en het actieve setpoint en laat u vanuit het HA-dashboard een nieuwe doeltemperatuur instellen.
 - DHW-climate: exposeert de warmwaterregeling als climate-entiteit.
 
-Als SAT is ingeschakeld, is de thermostaat-climate de SAT-gestuurde variant, met ondersteuning voor modus- en preset-keuze.
+Als SAT is ingeschakeld, is de thermostaat-climate de SAT-gestuurde variant, met ondersteuning voor preset-keuze. De modus op de kaart is alleen-lezen: SAT heeft een eigen schakelaar-entiteit.
 
 ##### HVAC mode en action (off / heat / cool)
 
@@ -319,6 +319,13 @@ De thermostaat-climate-entiteit ondersteunt de HVAC-modi `off`, `heat` en `cool`
 - `hvac_action` volgt de slave (ketel) actual-bits: `cooling` als de cooling-bit gezet is, `heating` als de centrale-verwarming-bit gezet is, anders `idle`, en `off` als er geen thermostaat verbonden is.
 
 De modus is reflectief: de firmware weerspiegelt de status, hij stuurt de thermostaat niet aan. De thermostaat bepaalt zelf het schakelen tussen heat en cool. Let op: `hvac_action` wordt afgeleid uit de centrale-verwarming- en cooling-statusbits, niet uit de vlam, zodat een warmwater-tapping niet als heating wordt gelezen.
+
+**De kaart toont Off zonder thermostaat, ook als SAT verwarmt.** Zit er geen thermostaat op de OpenTherm-bus, dan zijn `hvac_mode` en `hvac_action` allebei `off` en toont de kaart Off. Dat is zo bedoeld. SAT werkt gewoon door, en met SAT ingeschakeld kloppen de doeltemperatuur en de kamertemperatuur op de kaart. Gebruik in zo'n opstelling `hvac_mode`, `hvac_action` en `thermostat_connected` niet in een automatisering om te zien of er wordt verwarmd. Gebruik deze topics:
+
+| Topic | Waarde | Wat het zegt |
+|---|---|---|
+| `<pub>/sat/active` | `true` / `false` | Of SAT de regeling in handen heeft |
+| `<pub>/centralheating` | `ON` / `OFF` | Of de ketel meldt dat hij voor de verwarming werkt |
 
 Beide waarden worden ook als twee zelfstandige, discoverable Home Assistant-sensoren blootgesteld (`hvac_mode` en `hvac_action`). Ze worden bij de eerste boot automatisch aangemeld, naast de andere niet-OT-entiteiten, zodat ze ook verschijnen als u de climate-entiteit zelf niet gebruikt.
 
