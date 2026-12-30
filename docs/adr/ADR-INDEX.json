@@ -19813,7 +19813,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Send only when the gateway has a stored \"on\", or when remote telemetry is on (ADR-429).",
+          "Send only when the gateway has a stored \"on\", or as part of a Yes to remote telemetry (ADR-429), including the one correction of its point 3.",
           "Keep offering the dialog until the gateway has a stored answer.",
           "Read the answer from the gateway, not from the browser.",
           "Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.",
@@ -19826,6 +19826,7 @@
           "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
         ],
         "exceptions": [
+          "The dialog comes again, once, before a new field, a finer location or a new receiver is used. That rule of ADR-401 stays.",
           "When the gateway cannot read its stored choice, the page asks nothing and sends nothing (SHAREUNREAD in StatisticsShare.h)."
         ],
         "verification": []

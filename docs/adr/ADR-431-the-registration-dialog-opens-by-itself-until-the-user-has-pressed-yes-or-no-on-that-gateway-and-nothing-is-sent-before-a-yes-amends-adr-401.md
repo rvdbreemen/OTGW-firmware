@@ -71,11 +71,11 @@ The browser registers a gateway only after the user has pressed yes, and the dia
 2. **Green registers.** The gateway stores "on" and the page sends the registration, now and once after every firmware update, without asking again.
 3. **Grey is a no.** The gateway stores "off". Nothing is sent, also not after an update, and the dialog does not come back.
 4. **No press, nothing sent.** Closing the dialog or leaving it open stores nothing and sends nothing.
-5. **It keeps asking.** While the gateway has no answer, the dialog opens by itself once per browser session, in every browser. After closing, the button in the header stays and opens it again. *Once per session is a choice of Claude-architect and Claude-webui, approved by the coordinator:* the page reloads itself after a restart or an update, and would otherwise ask several times a day.
+5. **It keeps asking.** While the gateway has no answer, the dialog opens by itself once per browser session, in every browser. A session here is one tab, until that tab is closed (`sessionStorage`). After closing, the button in the header stays and opens it again. *Once per session is a choice of Claude-architect and Claude-webui, approved by the coordinator:* the page reloads itself after a restart or an update, and would otherwise ask several times a day.
 6. **One answer per gateway.** The gateway keeps the answer, so it holds for every browser. The step in the setup wizard and the switch in Settings write the same answer. *His words are about the dialog; for the wizard see the open question.*
 7. **The same on every board**, also on a board without PSRAM (external pseudo-static memory).
 
-What is sent, the ID, how long it is kept, how a user asks for removal, and the server do not change (ADR-401). While remote telemetry is on, ADR-429 holds without a change: the gateway is registered, the switch is locked and the dialog is not shown.
+What is sent, the ID, how long it is kept, how a user asks for removal, and the server do not change (ADR-401). While remote telemetry is on, this record leaves ADR-429 as it is: the gateway is registered, the switch is locked and the dialog is not shown. See the open question about it.
 
 ## What this changes in ADR-401
 
@@ -101,7 +101,7 @@ Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What 
 
 ### Must
 
-- Send only when the gateway has a stored "on", or when remote telemetry is on (ADR-429).
+- Send only when the gateway has a stored "on", or as part of a Yes to remote telemetry (ADR-429), including the one correction of its point 3.
 - Keep offering the dialog until the gateway has a stored answer.
 - Read the answer from the gateway, not from the browser.
 - Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.
@@ -116,6 +116,7 @@ Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What 
 
 ### Exceptions
 
+- The dialog comes again, once, before a new field, a finer location or a new receiver is used. That rule of ADR-401 stays.
 - When the gateway cannot read its stored choice, the page asks nothing and sends nothing (`SHARE_UNREAD` in `StatisticsShare.h`).
 
 ### Verification
@@ -124,10 +125,10 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 
 ## Alternatives Considered
 
-- **A: register when the dialog is closed, and when it has been open for 60 seconds.** Most registrations. Not chosen by Robert: somebody who clicks the dialog away would be registered.
-- **B: register when it is left open, not when it is closed.** Not chosen by Robert. Somebody who never looks at the page would be registered without having read it.
+- **A: register when the dialog is closed, and when it has been open for 60 seconds.** Most registrations. Robert chose C and gave no reason against A. The effect of A would be that somebody who clicks the dialog away is registered.
+- **B: register when it is left open, not when it is closed.** Robert chose C and gave no reason against B. The effect of B would be that somebody who does not look at the open page is registered.
 - **Keep TASK-3941: register without an answer and show the button once per browser.** Every opened gateway is counted. Dropped by Robert on 2026-12-30.
-- **Keep ADR-401 as it is: only a button in the header.** Nothing to build but the way back. Not chosen: Robert wants the dialog shown openly.
+- **Keep ADR-401 as it is: only a button in the header.** Nothing to build but the way back. Not chosen: Robert wrote that it is best to show the dialog explicitly (13:33).
 
 ## Consequences
 
@@ -141,7 +142,7 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 
 - Fewer registrations than with the rule of 29 December. The number of gateways in the dashboard says less about how many are in use.
 - A user who never answers sees the dialog in every new browser session.
-- v2.0.1 registers without an answer until it is updated. The gateways that it registered that way stay on the server until 24 months after their last report, or until the user asks for removal (ADR-401). They are asked again, and send nothing new before a yes.
+- v2.0.1 registers without an answer until it is updated. The gateways that it registered that way stay on the server until 24 months after their last report, or until the user asks for removal (ADR-401). They are asked again, and send nothing new before a yes. See the open question about them.
 - Robert decided against a legal check ("ingedaan", which we read as "dropped"). This record does not say that the rule is legally sound; nobody has assessed that.
 
 **Risks and mitigations**
@@ -152,11 +153,13 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 ## Open Questions
 
 - [ ] **Does the step in the setup wizard get the two buttons too?** It now has a switch that is on, and the button of the step stores it (ADR-401). A user who presses on without reading is then registered, while the dialog asks for a yes. Until Robert answers, the step stays as it is.
+- [ ] **What happens to the registrations that v2.0.1 sent without an answer?** They can stay until they expire, or be removed from the server. This record assumes that they stay.
+- [ ] **Does ADR-429 stay as it is?** A gateway that had telemetry on before is registered without a press on the green button. This record assumes that it stays.
 
 ## Related Decisions
 
 - **ADR-401**: amended, see above.
-- **ADR-429**: unchanged. With remote telemetry on, the gateway is always registered.
+- **ADR-429**: not changed by this record. With remote telemetry on, the gateway is always registered.
 - **ADR-299**: unchanged. Remote telemetry stays off until the user says yes.
 - **ADR-407** and **ADR-415**: unchanged. They decide the attempts after a failure.
 
