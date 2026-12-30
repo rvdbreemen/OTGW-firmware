@@ -20172,7 +20172,7 @@
       "title": "Every registration has a removal date: 1 February 2027 for those from before 2.0.2, and 24 months after the report for the others (amends ADR-401 and ADR-431)",
       "path": "ADR-437-every-registration-has-a-removal-date-1-february-2027-for-those-from-before-2-0-2-and-24-months-after-the-report-for-the-others-amends-adr-401-and-adr-431.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef...",
       "topics": [
@@ -32949,6 +32949,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-437",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -33575,6 +33581,12 @@
     {
       "source": "ADR-431",
       "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-437",
       "type": "related",
       "resolved": true
     },

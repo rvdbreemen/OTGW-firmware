@@ -1,7 +1,7 @@
 ---
 id: "ADR-437"
 title: "Every registration has a removal date: 1 February 2027 for those from before 2.0.2, and 24 months after the report for the others (amends ADR-401 and ADR-431)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -9,7 +9,9 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-431"
+  - "ADR-401"
 topics:
   - "registration"
   - "privacy"
@@ -24,6 +26,7 @@ symbols:
   - "registrations"
   - "purgeRegistrations"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -32,7 +35,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -43,6 +46,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it: direct message 1587883635376263340 (\"Q6. A.\"), 2026-12-30 17:22:40 UTC, in reply to 1587883170450112545, where A was: accept ADR-437 56c2dbb88, a new clean registration replaces the old rows, and the links in ADR-401 and ADR-431 may be written"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
