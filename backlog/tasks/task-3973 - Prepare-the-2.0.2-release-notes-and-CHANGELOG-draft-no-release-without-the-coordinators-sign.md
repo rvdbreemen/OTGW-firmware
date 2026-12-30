@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T16:17:00Z'
+updated_date: '2026-12-30T16:25:00Z'
 labels:
   - release
   - docs
@@ -30,4 +30,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 ~17:15 Robert gave explicit publication approval for 2.0.2 in DM 1587866671874572421: 'Publicatie van 2.0.2 is expliciet hierbij gegeven. Met verwijdering van server-registraties van alles pre-2.0.2, behalve de Remote Telemetry. Het gaat alleen om de unit registratie, omdat daar iets fout gegaan was in verkrijgen van toestemming.' The release still goes only after the green lanes + build/bench/soak; the server cleanup of pre-2.0.2 unit registrations (excluding Remote Telemetry) runs after the release (TASK-3963).
+
+2026-12-30 16:24 release planning: beta.10 (025e37300, build basis f7175b7d1) is an internal bench/build for TASK-3950 and NOT the public beta; the public beta plus the 60-minute soak are done on the next build that sits exactly on HEAD (beta.11/12 or the first following). Dev gets 025e37300 landed without rebase/amend (merge with the docs commit 0afc3c8e1 if needed) so the image githash stays 025e37300.
 <!-- SECTION:NOTES:END -->
