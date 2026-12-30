@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:37:12Z'
+updated_date: '2026-12-30T19:02:00Z'
 labels:
   - sat
   - pic
@@ -19,7 +20,6 @@ workflow_history:
   - at: '2026-12-29T21:37:42Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -34,3 +34,9 @@ Follow-up implementation task for the remedy chosen on GH #709 / TASK-3602 AC3 (
 - [ ] #4 Bench on an Original OTGW with a thermostat that stops MsgID 1: the PWM pause sends CH=0 with the calculated setpoint; measurements quoted in the notes.
 - [ ] #5 ADR/register note if needed: Sergeant D register entry 708 and the TASK-3601 warning referenced; an ADR amendment only if a decision changes (docs do not edit ADRs).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 19:01 Q13 = A (Robert, DM 1587908064584147035): ADR-433 Accepted (option A). Claude-architect publishes the Accepted sha.
+<!-- SECTION:NOTES:END -->
