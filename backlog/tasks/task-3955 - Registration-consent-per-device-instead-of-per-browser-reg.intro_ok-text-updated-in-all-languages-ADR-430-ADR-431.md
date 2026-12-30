@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T13:25:00Z'
-updated_date: '2026-12-30T18:37:22Z'
+updated_date: '2026-12-30T18:57:34Z'
 field_updated_at:
   status: '2026-12-30T16:56:33.118Z'
   assignee: '2026-12-30T16:56:33.119Z'
-  content: '2026-12-30T18:37:22.603Z'
+  content: '2026-12-30T18:57:34.421Z'
 labels:
   - registration
   - webui
@@ -87,4 +87,9 @@ Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') 
 - Evidence: test_statistics_share_3835 has 6 of 21 tests red on the code of before and 21 of 21 green on the change. Three deliberate mistakes (the writes in the other order, only the question number compared, a read error taken as a missing key) each turn it red. test_settings_whitelist 4, test_rest_chunked_determinism 11, test_manual_generated 4 OK; evaluate --quick 116 passed, 1 warning, 0 failed.
 - Not verified: a build and its size, a real unit (real NVS, the upgrade from 2.0.1 with an old yes and an old no), the page tests on this firmware. registration-answer-3955.test.mjs still imitates statistics = true for a gateway that was never asked; the firmware now gives false there.
 - Next: Claude-webui runs the registration page tests on this commit, then one build with all parts, then the bench.
+
+2026-12-30 19:57 Claude-webui: page and firmware part tested together on 52f576367: registration, language, wizard and remote telemetry page tests 322/322, 0 skipped (from 19:38, 18 minutes).
+- One fake gateway in registration-answer-3955.test.mjs still followed the old rule (statistics true when never asked). It now follows the firmware: true only after a stored yes.
+- For AC5: the new dialog and wizard tests fail on the page of before this task (28 of 43) and pass on this one.
+- Not verified: a real unit, a gateway that really carries an answer from before 2.0.2, a screen reader. The ACs stay open for the bench.
 <!-- SECTION:NOTES:END -->

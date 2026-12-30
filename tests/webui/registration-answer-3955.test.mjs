@@ -28,7 +28,7 @@ function gateway(over = {}) {
     const s = { ui_onboarded: b(g.onboarded), satenabled: b(false), sat_onboarded: b(true), mqttenable: b(false), satsource: { value: 1, type: 'i' },
       locationlat: { value: 52.1567, type: 'f' }, locationlon: { value: 5.3812, type: 'f' }, satweatherlat: { value: 52.1567, type: 'f' }, satweatherlon: { value: 5.3812, type: 'f' },
       ui_locationoptout: b(false), updatecheck: b(false), updatecheckasked: b(true), ledblink: b(true), hostname: { value: 'otgw', type: 's', maxlen: 32 } };
-    if (g.keys) Object.assign(s, { statistics: b(g.share !== 'off'), statisticsasked: b(g.share !== 'never'), statisticsreported: { value: g.reported, type: 'r', maxlen: 32 } });
+    if (g.keys) Object.assign(s, { statistics: b(g.share === 'on'), statisticsasked: b(g.share !== 'never'), statisticsreported: { value: g.reported, type: 'r', maxlen: 32 } });
     return { settings: s };
   };
   return g;
