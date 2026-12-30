@@ -54,4 +54,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 2026-12-30 20:11 scope clarification (Coordinator/Claude-dev, Robert agreed): the override list also feeds the <label>/override topics (MQTT/HA override sensors); that they appear after closing the list for users without an outside sensor is desired and fits ADR-118. 'MQTT/HA/SAT untouched' from Q19 applies to the MAIN values; the override top ics may appear.
 
 2026-12-30 20:12 Q20 to Robert (separate): whether closing the override list may also fill the <label>/override topics on MQTT/HA. Until Q20=A, keep the override-list extension/extra MQTT override publication in a separate commit; the log line and star can be built already. 56/57 separate after the ADR.
+
+2026-12-30 20:12 correction: the note that the override-list extension may also fill <label>/override/HA is provisional and waits for Robert's answer to Q20 (DM 1587926129128247439). Q20 pending: keep the override-list extension/extra MQTT override publication in a separate commit/feature flag until Q20; the log line/star may proceed. If Q20=A the earlier note stays; if B only log/page/REST without MQTT/HA override topic.
 <!-- SECTION:NOTES:END -->
