@@ -19784,6 +19784,63 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-431",
+      "title": "The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)",
+      "path": "ADR-431-the-registration-dialog-opens-by-itself-until-the-user-has-pressed-yes-or-no-on-that-gateway-and-nothing-is-sent-before-a-yes-amends-adr-401.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the...",
+      "topics": [
+        "privacy",
+        "registration",
+        "web-ui"
+      ],
+      "aliases": [
+        "registration dialog",
+        "registration yes or no"
+      ],
+      "components": [
+        "Web UI registration"
+      ],
+      "symbols": [
+        "maybeRegAsk",
+        "regAsk",
+        "regOwn"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send only when the gateway has a stored \"on\", or when remote telemetry is on (ADR-429).",
+          "Keep offering the dialog until the gateway has a stored answer.",
+          "Read the answer from the gateway, not from the browser.",
+          "Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.",
+          "Say in the dialog what is sent, and where the choice can be changed."
+        ],
+        "must_not": [
+          "Send, or store an answer, because the user closed the dialog or did nothing.",
+          "Read statistics without statisticsasked.",
+          "Offer the dialog again after an answer, also not because of an update.",
+          "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
+        ],
+        "exceptions": [
+          "When the gateway cannot read its stored choice, the page asks nothing and sends nothing (SHAREUNREAD in StatisticsShare.h)."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33032,6 +33089,36 @@
     {
       "source": "ADR-430",
       "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-407",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-429",
       "type": "related",
       "resolved": true
     }

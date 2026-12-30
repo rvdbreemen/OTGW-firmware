@@ -406,3 +406,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-428 | Accepted | - | Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and... |
 | ADR-429 | Accepted | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |
 | ADR-430 | Accepted | - | The names of the Dallas sensors stay in /dallaslabels.ini, a file of their own on LittleFS (the file system in the fl... |
+| ADR-431 | Proposed | - | The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the... |

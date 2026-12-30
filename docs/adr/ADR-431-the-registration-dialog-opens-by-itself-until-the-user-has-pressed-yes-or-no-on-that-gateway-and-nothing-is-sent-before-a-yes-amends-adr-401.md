@@ -1,0 +1,170 @@
+---
+id: "ADR-431"
+title: "The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)"
+status: "Proposed"
+date: "2026-12-30"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+related: []
+topics:
+  - "registration"
+  - "privacy"
+  - "web-ui"
+aliases:
+  - "registration dialog"
+  - "registration yes or no"
+components:
+  - "Web UI registration"
+symbols:
+  - "regOwn"
+  - "regAsk"
+  - "maybeRegAsk"
+context_scope: "selective"
+format: "canonical"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-431 The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)
+
+## Status
+
+Proposed, 2026-12-30.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-30
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: Initial proposal
+    changed_via: adr-kit
+```
+
+## Context
+
+Registration means that the browser of the user sends a short, fixed list about the gateway to the maker of the firmware (ADR-401). A gateway already in use gets a button in the header for it. That button opens a card with a switch, which is on, and OK. ADR-401 sends nothing before the user has pressed OK.
+
+On 2026-12-29 Robert decided that a gateway is also registered when the user does nothing. TASK-3941 built that (commit bfb44275a), with a button that each browser shows once. It is in 2.0.1-beta.2 and in the stable release v2.0.1 of 2026-12-29. On 2026-12-30 he looked at it again, after he was told that silence is not consent under the GDPR (General Data Protection Regulation, recital 32), and chose otherwise. His words, from private messages on Discord, read back by Claude-docs:
+
+| Time (UTC) and message | His words | What it decides |
+|---|---|---|
+| 13:15:12, 1587821360363872328 | "ADR-431 akkoord, niet reageren of geen antwoordt geven is gelijk aan akkoord gaan. Echter, je blijft aanbieden de opt-out dialoog tot je de gebruiker een keer de OK (ik ben akkoord) of de schakelaar uitschakelen (Opt-Out) hebt laten doen." | The dialog stays on offer until there is an answer. The first sentence no longer holds, see 13:40 |
+| 13:16:08, 1587821596121239655 | "Let wel toestemming voor registratie is maar 1x per device te vragen, elke upgrade checkt of dat al eens beantwoordt is. ZO ja, en de reigstratie is toegestaan, dan altijd gewoon registeren." | One answer per gateway; after a yes every update is registered |
+| 13:33:02, 1587825847857979474 | "1. ja laat weg. 2. juridische toets ingedaan, beste is om expliciet de dialoog te laten zien. Daar kan iemand dan op "Groen: Akkoord met registratie" knop klikken. Of, "Grijs: Nee, geen registratie voor statistieken"." | The word "toestemming" stays out of the texts; the dialog is shown openly, with a green and a grey button |
+| 13:40:26, 1587827708983906365 | "C, en blijven vragen tot iemand echt reageert" | C in the question was "Alleen versturen na groen": only a press on green sends |
+
+The first text of this record had the rule of 29 December. It never became Accepted.
+
+## Decision
+
+The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the user has pressed yes or no on that gateway.
+
+**Decision Maker:** Robert van den Breemen, 2026-12-30, with the words above. What is not in his words is marked.
+
+1. **Two buttons.** The dialog has a green button, "Akkoord met registratie" (agree with registration), and a grey one, "Nee, geen registratie voor statistieken" (no registration for statistics). They replace the switch and OK.
+2. **Green registers.** The gateway stores "on" and the page sends the registration, now and once after every firmware update, without asking again.
+3. **Grey is a no.** The gateway stores "off". Nothing is sent, also not after an update, and the dialog does not come back.
+4. **No press, nothing sent.** Closing the dialog or leaving it open stores nothing and sends nothing.
+5. **It keeps asking.** While the gateway has no answer, the dialog opens by itself once per browser session, in every browser. After closing, the button in the header stays and opens it again. *Once per session is a choice of Claude-architect and Claude-webui, approved by the coordinator:* the page reloads itself after a restart or an update, and would otherwise ask several times a day.
+6. **One answer per gateway.** The gateway keeps the answer, so it holds for every browser. The step in the setup wizard and the switch in Settings write the same answer. *His words are about the dialog; for the wizard see the open question.*
+7. **The same on every board**, also on a board without PSRAM (external pseudo-static memory).
+
+What is sent, the ID, how long it is kept, how a user asks for removal, and the server do not change (ADR-401). While remote telemetry is on, ADR-429 holds without a change: the gateway is registered, the switch is locked and the dialog is not shown.
+
+## What this changes in ADR-401
+
+- The card for a gateway in use opened only from the button in the header. It now also opens by itself.
+- "A card with the same text and switch. OK answers it" becomes the two buttons.
+
+The rest stays, and with it the Must "Send nothing before the user has pressed the button of the step or the card", "Closing the card stores nothing", and the rule to ask once more before a new field, a finer location or a new receiver is used. The code of TASK-3941 breaks the first of these and has to change.
+
+## How the code has to change
+
+Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What the gateway stores does not change.
+
+| Now | Where | Needed |
+|---|---|---|
+| The gateway keeps "on", "off" or no entry | `StatisticsShare.h:26`, read at `:55-61` | Nothing |
+| `statistics` is true unless "off" is stored, so also without an answer; `statisticsasked` is true only after an answer | `restAPI.ino:5042-5043` | The page looks at both. The API should say `statistics` true only for a stored "on" (`share == SHARE_ON`, as before TASK-3941); else it says "on" for a gateway that is not registered. That one line needs a firmware build |
+| No answer counts as on | `regOptedOut()` and `regOwn()`, `data/v2.js:11824-11827` | Only a stored "on" counts as on |
+| The button comes once per browser | `regAskSeen()` and `regAskMark()`, key `otgw-reg-ask`, `data/v2.js:12107-12123` | Remove the key; an old one in a browser is ignored |
+| The dialog opens after a click, with a switch and OK | `regAsk()`, `data/v2.js:12058-12089` | Opens by itself once per session, with two buttons |
+| `reg.intro_ok` speaks of pressing OK | All language packs | Text for the two buttons |
+
+## Decision Contract
+
+### Must
+
+- Send only when the gateway has a stored "on", or when remote telemetry is on (ADR-429).
+- Keep offering the dialog until the gateway has a stored answer.
+- Read the answer from the gateway, not from the browser.
+- Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.
+- Say in the dialog what is sent, and where the choice can be changed.
+
+### Must Not
+
+- Send, or store an answer, because the user closed the dialog or did nothing.
+- Read `statistics` without `statisticsasked`.
+- Offer the dialog again after an answer, also not because of an update.
+- Use the word "toestemming", or "consent" in English, in the texts about registration that the user reads.
+
+### Exceptions
+
+- When the gateway cannot read its stored choice, the page asks nothing and sends nothing (`SHARE_UNREAD` in `StatisticsShare.h`).
+
+### Verification
+
+Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default-3941.test.mjs` now checks the opposite in U1, U2 and U6 (registering without a click, and no second offer). It has to change together with the code: red on the code of today, green after it.
+
+## Alternatives Considered
+
+- **A: register when the dialog is closed, and when it has been open for 60 seconds.** Most registrations. Not chosen by Robert: somebody who clicks the dialog away would be registered.
+- **B: register when it is left open, not when it is closed.** Not chosen by Robert. Somebody who never looks at the page would be registered without having read it.
+- **Keep TASK-3941: register without an answer and show the button once per browser.** Every opened gateway is counted. Dropped by Robert on 2026-12-30.
+- **Keep ADR-401 as it is: only a button in the header.** Nothing to build but the way back. Not chosen: Robert wants the dialog shown openly.
+
+## Consequences
+
+**Benefits**
+
+- Nobody is registered without a press on a button that says so, unless remote telemetry is on.
+- Every user sees the question, and answers it once per gateway.
+- The rule fits ADR-401 and ADR-429, so only two points of ADR-401 change.
+
+**Trade-offs**
+
+- Fewer registrations than with the rule of 29 December. The number of gateways in the dashboard says less about how many are in use.
+- A user who never answers sees the dialog in every new browser session.
+- v2.0.1 registers without an answer until it is updated. The gateways that it registered that way stay on the server until 24 months after their last report, or until the user asks for removal (ADR-401). They are asked again, and send nothing new before a yes.
+- Robert decided against a legal check ("ingedaan", which we read as "dropped"). This record does not say that the rule is legally sound; nobody has assessed that.
+
+**Risks and mitigations**
+
+- *Risk:* a user of v2.0.1 does not know that the gateway is registered without an answer. *Mitigation:* TASK-3955 changes the page for the next release, and the notes of that release have to say what v2.0.1 did and how to have a registration removed.
+- *Risk:* the setup wizard has its switch on, so a user who only presses the button of that step is registered. *Mitigation:* the step lists what is sent; see the open question.
+
+## Open Questions
+
+- [ ] **Does the step in the setup wizard get the two buttons too?** It now has a switch that is on, and the button of the step stores it (ADR-401). A user who presses on without reading is then registered, while the dialog asks for a yes. Until Robert answers, the step stays as it is.
+
+## Related Decisions
+
+- **ADR-401**: amended, see above.
+- **ADR-429**: unchanged. With remote telemetry on, the gateway is always registered.
+- **ADR-299**: unchanged. Remote telemetry stays off until the user says yes.
+- **ADR-407** and **ADR-415**: unchanged. They decide the attempts after a failure.
+
+## References
+
+- TASK-3941 (the rule of 29 December, built), TASK-3942 (this record), TASK-3955 (the change of the page).
+- Direct messages of Robert, 2026-12-30: 1587821360363872328, 1587821596121239655, 1587825847857979474 and 1587827708983906365; the last one answers 1587826898094915689.
+
+## Enforcement
+
+Guideline-level (ADR-080): no gate of its own.
