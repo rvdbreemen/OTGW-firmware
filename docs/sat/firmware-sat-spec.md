@@ -1698,6 +1698,7 @@ PWM drives the setpoint = flow present, no hot water, requested > cold threshold
 | `iMaxRelModulation` default / allowed | 100 / 0 to 100 % | SATtypes.h:585, settingStuff.ino:1467 |
 | `fPwmSwitchMargin` default / allowed | 3.0 / 0.5 to 5.0 °C | SATtypes.h:588, settingStuff.ino:1470 |
 | Margin migration | A stored 1.5 or 2.0 without the `SATpwmmargin3` marker becomes 3.0 once | settingStuff.ino:787-794 |
+| Slope reset of 2.0.2 | With the self-tune on, a file without the `SATcurvereset202` marker gets the slope 2.0 once, and the window and the step history go (TASK-3984) | settingStuff.ino, block `sat-curvereset-migrate` |
 | `fModSupDelay` default / allowed | 20 / 0 to 120 s | SATtypes.h:589, settingStuff.ino:1472 |
 | `fModSupOffset` default / allowed (below the flow temperature) | 1.0 / 0 to 5 °C | SATtypes.h:590, settingStuff.ino:1473 |
 | `fMinStartSetpoint` default / allowed | 22 / 10 to 80 °C | SATtypes.h:560-568, settingStuff.ino:1476 |

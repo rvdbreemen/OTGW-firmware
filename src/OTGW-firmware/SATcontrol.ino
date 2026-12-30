@@ -8733,6 +8733,16 @@ static void satCurveTuneGetProgress(SatTuneProgress& p)
 }
 // --- satCurveTune glue end
 
+// TASK-3984: the one-time reset of the slope (readSettings()): the window and the step history on flash go, so the self-tune starts from
+// nothing. A tuner that already runs empties its window too and loads the history again, which is then empty.
+void satCurveTuneForgetStored()
+{
+  satTuneFileRemove();
+  if (LittleFS.exists(FPSTR(SAT_CT_HIST_FILE))) LittleFS.remove(FPSTR(SAT_CT_HIST_FILE));
+  _sat_tuneHistFor = -1;
+  _sat_tuneManualPending = true;
+}
+
 // ADR-320 P3: local hour (0-23) of the instant agoMs ago (the start, or the midpoint, of the tuner hour that closes now). False while the clock is not set.
 static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& hour)
 {
