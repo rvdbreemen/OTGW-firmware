@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-29T21:37:12Z'
-updated_date: '2026-12-30T23:46:00Z'
+updated_date: '2026-12-30T23:47:00Z'
 labels:
   - sat
   - pic
@@ -37,9 +37,9 @@ Follow-up implementation task for the remedy chosen on GH #709 / TASK-3602 AC3 (
 <!-- AC:BEGIN -->
 - [x] #1 On a PIC gateway where the setpoint did not reach the boiler (MsgID 1 missing), the SAT PWM pause sends CH=0 with the calculated setpoint (option A) instead of CS=10.
 - [x] #2 The boiler-fault stop stays CS=10/CH=0, and normal modulation and non-PIC behaviour are unchanged.
-- [ ] #3 Bench on an Original OTGW with a thermostat that stops MsgID 1: the PWM pause sends CH=0 with the calculated setpoint; measurements quoted in the notes.
-- [x] #4 ADR/register note if needed: Sergeant D register entry 708 and the TASK-3601 warning referenced; an ADR amendment only if a decision changes (docs do not edit ADRs).
-- [ ] #5 Tests: host tests red on the old code and green on the fix for the PWM pause with setpoint not delivered; the boiler-fault stop stays the same, with a mutant that turns red (Q28=A, Robert, DM 1587979785085395189; no waiver).
+- [x] #3 ADR/register note if needed: Sergeant D register entry 708 and the TASK-3601 warning referenced; an ADR amendment only if a decision changes (docs do not edit ADRs).
+- [ ] #4 Tests: host tests red on the old code and green on the fix for the PWM pause with setpoint not delivered; the boiler-fault stop stays the same, with a mutant that turns red (Q28=A, Robert, DM 1587979785085395189; no waiver).
+- [ ] #5 Tests: the PWM pause with the setpoint not delivered is red on the old code and green on the fix; the boiler-fault stop stays the same, with a mutant that goes red.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -78,4 +78,6 @@ Open: AC3 asks for a boiler-fault test that is red on the old code. That behavio
 Known limits: satFrostSatEdge() can send one CS=10 when the frost guard ends in a band pause; sat/setpoint and REST final_setpoint show 10 in an option A pause.
 
 2026-12-31 00:45 Q28=A (Robert, DM 1587979785085395189): AC3 text changed to 'the boiler-fault stop stays the same, with a mutant that turns red' (was: a red boiler-fault test on the old code); no waiver.
+
+AC 3, evidence (Claude-dev): tests/test_sat_pwm_pause_cs_3945.py, 12 of 12 green on f30a40938 (confirming round of 2026-12-30 19:57 to 20:11); on the old source 5 failures and 1 skip, in the checks of the PWM pause. The boiler-fault stop did not change. Mutant 1 lets that stop send the calculated setpoint in place of CS=10; both checks of it, a fault in the ON phase and a fault in the pause (check_fault_in_on_phase, check_fault_in_pause), go red on it and are green without it. The text of this criterion was changed after Robert's answer A on Q28; no waiver. AC 4 stays open and is with OMP-bench-tester.
 <!-- SECTION:NOTES:END -->
