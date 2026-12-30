@@ -6,9 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T00:09:00Z'
-updated_date: '2026-12-29T20:11:18Z'
-field_updated_at:
-  content: '2026-12-29T20:11:18.809Z'
+updated_date: '2026-12-30T14:57:00Z'
 labels:
   - opentherm
   - memory
@@ -17,8 +15,9 @@ dependencies:
   - TASK-3375
 priority: low
 ordinal: 3673000
+field_updated_at:
+  content: '2026-12-29T20:11:18.809Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -47,4 +46,8 @@ Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to t
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
 
 2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
+
+2026-12-30 15:54 Robert accepted ADR-432 interactively (his words: 'Accepteren'): OpenTherm interrupt code that gains nothing from IRAM moves to flash (about 485 B); the GPTimer transmitter stays in IRAM. Work: implement (move the functions to flash, nm check, static_ram_baseline lower) and bench per AC4/AC5; milestone stays 2.0.2 (m-4).
+
+2026-12-30 15:57 correction: ADR-432 is still Proposed. The architect sets it to Accepted only after a line from Robert himself (DM or his session); Robert was asked to send 'ADR-432 Accepted' in the DM. Until then the implementation of TASK-3686 does not start; AC1 is not ticked yet.
 <!-- SECTION:NOTES:END -->
