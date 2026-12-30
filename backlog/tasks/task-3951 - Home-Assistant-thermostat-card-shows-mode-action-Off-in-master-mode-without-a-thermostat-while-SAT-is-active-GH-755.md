@@ -26,13 +26,14 @@ Crash-Evans report on v2.0.1+758d44b (BlueFlame acknowledged with comment 822027
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Home Assistant mode follows SAT when SAT is active, not Off when no thermostat is attached.
-- [ ] #2 Home Assistant action follows the boiler status (as TASK-1979 does) when there is no thermostat.
-- [ ] #3 A test or code check proves the old behaviour is off and the fix reports the SAT mode; evaluate.py --quick green.
+- [ ] #1 The manual explains that the Home Assistant thermostat card shows Off without a thermostat, also with SAT on (ADR-156 unchanged), and that automations must use sat/active and centralheating topics instead.
+- [ ] #2 GH #755 is closed with that explanation by BlueFlame, including that the Off comes from mode/action following the thermostat while the target and room temperatures on the card are correct.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 16:03 Robert chose interactively B (his words: 'B') on TASK-3951/GH #755: ADR-156 stays unchanged; the Home Assistant thermostat card stays Off when no thermostat is connected, also with SAT on. TASK-3951 becomes a docs/manual task: explain that the card shows Off without a thermostat and that automations must use the topic thermostat_connected (or hvac_mode); close GH #755 with that explanation (via BlueFlame after agreement). No firmware change.
+
+2026-12-30 16:05: ACs set as a docs task. The architect's proposal applies: do not recommend hvac_mode/thermostat_connected, they come from the same bThermostatState; use sat/active and centralheating for automations. No firmware change.
 <!-- SECTION:NOTES:END -->
