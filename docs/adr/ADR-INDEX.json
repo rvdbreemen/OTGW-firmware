@@ -19820,7 +19820,8 @@
           "Say in the dialog what is sent, and where the choice can be changed."
         ],
         "must_not": [
-          "Send, or store an answer, because the user closed the dialog or did nothing.",
+          "Send, or store an answer, because the user closed the dialog, skipped the step in the wizard or did nothing.",
+          "Choose an answer for the user beforehand, in the dialog or in the wizard.",
           "Read statistics without statisticsasked.",
           "Offer the dialog again after an answer, also not because of an update.",
           "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
