@@ -3,21 +3,21 @@ id: TASK-3379
 title: >-
   Safeboot updater: cause of the Empty reply on the first upload after the
   handover (update page path included)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T19:41:13Z'
-updated_date: '2026-12-30T14:07:48Z'
-field_updated_at:
-  content: '2026-12-30T14:07:48.652Z'
-  status: '2026-12-30T14:07:48.652Z'
-  assignee: '2026-12-30T14:07:48.652Z'
+updated_date: '2026-12-30T15:11:00Z'
 labels:
   - safeboot
   - ota
 milestone: m-4
 dependencies: []
 ordinal: 1314000
+field_updated_at:
+  content: '2026-12-30T14:07:48.652Z'
+  status: '2026-12-30T14:07:48.652Z'
+  assignee: '2026-12-30T14:07:48.652Z'
 workflow_history:
   - at: '2026-12-25T23:02:38Z'
     checked: {ac: [2]}
@@ -25,7 +25,6 @@ workflow_history:
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -34,7 +33,7 @@ Follow-up of TASK-3141 (forced Done by the 2026-12-10 backlog audit). ota_flash.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The failing sequence (handover, immediate upload) is reproduced by a host or bench test and the cause is shown with the safeboot log or a capture of the failing request, including the update page path
+- [x] #1 The failing sequence (handover, immediate upload) is reproduced by a host or bench test and the cause is shown with the safeboot log or a capture of the failing request, including the update page path
 - [x] #2 Bench by the bench-tester: 5 consecutive OTA flashes of the combo image on a BLE-on unit and a no-PSRAM unit complete without an Empty reply fallback and without the unit staying in safeboot longer than 60 s
 <!-- AC:END -->
 
@@ -73,4 +72,12 @@ The stored ota_flash.py logs of all bench units (330 logs with attempts, file na
 The failed tries of 27 November took about 38 s (21:45) and 24 s (11:04) each, calculated from the file times with 10 s assumed for the handover; a good upload takes 13 s. Four successful runs of that day took 206 to 299 s instead of 81 to 95 s. A bad link of .63 on that day would explain both, through gaps of more than 5 s. That is an inference: there is no capture, ping or safeboot log of that day.
 
 Neither update page was tested on a unit with such a gap. By the code, the page of safeboot says "Upload failed (connection lost)." and the user starts again.
+
+Waiver AC1 (Robert, interactive 2026-12-30 16:10, his words: 'A'): for 'The failing sequence (handover, immediate upload) is reproduced by a host or bench test and the cause is shown with the safeboot log or a capture of the failing request, including the update page path': AC1 is accepted with a waiver, including the limitation that the update-page path was not tested on a unit. Ground: Part A proved on a real unit the empty reply at more than 5 s of silence (FIN at exactly 5.01 s, 0 RST, curl 52); Part B on .76: 20/20 uploads succeeded, 0 empty replies, 0 gaps >= 5 s; the 10 earlier empty replies all on 27 November on .63, no capture; since 3 December 0 in 304 uploads; the script tries 5 times and reports bytes/duration. Remaining risk: someone with poor WiFi can still get the error; safeboot stays at 5 s closing (no change C). Follow-up: none.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC2 done by bench (5 consecutive OTA flashes complete without an Empty reply fallback and without the unit staying in safeboot longer than 60 s). AC1 accepted with a waiver by Robert (interactive 2026-12-30 16:10, 'A'): Part A showed on a real unit the empty reply at >5 s silence (FIN 5.01 s, curl 52), Part B on .76 had 20/20 uploads succeeded and 0 gaps >=5 s; the update-page path was not tested on a unit. Remaining risk: a user with poor WiFi can still hit the error; safeboot stays at 5 s; follow-up none.
+<!-- SECTION:FINAL_SUMMARY:END -->
