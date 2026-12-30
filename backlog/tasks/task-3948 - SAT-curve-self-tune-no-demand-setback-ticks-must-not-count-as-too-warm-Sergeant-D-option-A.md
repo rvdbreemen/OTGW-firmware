@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 12:12'
-updated_date: '2026-12-30T14:10:00Z'
+updated_date: '2026-12-30T18:51:00Z'
 labels:
   - sat
   - sat-tune
@@ -42,4 +42,6 @@ Premise corrected 2026-12-30: the tuner does not measure the room error. Its sig
 2026-12-30 threshold updated: Q-SELFTUNESETBACK4 answered A (message 1587832439437525014, 13:59:14 UTC; register entry 718). The limit for excluding a no-demand tick is the room more than 0.3 C above the room target (instead of 1.0 C), with chOn false (reason no_demand; not flameOn). Note: his answer came before our correction 1587832575433510993; measurement 1 (over steep curve without night setback) with 0.3 C is sent and his confirmation of A is asked.
 
 2026-12-30: threshold is 0.3 C (Sergeant D Q-SELFTUNESETBACK4 A, entry 718; his answer came 32 s before our correction 1587832575433510993). Measurement 1 with 0.3 C ran (Claude-dev: 18 runs per rule, start 0.5/1.0/2.0, inertia 40/100 h, 3 series, 24 days): identical to current code, 0 hours excluded, room at most 0.12 C too warm; free-heat drawback remains (start 2.0, 40 h keeps 0.3 C at 2.0; current code 0.19/0.46). Confirmation question 'Does your A stand?' sent (1587833342685089956). The fix applies the condition room >0.3 C above target AND chOn false (reason no_demand; not flameOn).
+
+2026-12-30 18:51 Robert chose Q14 = B: ADR-434 is accepted now with 0.3 C, knowing that a later Sergeant D correction asks for a new change. Claude-architect accepts ADR-434. Q13 (ADR-433) stays open.
 <!-- SECTION:NOTES:END -->
