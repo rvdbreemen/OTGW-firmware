@@ -34,7 +34,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - TASK-3945 AC4 (bench on an Original OTGW with a thermostat that stops sending MsgID 1) is not done; no waiver; the task stays open.
 - TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
-- Of our selection of 210 SAT/OpenTherm/settings test files, 162 files were not run on the TASK-3945/3948 change; targeted tests and evaluate.py --quick are green; the rest follows after 2.0.2.
+- Of our selection of 210 SAT, OpenTherm and settings test files, 48 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check.
 
 
 Release type assessment: PATCH 2.0.2 (bug fixes, language packs, small web UI additions; no breaking changes).
