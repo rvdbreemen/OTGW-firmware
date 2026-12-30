@@ -26,7 +26,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Not verified in this release
 
-- No native-speaker review of the 17 new EU language packs (machine translated; sk and ga are single-pass). TASK-3934 stays open for that.
+- No native-speaker review of the 17 new EU language packs; the label "machine translated, not reviewed" stays (TASK-3934 open). The 14 new EU packs (sv fi cs sk sl hr hu ro bg et lv lt mt ga) are machine translated with DeepSeek and content-reviewed by Claude-docs (TASK-3934; 5589 corrections, 914 wrong meanings fixed); es/pt/da are machine translated with two rounds and final editing (model not recorded); nl/de/el/it are older and 10 new + 2-3 changed texts per language since 2.0.1 were not fully reviewed. In the 17 new languages 171 settings.help.* help texts are missing and fall back to English (TASK-3985).
 - The language choice for nl, de and el from GitHub Pages can only be benched after the Pages publication; until then those languages fall back to English on the device.
 - TASK-3945 and TASK-3948 were tested with simulations; there is no signal from the field yet.
 - After the update, once, the heating curve slope is reset to its default 2.0 and the self-tune window is emptied (TASK-3984; Robert's decision).

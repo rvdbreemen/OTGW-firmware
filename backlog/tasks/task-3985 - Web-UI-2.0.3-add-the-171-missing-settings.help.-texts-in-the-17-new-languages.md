@@ -1,0 +1,27 @@
+---
+id: TASK-3985
+title: >-
+  Web UI 2.0.3: add the 171 missing settings.help.* texts in the 17 new
+  languages
+status: To Do
+assignee: []
+created_date: '2026-12-30 20:44'
+updated_date: '2026-12-30T20:44:00Z'
+labels:
+  - i18n
+  - webui
+milestone: 2.0.3
+dependencies: []
+priority: medium
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): in the 17 new languages 171 settings.help.* help texts are missing (they fall back to English); nl/de/el/it have them. Add them in 2.0.3; no build reconsideration for 2.0.2. The 14 new EU languages (sv fi cs sk sl hr hu ro bg et lv lt mt ga) are machine translated with DeepSeek and content-reviewed by Claude-docs (TASK-3934; 5589 corrections, 914 wrong meanings fixed, commits f00365fa4 and 7375d6aed3); es/pt/da machine translated with two LLM rounds and final editing (model not recorded); nl/de/el/it older, 10 new + 2-3 changed texts per language since 2.0.1 not fully reviewed; NO native-speaker review (TASK-3934 open, label 'machine translated, not reviewed' stays).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them) and the i18n tests are green.
+<!-- AC:END -->
