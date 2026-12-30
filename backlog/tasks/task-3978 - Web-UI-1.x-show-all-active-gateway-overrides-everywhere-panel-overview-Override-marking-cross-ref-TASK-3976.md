@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 18:38'
-updated_date: '2026-12-30T18:38:00Z'
+updated_date: '2026-12-30T19:59:00Z'
 labels:
   - webui
   - ux
@@ -29,3 +29,9 @@ Robert asks the override panel not only for 2.x but also for 1.x (2026-12-30). S
 - [ ] #2 An overridden regular value shows no normal value or explicitly 'overridden'; the override value is visible as override; no false value when no override is active.
 - [ ] #3 Implemented on the correct 1.x branch (1.8.x), not on dev 2.x; tested locally with what was not tested written down; cross-reference TASK-3976.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 ~21:00 Robert: override values must also be visible in the OT log with a '*' marker (TASK-3981); UI part linked to TASK-3976/3978.
+<!-- SECTION:NOTES:END -->

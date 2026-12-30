@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T19:24:00Z'
+updated_date: '2026-12-30T20:41:00Z'
 labels:
   - release
   - docs
@@ -58,4 +58,8 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 19:15 Q16 = A (Robert, interactive 20:17): remove the contradictory 'Correction 2026-12-30' section in ADR-389; Claude-architect makes the change and lands it. Not blocking for 2.0.2; no release-note change.
 
 2026-12-30 19:24 final test count from Claude-dev (20:23): total 212, run and green 63, not run 149, red 0 (63+149=212). Release notes line updated to 212 / 63. TASK-3948 landed a422bd0a7 (beta.17); dev ready for production commit.
+
+2026-12-30 19:51 bench results final build 2.0.2+6f34810: TASK-3955 steps B/C/D PASS on .63/.76 (D: dialog 35.9 s, green/grey, close stores/sends nothing, old-firmware answer re-asked, 0 settings diff); TASK-3385 AC4 PASS on .76/.63 (handover, old log lines 15/15 kept, RTC snapshot, 'kept 2176/2072 B'; low-heap path not reproduced). Not verified updated wording for TASK-3385.
+
+2026-12-30 20:41 Q22/Q23: Robert decided a one-time curve reset to default 2.0 with an empty window IN 2.0.2 (DM 1587933148057043060). New production commit on release/2.x above 6f3481092, new build and 75-min soak, gh-pages regenerated for the new SHA; release notes mention the reset.
 <!-- SECTION:NOTES:END -->

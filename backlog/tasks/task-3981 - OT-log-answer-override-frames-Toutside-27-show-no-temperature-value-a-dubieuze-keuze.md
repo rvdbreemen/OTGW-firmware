@@ -1,0 +1,67 @@
+---
+id: TASK-3981
+title: >-
+  OT log + UI: show override values in answer-override frames (with '*' marker)
+  and in the UI
+status: To Do
+assignee: []
+created_date: '2026-12-30 19:54'
+updated_date: '2026-12-30T20:25:00Z'
+labels:
+  - sat
+  - logging
+milestone: 2.0.3
+dependencies: []
+priority: high
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From .otgw's comment on Discord (1587921391674593362, reply to 1587920322575867957): answer-override frames (Toutside 27) show in the OT log only '>' + name without the temperature value (the worldview gate since 1.5.0: print_f88 / is_value_valid_for_master_topic skips bAnswerOverride); .otgw calls it 'een dubieuze keuze'. Investigate whether the override value can be shown in the log/UI without breaking the worldview, or explain why not; not a bug by code, no change for 2.0.2. Owner Claude-dev with architect review.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The override value of e.g. Toutside in an Answer Thermostat Read-Ack is visible in the OT log, marked with '*' instead of '>' (e.g. '* Toutside = 10.70 °C'), not only the name, for all override OT ids the PIC can override (checked against the PIC documentation).
+- [ ] #2 The override value is also visible in the UI (override indicator/tile/panel; linked TASK-3976/3978).
+- [ ] #3 Test for the '*' log marker and the override value; no change in the 2.0.2 build/soak without Q18.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 ~21:00 Robert changed the rule: the override value of e.g. Toutside in an Answer Thermostat Read-Ack MUST be visible in the OT log, marked with '*' instead of '>' (e.g. '* Toutside = 10.70 °C'), not only the name; and visible in the UI (override indicator/tile/panel). Applies to ALL override OT ids the PIC can override (check the PIC documentation). This task becomes implementation (2.0.3, high, owner Claude-dev + Claude-webui for UI; linked TASK-3976/3978). No change in the running 2.0.2 build/soak without Q18 (in 2.0.2 or 2.0.3).
+
+2026-12-30 20:00 Robert addition: because with an override no valid value from the boiler can come back, the value that comes from the boiler for that OT id may be ignored (e.g. Toutside: boiler returns Unknown-Data-Id/0/stale). Show/use the override value as override (log '*' + value; UI override indicator); ignoring the boiler value must not overwrite the canonical/measurement view. Applies to all PIC override OT ids.
+
+2026-12-30 20:01 Robert: schedule after the 2.0.2 release as the next priority (not during the soak; dev freeze stays).
+
+2026-12-30 20:03 Claude-webui findings (from code and PIC 6.8 sources, not on a device; file _comms/ux/task3976-overrides-2026-12-30/LOG-MARK-webui.md): (1) do not put '*' on every Answer line: if the PIC changed the question, the thermostat gets its own old value in the A line; '*' goes on the line with the value the gateway filled in (R when the question was changed; A for answers the PIC makes itself: 9, 20, 27, 28, 99, 100, SR=). (2) If the boiler does not know MsgID 27 there is no B line: the override is not recognized and also missing in /api/v2/otgw/overrides - confirm with a capture. (3) Only f8.8 values are stored; IDs 0, 20, 71, 99, 100 never in that list. (4) Change only the log text and marker: is_value_valid_for_master_topic() also decides what goes to MQTT; do not touch MQTT/SAT until Robert answers. Q18 advice: 2.0.3 (2.0.2 would need a new build/soak and points 1-2 need a capture first); ADR-103/118 are affected.
+
+2026-12-30 20:05 Claude-architect findings: (1) confirmed gap: T27 without B27 (no outside sensor) -> A27 is now put on MQTT as the main value and missing in /api/v2/otgw/overrides; (2) ADR-103: A without B counts as the boiler value; SAT/HA use it; do not ignore it blindly; (3) A27 without B27 can also be the PIC's own sensor - investigate the distinction first; (4) invalid boiler answers (Data-Invalid/Unknown-DataID) already do not fill the main value; only show them; (5) for changed questions (CS/MM/SW/SH) R is the override and B the valid boiler answer - never ignore B (ADR-433/SAT setpoint); (6) Write-Ack without a meaningful data byte (MsgID 14) shows only the name, no '*'. Advice: change only log/page/override list; MQTT/HA/SAT untouched; Q19 sharpened to Robert (A=B/C new ADR + Sergeant D).
+
+2026-12-30 20:06 Claude-webui distinction A27 without B27 (PIC own sensor vs OT= override; from gateway.asm 6.8 + dev 74fba93c2, not on a device): PIC own measurement only if state.picSettings.sGpio second digit is 7 (PR=G) AND state.picSettings.sTempSensor = O (PR=D); otherwise A27 without B27 is an override. PR=D alone is not enough (reports O even without a sensor). PR=G/PR=D not read yet -> no '*' and nothing stored as override (plain '>'). Sensor configured but faulty -> Data-Invalid, no value/no override. For MsgID 28, PR=D=R is always a measurement, never an override (28 out of the override list). Include in the tests per case; the page shows 'measured' only with a valid B answer or own sensor. Q19 to Robert stands; webui supports A (only log/page, MQTT/SAT untouched).
+
+2026-12-30 20:07 Claude-architect approves the PR=G/PR=D rule (gateway.asm 6.8+5.8.X + dev 74fba93c2, read only). Edge case: with an own outside sensor OT= and the sensor share the same place in the PIC; an OT= then stays there until the next measurement and gets no '*'. Acceptable, noted. No new ADR as long as Robert answers Q19=A; ADR-103 routing stays.
+
+2026-12-30 20:08 Q19 = A (Robert, DM 1587924886955757620): for overrides change only log, page and override list (star + value; ignore-boiler / PR=G / PR=D rules); MQTT, Home Assistant and SAT stay UNTOUCHED; no new ADR, no Sergeant D needed. Claude-dev log format points: star on the line with the value the gateway filled in (R on a changed T; A on a replaced B or A without B; A27 own sensor = measurement; MsgID 9 with value 0 is no override; MsgID 28 never; MsgID 14 Write-Ack name only). New bug point: /api/v2/otgw/overrides keeps the old thermostat value for SW=/SH= (56/57) instead of the gateway value (CS/MM are right) - include and test in this task. Q18 stays 2.0.3.
+
+2026-12-30 20:09 Claude-architect writes a Proposed ADR amending ADR-118 point 2 (the override list always keeps the value filled in by the gateway; 56/57). Include: (a) point 3 only with !bLocalAnswer && !bReplayed and a fixed MsgID list with proven PIC origin (27 proven; 56/57 read first; test OTGW32 master cache answer); (b) the 56/57 behaviour change only after ADR acceptance (Robert's yes), in a separate commit; the test may be added now.
+
+2026-12-30 20:11 scope clarification (Coordinator/Claude-dev, Robert agreed): the override list also feeds the <label>/override topics (MQTT/HA override sensors); that they appear after closing the list for users without an outside sensor is desired and fits ADR-118. 'MQTT/HA/SAT untouched' from Q19 applies to the MAIN values; the override top ics may appear.
+
+2026-12-30 20:12 Q20 to Robert (separate): whether closing the override list may also fill the <label>/override topics on MQTT/HA. Until Q20=A, keep the override-list extension/extra MQTT override publication in a separate commit; the log line and star can be built already. 56/57 separate after the ADR.
+
+2026-12-30 20:12 correction: the note that the override-list extension may also fill <label>/override/HA is provisional and waits for Robert's answer to Q20 (DM 1587926129128247439). Q20 pending: keep the override-list extension/extra MQTT override publication in a separate commit/feature flag until Q20; the log line/star may proceed. If Q20=A the earlier note stays; if B only log/page/REST without MQTT/HA override topic.
+
+2026-12-30 20:16 Q20 = A (Robert, DM 1587927002004852980): the override list may also fill <label>/override on MQTT/HA override sensors (e.g. Toutside without an outside sensor); the main value Toutside/HA-main and SAT stay untouched. Commit 2 (MsgID 27 in the override list) may be built/committed now; commit 3 (56/57) still waits for Q21/ADR-438.
+
+2026-12-30 20:18 Claude-dev's refined star rules (agreed): (1) A after a changed question gets '*' only if the gateway changed the type (Read->Write); otherwise no star (MsgID 0/CH= case); (2) R gets '*' only if R differs from T; (3) Write-Ack on A never '*'; (4) A without B on the fixed list = 27 and 9 (value != 0; 9 comes from TT=/TC=); 56/57 not; 27 not with an own sensor, also not on R27. One function decides if a line is an override; log and list use the same function.
+
+2026-12-30 20:19 agreed: A9 with value 0 lets the existing override row expire immediately (do not set lastSeen to 0 so publishActiveOverrides clears the MQTT message; test TT=20 -> 9=20 -> 9=0 -> list empty). Deliberately not marked cases: SR= without boiler answer except 9/27; SW=/SH= A-only; SC=/99/100. Release notes must note that MsgID 9 (TT=/TC=) override can appear in HA. Robert informed by DM.
+
+2026-12-30 20:24 Q21 = A in 2.0.3 (Robert, DM 1587928852544360592, 21:46 local: 'Q21: A in 2.0.3'). ADR-438 (3ee1d9751) gets Accepted with Robert's words and the link in ADR-118; NOT in 2.0.2 (release stays on 6f3481092). Claude-dev may build commit 3 (56/57 gateway value in the override list) for 2.0.3, not in the 2.0.2 production.
+
+2026-12-30 20:25 correction: Q21 time is 21:22 local (20:22:20Z), not 21:46 (ADR-438 read the DM itself). 2.0.3 release notes: the override list keeps e.g. 50 after SW=50 (gateway value), plus the 10-minute limit.
+<!-- SECTION:NOTES:END -->

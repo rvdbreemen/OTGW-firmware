@@ -7,16 +7,16 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T20:36:00Z'
-updated_date: '2026-12-30T20:51:19Z'
-field_updated_at:
-  status: '2026-12-30T20:46:31.039Z'
-  assignee: '2026-12-30T20:46:31.040Z'
-  content: '2026-12-30T20:51:19.490Z'
+updated_date: '2026-12-30T20:53:00Z'
 labels:
   - sat
 milestone: m-4
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2026-12-30T20:46:31.039Z'
+  assignee: '2026-12-30T20:46:31.040Z'
+  content: '2026-12-30T20:51:19.490Z'
 workflow_history:
   - at: '2026-12-30T20:46:31Z'
     from: To Do
@@ -24,7 +24,6 @@ workflow_history:
   - at: '2026-12-30T20:50:49Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -59,4 +58,6 @@ Evidence: tests/test_sat_curve_reset_3984.py, 10 tests, OK on the fix; on 6f3481
 Limits, for the release notes: (1) every stored slope goes to 2.0, also one that the user chose or that the self-tune had right: the firmware cannot tell them apart. (2) A settings.ini without the marker that is put back later is reset again. (3) The PID integral is not reset, as with a slope set by hand.
 
 2026-12-30 21:52 Count corrected: 41 existing test files, all exit 0 (one line above says 39; two were still running then).
+
+2026-12-30 20:53 reset shipped in 2.0.2 (Claude-dev commit 6d220624a, 2.0.2-beta.19, test 10/10 green, 8/10 red on 6f3481092; 41 existing test files green; evaluate --quick 0 fail). In 2.0.2: on the first start the slope goes back to 2.0 once (only with bCurveSelfTune ON), the self-tune window is emptied, marker SATcurvereset202 in settings.ini, /sat_tune.json and /sat_tune_steps.json are removed; a settings.ini from before 2.0.2 put back later is reset again; a slope the user set stays only with the self-tune off. Bench AC4: set slope 1.30 on the old build -> flash -> 2.00 + SATcurvereset202; then set 1.70 -> restart -> stays; restore the old value and start the soak.
 <!-- SECTION:NOTES:END -->
