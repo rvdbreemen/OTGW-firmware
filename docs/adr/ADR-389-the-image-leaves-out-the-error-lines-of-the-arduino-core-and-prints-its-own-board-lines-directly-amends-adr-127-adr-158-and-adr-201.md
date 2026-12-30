@@ -104,14 +104,6 @@ The normal image is built with `CORE_DEBUG_LEVEL=0`, and our own two lines are p
 - An ESP-IDF error and a crash text still show on USB.
 - The size before and after, for the flag and for the hook apart.
 
-## Correction 2026-12-30 (TASK-3799)
-
-The Decision text above is unchanged. Robert van den Breemen agreed on 2026-12-30 (DM 1587883635376263340, option A) to correct point 3.
-
-- **Point 3 needs no code of our own.** With `CORE_DEBUG_LEVEL=0` nothing calls the print function of the core any more, so the linker leaves out the hook of ESP Insights and the rest of that library by itself. Measured on 2.0.2-beta.11+13bb59f: `__wrap_log_printf` and `esp_diag` are absent from the program file. A function of our own would only add code. The build that would have carried it, beta.12, was not made.
-- **Measured size.** The flag makes the image 50,240 B smaller: 2,372,224 B for 2.0.2-beta.10+025e373 and 2,321,984 B for 2.0.2-beta.11+13bb59f, which is the same source plus this change. The calculated 29 KB counted the texts well, but too little of the code around them. The hook cannot be measured apart, because it leaves together with the flag.
-- **When this changes.** A bench build with a higher level brings the hook back. That is harmless.
-
 ## Alternatives Considered
 
 - **A. Shorten the texts and keep them.** Saves about 6 KB instead of 30.
