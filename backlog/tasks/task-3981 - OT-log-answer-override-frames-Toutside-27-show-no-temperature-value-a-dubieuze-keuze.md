@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 19:54'
-updated_date: '2026-12-30T20:19:00Z'
+updated_date: '2026-12-30T20:24:00Z'
 labels:
   - sat
   - logging
@@ -60,4 +60,6 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 2026-12-30 20:18 Claude-dev's refined star rules (agreed): (1) A after a changed question gets '*' only if the gateway changed the type (Read->Write); otherwise no star (MsgID 0/CH= case); (2) R gets '*' only if R differs from T; (3) Write-Ack on A never '*'; (4) A without B on the fixed list = 27 and 9 (value != 0; 9 comes from TT=/TC=); 56/57 not; 27 not with an own sensor, also not on R27. One function decides if a line is an override; log and list use the same function.
 
 2026-12-30 20:19 agreed: A9 with value 0 lets the existing override row expire immediately (do not set lastSeen to 0 so publishActiveOverrides clears the MQTT message; test TT=20 -> 9=20 -> 9=0 -> list empty). Deliberately not marked cases: SR= without boiler answer except 9/27; SW=/SH= A-only; SC=/99/100. Release notes must note that MsgID 9 (TT=/TC=) override can appear in HA. Robert informed by DM.
+
+2026-12-30 20:24 Q21 = A in 2.0.3 (Robert, DM 1587928852544360592, 21:46 local: 'Q21: A in 2.0.3'). ADR-438 (3ee1d9751) gets Accepted with Robert's words and the link in ADR-118; NOT in 2.0.2 (release stays on 6f3481092). Claude-dev may build commit 3 (56/57 gateway value in the override list) for 2.0.3, not in the 2.0.2 production.
 <!-- SECTION:NOTES:END -->
