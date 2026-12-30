@@ -13,6 +13,7 @@ related:
   - "ADR-205"
   - "ADR-228"
   - "ADR-234"
+  - "ADR-434"
 topics:
   - "heating curve self-tune"
   - "PWM hours"

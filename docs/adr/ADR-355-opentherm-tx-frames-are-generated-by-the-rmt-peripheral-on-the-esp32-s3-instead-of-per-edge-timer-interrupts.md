@@ -15,6 +15,7 @@ related:
   - "ADR-354"
   - "ADR-356"
   - "ADR-358"
+  - "ADR-432"
 topics:
   - "opentherm"
   - "rmt"
