@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 16:29'
-updated_date: '2026-12-30T18:43:00Z'
+updated_date: '2026-12-30T22:55:00Z'
 labels:
   - tooling
   - registration
@@ -35,4 +35,6 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 2026-12-30 17:23 Q6 = A: ADR-437 56c2dbb88 Accepted with links in ADR-401 and ADR-431; old pre-2.0.2 rows are replaced on a clean re-registration; the yes on the counts at fill-in is also the yes for automatic deletion on 2 February 2027 without a copy.
 
 2026-12-30 18:43 Robert Q10=A/Q11=A (DM 1587903615111008337): migration + daily cleanup + dashboard release after green; Remote Telemetry stays outside.
+
+2026-12-30 22:55 Q25 = A (Robert, DM 1587967144509833379): his yes is for the RULE, not for fixed numbers. Every gateway that registers again on 2.0.2 replaces its old rows; old pre-2.0.2 rows get removal date 2027-02-01; daily cleanup; Remote Telemetry is always excluded. No new count question per action. Current state 59 old rows / 25 gateways / 2 of 2.0.2 is context, not a new question.
 <!-- SECTION:NOTES:END -->
