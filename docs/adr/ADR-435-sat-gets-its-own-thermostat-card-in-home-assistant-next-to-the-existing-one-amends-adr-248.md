@@ -1,7 +1,7 @@
 ---
 id: "ADR-435"
 title: "SAT gets its own thermostat card in Home Assistant next to the existing one (amends ADR-248)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -9,7 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "home-assistant"
   - "mqtt"
@@ -25,6 +24,7 @@ symbols:
   - "satPublishCoreState"
   - "satHandleEnabled"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -33,7 +33,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -44,6 +44,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, Discord DM 1587852167015043146, 2026-12-30T15:17:37Z: \"ADR-435 akkoord\", after interactive yes answers to the three open questions (passed on by OMP-Coordinator)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

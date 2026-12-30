@@ -20043,7 +20043,7 @@
       "title": "SAT gets its own thermostat card in Home Assistant next to the existing one (amends ADR-248)",
       "path": "ADR-435-sat-gets-its-own-thermostat-card-in-home-assistant-next-to-the-existing-one-amends-adr-248.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "The gateway announces a second climate entity, \"SAT Thermostat\", that shows and sets SAT only, and the existing Therm...",
       "topics": [
