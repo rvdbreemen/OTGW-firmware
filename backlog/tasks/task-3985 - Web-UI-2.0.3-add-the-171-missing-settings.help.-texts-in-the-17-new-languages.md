@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-30 20:44'
-updated_date: '2026-12-30T23:45:00Z'
+updated_date: '2026-12-30T23:46:00Z'
 labels:
   - i18n
   - webui
@@ -38,4 +38,6 @@ From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): 
 2026-12-31 00:37 Claude-docs has TASK-3985 on 9a235f1fb (171 help texts, 17 languages; review running). A follow-up commit comes with 5 word differences + 4 nl/de/el/it remote telemetry help texts; these texts are not in a firmware build and land only after review + Robert's explicit gh-pages yes (separate gh-pages publication, NOT firmware 2.0.6).
 
 2026-12-31 00:45 OMP-reviewer review on 8b3636e33: APPROVE (no blocker/major; 43/43 + 18/18 + 64/64 + 6/6 green; only settings.help.remotetelemetry is English in all 21 packs; the test covers all packs now). Bookkeeping: (1) after Q27 update title/description/AC1 numbers (170 instead of 171 if Robert picks A; packs only visible after gh-pages publication); (2) note that the firmware on dev does not change (no src), so no new 2.0.x build for these texts. Landing waits for Q27 + Robert's gh-pages yes.
+
+2026-12-31 00:45 Q27 = B (Robert, DM 1587979785085395189): translate the Remote telemetry help text in all 21 languages (17 concepts in 9a235f1fb, 4 still to write); the consent dialog stays English per ADR-302/309.
 <!-- SECTION:NOTES:END -->

@@ -8,11 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-29T21:37:12Z'
-updated_date: '2026-12-30T19:15:31Z'
-field_updated_at:
-  content: '2026-12-30T19:15:31.537Z'
-  status: '2026-12-30T19:15:31.537Z'
-  assignee: '2026-12-30T19:15:31.537Z'
+updated_date: '2026-12-30T23:46:00Z'
 labels:
   - sat
   - pic
@@ -21,13 +17,16 @@ dependencies: []
 priority: high
 type: bug
 ordinal: 3898000
+field_updated_at:
+  content: '2026-12-30T19:15:31.537Z'
+  status: '2026-12-30T19:15:31.537Z'
+  assignee: '2026-12-30T19:15:31.537Z'
 workflow_history:
   - at: '2026-12-29T21:37:42Z'
     status: To Do
   - at: '2026-12-30T19:12:50Z'
     checked: {ac: [1, 2, 5]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -38,9 +37,9 @@ Follow-up implementation task for the remedy chosen on GH #709 / TASK-3602 AC3 (
 <!-- AC:BEGIN -->
 - [x] #1 On a PIC gateway where the setpoint did not reach the boiler (MsgID 1 missing), the SAT PWM pause sends CH=0 with the calculated setpoint (option A) instead of CS=10.
 - [x] #2 The boiler-fault stop stays CS=10/CH=0, and normal modulation and non-PIC behaviour are unchanged.
-- [ ] #3 Tests: host tests red on the old code and green on the fix (PWM pause with setpoint not delivered; boiler-fault stop).
-- [ ] #4 Bench on an Original OTGW with a thermostat that stops MsgID 1: the PWM pause sends CH=0 with the calculated setpoint; measurements quoted in the notes.
-- [x] #5 ADR/register note if needed: Sergeant D register entry 708 and the TASK-3601 warning referenced; an ADR amendment only if a decision changes (docs do not edit ADRs).
+- [ ] #3 Bench on an Original OTGW with a thermostat that stops MsgID 1: the PWM pause sends CH=0 with the calculated setpoint; measurements quoted in the notes.
+- [x] #4 ADR/register note if needed: Sergeant D register entry 708 and the TASK-3601 warning referenced; an ADR amendment only if a decision changes (docs do not edit ADRs).
+- [ ] #5 Tests: host tests red on the old code and green on the fix for the PWM pause with setpoint not delivered; the boiler-fault stop stays the same, with a mutant that turns red (Q28=A, Robert, DM 1587979785085395189; no waiver).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -77,4 +76,6 @@ Evidence so far, host tests on the same firmware source as this commit (only ver
 The 6 red files of the second round were test_sat_cmd_cache, test_sat_command_delivery, test_sat_cs_ceiling_1536, test_sat_cs_wire_matches_cache, test_sat_push_setpoint and test_sat_lowload_contract. Causes: their own SatState stub misses fFinalSetpoint, which satAskedCS() reads; test_sat_cmd_cache counts the places that send CS and CH, and option A adds one of each on purpose (11 to 12, 6 to 7); lowload_contract runs the other files. Separate from this task: test_pic_pm_chain and four files that share its stub did not compile on dev since TASK-3919, repaired in its own commit. The repairs are in this commit; the round that confirms them has not run yet.
 Open: AC3 asks for a boiler-fault test that is red on the old code. That behaviour does not change, so such a test cannot be red there; mutant 1 of the new test file shows that the check can fail. AC4 is a bench test. AC5: ADR-433 is Proposed. No firmware build of this commit yet.
 Known limits: satFrostSatEdge() can send one CS=10 when the frost guard ends in a band pause; sat/setpoint and REST final_setpoint show 10 in an option A pause.
+
+2026-12-31 00:45 Q28=A (Robert, DM 1587979785085395189): AC3 text changed to 'the boiler-fault stop stays the same, with a mutant that turns red' (was: a red boiler-fault test on the old code); no waiver.
 <!-- SECTION:NOTES:END -->
