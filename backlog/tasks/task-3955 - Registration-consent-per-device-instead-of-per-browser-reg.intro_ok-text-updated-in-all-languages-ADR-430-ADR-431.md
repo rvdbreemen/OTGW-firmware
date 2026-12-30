@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T14:42:00Z'
+updated_date: '2026-12-30T15:26:00Z'
 labels:
   - registration
   - webui
@@ -57,4 +57,6 @@ Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') 
 2026-12-30 15:39 Robert simplified the registration approach (his words: 'Kan je het eenvoudig houden, namelijk nu gewoon expliciet toestemming vragen. En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?'): the extra sentence reg.already for already-registered gateways is DROPPED (do not use it; UX removes the 22-language string). No special case for previously registered devices: after the 2.0.2 release all registrations before 2.0.2 are removed from the server and the start is clean; every gateway sees the normal dialog with green 'Akkoord met registratie' / grey 'Nee, geen registratie voor statistieken' and nothing is sent without green (except remote telemetry on per ADR-429).
 
 2026-12-30 15:41 Robert answered A to the coordinator's question about old stored answers: stored answers from before 2.0.2 (old yes and old no) no longer apply; 2.0.2 treats every gateway as unanswered and shows the regular dialog with green/grey. The page and firmware must ignore an old answer from before 2.0.2 (consent epoch, or a one-time reset of statisticsasked+share on update to 2.0.2, or an equivalent; architect/dev/webui design it; no new consent without green except remote telemetry on per ADR-429). Tests: an old yes and an old no are both asked again, grey=no, green=yes, no click=nothing sent and keeps asking.
+
+2026-12-30 16:25 Claude-webui: the key reg.intro_ok is now reg.intro_agree (same approved text, 22 languages), so an older language pack from GitHub Pages cannot show the old consent text.
 <!-- SECTION:NOTES:END -->
