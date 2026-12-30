@@ -1,11 +1,11 @@
 ---
 id: TASK-3933
 title: 'Web UI: remaining EU language packs (17 languages) for 2.0.1'
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-29T10:56:49Z'
-updated_date: '2026-12-30 00:04'
+updated_date: '2026-12-30T12:36:00Z'
 labels:
   - i18n
   - webui
@@ -54,6 +54,11 @@ AC3 (font coverage): the Inter subset on the OTGW site (inter-400.woff2) has 230
 Evidence: stage_i18n_packs stages only nl/de/el = 139,545 bytes before and after (identical to origin/dev). Tests green, one file per call: i18n-lang 6/6, i18n-placeholders 2/2, i18n-no-hardcoded 3/3, i18n-remote-packs-3566 13/13, i18n-telemetry-consent-sync 64/64, settings-help-pack-keys-2927 8/8, settings-help-translated-2927 4/4, i18n-followups 4/4, i18n-el-review-3047 4/4, no-em-dash-ui-strings 3/3, location-keys-3484 6/6; evaluate.py --quick 115 pass / 1 warning / 0 fail.
 Remaining: native-speaker review of the machine-translated packs (TASK-3934), lang-menu Chrome test not re-run here (needs Chrome; assertions updated to 22 entries), screenshots per language batch.
 
-
 Review pass (commit c3908fe12): a second pass over 12 of the 14 packs (sv, fi, cs, sl, hr, hu, ro, bg, et, lv, lt, mt) with the review prompt (native tone + heating terminology + clarity/placeholders) on the same DeepSeek flash model: 318 values changed (e.g. loc.rough, dlg_intro kept English per ADR-302, rounded wording). sk and ga reviews failed on a malformed model reply and are therefore still the single-pass translation. Not an independent native speaker; native review stays TASK-3934. After the review pass the rtel.dlg_* values were forced back to English and badge_on/off to online/offline; tests re-run green.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All seven acceptance criteria ticked (checked before close). Done on dev: 14 new EU language packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) plus phase 1 es, pt, da, all remote packs; merge 6baba0079 on dev. Each pack 2037/2037 English keys, 0 missing, placeholder parity 0 diffs; i18n tests and evaluate.py --quick green (115 pass / 1 warning / 0 fail). LittleFS staging unchanged: 139545 B before and after (nl/de/el only), so the image does not grow. Fonts: per-character fallback to Arial/Helvetica/system for the scripts Inter lacks, no extra font bytes. Language menu: coordinator commit 3f6dcf95f (scroll + search), lang-menu test 10/10. Open: only native-speaker review TASK-3934 (sk and ga are single-pass).
+<!-- SECTION:FINAL_SUMMARY:END -->

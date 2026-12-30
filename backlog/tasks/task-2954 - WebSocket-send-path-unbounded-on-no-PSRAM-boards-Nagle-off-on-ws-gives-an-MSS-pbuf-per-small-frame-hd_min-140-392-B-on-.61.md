@@ -3,23 +3,22 @@ id: TASK-2954
 title: >-
   WebSocket send path unbounded on no-PSRAM boards: Nagle off on /ws gives an
   MSS pbuf per small frame (hd_min 140-392 B on .61)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-29T19:43:35Z'
-field_updated_at:
-  content: '2026-12-29T19:43:35.721Z'
+updated_date: '2026-12-30T12:34:00Z'
 labels:
   - firmware
 milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1089000
+field_updated_at:
+  content: '2026-12-29T19:43:35.721Z'
 workflow_history:
   - at: '2026-12-28T19:28:38Z'
     checked: {ac: [1, 2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -32,9 +31,9 @@ On .61 (OTGW32, no PSRAM, beta.403 loopback, SAT on) hd_min_free_heap fell to 14
 - [x] #2 Log latency on /ws stays below 250 ms with the fix
 - [x] #3 Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB
 - [x] #4 ADR via otgw-architect once the measurement is in
-- [ ] #5 Fix the /ws send path so free heap and largest block stay bounded on a board without PSRAM under a slow /ws reader: hd_min stays above 10 KB.
-- [ ] #6 Host or bench reproduction (slow /ws reader, hd_min) red on the old code and green on the fix; log latency on /ws stays below 250 ms.
-- [ ] #7 ADR via otgw-architect once the measurement is in.
+- [x] #5 Fix the /ws send path so free heap and largest block stay bounded on a board without PSRAM under a slow /ws reader: hd_min stays above 10 KB.
+- [x] #6 Host or bench reproduction (slow /ws reader, hd_min) red on the old code and green on the fix; log latency on /ws stays below 250 ms.
+- [x] #7 ADR via otgw-architect once the measurement is in.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -153,4 +152,24 @@ Waiver AC4 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+
+2026-12-30, closing on the measurement, no code change. Robert chose option A (close on the measurement of 2026-12-24) over option B (first a heavier reproduction on 2.0.2-beta.4): "A", Discord DM 1587806423289700473, 2026-12-30, a reply to 1587805968597782640 (passed on by the coordinator; otgw-docs did not read the DM). Nagle on /ws, the fix this task proposed, was rejected by him on 2026-12-24 at 22:34: "5 ja" (ADR-267, status Rejected).
+
+Evidence, read back in the raw data on 2026-12-30 by Claude-dev-2 (OTGW-field-data/bench-76/2999/a.jsonl and b_calc.out, ledger _builds/2.0.0-beta.855+3ede088.md lines 72 to 82). OTGW32 without PSRAM, 2.0.0-beta.855+3ede088, one slow /ws reader, 5 minutes per run, today's setting (Nagle off): hd_min_free_heap after the run 65252, 55564 and 55196 B, limit 10240 B; lowest largest free block 31732, 31732 and 40948 B; no restart, hd_ws_alloc_fail 0. With Nagle on: 60660, 57148 and 53584 B, so no difference shown (the averages are 1540 B apart, the runs without Nagle 10056 B).
+
+Latency, Nagle off, 4 periods of 3 minutes: arrival on /ws minus arrival on telnet, p95 -23, -34, -30 and -37 ms, limit 250 ms. A comparison between two channels with a normal reader, not the full delay and not with the slow reader.
+
+Waiver AC5 (Robert, DM 1587806423289700473, 2026-12-30): "A" for "Fix the /ws send path so free heap and largest block stay bounded on a board without PSRAM under a slow /ws reader: hd_min stays above 10 KB." Nothing was changed in the send path. The condition itself was measured and holds without a fix: at least 55196 B.
+
+Waiver AC6 (Robert, DM 1587806423289700473, 2026-12-30): "A" for "Host or bench reproduction (slow /ws reader, hd_min) red on the old code and green on the fix; log latency on /ws stays below 250 ms." There is no red: the old code already stays above the limit with this reader, and there is no fix to turn green.
+
+AC7 is met by ADR-267: the measurement is in it, status Rejected, 2026-12-24.
+
+Follow-up for the residual risk named in the AC5 and AC6 waivers: TASK-3952 (measure a slow-but-not-stalled /ws reader under the TASK-3024 load recipe, milestone 2.1.0).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a measurement, without a code change. On an OTGW32 without PSRAM with one slow /ws reader the lowest free heap stayed at 55196 B or more in 3 of 3 runs, limit 10240 B (2.0.0-beta.855+3ede088, OTGW-field-data/bench-76/2999). AC7: ADR-267, Rejected by Robert on 2026-12-24 ("5 ja"). AC5 and AC6 waived by Robert, "A", DM 1587806423289700473, 2026-12-30, in answer to the choice between closing on this measurement and a heavier reproduction first; the full text of both ACs is in the notes. AC1 to AC4 were ticked on 2026-12-28 as waivers for 2.0.0, not as evidence. Risk that stays: another kind of slow reader was not measured (ws_txpbuf_max was 16 with and without Nagle), SAT was off, no page was open, and beta.855 is older than the network library changes of TASK-3235 and TASK-3812. Follow-up: TASK-3024, which covers a stalled reader together with an open page and REST polling; a reader that keeps reading slowly is covered by no task.
+<!-- SECTION:FINAL_SUMMARY:END -->

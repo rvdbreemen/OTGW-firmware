@@ -3,12 +3,11 @@ id: TASK-3942
 title: >-
   ADR-401/429 amendment: gateway registration default on, once-ever opt-out
   dialog, consent for future upgrades, per-upgrade registration
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-29T21:11:33Z'
-updated_date: '2026-12-29T21:13:23Z'
-field_updated_at:
-  content: '2026-12-29T21:13:23.042Z'
+updated_date: '2026-12-30T12:23:00Z'
 labels:
   - adr
 milestone: 2.0.1
@@ -16,11 +15,12 @@ dependencies: []
 priority: high
 type: task
 ordinal: 3895000
+field_updated_at:
+  content: '2026-12-29T21:13:23.042Z'
 workflow_history:
   - at: '2026-12-29T21:12:09Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

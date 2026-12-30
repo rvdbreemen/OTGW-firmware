@@ -3,12 +3,11 @@ id: TASK-3891
 title: >-
   sat_corrections_index.py also reads from a heading that an entry replaces an
   earlier one
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-26T10:52:39Z'
-updated_date: '2026-12-29T20:14:48Z'
-field_updated_at:
-  content: '2026-12-29T20:14:48.532Z'
+updated_date: '2026-12-30T12:22:00Z'
 labels:
   - tooling
   - sat
@@ -17,11 +16,12 @@ milestone: m-4
 dependencies: []
 priority: low
 ordinal: 3847000
+field_updated_at:
+  content: '2026-12-29T20:14:48.532Z'
 workflow_history:
   - at: '2026-12-26T10:52:43Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

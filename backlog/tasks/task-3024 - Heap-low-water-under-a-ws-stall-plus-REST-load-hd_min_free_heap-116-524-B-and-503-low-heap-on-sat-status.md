@@ -6,9 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-29T19:43:37Z'
-field_updated_at:
-  content: '2026-12-29T19:43:37.399Z'
+updated_date: '2026-12-30T12:35:00Z'
 labels:
   - heap
   - websocket
@@ -17,11 +15,12 @@ milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1138000
+field_updated_at:
+  content: '2026-12-29T19:43:37.399Z'
 workflow_history:
   - at: '2026-12-28T19:28:39Z'
     checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -84,4 +83,6 @@ Waiver AC6 (Robert, DM 1587189956592279563): "Yes, waive these issues and move t
 2026-12-29 otgw-docs re-scope for 2.0.1: the ticked ACs above were waived FOR 2.0.0 and deferred to 2.0.1 (Robert, DM 1587189956592279563 / interactive 22:30: waived for 2.0.0 and moved to 2.0.1); the fix is required in 2.0.1 (Robert 2026-12-29: fix all tasks in this release). New explicit fix ACs added below; the old waived ACs stay ticked with the waiver text.
 
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+
+Floor agreed with Robert for AC7: 10,240 bytes of lowest free heap (Robert DM 1587806998974562386, option 1 of the coordinator's question 1587806874324176897, 2026-12-30; passed on by the coordinator, otgw-docs did not read the DM). AC7 stays open until the load recipe has been run against this floor.
 <!-- SECTION:NOTES:END -->

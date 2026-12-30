@@ -3,12 +3,11 @@ id: TASK-3934
 title: >-
   Web UI: native-speaker review of the machine-translated language packs (it and
   the new EU packs)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-29T10:57:06Z'
-updated_date: '2026-12-29T19:45:19Z'
-field_updated_at:
-  content: '2026-12-29T19:45:19.800Z'
+updated_date: '2026-12-30T12:22:00Z'
 labels:
   - i18n
   - webui
@@ -17,11 +16,12 @@ dependencies: []
 priority: low
 type: task
 ordinal: 3888000
+field_updated_at:
+  content: '2026-12-29T19:45:19.800Z'
 workflow_history:
   - at: '2026-12-29T10:57:23Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

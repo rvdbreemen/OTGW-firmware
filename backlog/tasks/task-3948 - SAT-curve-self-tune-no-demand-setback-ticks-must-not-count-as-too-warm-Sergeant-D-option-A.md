@@ -1,0 +1,39 @@
+---
+id: TASK-3948
+title: >-
+  SAT curve self-tune: no-demand setback ticks must not count as too warm
+  (Sergeant D option A)
+status: To Do
+assignee: []
+created_date: '2026-12-30 12:12'
+updated_date: '2026-12-30T12:37:00Z'
+labels:
+  - sat
+  - sat-tune
+milestone: m-4
+dependencies: []
+priority: high
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Sergeant D chose A on question Q-SELFTUNESETBACK1 (answer 2026-12-30 09:28:57 UTC, register entry 714): do not count ticks as too warm when there is no heat demand at that moment while the room is far above the target (night setback). Field case: the room target drops at night, the room cools little and stays more than 1.0 C above target for hours; the tuner counts those hours as clean, reads too warm in both phases and steps the heating curve slope down 0.05 to 0.20 per decision to the 0.1 floor. Proposed condition (entry 714): room more than 1.0 C above target and no heat demand (PWM pause / boiler off / CH=0 as the code path allows). Release 2.0.2 (Robert, passed on by the coordinator 2026-12-30). The exact condition and code location are for otgw-dev; this task describes the behaviour.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The tuner tick exclusion in satTuneTickReason (or the tuner signal input) excludes ticks when the room is more than 1.0 C above roomtarget AND there is no heat demand (PWM pause / boiler off / CH=0, as the code path allows), with its own reason counter; other exclusions are unchanged.
+- [ ] #2 Host test red on the old code and green on the fix (tests/test_sat_curve_selftune.py or a new test: night setback hours do not lead to a downward step).
+- [ ] #3 Cites Sergeant D's entry 714 and question id Q-SELFTUNESETBACK1.
+- [ ] #4 Tests and evaluate.py --quick are green.
+- [ ] #5 Bench on an Original OTGW (.63) with the new rule (short bench).
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Sergeant D answered A on Q-SELFTUNESETBACK1: message 1587764423370735710 (2026-12-30 09:28:57 UTC) https://discord.com/channels/812969634638725140/1105556725714649128/1587764423370735710, a reply to question 1587763615673614407 (BlueFlame Bot, 09:25:45 UTC). Register entry 714 (privé-repo OTGW-sat-decisions main 4ed9eb5).
+
+Premise corrected 2026-12-30: the tuner does not measure the room error. Its signal is clamp(pidRaw) minus the curve value, in degrees of flow water (SATcontrol.ino ~10058-10065); the room error only splits the warm-up and floating phases and drives one exclusion. During a night setback the PID request drops to its minimum (10 C) while the curve stays at the base offset (about 27 C), so the signal is strongly negative; in PWM mode on a gas boiler the pause ticks count too, so those hours pull the average below -1.0 C and the tuner steps the slope down until 0.1. Sergeant D got the corrected question (Q-SELFTUNESETBACK2, BlueFlame message 1587811229458768045, 2026-12-30 12:34:57 UTC, 24h due 2026-12-31 13:34 local; register row added). Implementation waits for his answer; entry 714 is answered on the old (incorrect) wording and a new entry will name 714.
+<!-- SECTION:NOTES:END -->
