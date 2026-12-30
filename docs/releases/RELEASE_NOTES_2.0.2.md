@@ -30,6 +30,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - TASK-3948 (self-tune threshold 0.3 C) and TASK-3945 (SAT PWM pause) rely on their bench and field signal; TASK-3950 AC2 waits on the bench with the released build.
 - TASK-3379 AC1 is accepted with a waiver: the update-page path was not tested on a unit; poor WiFi can still cause the Empty-reply error; safeboot still closes at 5 s.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
+- TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
 
 ## Internal (not user-facing)
 
