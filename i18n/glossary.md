@@ -1,4 +1,4 @@
-# OTGW v2 Web UI: terminology glossary (nl, de, el, it, es, pt, da)
+# OTGW v2 Web UI: terminology glossary (nl, de, el, it, es, pt, da, sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga)
 
 Binding for the translators of `v2.html` / `v2.js`. One English term = one target term,
 everywhere in the UI. If a string needs a term that is not here, pick the natural hobbyist word,
@@ -325,6 +325,215 @@ choice below.
   OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1.
 - Decimal comma: `1,5 bar`, `21,5 °C`. Quotes: »…« — use "…" as in the English source.
 - Caps (diagram labels): "FREMLØB", "RETURLØB", "UDE".
+
+### Swedish (sv)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: informal **du** (lowercase), never "Ni". Keep sentences short and direct, and drop "vänligen" ("Starta om enheten", not "Vänligen starta om enheten").
+- Buttons and menu items: the **imperative**, as is usual in Swedish software ("Spara", "Avbryt", "Starta om", "Ladda ner", "Uppdatera"). Headings and tabs are nouns ("Inställningar", "Statistik").
+- Status texts: short forms with a present participle or "…" for ongoing actions ("Ansluter…", "Sparar…"), and a past participle or adjective for results ("Sparat", "Ansluten", "Frånkopplad", "Misslyckades"). States: "På" / "Av", "Aktiv" / "Inaktiv". Make adjectives agree with the implied noun.
+- Heating terms (equipment): boiler = **panna** ("värmepanna" where "panna" alone is unclear); central heating = **centralvärme** ("värme" in tight labels); hot water/DHW = **varmvatten**; burner = **brännare**; flame = **låga**; pump = **pump**; heat pump = **värmepump**; thermostat = **termostat**; water pressure = **vattentryck**; fault = **fel** ("felkod").
+- Heating terms (temperatures and setpoints): setpoint = **börvärde**; DHW setpoint = **börvärde för varmvatten**; room setpoint = **rumsbörvärde**; control setpoint = **styrbörvärde**; flow temperature = **framledningstemperatur**; return temperature = **returtemperatur**; room temperature = **rumstemperatur**; outside temperature = **utetemperatur**.
+- Heating terms (control): modulation = **modulering**; cycle = **cykel** ("brännarcykel"); short cycling = **täta start och stopp**; heating curve = **värmekurva**; weather-compensated = **väderkompenserad**; override = **åsidosättning** (verb "åsidosätta"); self-tune = **självinställning**.
+- Keep in English: firmware, gateway, log (as part of a product or file name, otherwise "logg"), PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1.
+- Compounds are written as one word ("varmvattentemperatur"). Use a hyphen after abbreviations and English names ("MQTT-inställningar", "Wi-Fi-nätverk", "PID-regulator").
+- Decimal **comma** in running text ("21,5 °C"), with a space before units and "%" ("50 %"). Do not change decimal points in code, JSON, MQTT payloads or commands.
+- Quotes: **”text”**, with the same mark at both ends.
+- Capitals: sentence case everywhere ("Inställningar för varmvatten"). Diagram labels follow the source: where it uses all caps, write "PANNA", "TERMOSTAT", "VARMVATTEN" and keep Å, Ä and Ö. Keep labels short so they fit the boxes.
+
+### Finnish (fi)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: informal **sinä**, usually carried by the verb ending without the pronoun ("Tarkista yhteys", "Haluatko jatkaa?"). Do not use the formal *te*. Avoid unnecessary possessive pronouns.
+- Buttons and action menu items: the **second-person singular imperative** (Tallenna, Peruuta, Poista, Päivitä, Käynnistä uudelleen). Page names, tabs and headings are nouns (Asetukset, Tilastot, Laiteohjelmiston päivitys).
+- Status texts: short and impersonal. Use the passive for ongoing actions and results ("Tallennetaan…", "Yhdistetään…", "Tallennettu") and plain states for conditions (Päällä, Pois, Yhdistetty, Ei yhteyttä, Ei tiedossa).
+- Heating terms, system and water: boiler = **kattila**; central heating = **keskuslämmitys**; hot water/DHW = **käyttövesi** (lämmin käyttövesi where needed for clarity); DHW setpoint = **käyttöveden asetusarvo**; flow temperature = **menoveden lämpötila**; return temperature = **paluuveden lämpötila**; pump = **pumppu**; water pressure = **veden paine**; heat pump = **lämpöpumppu**.
+- Heating terms, control: setpoint = **asetusarvo**; room setpoint = **huonelämpötilan asetusarvo**; control setpoint = **ohjausasetusarvo**; room temperature = **huonelämpötila**; outside temperature = **ulkolämpötila**; thermostat = **termostaatti**; heating curve = **lämmityskäyrä**; weather-compensated = **säänmukainen** (säänmukainen säätö); override = **ohitus** (verb *ohittaa*); self-tune = **itseviritys**.
+- Heating terms, operation: modulation = **modulointi**; burner = **poltin**; flame = **liekki**; cycle = **käyntijakso**; short cycling = **pätkäkäynti**; fault = **vika** (fault code = vikakoodi; a software error is *virhe*).
+- Keep in English: gateway (when part of the product name), OpenTherm, MQTT, BLE, Wi-Fi, PID, SAT and the names in section 1. Translate firmware (**laiteohjelmisto**), log (**loki**) and standby (**valmiustila**).
+- Compounds and inflection: join abbreviations and foreign names to Finnish words with a hyphen (MQTT-välittäjä, Wi-Fi-verkko, OpenTherm-väylä, PID-säädin). Do not build sentences that require inflecting a placeholder; put a head noun before or after it ("Laitteen {name} yhteys katkesi").
+- Numbers and quotes: decimal **comma** (21,5 °C; 1,4 bar), with a space before units and the percent sign (45 %). Use Finnish quotes **”näin”**, with the same mark at both ends. Do not change decimal points in code, topics, commands or configuration values.
+- Capitals: sentence case for titles, buttons and labels. Diagram labels that are all caps in the source stay all caps, keeping Ä and Ö (KATTILA, MENOVESI, PALUUVESI, KÄYTTÖVESI, LIEKKI). Keep them short, as Finnish compounds can easily overflow.
+
+### Czech (cs)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **vy** (vykání), written in lower case ("vaše zařízení", not "Vaše"). Prefer impersonal wording where it is shorter and natural, and avoid past-tense forms that force a gender on the user.
+- Buttons and menu items: the **infinitive** (Uložit, Zrušit, Obnovit, Restartovat, Nahrát, Stáhnout). Instructions in running text use the formal imperative (Zadejte, Vyberte, Zkontrolujte).
+- Status texts: short impersonal forms or adjectives (Načítání…, Ukládání…, Uloženo, Připojeno, Odpojeno, Zapnuto, Vypnuto, Neznámé). Adjectives agree with the noun they describe (hořák zapnutý, čerpadlo zapnuté).
+- Heating terms (system): boiler = **kotel**; central heating = **ústřední topení**; hot water/DHW = **teplá voda** (abbreviated **TV**); burner = **hořák**; flame = **plamen**; pump = **čerpadlo**; heat pump = **tepelné čerpadlo**; thermostat = **termostat**; water pressure = **tlak vody**; fault = **porucha**.
+- Heating terms (temperatures): flow temperature = **teplota topné vody**; return temperature = **teplota zpátečky**; room temperature = **teplota v místnosti**; outside temperature = **venkovní teplota**; setpoint (general) = **požadovaná hodnota** (**požadovaná teplota** for temperatures); room setpoint = **požadovaná teplota v místnosti**; control setpoint = **požadovaná teplota topné vody**; DHW setpoint = **požadovaná teplota TV**.
+- Heating terms (control): modulation = **modulace**; cycle = **cyklus**; short cycling = **taktování**; heating curve = **topná křivka**; weather-compensated = **ekvitermní** (ekvitermní regulace); override = **přepsání** (verb **přepsat**); self-tune = **automatické ladění**.
+- Keep in English: firmware, gateway, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Decline them only where it reads naturally (log, v logu); otherwise add a Czech noun and leave the name unchanged (přes protokol MQTT, síť Wi-Fi).
+- Numbers and units: **decimal comma** (21,5 °C), a space between number and unit (45 %, 1,5 bar), and a space as the thousands separator (10 000). Do not change decimal points in code, MQTT payloads, commands or IP addresses.
+- Quotes: Czech **„…“** in visible text; keep straight quotes in code and configuration values.
+- Capitalisation: sentence case for headings, labels and buttons. Diagram labels that are all caps in English stay all caps, **with diacritics** (KOTEL, HOŘÁK, ČERPADLO, ZPÁTEČKA, TEPLÁ VODA).
+
+### Slovak (sk)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+Machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **vy** (vykanie), with lowercase "vy/váš". Use the plural imperative in instructions ("Skontrolujte pripojenie"). Prefer neutral or impersonal wording where it avoids gendered past-tense forms.
+- Buttons and menu items: the **infinitive** ("Uložiť", "Zrušiť", "Obnoviť", "Reštartovať"). Headings and tabs are nouns ("Nastavenia", "Štatistiky").
+- Status texts: short participles or nouns, agreeing in gender with the thing described ("Pripojené", "Odpojené", "Zapnuté", "Vypnuté"; "horák: zapnutý", "čerpadlo: zapnuté"). Ongoing actions use a verb or noun with an ellipsis ("Načítava sa…", "Ukladanie…").
+- Heating terms (equipment): boiler = **kotol**; central heating = **ústredné kúrenie** (short: **ÚK**); hot water/DHW = **teplá voda** (short: **TÚV**); burner = **horák**; flame = **plameň**; pump = **čerpadlo**; heat pump = **tepelné čerpadlo**; thermostat = **termostat**; fault = **porucha**; water pressure = **tlak vody**.
+- Heating terms (temperatures): setpoint = **požadovaná hodnota** (**požadovaná teplota** for temperatures); DHW setpoint = **požadovaná teplota TÚV**; room setpoint = **požadovaná izbová teplota**; control setpoint = **riadiaca požadovaná teplota**; flow temperature = **teplota výstupnej vody**; return temperature = **teplota spiatočky**; room temperature = **izbová teplota**; outside temperature = **vonkajšia teplota**.
+- Heating terms (control): modulation = **modulácia**; cycle = **cyklus**; short cycling = **taktovanie** (of the boiler); heating curve = **vykurovacia krivka**; weather-compensated = **ekvitermický** ("ekvitermická regulácia"); override = **prepísanie** (verb: **prepísať**); self-tune = **samoladenie**.
+- Keep in English: firmware, gateway, live, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Decline them only where it reads naturally; otherwise add a Slovak head noun ("protokol OpenTherm", "server MQTT").
+- Numbers and quotes: **decimal comma** ("21,5 °C"), a space before units and % ("45 %"), and Slovak quotes **„…“**. Do not change decimal points in code, commands, payloads or configuration values.
+- Capitals: **sentence case** for headings, buttons and labels ("Teplota spiatočky", not "Teplota Spiatočky"). Diagram labels that are all caps in English stay all caps **with diacritics** ("HORÁK", "ČERPADLO", "TÚV").
+- Length: Slovak is often longer than English. In tight diagram labels and table columns, use the established short forms (**ÚK**, **TÚV**, "tepl.", "max.", "min.") and keep the full term in tooltips.
+
+### Slovenian (sl)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+Machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **vi** (vikanje), written in lower case in running text: "Preverite povezavo", "vaše nastavitve". Prefer impersonal wording where it is shorter, and avoid forms that assume the user's gender ("Ali ste prepričani, da …" → "Želite res …?").
+- Buttons and menu items: the short **second-person singular imperative**, as usual in Slovenian software (Shrani, Prekliči, Izbriši, Osveži, Zapri). Full instructions to the user use the vi imperative (Izberite datoteko). Page and section titles are nouns (Nastavitve, Statistika).
+- Status texts: a verbal noun with an ellipsis for actions in progress (Shranjevanje …, Nalaganje …), a neuter participle or short sentence for results (Shranjeno, Povezano, Shranjevanje ni uspelo). With counts from placeholders, allow for singular, dual and plural (1 cikel, 2 cikla, 3 cikli, 5 ciklov), or use a label form ("Število ciklov: {n}").
+- Heating terms: boiler = **kotel**; central heating = **centralno ogrevanje** (short: CO); hot water / DHW = **sanitarna topla voda** (short: STV); DHW setpoint = **nastavljena temperatura STV**; flow temperature = **temperatura dviznega voda**; return temperature = **temperatura povratnega voda**; setpoint = **nastavljena vrednost** (for temperatures: nastavljena temperatura); room setpoint = **nastavljena temperatura prostora**; control setpoint = **krmilna nastavljena vrednost**; room temperature = **temperatura prostora**; outside temperature = **zunanja temperatura**.
+- More heating terms: modulation = **modulacija**; burner = **gorilnik**; flame = **plamen**; cycle = **cikel**; pump = **črpalka**; water pressure = **tlak vode**; fault = **napaka**; thermostat = **termostat**; heating curve = **ogrevalna krivulja**; weather-compensated = **vremensko vodeno**; heat pump = **toplotna črpalka**; short cycling = **prepogosto vklapljanje**; override = **preglasitev** (verb: preglasiti); self-tune = **samodejna nastavitev parametrov**.
+- Keep in English: firmware, gateway, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Where case endings would be awkward, leave the name unchanged and put a Slovenian noun before it (v protokolu OpenTherm, prek omrežja Wi-Fi, naprava gateway).
+- Numbers and quotes: **decimal comma** (21,5), a space before units and the percent sign (21,5 °C, 45 %, 1,5 bar), and quotes **»…«**. Do not change decimal points in code, commands, payloads or configuration values.
+- Diagram labels: **CAPITALS** where the English label is in capitals, keeping Č, Š and Ž (KOTEL, ČRPALKA, PLAMEN, DVIŽNI VOD, POVRATNI VOD). Elsewhere use sentence case, not English-style title case.
+
+### Croatian (hr)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **vi**, written in lowercase mid-sentence, for instructions, help and confirmations ("Odaberite", "Provjerite postavke", "Jeste li sigurni?"). Prefer impersonal wording where it reads naturally.
+- Buttons and menu items: the short **singular imperative** customary in Croatian software ("Spremi", "Odustani", "Zatvori", "Osvježi", "Preuzmi"). Headings and tab names use nouns ("Postavke", "Statistika").
+- Status texts: short and impersonal ("Spremanje…", "Učitavanje…", "Spremljeno", "Povezano", "Nije povezano", "Spremanje nije uspjelo"). On/off states are "Uključeno" / "Isključeno". Match gender and number to the noun where it is known ("pumpa uključena", "plamen aktivan").
+- Heating terms: boiler = **kotao**; central heating = **centralno grijanje**; hot water / DHW = **potrošna topla voda (PTV)**; DHW setpoint = **zadana temperatura PTV-a**; flow temperature = **temperatura polaza**; return temperature = **temperatura povrata**; setpoint = **zadana vrijednost** ("zadana temperatura" for a temperature); room setpoint = **zadana sobna temperatura**; control setpoint = **upravljačka zadana vrijednost**; room temperature = **sobna temperatura**; outside temperature = **vanjska temperatura**.
+- Heating terms, continued: modulation = **modulacija**; burner = **plamenik**; flame = **plamen**; cycle = **ciklus**; pump = **pumpa**; water pressure = **tlak vode**; fault = **kvar** ("šifra kvara"; use "greška" for software errors); thermostat = **termostat**; heating curve = **krivulja grijanja**; weather-compensated = **vođen vanjskom temperaturom**; heat pump = **dizalica topline**; short cycling = **taktanje** (in help text "prečesto paljenje i gašenje"); override = **nadjačavanje** (verb "nadjačati"); self-tune = **samopodešavanje**.
+- Keep in English: firmware, gateway, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Attach Croatian case endings to abbreviations with a hyphen ("PTV-a", "MQTT-u"), and avoid inflecting product names by adding a noun ("na uređaju OTGW").
+- Plurals: where a count is shown, account for the three forms (1 ciklus, 2 ciklusa, 5 ciklusa; 1 greška, 2 greške, 5 grešaka). If a string allows only one form, use a label with a colon ("Broj ciklusa: 5").
+- Decimal comma (21,5 °C) and a dot for thousands (1.250), with a space before units, including °C and %. Do not change decimal points in code, configuration values, MQTT payloads or commands.
+- Quotes: „ovako”. Use the single ellipsis character (…).
+- Capitals: sentence case for headings, buttons and labels, not English title case. Diagram labels that are all caps in the source stay all caps with their diacritics (KOTAO, PLAMENIK, POVRAT, GREŠKA). Keep diagram labels short, using "POLAZ", "POVRAT", "PTV" and "VANI" where space is tight.
+
+### Hungarian (hu)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **magázás** (third-person imperative: *Válassza ki*, *Ellenőrizze a kapcsolatot*). Leave out the pronoun **Ön** where the sentence is clear without it, capitalise it when used, and never use *te*.
+- Buttons and menu items: a **verbal noun** (*Mentés*, *Törlés*, *Frissítés*, *Újraindítás*, *Beállítások*), not an imperative. Use full-sentence imperatives only in instructions and confirmations.
+- Status texts: short participles or nouns (*Csatlakoztatva*, *Nincs kapcsolat*, *Mentve*, *Frissítés folyamatban…*, *Be* / *Ki*, *Aktív* / *Inaktív*).
+- Heating terms: boiler = **kazán**; central heating = **központi fűtés** (short: *fűtés*); hot water / DHW = **használati melegvíz (HMV)**; DHW setpoint = **HMV-alapjel**; flow temperature = **előremenő hőmérséklet**; return temperature = **visszatérő hőmérséklet**; setpoint = **alapjel**; room setpoint = **szobahőmérséklet-alapjel**; control setpoint = **vezérlési alapjel**; room temperature = **szobahőmérséklet**; outside temperature = **külső hőmérséklet**.
+- More heating terms: modulation = **moduláció**; burner = **égő**; flame = **láng**; cycle = **ciklus** (*égőciklus*); pump = **szivattyú**; water pressure = **víznyomás**; fault = **hiba**; thermostat = **termosztát**; heating curve = **fűtési görbe**; weather-compensated = **időjáráskövető**; heat pump = **hőszivattyú**; short cycling = **taktolás**; override = **felülbírálás**; self-tune = **önhangolás**.
+- Keep in English: firmware, gateway, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Translate log as **napló**. Attach Hungarian suffixes to acronyms with a hyphen (*MQTT-kapcsolat*, *PID-szabályozó*, *SAT-ot*).
+- Placeholders: avoid attaching a suffix or a definite article (*a* / *az*) directly to a variable value, since both depend on how it is pronounced. Rephrase instead (*Fájl: {name}*).
+- Numbers and units: **decimal comma** (*21,5 °C*), a space before units such as °C and bar, and no space before % (*45%*). Do not change the decimal point in code, payloads, commands or input values that require it.
+- Quotes: **„…”**. Use sentence case in headings and labels, not English-style title case.
+- Diagram labels: **ALL CAPS** where the English label is, keeping every accent (*KAZÁN*, *ELŐREMENŐ*, *VISSZATÉRŐ*, *SZIVATTYÚ*, *LÁNG*, *HMV*).
+
+### Romanian (ro)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal, using the **second person plural** ("Selectați", "Verificați setările"). Write **dumneavoastră** only where the sentence needs a pronoun, and never use **tu**. Always use diacritics, with comma below (**ș, ț**), not cedilla.
+- Buttons and menu items: the **action noun** (Salvare, Anulare, Ștergere, Repornire, Actualizare). Instructions in running text use the polite imperative ("Apăsați Salvare").
+- Status texts: short participles or nouns (Conectat, Deconectat, Pornit, Oprit, Se încarcă…, Eroare). Agree in gender with the noun referred to (pompă **pornită**, arzător **pornit**).
+- Heating plant: boiler = **centrală termică** (short: **centrală**; never "boiler", which in Romanian means a hot water tank), central heating = **încălzire centrală** (short: **încălzire**), hot water/DHW = **apă caldă menajeră** (short: **ACM**), burner = **arzător**, flame = **flacără**, pump = **pompă**, heat pump = **pompă de căldură**, thermostat = **termostat**.
+- Temperatures and setpoints: flow temperature = **temperatură tur**, return temperature = **temperatură retur**, room temperature = **temperatura camerei**, outside temperature = **temperatură exterioară**, setpoint = **valoare setată** (for temperatures: **temperatură setată**), DHW setpoint = **temperatură setată ACM**, room setpoint = **temperatură setată în cameră**, control setpoint = **temperatură de comandă**.
+- Operation and control: modulation = **modulare**, cycle = **ciclu**, short cycling = **cicluri scurte**, water pressure = **presiunea apei**, fault = **defecțiune** (**eroare** for codes and software errors), heating curve = **curbă de încălzire**, weather-compensated = **cu compensare climatică**, override = **suprascriere**, self-tune = **autoreglare**.
+- Keep in English: firmware, gateway, live, standby, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Attach Romanian articles with a hyphen where needed (gateway-ul, log-ul).
+- Numbers and quotes: **decimal comma** (21,5 °C) in translated prose, with a space before units. Quotes are **„…”**. Do not change decimal points in code, MQTT payloads, API values or input formats.
+- Diagram labels: **sentence case** (Temperatură tur, Pompă de căldură), even where English uses Title Case. Keep all caps only where the source label is all caps, and keep the diacritics (CENTRALĂ, ÎNCĂLZIRE). If space is tight, use **Tur**, **Retur**, **Ext.** and **ACM**.
+
+### Bulgarian (bg)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **Вие** with plural verb forms in instructions, help and confirmations („Изберете мрежа“, „Сигурни ли сте?“). Capitalise **Вие / Ваш** only when addressing the user directly. Avoid gendered participles that refer to the user.
+- Buttons and menu items: buttons use the short **singular imperative**, the usual software convention: „Запази“, „Изтрий“, „Обнови“, „Рестартирай“ (Cancel is „Отказ“). Menu items, tabs and headings use **nouns**: „Настройки“, „Статистика“, „Актуализация“.
+- Status texts: short and impersonal. Ongoing actions use a verbal noun with an ellipsis („Свързване…“, „Зареждане…“), results use a neuter participle („Записано“, „Свързано“), and on/off states are „Включено“ / „Изключено“. Where a participle describes a named item, agree in gender („Помпата е включена“).
+- Heating terms (equipment): boiler = **котел**; central heating = **централно отопление** (short **ЦО**); hot water / DHW = **битова гореща вода** (short **БГВ**); burner = **горелка**; flame = **пламък**; pump = **помпа**; heat pump = **термопомпа**; thermostat = **термостат**.
+- Heating terms (temperatures and setpoints): setpoint = **зададена стойност** (**зададена температура** for temperatures); DHW setpoint = **зададена температура на БГВ**; room setpoint = **зададена стайна температура**; control setpoint = **управляваща зададена температура**; flow temperature = **температура на подаване**; return temperature = **температура на връщане**; room temperature = **стайна температура**; outside temperature = **външна температура**.
+- Heating terms (control and operation): modulation = **модулация**; cycle = **цикъл**; water pressure = **налягане на водата**; fault = **неизправност** (use **грешка** for software errors); heating curve = **отоплителна крива**; weather-compensated = **с компенсация по външна температура**; short cycling = **тактуване** (in help text, explain it once as „чести включвания и изключвания“); override = **принудителна стойност** (verb **замени**); self-tune = **самонастройка**.
+- Keep in English: gateway (in the product name), PID, SAT, OpenTherm, OTGW, MQTT, BLE, Wi-Fi, Home Assistant and the names in section 1. Write firmware as **фърмуер**, log as **дневник**, and live as **на живо**. Do not transliterate acronyms into Cyrillic.
+- Grammar with inserted terms: apply the full article to a masculine subject (**котелът**) and the short article otherwise (**на котела**). Do not attach Bulgarian articles directly to English acronyms; add a noun instead („MQTT връзката“).
+- Numbers and punctuation: decimal **comma** (21,5 °C), a space before units, and Bulgarian quotes **„…“**. Do not change decimal points in code, MQTT payloads, IP addresses or version numbers.
+- Diagram labels: **ALL CAPS** where the English source uses caps (КОТЕЛ, ГОРЕЛКА, ПОДАВАНЕ, ВРЪЩАНЕ, БГВ, ЦО). Elsewhere use sentence case, not English-style title case. Keep labels short, since Bulgarian text often runs longer than English.
+
+### Estonian (et)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+Machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **teie** (lowercase) in sentences addressed to the user. Leave out the pronoun where the verb form is enough ("Kontrollige ühendust").
+- Buttons and menu items: the short **second person singular imperative**, as is usual in Estonian software ("Salvesta", "Loobu", "Kustuta", "Värskenda"). Headings and setting names are noun phrases ("Võrguseaded").
+- Status texts: short and impersonal, for example "Salvestamine…", "Salvestatud", "Ühendatud", "Ühendus puudub", "Salvestamine nurjus". Use "sees" / "väljas" for on / off.
+- Heating terms: boiler **katel**, central heating **keskküte**, hot water/DHW **soe tarbevesi** (short: STV), DHW setpoint **sooja tarbevee seadeväärtus**, flow temperature **pealevoolu temperatuur**, return temperature **tagasivoolu temperatuur**, setpoint **seadeväärtus**, room setpoint **toatemperatuuri seadeväärtus**, control setpoint **juhtseadeväärtus**, room temperature **toatemperatuur**, outside temperature **välistemperatuur**.
+- More heating terms: modulation **modulatsioon**, burner **põleti**, flame **leek**, cycle **tsükkel**, pump **pump**, water pressure **veerõhk**, fault **rike** (software error: **viga**), thermostat **termostaat**, heating curve **küttekõver**, weather-compensated **välistemperatuuri järgi juhitav**, heat pump **soojuspump**, short cycling **lühikesed töötsüklid**, override **alistamine** (verb: alistada), self-tune **isehäälestus**.
+- Keep in English: OpenTherm, OTGW, PID, SAT, MQTT, BLE, Wi-Fi, API and the names in section 1. Attach Estonian case endings to abbreviations with a hyphen where needed ("MQTT-ga").
+- Translate general computing words: firmware **püsivara**, gateway **lüüs** (but keep the product name "OpenTherm Gateway"), log **logi**, standby **ooterežiim**, live **reaalajas**.
+- Numbers and quotes: decimal **comma** (21,5 °C) in running text and **„…“** for quotes. Put a space before units and %, following the style of section 1 where it differs. Never localise numbers in code, configuration values or MQTT payloads.
+- Capitals: sentence case everywhere, with no English-style title case. Diagram labels that are all caps in the source stay all caps, keeping the diacritics (PÕLETI, KÜTTEKÕVER).
+- Length: Estonian compounds and case forms can be long. In narrow diagram labels and table headers, prefer established short forms (STV, "välistemp.") over dropping diacritics or inventing abbreviations.
+
+### Latvian (lv)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **jūs**, written in lower case in running text. Prefer impersonal phrasing where it reads naturally ("Nepieciešama restartēšana"). Do not use **tu**.
+- Buttons and menu items: the **infinitive** ("Saglabāt", "Atcelt", "Restartēt", "Lejupielādēt"). Instructions in help text use the polite imperative ("Ievadiet", "Izvēlieties").
+- Status texts: short participles or nouns ("Savienots", "Atvienots", "Ieslēgts", "Izslēgts", "Saglabāts"). Actions in progress use "Notiek …" ("Notiek saglabāšana…"). Make participles agree with the noun they describe ("Liesma ieslēgta", "Sūknis ieslēgts").
+- Heating terms, equipment: boiler = **apkures katls** (short: **katls**); central heating = **centrālā apkure**; hot water / DHW = **karstais ūdens**; burner = **deglis**; flame = **liesma**; pump = **sūknis**; heat pump = **siltumsūknis**; thermostat = **termostats**; fault = **kļūme**.
+- Heating terms, temperatures and setpoints: setpoint = **iestatītā vērtība** (for temperatures: **iestatītā temperatūra**); DHW setpoint = **karstā ūdens iestatītā temperatūra**; room setpoint = **telpas iestatītā temperatūra**; control setpoint = **vadības iestatītā vērtība**; flow temperature = **turpgaitas temperatūra**; return temperature = **atgaitas temperatūra**; room temperature = **telpas temperatūra**; outside temperature = **āra temperatūra**.
+- Heating terms, control: modulation = **modulācija**; cycle = **cikls**; short cycling = **bieža ieslēgšanās un izslēgšanās**; water pressure = **ūdens spiediens**; heating curve = **apkures līkne**; weather-compensated = **pēc āra temperatūras regulēts**; override = **aizstāšana** (verb: **aizstāt**); self-tune = **automātiska pieregulēšana**.
+- Keep in English: gateway, firmware, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Attach Latvian words around them instead of adding endings to them ("MQTT savienojums", "gateway iestatījumi").
+- Decimal comma ("21,5 °C"), a space as the thousands separator, and a space between number and unit ("45 %", "1,5 bar"). Do not localise decimals in code, JSON, MQTT payloads or commands.
+- Quotes: **„…”**. Keep straight quotes in code and in literal values the user must type.
+- Capitalisation: sentence case for headings, buttons and labels. Diagram labels that are all caps in English stay all caps, with diacritics kept (KATLS, DEGLIS, SŪKNIS, ĀRA TEMPERATŪRA).
+
+### Lithuanian (lt)
+Remote pack, machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: formal **jūs**, written in lower case. Prefer impersonal phrasing where it reads naturally ("Nepavyko įrašyti" rather than "Jums nepavyko įrašyti"). In instructions, use the polite plural imperative ("Patikrinkite ryšį", "Palaukite").
+- Buttons and menu items: the **infinitive** (Įrašyti, Atšaukti, Ištrinti, Atnaujinti, Paleisti iš naujo, Uždaryti). Page titles and section headings are noun phrases (Nustatymai, Statistika).
+- Status texts: short neuter participles for states (Prijungta, Atjungta, Įjungta, Išjungta, Įrašyta). Use "-ama / -iama" for actions in progress (Įkeliama…, Jungiamasi…, Atnaujinama…). Make labels after numbers or placeholders work with all Lithuanian plural forms (1 ciklas, 2 ciklai, 10 ciklų), for example "Ciklų skaičius: {n}".
+- Heating terms (1): boiler = katilas; central heating = centrinis šildymas; hot water / DHW = karštas vanduo; DHW setpoint = nustatytoji karšto vandens temperatūra; flow temperature = tiekiamo srauto temperatūra; return temperature = grįžtamo srauto temperatūra; setpoint = nustatytoji vertė; room setpoint = nustatytoji patalpos temperatūra; control setpoint = valdymo nustatytoji vertė; room temperature = patalpos temperatūra; outside temperature = lauko temperatūra.
+- Heating terms (2): modulation = moduliacija; burner = degiklis; flame = liepsna; cycle = ciklas; pump = siurblys; water pressure = vandens slėgis; fault = gedimas; thermostat = termostatas; heating curve = šildymo kreivė; weather-compensated = reguliuojamas pagal lauko temperatūrą; heat pump = šilumos siurblys; short cycling = dažnas įsijungimas ir išsijungimas; override (noun / verb) = pakeitimas / pakeisti; self-tune = automatinis derinimas.
+- Software terms: firmware = mikroprograma; gateway = šliuzas; log = žurnalas; standby = budėjimo veiksena; live = tiesiogiai.
+- Keep in English: OpenTherm, PID, SAT, MQTT, BLE, Wi-Fi and the names in section 1. Do not add Lithuanian endings to them; where a case is needed, put a Lithuanian noun next to the name ("MQTT serveris", "Wi-Fi tinklas").
+- Numbers and punctuation: decimal **comma** (21,5 °C), with a space before °C and %. Use Lithuanian quotes „…“. Do not change decimal points in code, MQTT payloads, API values or input formats that require them.
+- Capitals: sentence case for titles, buttons and labels ("Karštas vanduo", not "Karštas Vanduo"). Diagram labels that are all caps in English stay all caps, with every diacritic kept (KATILAS, DEGIKLIS, ŠILDYMAS, GRĮŽTAMAS SRAUTAS).
+- Length: Lithuanian is often longer than English. In narrow tiles and diagrams, shorten by dropping a word that the context already makes clear (Tiekimas, Grįžtamas, Patalpa, Laukas), not by inventing abbreviations.
+
+### Maltese (mt)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+Machine translated, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: address the user directly in the **second person singular** (**int / inti**; "your settings" → "is-settings tiegħek"). Keep it plain and neutral, and do not use plural **intom** as a polite form.
+- Buttons and menu items: the **singular imperative**: Issejvja, Ikkanċella, Agħlaq, Iftaħ, Ħassar, Fittex, Niżżel, Tella'.
+- Status texts: ongoing actions take **Qed** + imperfect (Qed jitgħabba…, Qed jitqabbad…). States take a participle or adjective (Imqabbad, Skonnettjat, Mixgħul, Mitfi), agreeing in gender and number with the noun (il-pompa mixgħula).
+- Heating equipment: boiler = **bojler**; central heating = **tisħin ċentrali**; burner = **berner**; flame = **fjamma**; pump = **pompa**; heat pump = **pompa tas-sħana**; thermostat = **termostat**; fault = **ħsara**; water pressure = **pressjoni tal-ilma**.
+- Hot water and temperatures: hot water = **ilma sħun**; DHW = **ilma sħun domestiku** (**DHW** in tight labels); flow temperature = **temperatura tal-provvista**; return temperature = **temperatura tar-ritorn**; room temperature = **temperatura tal-kamra**; outside temperature = **temperatura ta' barra**.
+- Control terms: setpoint = **setpoint**; DHW setpoint = **setpoint tal-ilma sħun**; room setpoint = **setpoint tal-kamra**; control setpoint = **setpoint tal-kontroll**; modulation = **modulazzjoni**; cycle = **ċiklu**; short cycling = **ċikli qosra**.
+- Regulation: heating curve = **kurva tat-tisħin**; weather-compensated = **ikkumpensat skont it-temp**; override = **override**; self-tune = **aġġustament awtomatiku**.
+- Keep in English: firmware, gateway, setpoint, override, live, standby, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Attach the Maltese article with a hyphen (il-firmware, il-gateway, il-log, is-setpoint).
+- Numbers and quotes: decimal **point** (21.5 °C), with a space before the unit; double quotes **“…”**.
+- Spelling: always write **ċ, ġ, għ, ħ, ż** in full, and assimilate the article before "sun letters" (it-temperatura, is-sħana, iċ-ċiklu, ir-ritorn).
+- Capitals: sentence case in the UI. Diagram labels that are all caps in English stay all caps, keeping the Maltese letters and hyphens (BOJLER, FJAMMA, PROVVISTA, RITORN, ILMA SĦUN, ĊIKLU).
+
+### Irish (ga)
+
+Added by TASK-3933 phase 2 (2026-12-30): remote pack, machine translated (workflow translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any choice below.
+Machine drafted, not reviewed by a native speaker yet; a reviewer may change any choice below.
+
+- Register: Irish has no formal/informal split, so address the user as **tú** (**sibh** is plural only). Keep the tone plain and direct, and follow the Caighdeán Oifigiúil.
+- Buttons and menu items: the **second person singular imperative**: Sábháil, Cealaigh, Scrios, Oscail, Dún, Nuashonraigh, Atosaigh, Íoslódáil.
+- Status texts: **ag** + verbal noun for ongoing actions (Ag nascadh…, Ag lódáil…, Ag sábháil…), the verbal adjective for states (Nasctha, Dícheangailte, Sábháilte), and Ar siúl / As for on/off. "Sábháilte" also means "safe", so write "Socruithe sábháilte agat" or "Sábháladh na socruithe" where it could be misread.
+- Heating terms (system): boiler = **coire**; central heating = **téamh lárnach**; hot water = **uisce te**; DHW = **uisce te tí**; burner = **dóire**; flame = **lasair**; pump = **caidéal**; heat pump = **teaschaidéal**; thermostat = **teirmeastat**; water pressure = **brú uisce**; fault = **locht**.
+- Heating terms (temperatures and setpoints): setpoint = **socphointe**; DHW setpoint = **socphointe an uisce the**; room setpoint = **socphointe an tseomra**; control setpoint = **socphointe rialaithe**; flow temperature = **teocht an tsreafa**; return temperature = **teocht an uisce fillte**; room temperature = **teocht an tseomra**; outside temperature = **teocht lasmuigh**.
+- Heating terms (control): modulation = **modhnú**; cycle = **timthriall**; short cycling = **gearrthimthriallú**; heating curve = **cuar téimh**; weather-compensated = **cúitithe de réir na haimsire**; override = **sárú** (verb: sáraigh); self-tune = **féinchoigeartú**.
+- Keep in English: firmware, gateway, live, standby, log, PID, SAT, OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1. Avoid attaching initial mutations to these words; rephrase with a generic noun instead (for example "an córas SAT", "an prótacal MQTT").
+- Placeholders: never let a mutation or inflection depend on an inserted value. Put the value after a colon where needed ("Locht: {0}"). With numbers, check the noun form and mutation, and prefer "Timthriallta: {0}" over a counted phrase.
+- Decimal point (21.5 °C), with a space before the unit. Use curly double quotes: “…”.
+- Capitals: sentence case for headings, buttons and labels. Diagram labels that are in caps in English stay in caps (COIRE, DÓIRE, CAIDÉAL), keeping a prefixed mutation letter in lowercase (an tSEOMRA, an gCOIRE) and all fadas (BRÚ UISCE).
 
 ## Remote telemetry card (TASK-3211)
 - Register in this block: nl je-form, de Sie, el polite plural. The earlier "du" note for de does not apply to the card.

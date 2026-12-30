@@ -72,6 +72,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .lang-menu .flag-it{background-image:url(flags/it.svg)}
   .lang-menu .flag-es{background-image:url(flags/es.svg)} .lang-menu .flag-pt{background-image:url(flags/pt.svg)}
   .lang-menu .flag-da{background-image:url(flags/da.svg)}
+  .lang-menu .flag-se{background-image:url(flags/se.svg)} .lang-menu .flag-fi{background-image:url(flags/fi.svg)} .lang-menu .flag-cz{background-image:url(flags/cz.svg)} .lang-menu .flag-sk{background-image:url(flags/sk.svg)} .lang-menu .flag-si{background-image:url(flags/si.svg)} .lang-menu .flag-hr{background-image:url(flags/hr.svg)} .lang-menu .flag-hu{background-image:url(flags/hu.svg)} .lang-menu .flag-ro{background-image:url(flags/ro.svg)} .lang-menu .flag-bg{background-image:url(flags/bg.svg)} .lang-menu .flag-ee{background-image:url(flags/ee.svg)} .lang-menu .flag-lv{background-image:url(flags/lv.svg)} .lang-menu .flag-lt{background-image:url(flags/lt.svg)} .lang-menu .flag-mt{background-image:url(flags/mt.svg)} .lang-menu .flag-ie{background-image:url(flags/ie.svg)}
 /* TASK-3566 (ADR-362): a pack fetched from GitHub Pages is marked in the menu */
 .lang-menu .net{font-size:.75em;opacity:.7;margin-left:auto;padding:0 .4em}
   .lang-menu ul{position:absolute;right:0;top:calc(100% + 6px);z-index:41;list-style:none;margin:0;padding:6px;min-width:190px;

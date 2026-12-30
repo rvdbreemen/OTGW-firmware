@@ -47,7 +47,7 @@ const asset = (p, q, s) => {
 test('el is a supported language and i18n/el.json has exactly the English key set', () => {
   const src = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
   const langs = /var I18N_LANGS = \[([^\]]*)\]/.exec(src)[1].replace(/['"\s]/g, '').split(',');
-  assert.deepEqual(langs, ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da']);
+  assert.deepEqual(langs, ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga']);
   const pack = flatten(JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'el.json'), 'utf8')), '', {});
   // TASK-2927: settings.help.<key> texts translate settingsHelp.h (English is in the firmware); settings-help-pack-keys-2927 checks them
   assert.deepEqual(Object.keys(pack).filter((k) => !k.startsWith('settings.help.') || EN_KEYS.includes(k)).sort(), EN_KEYS.slice().sort());
@@ -67,22 +67,22 @@ const MENU = `(function(){ var d = document.querySelector('.headerrow details.la
         bg: getComputedStyle(f).backgroundImage }; }) }; })()`;
 const NAV = `[].map.call(document.querySelectorAll('.switcher .seg b[data-i18n^=\"nav.\"]'), function (b) { return b.textContent; }).join('|')`;
 
-test('header has the language dropdown with eight entries and flag files in data/flags', { skip }, async () => {
+test('header has the language dropdown with 22 entries and flag files in data/flags', { skip }, async () => {
   const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` });
   try {
     assert.ok(await h.until(`!!document.querySelector('.connsum')`), 'v2.js started');
     const m = await h.evalJs(MENU);
     assert.ok(m, 'details.lang-menu in the header');
-    assert.deepEqual(m.entries.map(e => e.lang), ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da']);
-    assert.deepEqual(m.entries.map(e => e.name), ['English', 'Nederlands', 'Deutsch', 'Ελληνικά', 'Italiano', 'Español', 'Português', 'Dansk']);
-    assert.deepEqual(m.entries.map(e => e.code), ['EN', 'NL', 'DE', 'EL', 'IT', 'ES', 'PT', 'DA']);
+    assert.deepEqual(m.entries.map(e => e.lang), ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga']);
+    assert.deepEqual(m.entries.map(e => e.name), ['English', 'Nederlands', 'Deutsch', 'Ελληνικά', 'Italiano', 'Español', 'Português', 'Dansk', 'Svenska', 'Suomi', 'Čeština', 'Slovenčina', 'Slovenščina', 'Hrvatski', 'Magyar', 'Română', 'Български', 'Eesti', 'Latviešu', 'Lietuvių', 'Malti', 'Gaeilge']);
+    assert.deepEqual(m.entries.map(e => e.code), ['EN', 'NL', 'DE', 'EL', 'IT', 'ES', 'PT', 'DA', 'SV', 'FI', 'CS', 'SK', 'SL', 'HR', 'HU', 'RO', 'BG', 'ET', 'LV', 'LT', 'MT', 'GA']);
     for (const e of m.entries) {
       assert.equal(e.w, 21); assert.equal(e.h, 14);
       const file = /flags\/([a-z]+\.svg)/.exec(e.bg);
       assert.ok(file, 'flag image for ' + e.lang + ': ' + e.bg);
       assert.ok(fs.existsSync(path.join(DATA, 'flags', file[1])), file[1] + ' exists under data/flags');
     }
-    assert.deepEqual(m.entries.map(e => e.active), [true, false, false, false, false, false, false, false]);
+    assert.deepEqual(m.entries.map(e => e.active), [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]);
     assert.equal(m.entries[0].current, 'true');
     assert.equal(m.code, 'EN');
     assert.equal(m.label, 'Language: English');
@@ -109,7 +109,7 @@ test('choosing Greek stores otgw.lang, switches the nav live without a reload, u
     assert.equal(m.code, 'EL');
     assert.equal(m.label, 'Γλώσσα: Ελληνικά', 'the label word itself is translated');
     assert.match(m.flag, /flags\/gr\.svg/);
-    assert.deepEqual(m.entries.map(e => e.active), [false, false, false, true, false, false, false, false]);
+    assert.deepEqual(m.entries.map(e => e.active), [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]);
     assert.equal(m.entries[3].current, 'true');
     assert.equal(m.entries[0].current, null);
     // and back to English
