@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:00'
-updated_date: '2026-12-30T20:19:00Z'
+updated_date: '2026-12-30T20:20:00Z'
 labels:
   - sat
   - logging
@@ -60,4 +60,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 2026-12-30 20:16 Q20 = A (Robert, DM 1587927002004852980): the override list may also fill <label>/override on MQTT/HA override sensors (e.g. Toutside without an outside sensor); the main value Toutside/HA-main and SAT stay untouched. Commit 2 (MsgID 27 in the override list) may be built/committed now; commit 3 (56/57) still waits for Q21/ADR-438.
 
 2026-12-30 20:18 Claude-dev's refined star rules (agreed): (1) A after a changed question gets '*' only if the gateway changed the type (Read->Write); otherwise no star (MsgID 0/CH= case); (2) R gets '*' only if R differs from T; (3) Write-Ack on A never '*'; (4) A without B on the fixed list = 27 and 9 (value != 0; 9 comes from TT=/TC=); 56/57 not; 27 not with an own sensor, also not on R27. One function decides if a line is an override; log and list use the same function.
+
+2026-12-30 20:19 agreed: A9 with value 0 lets the existing override row expire immediately (do not set lastSeen to 0 so publishActiveOverrides clears the MQTT message; test TT=20 -> 9=20 -> 9=0 -> list empty). Deliberately not marked cases: SR= without boiler answer except 9/27; SW=/SH= A-only; SC=/99/100. Release notes must note that MsgID 9 (TT=/TC=) override can appear in HA. Robert informed by DM.
 <!-- SECTION:NOTES:END -->
