@@ -219,8 +219,15 @@ def hooks() -> dict:
         j = core.index(b, i)
         return core[i:j + (len(b) if inc_b else 0)]
     pm_line = [l for l in core.split(chr(10)) if "pmChainOnBoilerResponse(OTdata.id);" in l and "OTGW_BOILER" in l][0]
+    # STAMP: the boiler presence stamp and rsptype of the B-frame head in processOT(). Anchored to the rsptype line: since
+    # TASK-3938 (GH #753) the PS=1 summary handler has its own state.otBus.tBoilerLastSeen = now; earlier in the file, and a
+    # plain index() of the stamp sliced from there to processOT, which pulled the message print switch into the harness
+    # (print_u8u8 and friends undefined: every SAT loop test stopped compiling).
+    rspt = "OTdata.rsptype = OTGW_BOILER;"
+    stamp_end = core.index(rspt)
+    stamp_start = core.rindex("state.otBus.tBoilerLastSeen = now;", 0, stamp_end)
     return {
-        "STAMP": cut("state.otBus.tBoilerLastSeen = now;", "OTdata.rsptype = OTGW_BOILER;", True),
+        "STAMP": core[stamp_start:stamp_end + len(rspt)],
         "CFG": cut("const bool boilerEvidence", "satNoteSlaveConfig(OTdata.valueHB);", True),
         "PM": pm_line.strip(),
         "FEED": cut("if ((OTdata.id == OT_Tboiler || OTdata.id == OT_Tret)", "// TASK-1412.13 (entry 252)"),
@@ -267,6 +274,11 @@ static void otdMasterStatus() {}
 static bool otdCmdTextPush(const char*, int, bool) { return false; }
 static bool otdCmdTextMustWait() { return false; }
 static void triggerPICsettingsReadout() {}   // STUB: the PIC settings readout (PR=) cycle is not run
+// STUB (TASK-3919): the queue region calls requestGatewayModeReadback() after a GW= echo; the readback (PR=M, TASK-3919) is not
+// modelled here, and the two guards its real body reads live outside the slice.
+static bool otgwStreamClientHoldsPIC() { return false; }
+static bool cmdQueueHasPR(char) { return false; }
+static void requestGatewayModeReadback() {}
 static char cMsg[128];   // scratch buffer the queue code formats a log message into; the message is never shown
 #define CCONOFF(b) ((b) ? "ON" : "OFF")   // text helper of the queue's log lines
 // the PIC wire: STUB: sendPICSerial records the transmitted line, the serial UART, baud rate and 9600-baud timing are not modelled
