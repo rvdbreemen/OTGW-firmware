@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T16:12:26Z'
+updated_date: '2026-12-30T16:14:13Z'
 field_updated_at:
-  content: '2026-12-30T16:12:26.349Z'
   status: '2026-12-30T16:12:26.349Z'
+  content: '2026-12-30T16:14:13.392Z'
 labels:
   - flash-size
   - build
@@ -73,4 +73,8 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large o
 AC11: evaluate.py has the check 'No Arduino core log calls'. It also refuses ESP_LOGx in .ino, .cpp and .h files, because the Arduino core maps those to log_e() there (CONFIG_ARDUHAL_ESP_LOG=1). Red with log_e() put back in OLED.ino (rc 1, Failed 1), green without it (116 passed, 0 failed).
 
 AC2, read in the code and the image, not on a unit: esp_rom_printf and ets_printf, where log_e() ends, are the same ROM address 0x400005d0 (nm on the .elf of beta.7), so platformMuteUart0Console() covers the new call as well. Robert chose today (Q5, option B, passed on by the coordinator) that the flag and the hook both go into 2.0.2. Next step: the flag, then the hook (beta.12); the builds wait for the PASS of bench step 2 of TASK-3950.
+
+2026-12-30 17:14, Claude-dev-2, second commit (still 2.0.2-beta.11, only platformio.ini changes the image). env esp32-combo gets -DCORE_DEBUG_LEVEL=0; until now the core took level 1 from its sdkconfig. Read in the core and in NimBLE: going from level 1 to 0 only takes text away, no other code depends on it. The image of beta.7 has 284 texts of the form [%6u][E], 16610 B; the code around the calls comes on top. A test checks that the normal image has the flag once (red without it).
+
+AC6, half: docs/hardware/combo-esp32-s3-pinout.md says what USB still shows, taken from the code. The manual follows through Claude-docs. AC5 is still open: an error line of the ESP-IDF and a crash text have to be seen on a unit.
 <!-- SECTION:NOTES:END -->

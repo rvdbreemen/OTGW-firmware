@@ -127,15 +127,25 @@ PIC-mode pins 12/43/44/35/36 vs OTGW32 pins {0,1,2,4,6,7,8,9,10,11,13,14,15,16,
 
 ## 5. Verification
 
-The combo logs its detection result to the USB/IDF console at boot (ERROR level):
+The combo prints its detection result on USB at boot:
 
 ```
-[combo] detect: eMode=1 picEnabled=1 boardMode=1 (RST=12 RX=44 TX=43 I2C(pic)=35/36)
+[combo] detect: eMode=1 picEnabled=1 boardMode=1 pro=0 (RST=12 RX=44 TX=43 I2C=35/36)
 ```
 
 - `picEnabled=1, eMode=1` → PIC found on these pins (Original OTGW mode). Correct.
 - `picEnabled=0, eMode=2` → PIC not found → either a pin is still wrong or the
   PIC wiring differs; re-check against this table.
+
+What USB shows, from 2.0.2 (ADR-389):
+
+- the text of the boot ROM and the bootloader;
+- the line above, and a line that starts with `[oled]` when a display answers on the pins of the OTGW32 before the board is known;
+- errors of the ESP-IDF libraries, in the form `E (1234) wifi: ...`;
+- the text of a crash or of the task watchdog.
+
+Error lines of the Arduino core, in the form `[  1234][E][Wire.cpp:...] ...`, are no longer in the firmware. Older versions
+print them. The log of the firmware itself is on telnet, not on USB.
 
 
 ## 6. Pin defaults and electrical claims

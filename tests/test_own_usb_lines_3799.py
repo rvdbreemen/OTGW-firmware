@@ -13,6 +13,7 @@ NOT proven here: that esp_rom_printf() reaches USB and not the PIC on a real boa
 same ROM function as ets_printf(), where log_e() ends, so platformMuteUart0Console() covers both; the bench shows it.
 Run: python tests/test_own_usb_lines_3799.py
 """
+import configparser
 import re
 import subprocess
 import sys
@@ -150,6 +151,17 @@ class NoCoreLogRule(unittest.TestCase):
     def test_the_firmware_has_none(self):
         self.assertEqual(self.result({p.name: p.read_text(encoding="utf-8", errors="replace")
                                       for p in evaluate.collect_firmware_source_files(FW)}).status, "PASS")
+
+
+class Flag(unittest.TestCase):
+    """The normal image has the flag, once, and nothing after it sets another level."""
+
+    def test_the_normal_image_is_built_with_level_0(self):
+        cp = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=(";",))
+        cp.read(REPO / "platformio.ini", encoding="utf-8")
+        flags = cp["env"]["build_flags"].split() + cp["env:esp32-combo"]["build_flags"].split()
+        self.assertEqual([f for f in flags if "CORE_DEBUG_LEVEL" in f or "ARDUHAL_LOG" in f], ["-DCORE_DEBUG_LEVEL=0"])
+        self.assertNotIn("CORE_DEBUG_LEVEL", cp["env:esp32-combo"].get("build_unflags", ""))
 
 
 if __name__ == "__main__":
