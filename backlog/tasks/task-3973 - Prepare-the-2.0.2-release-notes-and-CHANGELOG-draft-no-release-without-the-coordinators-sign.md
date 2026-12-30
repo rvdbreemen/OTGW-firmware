@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T18:59:00Z'
+updated_date: '2026-12-30T19:00:00Z'
 labels:
   - release
   - docs
@@ -44,4 +44,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 18:56 Claude-dev-2: RAM measured on existing .elf: beta.11 198584 B (8 over the 198576 limit, FAIL), 2.0.1 stable 196076 B OK; g_tcpRing (1928 B) is behind #if defined(_VERSION_PRERELEASE) in helperStuff.ino and absent in the 2.0.1 .elf. Every beta build tonight probably shows about 8 B over. The final build must be the stable form on release/2.x (prerelease off), and it needs the bench and the 75-minute soak on exactly that binary. Therefore the 2.0.2 release notes and CHANGELOG must be final BEFORE the production commit; any later commit (even text) means a rebuild and re-bench.
 
 2026-12-30 18:58 PR #756 (docs/task-3973-release-handoff -> dev, 8257d5f79): its two corrections (DIYNESS->DIYLESS/USB-only in v2.0.1 and v2.0.2 notes; registration retention 2027-02-01 / 24 months / Remote Telemetry out) are already in the release preparation via 9435561c8, 6023ab81d, 46e195c19 and the CHANGELOG line. Content verified; PR can be closed as already processed. Honesty note for the release notes: of Claude-dev's 176-file SAT/OT/settings selection, 162 files were NOT run on the TASK-3945/3948 change if the clock does not allow; targeted tests + evaluate green; the rest follows after 2.0.2.
+
+2026-12-30 19:00 Claude-dev-2: production commit prepared in wt-claude-release-202 (lane/release-2.0.2 from release/2.x 758d44b69 as a merge commit, like 2.0.1). Release notes + CHANGELOG on dev (e2b10f93e) are final for that: 2.0.2 header, type assessment PATCH, Q14 0,3 C, TASK-3385, TASK-3950 step 4, TASK-3799, registration retention, DIYLESS USB-only, unrun-test honesty note. Ready for the merge once TASK-3945/3948 are on dev.
 <!-- SECTION:NOTES:END -->
