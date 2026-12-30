@@ -59,6 +59,8 @@ class Run(unittest.TestCase):
         def run(cmd, **kw):
             if isinstance(cmd, str):   # platform.machine() asks "ver" through subprocess when WMI does not answer: no esptool
                 raise OSError("no shell in this test")
+            if "read_mac" in cmd:   # TASK-3708: --erase names the board first; this reads, it writes nothing
+                return mock.Mock(returncode=0, stdout="MAC: 02:00:00:00:00:01\n", stderr="")
             out.write("ESPTOOL\n")
             writes.append([str(c) for c in cmd])
             return mock.Mock(returncode=0, stdout="esptool v5.0", stderr="")

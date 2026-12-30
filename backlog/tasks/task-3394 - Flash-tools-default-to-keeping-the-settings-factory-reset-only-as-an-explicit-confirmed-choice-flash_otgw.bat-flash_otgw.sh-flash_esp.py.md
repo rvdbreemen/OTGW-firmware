@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:11:26Z'
-updated_date: '2026-12-27T08:22:22Z'
+updated_date: '2026-12-30T15:39:39Z'
 field_updated_at:
-  content: '2026-12-27T08:22:22.823Z'
+  content: '2026-12-30T15:39:39.739Z'
 labels:
   - tooling
   - flash
@@ -76,4 +76,6 @@ Red: 10 of 18 tests fail on the scripts of c350f80e1 (fault 1); the two .sh case
 Host tests with a fake esptool and a fake unit; not run on hardware. Logs: OTGW-field-data/flash-3394-2026-12-12/bootloader-order-2026-12-23/.
 
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
+
+2026-12-30, tests after the rebase on 3f6dcf95f (4fd472d68): test_flash_esp_download_3866 was red 1/17 because its fake esptool did not know read_mac, which --erase now calls first (TASK-3708); the tool itself refused correctly. test_flash_esptool_sha256_2966 was red 1/13, also on a clean dev tree: the PowerShell call that computes the Ethernet MAC address had no TASK-2966 reason. Both fixed and green. test_flash_unfinished_update_3789 was cut off at 600 s with 30 of 34 cases ok; its limit is now 1800 s, and it still has to run to the end.
 <!-- SECTION:NOTES:END -->

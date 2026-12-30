@@ -893,6 +893,7 @@ if "!USB_PORT!"=="" (
     exit /b 1
 )
 set "USB_ETH_MAC="
+REM TASK-2966: PowerShell stays here, it sets one bit in the first byte of the MAC address; set /a can do that, but batch cannot write the result back as hex.
 for /f "delims=" %%M in ('powershell -NoProfile -Command "$m='!USB_MAC!'.Split(':'); $m[0]=('{0:X2}' -f ([convert]::ToByte($m[0],16) -bor 2)); ($m -join ':')"') do set "USB_ETH_MAC=%%M"
 if /I not "!USB_MAC!"=="!HOST_MAC!" if /I not "!USB_ETH_MAC!"=="!HOST_MAC!" (
     echo [ERROR] The USB board on !USB_PORT! has MAC !USB_MAC!, but the unit at %ARG_HOST% has MAC !HOST_MAC!: that is a different board. Nothing was written.
