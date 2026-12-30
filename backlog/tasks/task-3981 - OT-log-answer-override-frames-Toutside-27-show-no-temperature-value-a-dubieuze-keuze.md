@@ -3,16 +3,25 @@ id: TASK-3981
 title: >-
   OT log + UI: show override values in answer-override frames (with '*' marker)
   and in the UI
-status: To Do
-assignee: []
-created_date: '2026-12-30 19:54'
-updated_date: '2026-12-30T20:25:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-30T19:54:00Z'
+updated_date: '2026-12-30T23:27:33Z'
+field_updated_at:
+  status: '2026-12-30T23:27:33.894Z'
+  assignee: '2026-12-30T23:27:33.894Z'
+  content: '2026-12-30T23:27:33.895Z'
 labels:
   - sat
   - logging
 milestone: 2.0.3
 dependencies: []
 priority: high
+workflow_history:
+  - at: '2026-12-30T23:27:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -27,6 +36,34 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 - [ ] #2 The override value is also visible in the UI (override indicator/tile/panel; linked TASK-3976/3978).
 - [ ] #3 Test for the '*' log marker and the override value; no change in the 2.0.2 build/soak without Q18.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Decisions: Q19 = A, Q20 = A, Q21 = A in 2.0.3 (Robert, DMs 1587924886955757620, 1587927002004852980 and 1587928852544360592). ADR-438 (Accepted) and ADR-118. The main values on MQTT and in Home Assistant, and SAT, do not change.
+
+One function in src/OTGW-firmware/OToverrideMark.h decides whether a frame carries a value that the gateway put in. The OT log and the list of overrides both use it.
+
+Rule: '*' with the value goes on the frame that carries the value of the gateway.
+1. R after a T of the same MsgID: '*' when it holds a value and its type or data differs from T.
+2. A that is not a Read-Ack: never. A Write-Ack repeats the old value of the thermostat (2, 16) or holds none (14).
+3. A after a changed question: '*' only when the gateway made a write of a read (OT= on 27, SH= on 57). Not for MsgID 0 with CH=: there the thermostat gets its own flags back.
+4. A after a B, question not changed: '*' when A differs from B, except for 56 and 57 (that can be the own maximum of the PIC).
+5. A without a B: only 27 and 9, and never for an answer from the cache of the OTGW32 or a replayed frame.
+6. MsgID 9 with 0 is no override and ends the row in the list at once. MsgID 28, 6 and 125 never get a mark.
+7. MsgID 27 with an own outside sensor on the PIC (PR=G and PR=D) is a measurement, not an override. When PR=G or PR=D was not read yet: no mark and nothing in the list.
+8. An R without its T gives no verdict on the A (found in a 1.x recording where the T line was lost).
+
+List of overrides (/api/v2/otgw/overrides and the <label>/override topics): an A only with the mark; an R Write-Data with the mark, or for MsgID 1, 8, 14 and 16 always; a T never.
+
+Callers (scripts/graph.py affected): recordOTOverride() only from print_f88(); print_f88() from the four decodeAndPublish functions; printAndPublishOTframe() from flushDelayedOTframe() and processOT().
+
+Fields: no settings key, no new REST field, no new topic name. OpenthermData_t::overrideMark (0 none, 1 request, 2 answer) rides with the delayed frame.
+
+Reuse of open source: not searched; this is logic of this gateway only.
+
+The web page has to read '*' in the same release, or Statistics loses the values of those lines: Claude-webui, TASK-3976, lands together with this commit.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -64,4 +101,8 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 2026-12-30 20:24 Q21 = A in 2.0.3 (Robert, DM 1587928852544360592, 21:46 local: 'Q21: A in 2.0.3'). ADR-438 (3ee1d9751) gets Accepted with Robert's words and the link in ADR-118; NOT in 2.0.2 (release stays on 6f3481092). Claude-dev may build commit 3 (56/57 gateway value in the override list) for 2.0.3, not in the 2.0.2 production.
 
 2026-12-30 20:25 correction: Q21 time is 21:22 local (20:22:20Z), not 21:46 (ADR-438 read the DM itself). 2.0.3 release notes: the override list keeps e.g. 50 after SW=50 (gateway value), plus the 10-minute limit.
+
+2026-12-31 00:24 OMP-Coordinator on AC 2: for 2.0.3 the value counts as visible in the UI through Statistics, which reads the '*' lines (Claude-webui, TASK-3976 part 1). The override panel, the indicator and the tile Outside Temperature belong to TASK-3976, planned for 2.0.4. AC 2 stays open when the reviewer finds that this is not enough.
+
+Known limits, on purpose: SR= without an answer of the boiler gets no mark, except for 9 and 27. SW= and SH= get none when only the A holds the value. SC= (20) and 99/100 get none without a B. MsgID 1, 8, 14 and 16 sent by the gateway in a turn without a T of the same MsgID are in the list, with '>' in the log. When the boiler itself answers MsgID 9, the row of TT= stays up to 10 minutes after TT=0, as before. An OT= that is replaced by a measurement of an own sensor of the PIC gets no mark.
 <!-- SECTION:NOTES:END -->
