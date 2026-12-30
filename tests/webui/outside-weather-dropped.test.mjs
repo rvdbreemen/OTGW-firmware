@@ -6,6 +6,8 @@
 //      value is not recorded for hours is now an age limit, tested in hidden-tab-keeps-data-3854.test.mjs.
 //   2. A hide/show storm stays within the request limits.
 //   3. A weather answer that turns invalid drops the old weather value too.
+//   4. TASK-3856: then MsgID 27 fills OUTSIDE, on Home and in the model that the graph copies, and after the next good answer the
+//      weather value is back without a reload. Green on the old page too: the fault was in the firmware, which kept saying valid.
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. Point OTGW_DATA_DIR at an
 // older copy of data/ to see it red.
 //
@@ -88,5 +90,33 @@ test('a weather answer that turns invalid drops the old weather value', { skip: 
     state.valid = false;   // the next periodic weather poll answers valid:false
     assert.ok(await h.until('window.OTGWv2.model.outside === null', 8000),
       'an invalid weather answer left OUTSIDE at ' + (await outside(h)));
+  } finally { await h.close(); }
+});
+
+// The page gets its frames over a WebSocket of the test.
+const WS = `(function () { window.__ws = []; window.WebSocket = function () { var s = this; s.readyState = 1; s.send = function () {}; s.close = function () {};
+  window.__ws.push(s); setTimeout(function () { if (s.onopen) s.onopen({}); }, 0); }; window.WebSocket.OPEN = 1; window.__loaded = Math.random();
+  window.__frame = function (raw) { window.__ws.forEach(function (s) { if (s.onmessage) s.onmessage({ data: 'Boiler             ' + raw + '  27 Read-Ack        > Toutside = 0' }); }); }; })();`;
+
+test('after a stale weather value MsgID 27 fills OUTSIDE, and the next good fetch brings the weather value back without a reload', { skip: !CHROME && 'no Chrome' }, async () => {
+  const state = { valid: true, temp: 6.5 };
+  const h = await startPage({ api: apiWith(state), beforeScript: HIDDEN + WS + FAST });
+  const tile = () => h.evalJs(`document.getElementById('aOut').textContent`);
+  try {
+    assert.ok(await h.until('window.OTGWv2 && window.OTGWv2.model.outside === 6.5', 15000), 'weather OUTSIDE 6.5 after start-up');
+    const loaded = await h.evalJs('window.__loaded');
+    await h.evalJs(`window.__frame('B401B0340')`);   // 3.25
+    assert.equal(await outside(h), 6.5, 'a valid weather value goes before MsgID 27');
+    state.valid = false;
+    assert.ok(await h.until('window.OTGWv2.model.outside === null', 8000), 'the stale value is gone from the model that the graph copies');
+    assert.ok(await h.until(`document.getElementById('aOut').textContent === '—'`, 3000), 'and from Home: ' + (await tile()));
+    await h.evalJs(`window.__frame('B401B0340')`);
+    assert.equal(await outside(h), 3.25, 'MsgID 27 takes over');
+    assert.ok(await h.until(`document.getElementById('aOut').textContent.indexOf('3.') === 0`, 3000), 'Home shows it: ' + (await tile()));
+    state.valid = true; state.temp = 9.4;
+    assert.ok(await h.until('window.OTGWv2.model.outside === 9.4', 8000), 'the next good answer brings the weather value back');
+    assert.ok(await h.until(`document.getElementById('aOut').textContent === '9.4°'`, 3000), 'on Home too: ' + (await tile()));
+    assert.equal(await h.evalJs('window.__loaded'), loaded, 'the page was not loaded again');
+    assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }
 });

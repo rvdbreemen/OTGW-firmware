@@ -5,9 +5,13 @@ title: >-
   stop, and the web page keeps showing it as current
 status: In Progress
 assignee:
-  - '@otgw-dev-2'
+  - '@claude'
 created_date: '2026-12-25T11:28:31Z'
-updated_date: '2026-12-30T23:43:00Z'
+updated_date: '2026-12-30T23:48:42Z'
+field_updated_at:
+  status: '2026-12-26T00:22:53.615Z'
+  assignee: '2026-12-30T23:48:33.775Z'
+  content: '2026-12-30T23:48:42.942Z'
 labels:
   - webui
   - sat
@@ -18,10 +22,6 @@ references:
   - TASK-3300
 priority: high
 ordinal: 3812000
-field_updated_at:
-  content: '2026-12-26T00:22:53.615Z'
-  status: '2026-12-26T00:22:53.615Z'
-  assignee: '2026-12-26T00:22:53.615Z'
 workflow_history:
   - at: '2026-12-25T11:28:33Z'
     status: To Do
@@ -30,6 +30,7 @@ workflow_history:
     status: In Progress
     checked: {ac: [1, 4, 5, 6, 7]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -82,4 +83,6 @@ Known and accepted by otgw-architect: with the longest interval (3600 s) the mar
 #2 and #3 stay open: both need the web page. The firmware side of #3 is green (valid again after the next good fetch). With the first values empty, valid is false and age_seconds is -1: seen on an OTGW32. A real fetch was NOT tested on a unit, weather is off there. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:46.
 
 2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC2 and AC3 -> Claude-webui.
+
+2026-12-31 00:46 Claude-webui took over AC2 and AC3 from Claude-dev-2 (hand-over in 1fb8374d5, assigned by OMP-Coordinator). Plan: one page test in outside-weather-dropped.test.mjs: valid turns false, the old value goes away, MsgID 27 fills it, and after a good fetch the weather value is back without a reload. It runs in the browser slot of TASK-3976.
 <!-- SECTION:NOTES:END -->
