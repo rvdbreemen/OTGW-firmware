@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T18:55:00Z'
+updated_date: '2026-12-30T18:56:00Z'
 labels:
   - release
   - docs
@@ -40,4 +40,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 18:33 Q9 = A (Robert): correct the public v2.0.1 release notes with the DIYLESS USB-only warning ('DIYLESS board mode: update over USB only, not via /update (GH #738)'); BlueFlame updates the GitHub release page; docs/releases/RELEASE_NOTES_2.0.1.md updated on dev.
 
 2026-12-30 18:54 static RAM gate (Claude-dev): limit 198576 B; beta.7/10 198592 B (+16 FAIL), beta.11 198584 B (+8 FAIL), 2.0.1 stable 196076 B (-2500 OK); cause mainly g_tcpRing (1928 B) only present in test builds. Claude-dev-2 runs scripts/check_static_ram.py on the test build and the final build and records the result in the build ledger; on a FAIL on the final build do not silently raise the limit, report first (the stable build should leave it out). The final 2.0.2 build must demonstrably be below the limit; point of attention for the public beta.
+
+2026-12-30 18:56 Claude-dev-2: RAM measured on existing .elf: beta.11 198584 B (8 over the 198576 limit, FAIL), 2.0.1 stable 196076 B OK; g_tcpRing (1928 B) is behind #if defined(_VERSION_PRERELEASE) in helperStuff.ino and absent in the 2.0.1 .elf. Every beta build tonight probably shows about 8 B over. The final build must be the stable form on release/2.x (prerelease off), and it needs the bench and the 75-minute soak on exactly that binary. Therefore the 2.0.2 release notes and CHANGELOG must be final BEFORE the production commit; any later commit (even text) means a rebuild and re-bench.
 <!-- SECTION:NOTES:END -->
