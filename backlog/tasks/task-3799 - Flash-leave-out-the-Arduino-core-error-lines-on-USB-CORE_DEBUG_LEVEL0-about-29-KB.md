@@ -7,7 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T17:30:00Z'
+updated_date: '2026-12-30T17:50:41Z'
+field_updated_at:
+  status: '2026-12-30T16:12:26.349Z'
+  content: '2026-12-30T17:50:41.705Z'
 labels:
   - flash-size
   - build
@@ -18,9 +21,6 @@ references:
   - ADR-389
 priority: high
 ordinal: 3755000
-field_updated_at:
-  status: '2026-12-30T16:12:26.349Z'
-  content: '2026-12-30T17:25:27.017Z'
 workflow_history:
   - at: '2026-12-24T01:23:12Z'
     status: To Do
@@ -32,7 +32,10 @@ workflow_history:
     checked: {ac: [11]}
   - at: '2026-12-30T17:25:27Z'
     checked: {ac: [3, 4, 10]}
+  - at: '2026-12-30T17:50:41Z'
+    checked: {ac: [1, 2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -41,8 +44,8 @@ Two of our own lines go through the same Arduino log call and would disappear to
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 First commit: both own lines appear on USB with the same text as before, without the [E] prefix. Shown on a Classic with S3 module and on an OTGW32. The display line needs a board with that display fault, or a host test.
-- [ ] #2 No byte of these lines reaches the PIC: same check as for the UART0 mute.
+- [x] #1 First commit: both own lines appear on USB with the same text as before, without the [E] prefix. Shown on a Classic with S3 module and on an OTGW32. The display line needs a board with that display fault, or a host test.
+- [x] #2 No byte of these lines reaches the PIC: same check as for the UART0 mute.
 - [x] #3 Size: the .ino.bin of the base commit and of this change on that same commit are built and recorded in the ledger with githash, sha256 and bytes. The difference stands next to the calculated 27,000 for the flag and 1,850 for the hook, measured apart B. When less than half of that is found, the linker map explains why before anything lands.
 - [x] #4 The image holds no "[%6u][E]" text any more.
 - [ ] #5 IDF error lines (esp_log) and a panic text still show on USB.
@@ -86,4 +89,12 @@ AC4: 284 texts [%6u][E] in beta.10, 0 in beta.11. AC10, on 13bb59f34: evaluate.p
 Bench .76 (OTGW32) on beta.11, 18:00: 0 error lines of the Arduino core (12 on beta.10), the detect line once, whole and equal to beta.10, five ESP-IDF error lines, settings 0 differences, MQTT and health good. The sixth ESP-IDF line (esp_eth) is still in the image; it is exactly 64 bytes when the start takes 10 s or more and then waits in the USB driver of the PC for more output. That is an older gap in platformUsbJtagPutc, not this change; see the ledger of beta.11. Open: AC1 and AC2 on .63 (Original OTGW with PIC), AC5 the crash text, AC6 the manual (lane/claude-docs-3799 9d00c2f6a), AC9 the soak.
 
 2026-12-30 17:30: AC6 ticked: the hardware page and the manual now say what USB shows (lane/claude-docs-3799 9d00c2f6a, landed 010be1216). The ADR-389 correction (0ed29434a) was already landed as 3da7322ba; bde94ef99 had no remaining diff after rebase (its task-file text was already on dev).
+
+AC1, .63 (Original OTGW with S3 module), bench 2026-12-30 18:36 to 18:41, raw logs read by Claude-dev-2 (OTGW-field-data/bench-202-beta.11/c63/). beta.10: 10 core error lines in 60 s, the detect line with the prefix '[  1536][E][OTGW-firmware.ino:427] resolveHardwareMode():'. beta.11: 0 core error lines, the detect line once, whole, on its own line, no prefix, same values. With .76 (OTGW32) at 18:00 both boards are shown; the display line has its host test, as the criterion allows.
+
+AC2, .63 on beta.11: PIC found at that start (picEnabled=1), version 6.8, pic16f1847 and type gateway unchanged, settings equal, 0 error answers of the PIC in the telnet log. Limit: telnet connected 5 s after the detect line (18:40:02 against 18:40:07), so an answer to that one line would not be in the log. The code covers that part: platformMuteUart0Console() sets ROM output channel 1 (UART0) to a function that prints nothing and channel 2 to USB, and esp_rom_printf() has no other way out.
+
+One ESP-IDF line on .63, 'E (5501) task_wdt: esp_task_wdt_reset(707): task not found', is not new: 3 of 5 starts of .63 on 2.0.0-beta.999 had it on 26 December (bench-63/3745). It comes when initWatchDog() takes the idle task of core 0 off the watchdog (task_wdt.c:273 of ESP-IDF 9bb7aa84fe) while that task reports. That it was that task in this start is inferred, not measured. No effect; nothing changed.
+
+AC5 half shown: ESP-IDF lines still appear (.76 five, .63 one). The text of a crash was not tested, so AC5 stays open. AC9 waits for the soak of the final 2.0.2 build. Dropped: the third commit with a hook of our own (Robert, Q8 = A).
 <!-- SECTION:NOTES:END -->
