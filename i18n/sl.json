@@ -1273,7 +1273,7 @@
     "pin_not_set": "ni nastavljeno",
     "help_unavailable": "Pomoč ni na voljo.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Privzeto izklopljeno; izberete v pogovornem oknu. Vklopljeno: gateway pošilja šifriran diagnostični zapis na NAS na avtorjevem domu, prek Cloudflare. Pri besedilih se pošlje le, ali so izpolnjena. Izbriše se po 30 dneh, na zahtevo v 7. Več: Nastavitve / Sistem / Oddaljena telemetrija.",
       "satboilerratedkw": "Vhodna moč plina v kW. Omogoči oceno porabe plina in jo omeji (0 = izklopljeno)",
       "satmanufacturer": "Samodejno zazna iz kotla; izberite Immergas izrecno, da omogočite njegov ukaz modulacije TP=11:12",
       "satsource": "Vir toplote: samodejno (plinski kotel), plinski kotel, toplotna črpalka ali hibrid. Nastavi čas cikla; toplotne črpalke nikoli ne dobijo modulacije 0. Toplotna črpalka on/off, 3-urni cikel (poskusno): Poskusno. Samo za toplotne črpalke on/off z veliko toplotno maso (talno ogrevanje ali hranilnik toplote). Dolga obdobja delovanja do 3 ure.",

@@ -1273,7 +1273,7 @@
     "pin_not_set": "nincs beállítva",
     "help_unavailable": "A súgó nem érhető el.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Alapból ki; egy párbeszédablakban dönt róla. Be: az átjáró titkosított diagnosztikai felvételt küld a készítő otthoni NAS-ára a Cloudflare-en át. Szövegekről csak az megy el, hogy ki vannak-e töltve. 30 nap után törlődik, kérésre 7 napon belül. Részletek: Beállítások / Rendszer / Távoli telemetria.",
       "satboilerratedkw": "Gázoldali hőterhelés kW-ban. Bekapcsolja a gázfogyasztás becslését, és korlátozza azt (0 = ki)",
       "satmanufacturer": "Az Auto a kazánból ismeri fel; válassza kifejezetten az Immergas lehetőséget a TP=11:12 modulációs parancs engedélyezéséhez",
       "satsource": "Hőforrás: auto (gázkazán), gázkazán, hőszivattyú vagy hibrid. Meghatározza a ciklusok időzítését; a hőszivattyúk soha nem kapnak 0 modulációt. Ki/be hőszivattyú, 3 órás ciklus (kísérleti): Kísérleti. Csak nagy hőtehetetlenségű rendszerben (padlófűtés vagy puffertartály) működő ki/be hőszivattyúkhoz. Hosszú, akár 3 órás üzemszakaszok.",

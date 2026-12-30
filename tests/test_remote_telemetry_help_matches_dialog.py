@@ -3,8 +3,8 @@
 consent dialog says, because a help text that contradicts the consent text is a consent problem.
 
 Checked on the real files, no re-implementation:
-  * the help text in settingsHelp.h (the source of the gzipped asset) and its English copies in every i18n/<lang>.json
-    (ADR-302 decision 9) are one and the same string;
+  * the English help text is in settingsHelp.h (the source of the gzipped asset); every i18n/<lang>.json has a
+    translation of it that keeps the numbers, the NAS, Cloudflare and the path (approved by Robert, Q27, TASK-3985);
   * where the data goes: the dialog says "a NAS at the maker's home"; the help may not say "in the Netherlands";
   * how long: the retention (30 days) and the deletion on request (7 days) are the numbers of the dialog;
   * what is sent: the help is a short popover (20..300 characters per key, settings-help tests), so it points to the
@@ -79,27 +79,26 @@ class HelpMatchesDialog(unittest.TestCase):
         self.assertTrue(self.help.startswith("Off by default"))
         self.assertIn("you choose in a dialog", self.help)
 
-    def test_the_i18n_copies_are_the_same_string(self):
-        # Every pack, not only nl/de/el/it (TASK-3985): the text stays English until Robert approves translations.
+    def test_every_pack_has_a_translation_that_keeps_the_facts(self):
+        # Robert approved translations of this help text (Q27 = B, DM 1587979785085395189, 2026-12-30, TASK-3985).
+        # The consent dialog itself (rtel.dlg_*) stays English: ADR-302 decision 9, ADR-309, guarded by
+        # tests/webui/i18n-telemetry-consent-sync.test.mjs. No machine can check the meaning; these are the facts it can.
         langs = sorted(p.stem for p in I18N.glob("*.json") if p.name != "packs.json")
         self.assertLessEqual({"nl", "de", "el", "it"}, set(langs))
         wrong = []
         for lang in langs:
             pack = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
-            found = []
-
-            def walk(node):
-                if isinstance(node, dict):
-                    for k, v in node.items():
-                        if k == "help" and isinstance(v, dict) and "remotetelemetry" in v:
-                            found.append(v["remotetelemetry"])
-                        elif k == "remotetelemetry" and isinstance(v, str) and v.startswith("Off by default"):
-                            found.append(v)
-                        else:
-                            walk(v)
-            walk(pack)
-            if found != [self.help]:
-                wrong.append(lang)
+            text = pack["settings"]["help"].get("remotetelemetry", "")
+            numbers = re.findall(r"\d+", text)
+            checks = {
+                "translated": text not in ("", self.help),
+                "20..300 characters": 20 <= len(text) <= 300,
+                "numbers 30 and 7": numbers == ["30", "7"],
+                "NAS and Cloudflare": "NAS" in text and "Cloudflare" in text,
+                "path to the full text": text.endswith(" / " + pack["settings"]["label"]["remotetelemetry"] + "."),
+                "no character that v2.js refuses": not re.search(r'[<>"&]', text),
+            }
+            wrong += [f"{lang}: {name}" for name, ok in checks.items() if not ok]
         self.assertEqual(wrong, [])
 
 

@@ -1273,7 +1273,7 @@
     "pin_not_set": "ikke indstillet",
     "help_unavailable": "Hjælp er ikke tilgængelig.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Standard fra; du vælger i en dialog. Til: gatewayen sender en krypteret diagnoseoptagelse til en NAS hjemme hos udvikleren, via Cloudflare. For tekster sendes kun, om de er udfyldt. Slettes efter 30 dage, eller inden 7 hvis du beder om det. Hvad der sendes: Indstillinger / System / Fjern-telemetri.",
       "satboilerratedkw": "kW gastilførsel. Aktiverer gasoverslaget og begrænser det (0 = fra)",
       "satmanufacturer": "Findes automatisk ud fra kedlen; vælg Immergas for at aktivere dens TP=11:12-modulationskommando",
       "satsource": "Varmekilde: auto (gaskedel), gaskedel, varmepumpe eller hybrid. Sætter cyklustiming; varmepumper får aldrig modulation 0. Til/fra-varmepumpe, 3 t cyklus (eksperimentel): Eksperimentel. Kun til til/fra-varmepumper med stor termisk masse (gulvvarme eller en buffertank). Lange kørsler på op til 3 timer.",

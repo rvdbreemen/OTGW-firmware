@@ -1273,7 +1273,7 @@
     "pin_not_set": "nenustatyta",
     "help_unavailable": "Pagalba nepasiekiama.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Numatyta: išjungta; renkatės dialoge. Įjungta: šliuzas per Cloudflare siunčia šifruotą diagnostikos įrašą į NAS autoriaus namuose. Apie tekstus siunčiama tik tai, ar jie užpildyti. Ištrinama po 30 dienų, paprašius per 7. Išsamiau: Nustatymai / Sistema / Nuotolinė telemetrija.",
       "satboilerratedkw": "Dujų įėjimo galia, kW. Įjungia dujų sąnaudų įvertį ir jį riboja (0 = išjungta)",
       "satmanufacturer": "„Automatinis“ nustato gamintoją pagal katilą; kad įjungtumėte Immergas moduliacijos komandą TP=11:12, patys pasirinkite Immergas",
       "satsource": "Šilumos šaltinis: automatinis (dujinis katilas), dujinis katilas, šilumos siurblys arba hibridinis. Nustato ciklų trukmę; šilumos siurbliai niekada negauna moduliacijos 0. Įjungiamas/išjungiamas šilumos siurblys, 3 h ciklas (eksperimentinis): eksperimentinis. Tik įjungiamiems/išjungiamiems šilumos siurbliams su didele šilumine mase (grindinis šildymas arba buferinė talpa). Ilgi veikimo laikotarpiai, iki 3 valandų.",

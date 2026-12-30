@@ -1273,7 +1273,7 @@
     "pin_not_set": "nije postavljeno",
     "help_unavailable": "Pomoć nije dostupna.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Zadano isključeno; birate u dijalogu. Uključeno: gateway šalje šifriranu dijagnostičku snimku na NAS u domu autora, putem Cloudflarea. Za tekstove se šalje samo jesu li ispunjeni. Briše se nakon 30 dana, na zahtjev unutar 7 dana. Što se šalje: Postavke / Sustav / Daljinska telemetrija.",
       "satboilerratedkw": "Ulazna snaga plina u kW. Omogućuje procjenu potrošnje plina i ograničava je (0 = isključeno)",
       "satmanufacturer": "Automatski se otkriva iz kotla; odaberite Immergas izričito za omogućavanje njegove TP=11:12 naredbe modulacije",
       "satsource": "Izvor topline: auto (plinski kotao), plinski kotao, dizalica topline ili hibrid. Određuje trajanje ciklusa; dizalice topline nikad ne dobivaju modulaciju 0. On/off dizalica topline, ciklus 3 h (eksperimentalno): Eksperimentalno. Samo za on/off dizalice topline s velikom toplinskom masom (podno grijanje ili akumulacijski spremnik). Duga razdoblja rada, do 3 sata.",

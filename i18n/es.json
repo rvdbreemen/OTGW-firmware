@@ -1273,7 +1273,7 @@
     "pin_not_set": "sin definir",
     "help_unavailable": "Ayuda no disponible.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Desactivado por defecto; lo eliges en un diálogo. Activado: la pasarela envía un registro de diagnóstico cifrado a un NAS en casa del creador, vía Cloudflare. De los textos solo se indica si están rellenos o vacíos. Se borra a los 30 días, o en 7 si lo pides. Ajustes / Sistema / Telemetría remota.",
       "satboilerratedkw": "Entrada de gas en kW. Activa la estimación de gas y la limita (0 = desactivado)",
       "satmanufacturer": "Se detecta automáticamente a partir de la caldera; elige Immergas explícitamente para activar su comando de modulación TP=11:12",
       "satsource": "Fuente de calor: automática (caldera de gas), caldera de gas, bomba de calor o híbrido. Define los tiempos de ciclo; las bombas de calor nunca reciben modulación 0. Bomba de calor on/off, ciclo de 3 h (experimental): experimental. Solo para bombas de calor on/off con mucha masa térmica (suelo radiante o depósito de inercia). Funcionamiento largo de hasta 3 horas.",

@@ -1273,7 +1273,7 @@
     "pin_not_set": "nav iestatīts",
     "help_unavailable": "Palīdzība nav pieejama.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Pēc noklusējuma izslēgts; izvēlaties dialogā. Ieslēgts: vārteja caur Cloudflare sūta šifrētu diagnostikas ierakstu uz NAS autora mājās. Par tekstiem sūta tikai to, vai tie ir aizpildīti. Dzēš pēc 30 dienām, pēc lūguma 7 dienu laikā. Sīkāk: Iestatījumi / Sistēma / Attālinātā telemetrija.",
       "satboilerratedkw": "Pievadītā gāzes jauda kW. Iespējo gāzes patēriņa novērtējumu un ierobežo to (0 = izslēgts)",
       "satmanufacturer": "Automātiski nosaka no katla; izvēlieties Immergas tieši, lai iespējotu tā TP=11:12 modulācijas komandu",
       "satsource": "Siltuma avots: auto (gāzes katls), gāzes katls, siltumsūknis vai hibrīds. Nosaka ciklu ilgumu; siltumsūkņi nekad nesaņem modulāciju 0. On/off siltumsūknis, 3 h cikls (eksperimentāls): Eksperimentāls. Tikai on/off siltumsūkņiem ar lielu termisko masu (grīdas apsilde vai bufera tvertne). Gari darbības periodi līdz 3 stundām.",

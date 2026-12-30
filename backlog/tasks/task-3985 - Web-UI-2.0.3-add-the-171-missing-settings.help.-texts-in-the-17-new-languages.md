@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@claude-docs'
 created_date: '2026-12-30T20:44:00Z'
-updated_date: '2026-12-30T23:41:19Z'
+updated_date: '2026-12-30T23:48:49Z'
 field_updated_at:
   status: '2026-12-30T23:40:56.813Z'
-  content: '2026-12-30T23:41:19.940Z'
+  content: '2026-12-30T23:48:49.602Z'
 labels:
   - i18n
   - webui
@@ -24,17 +24,21 @@ workflow_history:
     checked: {ac: [1, 2]}
   - at: '2026-12-30T23:41:19Z'
     unchecked: {ac: [1]}
+  - at: '2026-12-30T23:48:49Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): in the 17 new languages 171 settings.help.* help texts are missing (they fall back to English); nl/de/el/it have them. Add them in 2.0.3; no build reconsideration for 2.0.2. The 14 new EU languages (sv fi cs sk sl hr hu ro bg et lv lt mt ga) are machine translated with DeepSeek and content-reviewed by Claude-docs (TASK-3934; 5589 corrections, 914 wrong meanings fixed, commits f00365fa4 and 7375d6aed3); es/pt/da machine translated with two LLM rounds and final editing (model not recorded); nl/de/el/it older, 10 new + 2-3 changed texts per language since 2.0.1 not fully reviewed; NO native-speaker review (TASK-3934 open, label 'machine translated, not reviewed' stays).
+
+Scope after Robert's answer to Q27 (B, DM 1587979785085395189, 2026-12-30): the 171 texts include settings.help.remotetelemetry, which is also translated in nl, de, el and it (21 packs). The telemetry consent dialog stays English (ADR-302 decision 9, ADR-309). No firmware file changes, so no 2.0.x build is needed for these texts; users see them after a GitHub Pages publication, which needs Robert's own yes.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them).
+- [x] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them).
 - [x] #2 A test turns red when a pack misses a settings.help key that nl has; i18n tests green.
 <!-- AC:END -->
 
@@ -60,4 +64,10 @@ Not verified: no look at a page or device with these packs; no native-speaker re
 So the 4 nl/de/el/it texts are not translated either; the note above that calls the English text open work was wrong. To close AC1 Robert decides: approve translated versions of this one text (17 drafts are in 9a235f1fb, the 4 for nl de el it are still to be written), or keep it English and change AC1 to 170 texts. An agent's go-ahead is not enough for this.
 
 Five words now match the labels: satvalveoffset in da and sv, satdhwcapacity in da sl hr. Rerun after the change: the 12 i18n and help tests listed under AC2, test_board_name_3839, test_remote_telemetry_consent_wiring, test_remote_telemetry_settings_switch_consent green; evaluate.py --quick 0 failed. Still not verified: no native speaker, not seen on a page or device.
+
+2026-12-31 Claude-docs, after Q27 = B (read in Robert's own DM 1587979785085395189, 'Q27. B'): settings.help.remotetelemetry is translated in all 21 packs. 13 drafts of 9a235f1fb are used as they were; es pt sv ro were reworded because 'only sent if filled in' could be read there as if the text itself is sent; nl de el it are new. AC1 is met again: 171 texts in the 17 packs.
+
+tests/test_remote_telemetry_help_matches_dialog.py no longer asks for the English copy but for a translation that keeps the facts (30 and 7, NAS, Cloudflare, path ending in the label of the pack, at most 300 characters, no character that v2.js refuses). Red on 8b3636e33 (English in all packs), green now. The consent dialog is still guarded: i18n-telemetry-consent-sync 64/64. Also green: settings-help-pack-keys-2927 43/43, i18n-remote-packs-3566 18/18 and the other i18n and help tests; evaluate.py --quick 0 failed.
+
+Not verified: no native speaker, no second reader yet for the 8 new or changed texts, not seen on a page or device.
 <!-- SECTION:NOTES:END -->
