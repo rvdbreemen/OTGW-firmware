@@ -836,7 +836,7 @@
     "diag_title": "PIC diagnostika",
     "diag_sub": "interaktiivne testimenüü PIC-i jadaliinil",
     "diag_desc": "PIC töötab diagnostilise püsivaraga, seega pakub see OpenThermi kõnelemise asemel testimenüüd. Sisesta testi number ja vajuta Enter. Menüü loeb terve rea, seega saada üks number korraga.",
-    "diag_ph": "Testi number, seejärel Enter (tühi Enter väljub käimasolevast testist)",
+    "diag_ph": "Testi number, seejärel Enter (tühi Enter lõpetab käimasoleva testi)",
     "diag_input_aria": "Diagnostika testi number",
     "diag_send": "Saada",
     "diag_out_aria": "PIC diagnostika väljund",

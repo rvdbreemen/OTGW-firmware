@@ -1981,7 +1981,7 @@
     "sat_tune_r_no_loc": "sem localização definida",
     "sat_tune_r_no_phases": "sem dados de temperatura ambiente",
     "sat_tune_r_no_room": "temperatura ambiente perdida",
-    "sat_tune_r_diag_event": "sem ignição ou falha de aquecimento",
+    "sat_tune_r_diag_event": "o queimador não acendeu ou o aquecimento falhou",
     "sat_tune_r_no_sun": "sem posição do sol",
     "sat_tune_r_no_ticks": "sem dados",
     "sat_tune_r_no_warmup": "sem dados de aquecimento inicial",

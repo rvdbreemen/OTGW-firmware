@@ -836,7 +836,7 @@
     "diag_title": "PIC-diagnosztika",
     "diag_sub": "interaktív tesztmenü a PIC soros vonalán",
     "diag_desc": "A PIC diagnosztikai firmware-t futtat, ezért az OpenTherm-kommunikáció helyett tesztmenüt kínál. Írjon be egy tesztszámot, és nyomjon Entert. A menü egy teljes sort olvas be, ezért egyszerre csak egy számot küldjön.",
-    "diag_ph": "Tesztszám, majd Enter (az üres Enter kilép a futó tesztből)",
+    "diag_ph": "Tesztszám, majd Enter (az üres Enter leállítja a futó tesztet)",
     "diag_input_aria": "Diagnosztikai tesztszám",
     "diag_send": "Küldés",
     "diag_out_aria": "PIC diagnosztikai kimenet",

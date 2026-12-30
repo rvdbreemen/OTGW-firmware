@@ -836,7 +836,7 @@
     "diag_title": "Dijanjosi PIC",
     "diag_sub": "menu tat-test interattiv fuq il-linja serjali PIC",
     "diag_desc": "Il-PIC qed imexxi firmware dijanjostiku, għalhekk joffri menu tat-test minflok ma jitkellem OpenTherm. Ikteb numru tat-test u agħfas Enter. Il-menu jaqra linja sħiħa, għalhekk ibgħat numru wieħed kull darba.",
-    "diag_ph": "Numru tat-test, imbagħad Enter (Enter vojt joħroġ mit-test li jkun għaddej)",
+    "diag_ph": "Numru tat-test, imbagħad Enter (Enter vojt itemm test li jkun għaddej)",
     "diag_input_aria": "Numru tat-test dijanjosi",
     "diag_send": "Ibgħat",
     "diag_out_aria": "Output tad-dijanjosi PIC",

@@ -1889,7 +1889,7 @@
     "sat_tune_r_no_loc": "nessuna posizione impostata",
     "sat_tune_r_no_phases": "nessun dato di temperatura ambiente",
     "sat_tune_r_no_room": "temperatura ambiente persa",
-    "sat_tune_r_diag_event": "nessuna accensione o guasto del riscaldamento",
+    "sat_tune_r_diag_event": "il bruciatore non si è acceso o il riscaldamento non ha funzionato",
     "sat_tune_r_no_sun": "nessuna posizione del sole",
     "sat_tune_r_no_ticks": "nessun dato",
     "sat_tune_r_no_warmup": "nessun dato di riscaldamento iniziale",
