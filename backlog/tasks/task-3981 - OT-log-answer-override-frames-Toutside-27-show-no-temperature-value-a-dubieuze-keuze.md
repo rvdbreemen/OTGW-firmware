@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 19:54'
-updated_date: '2026-12-30T20:08:00Z'
+updated_date: '2026-12-30T20:10:00Z'
 labels:
   - sat
   - logging
@@ -46,4 +46,6 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 2026-12-30 20:07 Claude-architect approves the PR=G/PR=D rule (gateway.asm 6.8+5.8.X + dev 74fba93c2, read only). Edge case: with an own outside sensor OT= and the sensor share the same place in the PIC; an OT= then stays there until the next measurement and gets no '*'. Acceptable, noted. No new ADR as long as Robert answers Q19=A; ADR-103 routing stays.
 
 2026-12-30 20:08 Q19 = A (Robert, DM 1587924886955757620): for overrides change only log, page and override list (star + value; ignore-boiler / PR=G / PR=D rules); MQTT, Home Assistant and SAT stay UNTOUCHED; no new ADR, no Sergeant D needed. Claude-dev log format points: star on the line with the value the gateway filled in (R on a changed T; A on a replaced B or A without B; A27 own sensor = measurement; MsgID 9 with value 0 is no override; MsgID 28 never; MsgID 14 Write-Ack name only). New bug point: /api/v2/otgw/overrides keeps the old thermostat value for SW=/SH= (56/57) instead of the gateway value (CS/MM are right) - include and test in this task. Q18 stays 2.0.3.
+
+2026-12-30 20:09 Claude-architect writes a Proposed ADR amending ADR-118 point 2 (the override list always keeps the value filled in by the gateway; 56/57). Include: (a) point 3 only with !bLocalAnswer && !bReplayed and a fixed MsgID list with proven PIC origin (27 proven; 56/57 read first; test OTGW32 master cache answer); (b) the 56/57 behaviour change only after ADR acceptance (Robert's yes), in a separate commit; the test may be added now.
 <!-- SECTION:NOTES:END -->
