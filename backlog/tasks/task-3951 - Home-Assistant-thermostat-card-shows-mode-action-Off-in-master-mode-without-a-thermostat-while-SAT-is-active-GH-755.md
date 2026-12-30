@@ -1,16 +1,16 @@
 ---
 id: TASK-3951
 title: >-
-  Home Assistant thermostat card shows mode/action Off in master mode without a
-  thermostat while SAT is active (GH #755)
+  Explain in the manual why the Home Assistant thermostat card shows Off without
+  a thermostat while SAT is active (GH #755)
 status: To Do
 assignee: []
 created_date: '2026-12-30 12:17'
-updated_date: '2026-12-30T15:08:00Z'
+updated_date: '2026-12-30T15:09:00Z'
 labels:
-  - bug
   - sat
   - mqtt
+  - docs
 milestone: m-4
 dependencies: []
 references:
@@ -26,8 +26,10 @@ Crash-Evans report on v2.0.1+758d44b (BlueFlame acknowledged with comment 822027
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The manual explains that the Home Assistant thermostat card shows Off without a thermostat, also with SAT on (ADR-156 unchanged), and that automations must use sat/active and centralheating topics instead.
-- [ ] #2 GH #755 is closed with that explanation by BlueFlame, including that the Off comes from mode/action following the thermostat while the target and room temperatures on the card are correct.
+- [ ] #1 docs/MANUAL.md says that the card, hvac_mode and hvac_action stay off without a thermostat, also while SAT is in control, and that the target and room temperature on the card are correct.
+- [ ] #2 docs/MANUAL.md names sat/active (true/false, is SAT in control) and centralheating (ON/OFF, is the boiler heating) for automations, and does not advise hvac_mode or thermostat_connected for this.
+- [ ] #3 Three wrong statements are corrected: MANUAL line 1153 (the card has presets but no mode selection), MANUAL line 2122 (modes are off/heat/cool, limits 5 to 30 C, and the card cannot switch heating off or release SAT), README line 206 (no mode selection).
+- [ ] #4 No file under src/ changes; ADR-156 stays as it is.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -38,4 +40,6 @@ Crash-Evans report on v2.0.1+758d44b (BlueFlame acknowledged with comment 822027
 2026-12-30 16:05: ACs set as a docs task. The architect's proposal applies: do not recommend hvac_mode/thermostat_connected, they come from the same bThermostatState; use sat/active and centralheating for automations. No firmware change.
 
 2026-12-30 16:07 docs change by Claude-docs: the card stays Off (ADR-156); explain the card and that automations use sat/active and centralheating. Three MANUAL corrections that go with it: MANUAL.md line 1153 (presets/no mode choice), line 2122 (no 'switching heat off releases SAT control'), setpoint limits 5-30, and README line 206.
+
+2026-12-30 16:03 decision by Robert (option B, passed on by the coordinator): ADR-156 stays, no firmware change. Cause, read in the code of 651c1d161 and not checked on a unit: publishHvacMode() and publishHvacAction() in OTGW-Core.ino return off when state.otBus.bThermostatState is false, and the card reads these two topics. The card has no mode command (ADR-248, mode is read-only). Claude-architect found the same independently. GH #755 closed with comment 8225075258 (reported by the coordinator). The line numbers apply to 651c1d161. Claude-docs writes the manual text.
 <!-- SECTION:NOTES:END -->
