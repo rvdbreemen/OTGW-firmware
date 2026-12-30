@@ -1,0 +1,30 @@
+---
+id: TASK-3969
+title: >-
+  Move nl, de and el language packs from local to GitHub Pages (remote) like the
+  other languages
+status: To Do
+assignee: []
+created_date: '2026-12-30 15:15'
+updated_date: '2026-12-30T15:15:00Z'
+labels:
+  - i18n
+  - webui
+  - release
+milestone: m-4
+dependencies: []
+priority: medium
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in i18n/packs.json). Move nl/de/el from local to remote in i18n/packs.json, add them to I18N_REMOTE in data/v2.js and data-remote="1" in data/v2.html (next to the 18 existing remote languages); the build no longer stages them in LittleFS (saves about 43+44+53 = 140 KB LittleFS; app image unchanged). Pages manifest/release publication must deliver the three packs under releases/<tag>/i18n/ (check_pages_release / i18n-remote-packs tests); tests i18n-lang/placeholders/remote-packs-3566; build + bench web UI (language choice nl/de/el from Pages); bump needed (v2.js/html). Hard stop: gh-pages push only with Robert's explicit yes per action (his request is the order; confirm at the Pages push). Owner Claude-webui, Claude-docs for the Pages check.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 nl, de and el are remote in i18n/packs.json, in I18N_REMOTE in v2.js and data-remote in v2.html; the build stages only what is left local.
+- [ ] #2 Pages manifest and release publication deliver nl/de/el under releases/<tag>/i18n/; check_pages_release and i18n-remote-packs tests green; i18n-lang/placeholders tests green.
+- [ ] #3 Build and bench the web UI language choice for nl/de/el from Pages; bump included; gh-pages push only after Robert's explicit yes per action.
+<!-- AC:END -->
