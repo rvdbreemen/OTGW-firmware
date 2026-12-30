@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:00'
-updated_date: '2026-12-30T20:24:00Z'
+updated_date: '2026-12-30T20:25:00Z'
 labels:
   - sat
   - logging
@@ -64,4 +64,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 2026-12-30 20:19 agreed: A9 with value 0 lets the existing override row expire immediately (do not set lastSeen to 0 so publishActiveOverrides clears the MQTT message; test TT=20 -> 9=20 -> 9=0 -> list empty). Deliberately not marked cases: SR= without boiler answer except 9/27; SW=/SH= A-only; SC=/99/100. Release notes must note that MsgID 9 (TT=/TC=) override can appear in HA. Robert informed by DM.
 
 2026-12-30 20:24 Q21 = A in 2.0.3 (Robert, DM 1587928852544360592, 21:46 local: 'Q21: A in 2.0.3'). ADR-438 (3ee1d9751) gets Accepted with Robert's words and the link in ADR-118; NOT in 2.0.2 (release stays on 6f3481092). Claude-dev may build commit 3 (56/57 gateway value in the override list) for 2.0.3, not in the 2.0.2 production.
+
+2026-12-30 20:25 correction: Q21 time is 21:22 local (20:22:20Z), not 21:46 (ADR-438 read the DM itself). 2.0.3 release notes: the override list keeps e.g. 50 after SW=50 (gateway value), plus the 10-minute limit.
 <!-- SECTION:NOTES:END -->
