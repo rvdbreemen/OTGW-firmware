@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-30 20:44'
-updated_date: '2026-12-30T23:38:00Z'
+updated_date: '2026-12-30T23:45:00Z'
 labels:
   - i18n
   - webui
@@ -36,4 +36,6 @@ From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): 
 2026-12-30 20:44 OMP-Coordinator: assigned to Claude-docs (later, not now; first the 2.0.2 reset). Release notes of the new production commit: (1) limitations line 'In the 17 new languages, 171 help texts on the Settings page are not translated yet and show in English.'; (2) 'No native speaker has reviewed the 17 new language packs. They are machine translated; 14 of them, including sk and ga, were then corrected by an AI model (TASK-3934). es, pt and da did not get that full second review.'
 
 2026-12-31 00:37 Claude-docs has TASK-3985 on 9a235f1fb (171 help texts, 17 languages; review running). A follow-up commit comes with 5 word differences + 4 nl/de/el/it remote telemetry help texts; these texts are not in a firmware build and land only after review + Robert's explicit gh-pages yes (separate gh-pages publication, NOT firmware 2.0.6).
+
+2026-12-31 00:45 OMP-reviewer review on 8b3636e33: APPROVE (no blocker/major; 43/43 + 18/18 + 64/64 + 6/6 green; only settings.help.remotetelemetry is English in all 21 packs; the test covers all packs now). Bookkeeping: (1) after Q27 update title/description/AC1 numbers (170 instead of 171 if Robert picks A; packs only visible after gh-pages publication); (2) note that the firmware on dev does not change (no src), so no new 2.0.x build for these texts. Landing waits for Q27 + Robert's gh-pages yes.
 <!-- SECTION:NOTES:END -->
