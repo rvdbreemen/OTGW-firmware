@@ -142,7 +142,7 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 
 - Nobody is registered without a press on a button that says so, unless remote telemetry is on.
 - Every user sees the question, and answers it once per gateway.
-- The rule fits ADR-401 and ADR-429, so only two points of ADR-401 change.
+- The rule fits ADR-401 and ADR-429, so only the points of ADR-401 named above change.
 
 **Trade-offs**
 
