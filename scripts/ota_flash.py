@@ -167,7 +167,9 @@ def _updater_or_main(host, password, timeout=60):
 def _upload_command(host, password, app):
     cmd = ["curl", "-sS", "-m", "300", "-H", f"Origin: http://{host}",
            "-F", f"{SAFEBOOT_FIELD}=@{os.path.abspath(app)};filename={os.path.basename(app)}",
-           "-w", " | HTTP %{http_code}", f"http://{host}/update"]
+           # TASK-3379: bytes and seconds tell a stall of 5 s or more in the middle (the updater then closes without an
+           # answer, "Empty reply") from a try that never got going.
+           "-w", " | HTTP %{http_code} sent %{size_upload} B in %{time_total} s", f"http://{host}/update"]
     if password:
         cmd[1:1] = ["-u", f"admin:{password}"]
     return cmd
