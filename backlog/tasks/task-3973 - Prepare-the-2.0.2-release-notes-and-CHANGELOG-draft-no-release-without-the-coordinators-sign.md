@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T17:28:00Z'
+updated_date: '2026-12-30T18:33:00Z'
 labels:
   - release
   - docs
@@ -36,4 +36,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 17:23 Q7 = A: TASK-3950 step 4 (thermostat) is 'not tested' and 2.0.2 may proceed with that note in the release notes. Q8 = A: beta.12 is cancelled; beta.11 is TASK-3799 (13bb59f34 landed 7ff1420d5); the ADR-389 text is adjusted.
 
 2026-12-30 17:28: removed the TASK-3385 claim from CHANGELOG.md and RELEASE_NOTES_2.0.2.md (no code/test yet); listed as NOT in this release (open). If Claude-dev-2 reports red/green evidence before 19:30 it goes back; otherwise it stays for 2.0.3.
+
+2026-12-30 18:33 Q9 = A (Robert): correct the public v2.0.1 release notes with the DIYLESS USB-only warning ('DIYLESS board mode: update over USB only, not via /update (GH #738)'); BlueFlame updates the GitHub release page; docs/releases/RELEASE_NOTES_2.0.1.md updated on dev.
 <!-- SECTION:NOTES:END -->

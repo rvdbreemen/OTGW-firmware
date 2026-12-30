@@ -18,6 +18,8 @@ Fixes and improvements:
 - Gateway registration is default on, with a once-ever opt-out and registration again on every upgrade
 
 Upgrade: from v2.0.0 via `http://<device-ip>/update` (your settings stay); from 1.x via USB first flash (2.x runs on the ESP32-S3).
+
+DIYLESS board mode: update over USB only, not via /update (GH #738).
 Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Internal (not user-facing)
