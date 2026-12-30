@@ -7,11 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T15:15:00Z'
-updated_date: '2026-12-30T16:08:48Z'
-field_updated_at:
-  status: '2026-12-30T16:08:48.297Z'
-  assignee: '2026-12-30T16:08:48.297Z'
-  content: '2026-12-30T16:08:48.297Z'
+updated_date: '2026-12-30T18:27:00Z'
 labels:
   - i18n
   - webui
@@ -19,12 +15,15 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T16:08:48.297Z'
+  assignee: '2026-12-30T16:08:48.297Z'
+  content: '2026-12-30T16:08:48.297Z'
 workflow_history:
   - at: '2026-12-30T16:08:48Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -56,4 +55,6 @@ Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in 
 - Evidence: page tests without a browser 112/112; test_build_staging 23, test_release_manifest 42, test_release_stable_manifest 14, test_check_pages_release 13, test_board_name_3839 14, test_manual_generated 4, all OK; evaluate --quick 0 failed. The v2.js of dev gives 4 failures in i18n-remote-packs-3566, the packs of dev give 1.
 - Not verified: every browser test (the changed harness has not run with Chrome), the build and the size of LittleFS, a real unit, the real Pages route.
 - Next: TASK-3955 first, then stack, bump, full tests/webui in a slot, build, bench.
+
+2026-12-30 18:26: gh-pages push nl/de/el must happen before the 2.0.2 release becomes public (ADR-436). The publication runs via scripts/beta_publish.py in the release flow (step 3c builds releases/<tag>/i18n/<lang>.json from i18n/packs.json remote; step 7b one push to gh-pages), after TASK-3969 lands (nl/de/el remote in packs.json) and with Robert's explicit yes per action. Not pushed yet; waits for the final build and TASK-3969.
 <!-- SECTION:NOTES:END -->
