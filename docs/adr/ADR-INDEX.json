@@ -20102,6 +20102,70 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-436",
+      "title": "All language packs come from GitHub Pages and none is on the gateway any more (amends ADR-362, ADR-219 and ADR-428)",
+      "path": "ADR-436-all-language-packs-come-from-github-pages-and-none-is-on-the-gateway-any-more-amends-adr-362-adr-219-and-adr-428.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack...",
+      "topics": [
+        "i18n",
+        "littlefs",
+        "privacy",
+        "web-ui"
+      ],
+      "aliases": [
+        "all language packs remote",
+        "Dutch, German and Greek from GitHub Pages"
+      ],
+      "components": [
+        "Build staging of language packs",
+        "Release flow Pages step",
+        "Web UI language loader"
+      ],
+      "symbols": [
+        "I18N_REMOTE",
+        "i18nSafeRemotePack",
+        "stage_i18n_packs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the page complete and working in English when a pack cannot be loaded.",
+          "Keep a stored choice for Dutch, German or Greek, also when its pack does not load that time.",
+          "Publish all packs of a release on GitHub Pages before that release is public.",
+          "Give a text with which somebody agrees to something a new key when its meaning changes. A pack of another release then shows English for it, and never a text with another meaning.",
+          "Keep remote in i18n/packs.json, I18NREMOTE in v2.js and data-remote in v2.html the same list."
+        ],
+        "must_not": [
+          "Weaken i18nSafeRemotePack() to let the dropped texts through.",
+          "Let the gateway fetch a pack itself."
+        ],
+        "exceptions": [
+          "A test build has no folder of its own on GitHub Pages, and a release that is no longer the newest of its channel loses its folder. Both take the pack of the newest beta, else of the newest stable release. That pack can be older or newer..."
+        ],
+        "verification": [
+          "The build log lists no language pack and gives the new minimum size of LittleFS.",
+          "A page test for Dutch, German and Greek: a choice stored by an older version gives that language from GitHub Pages; without internet the page is English and the choice is still stored.",
+          "A test that the three lists are the same.",
+          "A count of the texts that the check drops: none that has a translation.",
+          "scripts/checkpagesrelease.py on the published release."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33560,6 +33624,48 @@
     {
       "source": "ADR-435",
       "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-219",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-221",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-361",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-428",
       "type": "related",
       "resolved": true
     }

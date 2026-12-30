@@ -411,3 +411,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-433 | Proposed | - | On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P... |
 | ADR-434 | Proposed | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |
 | ADR-435 | Accepted | - | The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Therm... |
+| ADR-436 | Proposed | - | Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack... |
