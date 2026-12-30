@@ -1,12 +1,12 @@
 ---
 id: TASK-3963
 title: >-
-  After the 2.0.2 release: remove ALL registrations from before 2.0.2 from the
-  server and start clean
+  After the 2.0.2 release: mark pre-2.0.2 unit registrations as legacy (soft,
+  reversible); delete only if no clean re-registration after 3 releases
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T16:17:00Z'
+updated_date: '2026-12-30T16:22:00Z'
 labels:
   - registration
   - tooling
@@ -23,7 +23,10 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The registration rows written by 2.0.1-beta.2 to v2.0.1 and by 2.0.2 betas without the fix are identified and removed after the 2.0.2 release, with Robert's separate approval for the deletion.
+- [ ] #1 Pre-2.0.2 unit registrations are marked legacy/niet-schoon-geregistreerd (soft, reversible), not deleted; Remote Telemetry rows are fully untouched.
+- [ ] #2 When a gateway re-registers cleanly from a 2.0.2+ build (new consent version / two buttons), its legacy mark is cleared and the registration counts normally again.
+- [ ] #3 Marked rows stay out of the counts and statistics until re-registration.
+- [ ] #4 Only if a clean re-registration is missing for 3 releases (proposal: 2.0.2, 2.0.3, 2.0.4; meaning the release that started, not old data) may the still marked rows be deleted, and only after that period and with coordinator and Robert's check.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -38,4 +41,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:35 Robert answered interactively '2. Ja, akkoord met wissen van registraties van voor 2.0.2.' Approval for deleting all registrations from before 2.0.2: execution AFTER the 2.0.2 release; prepare the plan and server access now.
 
 2026-12-30 ~17:15 Robert gave explicit approval in DM 1587866671874572421: 'Publicatie van 2.0.2 is expliciet hierbij gegeven. Met verwijdering van server-registraties van alles pre-2.0.2, behalve de Remote Telemetry. Het gaat alleen om de unit registratie, omdat daar iets fout gegaan was in verkrijgen van toestemming.' Server deletion: only unit registrations from before 2.0.2; Remote Telemetry excluded; execution after the 2.0.2 release. Release approval for 2.0.2 is given (recorded with the release preparation); the release still waits for green lanes + build/bench/soak.
+
+2026-12-30 16:22 Robert changed the plan (decision 2026-12-30): do NOT delete the pre-2.0.2 unit registrations directly. Mark them legacy/not-clean-registered (soft, reversible); leave Remote Telemetry fully out. If a gateway later registers cleanly with a 2.0.2+ build (new consent version / two buttons), the mark falls away and the registration counts normally again. If that clean re-registration stays absent for 3 releases (proposal 2.0.2, 2.0.3, 2.0.4), only then may the still marked rows be deleted, with coordinator/Robert check. Execution of the marking only after the 2.0.2 release. Marked rows stay out of the counts/statistics until re-registration. ADR-431 point 9 must be adjusted (Claude-architect).
 <!-- SECTION:NOTES:END -->
