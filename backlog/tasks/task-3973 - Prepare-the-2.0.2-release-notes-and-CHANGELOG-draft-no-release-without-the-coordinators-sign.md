@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T20:41:00Z'
+updated_date: '2026-12-30T22:35:00Z'
 labels:
   - release
   - docs
@@ -62,4 +62,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 19:51 bench results final build 2.0.2+6f34810: TASK-3955 steps B/C/D PASS on .63/.76 (D: dialog 35.9 s, green/grey, close stores/sends nothing, old-firmware answer re-asked, 0 settings diff); TASK-3385 AC4 PASS on .76/.63 (handover, old log lines 15/15 kept, RTC snapshot, 'kept 2176/2072 B'; low-heap path not reproduced). Not verified updated wording for TASK-3385.
 
 2026-12-30 20:41 Q22/Q23: Robert decided a one-time curve reset to default 2.0 with an empty window IN 2.0.2 (DM 1587933148057043060). New production commit on release/2.x above 6f3481092, new build and 75-min soak, gh-pages regenerated for the new SHA; release notes mention the reset.
+
+2026-12-30 22:36 v2.0.2 PUBLISHED: tag v2.0.2 -> 0e8b78d0b, GitHub release Latest=true (app eeffccb1, fs cfc1228b, zip b6475505), gh-pages 984156c (21/21 packs, Claude-webui PASS). Dev: 2.0.2 code cherry-picked (c2ecfbda8, 493cd8a1e, d06687a97) plus 2.0.3-beta.1 (b7ef5319c), submodule d3260b069; release/2.x stays 0e8b78d0b.
 <!-- SECTION:NOTES:END -->
