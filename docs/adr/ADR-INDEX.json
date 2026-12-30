@@ -19981,7 +19981,7 @@
       "title": "The self-tune does not count ticks without heat demand while the room is more than 0.3 C too warm (amends ADR-231)",
       "path": "ADR-434-the-self-tune-does-not-count-ticks-without-heat-demand-while-the-room-is-more-than-0-3-c-too-warm-amends-adr-231.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no...",
       "topics": [

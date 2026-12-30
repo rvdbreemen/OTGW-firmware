@@ -409,7 +409,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-431 | Accepted | - | The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the... |
 | ADR-432 | Accepted | - | The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as... |
 | ADR-433 | Proposed | - | On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P... |
-| ADR-434 | Proposed | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |
+| ADR-434 | Accepted | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |
 | ADR-435 | Accepted | - | The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Therm... |
 | ADR-436 | Accepted | - | Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack... |
 | ADR-437 | Accepted | - | Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef... |

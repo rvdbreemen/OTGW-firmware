@@ -1,7 +1,7 @@
 ---
 id: "ADR-434"
 title: "The self-tune does not count ticks without heat demand while the room is more than 0.3 C too warm (amends ADR-231)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -12,7 +12,6 @@ superseded_by: null
 related:
   - "ADR-231"
   - "ADR-412"
-format: "canonical"
 topics:
   - "sat"
   - "heating curve self-tune"
@@ -27,6 +26,7 @@ symbols:
   - "satTuneTickReason"
   - "satOwnChOn"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -35,7 +35,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -46,6 +46,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Accepted by Robert by Discord DM 1587905427188879415: \"Q14: ADR-434 geaccepteerd, met optie B\" (accept now with 0.3 C; a later correction by Sergeant D needs a new change)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -155,8 +160,8 @@ Limits: one kind of house, always in PWM, no hot water, and no hours left out be
 
 ## Open Questions
 
-- [ ] **Does Sergeant D keep 0.3 C after the correction?** The question they answered did not name the price with free heat, nor that the numbers come from a model of one house. The coordinator asks them. This record cannot be accepted before the answer.
-- [ ] Which firmware made the field case? When it is older than ADR-412, that decision may already solve a part of it.
+- [x] **Does Sergeant D keep 0.3 C after the correction?** Not answered when this record was accepted. The question they answered did not name the price with free heat, nor that the numbers come from a model of one house; they were asked again on 2026-12-30 (message 1587833342685089956). Robert chose not to wait: "Q14: ADR-434 geaccepteerd, met optie B" (message 1587905427188879415, the same day). Option B was: accept now with 0.3 C, and when Sergeant D corrects it later, a new change is needed. That change is then a new record that amends this one.
+- [x] **Which firmware made the field case?** Not known, and the decision does not depend on it. When it is older than ADR-412, that decision may already solve a part of that case, but measurement 2 ran on code that has ADR-412 and still shows the problem.
 
 ## Related Decisions
 
