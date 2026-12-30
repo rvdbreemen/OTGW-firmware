@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T13:43:00Z'
+updated_date: '2026-12-30T13:45:00Z'
 labels:
   - registration
   - webui
@@ -43,4 +43,6 @@ Robert's privacy answer (DM 1587825847857979474, reply to 1587825071676858561, 2
 Robert decided C (DM 1587827708983906365, 2026-12-30): only after a click on green ('Akkoord met registratie') is the registration sent; no click (closing or leaving the dialog) sends nothing and the dialog is offered again until the user explicitly chooses green (agree, store and register from now on) or grey ('Nee, geen registratie voor statistieken', store opt-out, stop asking) on that device. Offer once per browser session until answered. No new C++ change if the NVS field statisticsasked already exists. Avoid the word 'toestemming'; two buttons green/grey.
 
 Robert's decision C (DM 1587827708983906365, 2026-12-30): the ACs above replace the earlier 'no answer means consent' wording. ADR-401 and ADR-429 conflicting rules (default on, silence = consent) must be marked as amended under ADR-431 once it is Accepted (to be agreed with Claude-docs); the wizard step question is open with Robert.
+
+Firmware part (Claude-dev), correction of the architect note: restAPI.ino:5041-5042 reports statistics=true since TASK-3941 also when never answered (share != SHARE_OFF). Under decision C it must become share == SHARE_ON with a comment; this needs a firmware build (2.0.2), NVS/settings are unchanged.
 <!-- SECTION:NOTES:END -->
