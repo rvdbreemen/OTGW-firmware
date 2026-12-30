@@ -3,10 +3,15 @@ id: TASK-3955
 title: >-
   Registration consent per device instead of per browser; reg.intro_ok text
   updated in all languages (ADR-430, ADR-431)
-status: To Do
-assignee: []
-created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T15:26:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-30T13:25:00Z'
+updated_date: '2026-12-30T16:56:33Z'
+field_updated_at:
+  status: '2026-12-30T16:56:33.118Z'
+  assignee: '2026-12-30T16:56:33.119Z'
+  content: '2026-12-30T16:56:33.119Z'
 labels:
   - registration
   - webui
@@ -16,6 +21,10 @@ references:
   - docs/adr/ADR-430
   - docs/adr/ADR-431
 priority: high
+workflow_history:
+  - at: '2026-12-30T16:56:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -59,4 +68,13 @@ Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') 
 2026-12-30 15:41 Robert answered A to the coordinator's question about old stored answers: stored answers from before 2.0.2 (old yes and old no) no longer apply; 2.0.2 treats every gateway as unanswered and shows the regular dialog with green/grey. The page and firmware must ignore an old answer from before 2.0.2 (consent epoch, or a one-time reset of statisticsasked+share on update to 2.0.2, or an equivalent; architect/dev/webui design it; no new consent without green except remote telemetry on per ADR-429). Tests: an old yes and an old no are both asked again, grey=no, green=yes, no click=nothing sent and keeps asking.
 
 2026-12-30 16:25 Claude-webui: the key reg.intro_ok is now reg.intro_agree (same approved text, 22 languages), so an older language pack from GitHub Pages cannot show the old consent text.
+
+2026-12-30 Claude-webui: the page part is done, beta.13, lane/claude-3955. It may not go out without the firmware part of Claude-dev: until then the firmware still reports an answer from before 2.0.2.
+- The registration dialog and the registration step of the setup wizard have two buttons, green (agree) and grey (no), no switch and nothing chosen beforehand. No press sends and stores nothing, and the dialog comes back on a next visit. The browser flag of TASK-3941 is gone.
+- The two texts Robert approved are in all 22 languages; the text key is now reg.intro_agree. Claude-ux-designer approved the design of both screens.
+- registration-default-3941.test.mjs is removed, because it checked the rule that is now replaced; registration-answer-3955.test.mjs takes its place.
+- Evidence: registration, language, wizard and remote telemetry page tests 315/315, 0 skipped (17:36 to 17:52, on f7175b7d1). The phone test gives 0/12 on the previous page for the button width and 12/12 now.
+- Not verified: the new answer and wizard tests on the old page (red run still to do for AC5), a build and its image size, a real unit, a screen reader, a gateway with an answer from before 2.0.2.
+- All ACs stay open until the build with the firmware part has been on the bench.
+- Next: firmware sha from Claude-dev, one build with both parts, bench.
 <!-- SECTION:NOTES:END -->

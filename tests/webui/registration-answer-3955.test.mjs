@@ -1,9 +1,9 @@
-// TASK-3941 (Robert 2026-12-29 ~22:35): registration is on by default; an upgraded never-asked unit registers by
-// itself without a click. The opt-out dialog is shown once ever per unit/browser; doing nothing or accepting the
-// default is consent now and on every later firmware upgrade. Only an active opt-out (dialog or Settings, stored as
-// share=off) suppresses registration; Settings on again resumes it.
+// TASK-3955 (Robert 2026-12-30: "C, en blijven vragen tot iemand echt reageert"), replaces the default-on rule of TASK-3941.
+// Only a stored yes registers a gateway. No answer (the card closed, or left alone) sends nothing, also after a reload and an
+// upgrade, and the question stays until this gateway has an answer: green = yes, grey = no. The card opens by itself once per
+// browser session. Settings on and off keep working, and a yes to remote telemetry still registers (ADR-429).
 // Real v2.html/v2.js in headless Chrome, a fake gateway and a fake server. All values are invented.
-// Run: node --test tests/webui/registration-default-3941.test.mjs (OTGW_DATA_DIR = old data/ shows it red)
+// Run: node --test tests/webui/registration-answer-3955.test.mjs (OTGW_DATA_DIR = old data/ shows it red)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startPage, sleep, CHROME } from './lib/page-harness.mjs';
@@ -11,7 +11,6 @@ import { startPage, sleep, CHROME } from './lib/page-harness.mjs';
 const MB = 1024 * 1024, b = (v) => ({ value: v, type: 'b' });
 const FW = '2.0.0-beta.900';
 const FAST = `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 35000 ? 2000 : ms === 20000 ? 1000 : ms === 10000 ? 1500 : ms, ...a); })();`;
-const SLOW_REPORT = `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 35000 ? 1000 : ms === 20000 ? 1000 : ms === 10000 ? 3000 : ms, ...a); })();`;
 
 function gateway(over = {}) {
   const g = Object.assign({ share: 'never', reported: '', keys: true, onboarded: true, psram: true, id: 'abcdefg234', posts: [], server: 201 }, over);
@@ -41,48 +40,65 @@ const click = (h, sel) => h.evalJs(`document.querySelector(${JSON.stringify(sel)
 async function waitFor(fn, ms = 15000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(100); } return !!fn(); }
 async function open(over, script = FAST) { const g = gateway(over), h = await startPage({ api: g.api, collector: () => g.server, beforeScript: script }); return { g, h }; }
 
-test('registration default-on and once-ever opt-out (TASK-3941)', { skip: !CHROME && 'no Chrome' }, async (t) => {
-  await t.test('U1 upgraded never-asked unit registers without a click; the ask shows once and does not return after reload', async () => {
-    const { g, h } = await open({ share: 'never', reported: '2.0.0-beta.800' });
+const OPEN = `(function () { var p = document.getElementById('regAskPop'); return !!p && !p.hidden; })()`;
+const YES = '#regAskPop [data-act="reg-yes"]', NO = '#regAskPop [data-act="reg-no"]';
+const OLD = '2.0.0-beta.800', answers = (g) => g.posts.filter((p) => p.name === 'statistics');
+
+test('only a stored yes registers (TASK-3955)', { skip: !CHROME && 'no Chrome' }, async (t) => {
+  for (const [name, over] of [['never registered', { reported: '' }], ['registered by 2.0.1 without an answer', { reported: OLD }], ['no PSRAM', { reported: OLD, psram: false }]]) {
+    await t.test('U1 no answer, ' + name + ': the card opens by itself and nothing is sent, also after closing, a reload and an upgrade', async () => {
+      const { g, h } = await open(over);
+      try {
+        assert.ok(await h.until(OPEN, 12000), 'the card opens by itself');
+        await h.evalJs(`document.querySelector('main, body').click()`);
+        assert.equal(await h.evalJs(OPEN), true, 'a click elsewhere does not close a card that opened by itself');
+        await click(h, '#regAskPop [data-act="reg-close"]');
+        assert.equal(await h.evalJs(OPEN), false); assert.equal(await h.evalJs(CHIP), true, 'the question stays in the header');
+        g.fw = '2.0.0-beta.901';
+        await h.send('Page.reload');
+        await sleep(1000);
+        assert.ok(await h.until(CHIP, 12000), 'the question is back after a reload');
+        assert.equal(await h.evalJs(OPEN), false, 'same browser session: it does not open by itself again');
+        await sleep(3000);
+        assert.deepEqual(reports(h), [], 'nothing reached the server');
+        assert.deepEqual(answers(g), [], 'no answer is stored'); assert.equal(g.reported, over.reported);
+        await h.evalJs(`sessionStorage.clear()`); await h.send('Page.reload'); await sleep(1000);
+        assert.ok(await h.until(OPEN, 12000), 'a new session: it opens by itself again');
+        assert.deepEqual(h.exceptions, []);
+      } finally { await h.close(); }
+    });
+  }
+  await t.test('U2 green: yes is stored, one report, no question any more; the next version registers by itself', async () => {
+    const { g, h } = await open({ reported: OLD });
     try {
-      assert.ok(await waitFor(() => reports(h).length === 1, 12000), 'automatic registration after upgrade');
-      assert.equal(field(reports(h)[0], 'fw'), FW);
-      assert.ok(await waitFor(() => g.reported === FW), 'stored as reported');
-      assert.ok(await h.until(CHIP, 6000), 'the opt-out ask is shown once');
-      await h.send('Page.reload');
-      await sleep(3500);
-      assert.equal(reports(h).length, 1, 'already registered for this version: nothing more');
-      assert.equal(await h.evalJs(CHIP), false, 'ask is once ever, not again after reload');
+      assert.ok(await h.until(OPEN, 12000)); assert.deepEqual(reports(h), [], 'nothing before the click');
+      await click(h, YES);
+      assert.ok(await waitFor(() => g.reported === FW)); assert.deepEqual(answers(g), [{ name: 'statistics', value: true, source: 'card' }]);
+      assert.equal(reports(h).length, 1); assert.equal(field(reports(h)[0], 'fw'), FW);
+      g.fw = '2.0.0-beta.901'; await h.send('Page.reload');
+      assert.ok(await waitFor(() => g.reported === '2.0.0-beta.901'), 'the upgrade registers');
+      await sleep(2500); assert.equal(reports(h).length, 2); assert.equal(await h.evalJs(CHIP), false);
     } finally { await h.close(); }
   });
-  await t.test('U2 doing nothing is consent: the next firmware version registers by itself, with no second ask', async () => {
-    const { g, h } = await open({ share: 'never', reported: '2.0.0-beta.800' });
+  await t.test('U3 grey: no is stored, nothing is sent and the question does not come back, also after an upgrade', async () => {
+    const { g, h } = await open({ reported: OLD });
     try {
-      assert.ok(await waitFor(() => g.reported === FW), 'current version registered with no click');
-      assert.ok(await h.until(CHIP, 6000), 'ask shown once');
-      g.fw = '2.0.0-beta.901';
-      await h.send('Page.reload');
-      assert.ok(await waitFor(() => reports(h).length === 2, 12000), 'next version registers automatically');
-      assert.equal(field(reports(h)[1], 'fw'), '2.0.0-beta.901');
-      assert.ok(await waitFor(() => g.reported === '2.0.0-beta.901'), 'next reported stored');
-      await sleep(2500);
-      assert.equal(await h.evalJs(CHIP), false, 'the ask is once ever, never per release');
+      assert.ok(await h.until(OPEN, 12000)); await click(h, NO);
+      assert.ok(await waitFor(() => g.share === 'off')); assert.deepEqual(answers(g), [{ name: 'statistics', value: false, source: 'card' }]);
+      g.fw = '2.0.0-beta.901'; await h.evalJs(`sessionStorage.clear()`); await h.send('Page.reload'); await sleep(6000);
+      assert.equal(await h.evalJs(CHIP), false); assert.deepEqual(reports(h), []); assert.equal(g.reported, OLD);
     } finally { await h.close(); }
   });
-  await t.test('U3 an active opt-out in the dialog suppresses registration and the ask', async () => {
-    const { g, h } = await open({ share: 'never', reported: '2.0.0-beta.800' }, SLOW_REPORT);
+  await t.test('U8 the old browser mark of TASK-3941 does not hide the question', async () => {
+    const { h } = await open({ reported: OLD }, FAST + `try { localStorage.setItem('otgw-reg-ask', '1'); } catch (e) {}`);
+    try { assert.ok(await h.until(OPEN, 12000)); assert.deepEqual(reports(h), []); } finally { await h.close(); }
+  });
+  await t.test('U9 the card does not open while the user types', async () => {
+    const { h } = await open({ reported: OLD }, FAST);
     try {
-      assert.ok(await h.until(CHIP, 5000), 'the ask is shown');
-      await click(h, '#regAsk > button');
-      await click(h, '#regAskPop [data-act="reg-toggle"]');
-      await click(h, '#regAskPop [data-act="reg-ok"]');
-      assert.ok(await waitFor(() => g.share === 'off'), 'off is stored');
-      await sleep(4500);
-      assert.deepEqual(reports(h), [], 'an active opt-out suppresses the registration');
-      assert.equal(g.reported, '2.0.0-beta.800', 'reported stays old');
-      await h.send('Page.reload'); await sleep(2500);
-      assert.equal(await h.evalJs(CHIP), false, 'opt-out suppresses the ask too');
-      assert.deepEqual(reports(h), [], 'still nothing after reload');
+      await h.evalJs(`(function () { var i = document.createElement('input'); i.id = 'typing'; document.body.appendChild(i); i.focus(); })()`);
+      await sleep(5000); assert.equal(await h.evalJs(OPEN), false); assert.equal(await h.evalJs('document.activeElement.id'), 'typing');
+      await h.evalJs(`document.getElementById('typing').blur()`); assert.ok(await h.until(OPEN, 8000), 'it opens afterwards');
     } finally { await h.close(); }
   });
   await t.test('U4 a stored opt-out suppresses registration and the ask', async () => {
@@ -92,30 +108,6 @@ test('registration default-on and once-ever opt-out (TASK-3941)', { skip: !CHROM
       assert.deepEqual(reports(h), []);
       assert.equal(g.reported, '2.0.0-beta.800');
       assert.equal(await h.evalJs(CHIP), false);
-      assert.equal(await h.evalJs(`localStorage.getItem('otgw-reg-ask')`), null);
-    } finally { await h.close(); }
-  });
-  await t.test('U6 no-PSRAM board: same default-on, once-ever ask, opt-out and per-upgrade registration; no telemetry card', async () => {
-    const { g, h } = await open({ share: 'never', reported: '2.0.0-beta.800', psram: false });
-    try {
-      assert.ok(await waitFor(() => reports(h).length === 1, 12000), 'no-PSRAM unit registers by itself');
-      assert.equal(field(reports(h)[0], 'psram_mb'), '0');
-      assert.equal(field(reports(h)[0], 'consent'), 'not_possible');
-      assert.ok(await waitFor(() => g.reported === FW), 'current version stored');
-      assert.ok(await h.until(CHIP, 6000), 'opt-out ask shown on no-PSRAM');
-      g.fw = '2.0.0-beta.901';
-      await h.send('Page.reload');
-      assert.ok(await waitFor(() => reports(h).length === 2, 12000), 'next version registers on no-PSRAM');
-      assert.equal(field(reports(h)[1], 'fw'), '2.0.0-beta.901');
-      await sleep(2000);
-      assert.equal(await h.evalJs(CHIP), false, 'ask is once ever on no-PSRAM too');
-      assert.ok(await h.until(`!!document.querySelector('.connsum')`, 20000));
-      await h.evalJs(`document.querySelector('button.seg[data-page="settings"]').click()`);
-      assert.ok(await h.until(`document.querySelectorAll('#setRail .rail-item').length > 0`, 20000));
-      await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="system"]').click()`);
-      assert.ok(await h.until(`!!document.getElementById('setcard-reg')`, 20000), 'registration card alone');
-      assert.equal(await h.evalJs(`!!document.getElementById('setcard-rtel')`), false, 'no remote telemetry card on no-PSRAM');
-      assert.equal(await h.evalJs(`!!document.getElementById('rtelSwitch')`), false, 'no telemetry switch on no-PSRAM');
     } finally { await h.close(); }
   });
   await t.test('U7 no-PSRAM stored opt-out suppresses; Settings on resumes', async () => {

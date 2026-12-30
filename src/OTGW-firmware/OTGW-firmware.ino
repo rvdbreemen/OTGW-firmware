@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.2-beta.12
+**  Version  : v2.0.2-beta.13
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
