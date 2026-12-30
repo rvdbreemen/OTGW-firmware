@@ -5138,5 +5138,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-30T14:37:00+01:00"
+  },
+  {
+    "id": "bug-8715",
+    "timestamp": "2026-12-30T19:54:00+01:00",
+    "error_message": "The self-tune lowers a heating curve that is right in a house with a night setback in PWM on a gas boiler",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "After a setback the room is above its target for hours and SAT asks for no heat. Once the 4 hours of ADR-412 were over, satTuneTickReason() counted these ticks, with a request far below the curve.",
+    "fix": "TASK-3948 (ADR-434): a tick does not count when the room is more than 0.3 C above the target and SAT's own CH is off; own reason no_demand, checked last.",
+    "tags": [
+      "sat",
+      "self-tune",
+      "setback",
+      "pwm"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30T19:54:00+01:00"
   }
 ]

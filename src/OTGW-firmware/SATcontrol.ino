@@ -7815,6 +7815,7 @@ static const char* satTuneReasonName(uint8_t r)
     case SATT_NO_ROOM:       return PSTR("no_room");
     case SATT_DIAG_EVENT:    return PSTR("diag_event");
     case SATT_TARGET_CHANGE: return PSTR("target_change");
+    case SATT_NO_DEMAND:     return PSTR("no_demand");
     default:                 return PSTR("no_ticks");
   }
 }
@@ -7838,7 +7839,10 @@ static uint8_t satTuneTickReason(const SatTuneTickIn& in)
   // A NaN error (no room temperature) is not "under the target": the exclusion stays.
   if (!pwmGas && !(in.relMod > minMod) && !(isfinite(in.error) && in.error > SAT_CT_PHASE_BAND_C)) return SATT_MIN_MOD;   // also true when relMod is NaN
   if (in.roomLost)                              return SATT_NO_ROOM;   // Sergeant D entry 225 (Q-1525a A), TASK-1559
-  if (in.settling)                              return SATT_TARGET_CHANGE;   // last: its counter shows only what this rule costs (TASK-3575)
+  if (in.settling)                              return SATT_TARGET_CHANGE;   // after the others: its counter shows only what this rule costs (TASK-3575)
+  // TASK-3948 (ADR-434, register entries 714 and 718): the room is too warm and SAT asks for no heat (PWM pause, cold cutoff, band pause), as in a night setback.
+  // The low request then comes from the room, not from the curve. Not on the flame: a PWM pulse that waits for its ignition is heat demand.
+  if (!in.chOn && isfinite(in.error) && in.error < -SAT_CT_NO_DEMAND_C) return SATT_NO_DEMAND;   // last, for the same reason
   return SATT_NONE;
 }
 
