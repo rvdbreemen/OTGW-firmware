@@ -29,11 +29,11 @@ the row itself is.
 Ranking: query words in the heading, then query words found as whole words, then newer date, then
 register order, file name and line.
 
-SAT supersede marks come from the SUPERSEDES pattern of sat_corrections_index.py, applied to the
-heading and the body of later entries. "Named by later entries" lists other references. No mark
+SAT supersede marks come from replacements() in sat_corrections_index.py, applied to the heading and
+the body of later entries. "In part" means that the rest of the older entry can still stand. "Named by later entries" lists other references. No mark
 does NOT prove that an entry is still in force: wording such as "narrows entry N" is not read as
 superseding. Read the later entries that name it. The mark is a text match, so it can also be wrong
-the other way: "no later entry changes entry N" matches too. Check the later entry before relying on it.
+the other way. Check the later entry before relying on it.
 
 Dates: --date matches any ISO date in the record and the date of its nearest dated heading (SAT: the
 date the index takes). Shown and sorted on: a date at the start of the record, else the heading's,
@@ -88,7 +88,7 @@ class Record:
         self.scope = heading if scope is None else scope  # the part of the headings that is searched
         self.dates = list(dates)                          # every date --date matches
         self.date = date or max(self.dates, default="")   # the one shown and sorted on
-        self.superseded_by, self.named_by = [], []
+        self.superseded_by, self.replaced_in_part_by, self.named_by = [], [], []
         self.source = ""
 
     def haystack(self):
@@ -136,11 +136,13 @@ def parse_sat(path):
         records.append(record)
         by_id[num] = record
     for num, title, body in entries:
-        replaced = referenced(sci.SUPERSEDES, title, num) | referenced(sci.SUPERSEDES, body, num)
+        replaced, in_part = sci.replacements(title, body, num)
         named = referenced(ENTRY_REF, title, num) | referenced(ENTRY_REF, body, num)
-        for target in sorted(replaced | named):
+        for target in sorted({*replaced, *named}):
             if target in by_id:
-                bucket = by_id[target].superseded_by if target in replaced else by_id[target].named_by
+                old = by_id[target]
+                bucket = (old.replaced_in_part_by if target in in_part
+                          else old.superseded_by if target in replaced else old.named_by)
                 bucket.append(num)
     return records
 
@@ -328,6 +330,8 @@ def render(record, words, full):
     head = " ".join(x for x in (f"[{record.register}]", name, date, record.source) if x)
     if record.superseded_by:
         head += "  ** CORRECTED/SUPERSEDED by entry " + ", ".join(map(str, record.superseded_by)) + " **"
+    if record.replaced_in_part_by:
+        head += "  ** CHANGED OR CORRECTED IN PART by entry " + ", ".join(map(str, record.replaced_in_part_by)) + " **"
     title = " ".join(record.title.split())
     where = f"{record.path.name}:{record.line}"
     if record.named_by and not full:
