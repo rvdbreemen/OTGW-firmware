@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 19:54'
-updated_date: '2026-12-30T20:16:00Z'
+updated_date: '2026-12-30T20:19:00Z'
 labels:
   - sat
   - logging
@@ -56,4 +56,6 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 2026-12-30 20:12 correction: the note that the override-list extension may also fill <label>/override/HA is provisional and waits for Robert's answer to Q20 (DM 1587926129128247439). Q20 pending: keep the override-list extension/extra MQTT override publication in a separate commit/feature flag until Q20; the log line/star may proceed. If Q20=A the earlier note stays; if B only log/page/REST without MQTT/HA override topic.
 
 2026-12-30 20:16 Q20 = A (Robert, DM 1587927002004852980): the override list may also fill <label>/override on MQTT/HA override sensors (e.g. Toutside without an outside sensor); the main value Toutside/HA-main and SAT stay untouched. Commit 2 (MsgID 27 in the override list) may be built/committed now; commit 3 (56/57) still waits for Q21/ADR-438.
+
+2026-12-30 20:18 Claude-dev's refined star rules (agreed): (1) A after a changed question gets '*' only if the gateway changed the type (Read->Write); otherwise no star (MsgID 0/CH= case); (2) R gets '*' only if R differs from T; (3) Write-Ack on A never '*'; (4) A without B on the fixed list = 27 and 9 (value != 0; 9 comes from TT=/TC=); 56/57 not; 27 not with an own sensor, also not on R27. One function decides if a line is an override; log and list use the same function.
 <!-- SECTION:NOTES:END -->
