@@ -19817,15 +19817,14 @@
           "Keep offering the dialog until the gateway has a stored answer.",
           "Read the answer from the gateway, not from the browser.",
           "Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.",
-          "Say in the dialog what is sent, and where the choice can be changed.",
-          "Say in the dialog that a registration has already been sent, when that happened without an answer."
+          "Say in the dialog what is sent, and where the choice can be changed."
         ],
         "must_not": [
           "Send, or store an answer, because the user closed the dialog, skipped the step in the wizard or did nothing.",
           "Choose an answer for the user beforehand, in the dialog or in the wizard.",
           "Read statistics without statisticsasked.",
           "Offer the dialog again after an answer, also not because of an update.",
-          "Remove registrations of versions older than 2.0.1-beta.2, or of versions with this change, in the removal of point 9.",
+          "Remove a registration that 2.0.2 or a later version sent, in the removal of point 9.",
           "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
         ],
         "exceptions": [
