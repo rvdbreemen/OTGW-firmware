@@ -7,6 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T15:15:00Z'
+updated_date: '2026-12-30T18:42:00Z'
 labels:
   - i18n
   - webui
@@ -64,4 +65,6 @@ Robert asks (2026-12-30) to put nl, de and el on GitHub Pages too (now local in 
 - After that run both commits were moved to a newer dev; the changed lines are the same, and only the light tests were repeated.
 - Not verified: the build, the size of LittleFS, a real unit, the real Pages route. All ACs stay open for that.
 - Order for the release: the packs of nl, de and el must be on GitHub Pages before the release is public (ADR-436). The push to gh-pages is for OMP.
+
+2026-12-30 18:42 Claude-webui: after the 52f576367 landing, nl/de/el are no longer in the image. So ANY public beta from dev needs the nl/de/el packs on GitHub Pages before it comes out, not only the final release; otherwise those users see English.
 <!-- SECTION:NOTES:END -->
