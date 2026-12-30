@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:36'
-updated_date: '2026-12-30T20:36:00Z'
+updated_date: '2026-12-30T20:41:00Z'
 labels:
   - sat
 milestone: 2.0.3
@@ -24,3 +24,9 @@ Follow-up of TASK-3948 (Claude-dev, 2026-12-30, read on 6f3481092, nothing run).
 <!-- AC:BEGIN -->
 - [ ] #1 After the decision (A or B): on the first start of the new version the slope is reset once as decided, the window is cleared and the reset is in the step list; a user-set slope is kept under A.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 20:41 Robert decided (DM 1587933148057043060; his decision, not Sergeant D): 2.0.2 gets a one-time reset of the curve to the default 2.0 with the window emptied. Claude-dev makes a new production commit on top of release/2.x 6f3481092 (old commit is not rewritten); new build 2.0.2+, new 75-min soak, gh-pages v2.0.2 regenerated for the new SHA/app/fs after soak, release notes mention the reset.
+<!-- SECTION:NOTES:END -->
