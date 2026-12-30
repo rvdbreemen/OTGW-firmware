@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T15:36:00Z'
+updated_date: '2026-12-30T16:17:00Z'
 labels:
   - registration
   - tooling
@@ -36,4 +36,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 15:44: delete on the firmware version recorded in the row, not on the creation date. Release notes of 2.0.2: state that even users who said no earlier get the question again.
 
 2026-12-30 16:35 Robert answered interactively '2. Ja, akkoord met wissen van registraties van voor 2.0.2.' Approval for deleting all registrations from before 2.0.2: execution AFTER the 2.0.2 release; prepare the plan and server access now.
+
+2026-12-30 ~17:15 Robert gave explicit approval in DM 1587866671874572421: 'Publicatie van 2.0.2 is expliciet hierbij gegeven. Met verwijdering van server-registraties van alles pre-2.0.2, behalve de Remote Telemetry. Het gaat alleen om de unit registratie, omdat daar iets fout gegaan was in verkrijgen van toestemming.' Server deletion: only unit registrations from before 2.0.2; Remote Telemetry excluded; execution after the 2.0.2 release. Release approval for 2.0.2 is given (recorded with the release preparation); the release still waits for green lanes + build/bench/soak.
 <!-- SECTION:NOTES:END -->
