@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T16:31:00Z'
+updated_date: '2026-12-30T16:32:00Z'
 labels:
   - registration
   - tooling
@@ -59,4 +59,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:30-16:31 backend rule (Robert + ADR-437): never trust dates from the unit; the backend fills registration date and end date. A record without dates: firmware version < 2.0.2 -> registration date = backend now (or the existing record created), end date = 2027-02-01; firmware version >= 2.0.2 -> registration date = now, end date = registration date + 2 years. The ROW's firmware version decides, not the missing dates alone (a pre-backfill row or a 2.0.1 row sent after the release misses the dates too and must not get 2 years). An existing pre-2.0.2 record (end date 2027-02-01) that receives a clean registration from 2.0.2+ gets its dates updated to now + 2 years. Remote Telemetry always out. Test all four cases in processing + daily cleanup + backfill; no delete on the NAS without coordinator/Robert check.
 
 2026-12-30 16:31 Robert (16:29Z): 'Bij herregistratie op een later tijdstip werkt de backend dan ook de datums bij, als die het ontvangt van de units.' A new registration received from an existing gateway sets on that record registration date = receipt time and deletion date = +2 years, and the gateway counts again. A pre-2.0.2 report gets end date 2027-02-01; only 2.0.2+ gives +2 years. Unit dates are never trusted.
+
+2026-12-30 16:32 Claude-architect ADR-437 (lane/claude-adr-437 56c2dbb88, Proposed, replaces cba1a66ba): a report from 2.0.2 or later updates the registration of a known gateway: registration date = receipt, deletion date = +24 months, and the gateway counts again. A pre-2.0.2 report always gets 2027-02-01. The version chooses the date, not the missing date; unit dates are ignored. Architect's reading: the new report REPLACES the values (no older row of that gateway remains), in one transaction; a 2.0.1 report after a clean registration does not change that registration. Risk noted: reporting works without login, so anyone knowing an ID can overwrite a registration.
 <!-- SECTION:NOTES:END -->
