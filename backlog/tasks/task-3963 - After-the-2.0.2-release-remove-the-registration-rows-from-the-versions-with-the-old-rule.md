@@ -1,12 +1,12 @@
 ---
 id: TASK-3963
 title: >-
-  After the 2.0.2 release: remove the registration rows from the versions with
-  the old rule
+  After the 2.0.2 release: remove ALL registrations from before 2.0.2 from the
+  server and start clean
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T14:23:00Z'
+updated_date: '2026-12-30T14:39:00Z'
 labels:
   - registration
   - tooling
@@ -25,3 +25,9 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 <!-- AC:BEGIN -->
 - [ ] #1 The registration rows written by 2.0.1-beta.2 to v2.0.1 and by 2.0.2 betas without the fix are identified and removed after the 2.0.2 release, with Robert's separate approval for the deletion.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 15:39 Robert simplified the approach ('En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?'): this task is broadened from the old-rule rows to ALL registrations from before 2.0.2, including rows from devices that clicked earlier; also copies/backups per ADR-328 where present; check what the server and derived collections contain. After that the start is clean: every gateway sees the normal dialog. Robert is asked for approval of the deletion itself as a separate action. The earlier answer B (only old-rule versions) is replaced.
+<!-- SECTION:NOTES:END -->
