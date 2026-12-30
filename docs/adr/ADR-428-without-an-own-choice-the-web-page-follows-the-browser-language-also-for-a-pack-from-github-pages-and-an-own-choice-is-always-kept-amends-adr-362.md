@@ -13,6 +13,7 @@ related:
   - "ADR-219"
   - "ADR-318"
   - "ADR-362"
+  - "ADR-436"
 topics:
   - "web-ui"
   - "i18n"

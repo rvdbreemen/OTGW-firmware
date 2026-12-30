@@ -16,6 +16,8 @@ superseded_by: null
 
 Accepted, 2026-06-01.
 
+Addition of 2026-12-25 (decision point 5): two fields in the answer of the overrides address show that the control changed. Status and the rest unchanged. Robert, typed in the coordinator session, 2026-12-25 15:50 (2026-12-25T14:50:28Z): "When pr750 is ready and stable. You may merge it."
+
 ## Context
 
 ### Problem statement
@@ -62,6 +64,15 @@ Introduce an additive, per-message-ID **override-state store** that records the 
    - MQTT/HA: retained `<base>/<label>/override` published from the periodic path, with JIT HA discovery (`streamOverrideSensorDiscovery` in `MQTTHaDiscovery.cpp`); the existing `Toutside_override` number-entity `stat_t` is retargeted to the override state topic so it reflects the injected value.
 
 6. **Storage shape.** `OTOverrideEntry_t { uint8_t id; uint8_t kind; float value; uint32_t lastSeen; }` × `OVERRIDE_STORE_MAX = 11` ≈ 132 bytes static, with `recordOTOverride()` / `isOTOverrideActive()` helpers (linear find-or-allocate scan). Platform-neutral; no `#ifdef` needed for the store itself.
+
+**Addition of 2026-12-25 (GH #737, PR #750): the answer also says whether the control changed.** A program that sends TT= or TC= can keep the wrong idea of the state when another program sends a command, or when the gateway restarts. `GET /api/v2/otgw/overrides` therefore has two more fields. The list `overrides` stays as it is.
+
+- `boot_id`: a random number, drawn once at each start of the gateway, as 8 hexadecimal digits.
+- `control_revision`: a counter in memory that starts at 0. It goes up for an accepted TT= or TC= command, a change of the gateway mode, a restart of the PIC, an accepted GW= command on the PIC, GW=R on OT-Direct, and, since 2.0.0-beta.1028, when the thermostat ends a TT= or TC= (somebody turns it, or it is gone). The OTGW32 decides that end itself. On the Original OTGW the PIC decides it and does not report it, so the gateway follows the messages between the thermostat and the PIC; it can then count once too often, and with PS=1 it does not see another setpoint on the thermostat.
+
+A program compares both fields with the last answer. When one of them differs, it reads the state again. The counter does not say who sent a command, or that the boiler or the PIC has carried it out. On the PIC a command counts when it goes into the queue, so the program checks again after a few seconds.
+
+A change of mode is stored first and counted after that. A program can then check once too often, but it does not see the new count with the old mode.
 
 ## Alternatives Considered
 

@@ -1,4 +1,4 @@
-# OTGW-firmware v2.0.1
+# OTGW-firmware v2.0.2
 
 [![Join the Discord chat](https://img.shields.io/discord/812969634638725140.svg?style=flat-square)](https://discord.gg/zjW3ju7vGQ)
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
@@ -8,7 +8,7 @@
 
 - Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0), the latest stable 1.x release, and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/release/1.x) (the `release/1.x` branch; `otgw-1.x.x` is the 1.x maintenance line).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.1 is the current stable release (v2.0.1); read the [release notes of v2.0.1](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.1).
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.2 is the current stable release (v2.0.2); read the [release notes of v2.0.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2).
 
 > **v2.0.0 is the first stable release of the 2.x firmware.** It runs on the ESP32-S3 only. It has had alpha and beta testing on a group of units, a full evaluation of the release candidate and, before the publication, a 75-minute soak on the release binary and field proof on beta.1044. Save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) first, including the known issues. The release notes are also in [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md), and the whole 2.0.0 line is in [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md).
 >
@@ -63,15 +63,16 @@ Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with i
 
 ---
 
-## What's New in v2.0.1
+## What's New in v2.0.2
 
-Version 2.0.1 is a patch release on top of v2.0.0: bug fixes and small improvements, no new features, no breaking changes. See [docs/releases/RELEASE_NOTES_2.0.1.md](docs/releases/RELEASE_NOTES_2.0.1.md).
+Version 2.0.2 is a patch release on top of v2.0.1: the remaining EU web UI languages, and fixes and small improvements; no breaking changes. See [docs/releases/RELEASE_NOTES_2.0.2.md](docs/releases/RELEASE_NOTES_2.0.2.md).
 
-- **PS=1 summary**: connected flags stay true (TASK-3938).
-- **SAT**: a warning when the thermostat stops sending MsgID 1 and the setpoint does not reach the boiler (TASK-3911); beta notice and simulation question (TASK-3861).
-- **Web UI**: Remote telemetry and Gateway registration are one card, and the "Experimental" label is gone (TASK-3940); Gateway registration is default on for all units with a once-ever opt-out dialog, an opt-out in Settings, and registration again on every upgrade unless opted out (TASK-3941); Home room temperature (TASK-3826); setup wizard focus (TASK-3830).
-- **Fixes**: TC=0 on push off (TASK-3903), 32-bit flow delta (TASK-3874), GW= readback (TASK-3919), refused commands reported (TASK-3904), build.bat exit codes (TASK-3829), flash scripts Ethernet MAC (TASK-3814).
-- **Tooling**: test tooling improvements (TASK-3888, TASK-3845).
+- **Web UI languages**: the remaining EU language packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) plus es, pt, da, as remote packs from GitHub Pages (TASK-3933, TASK-3934); nl, de and el move to GitHub Pages too (TASK-3969).
+- **Web UI**: the heating curve card explains the self-tune and offers a reset (TASK-3949); Home and the graph show the outside temperature that SAT uses while SAT is on (TASK-3917); board names read "Original OTGW" everywhere (TASK-3953, TASK-3967).
+- **SAT**: the curve self-tune does not count no-demand ticks as too warm when the room is more than 0.3 C above the target (TASK-3948); a PWM pause sends CH=0 with the calculated setpoint when it is not delivered (TASK-3945).
+- **Registration**: an explicit dialog per device with a green "Akkoord met registratie" and a grey "Nee, geen registratie voor statistieken" button; only after green is registration sent; old answers from before 2.0.2 no longer count (TASK-3955, ADR-430, ADR-431). `GET /api/v2/settings`: `statistics` is now true only after a yes; in 2.0.1 it was also true for a gateway that was never asked; an answer from before 2.0.2 reads as not asked (`statistics` and `statisticsasked` both false).
+- **Fixes**: the USB-serial `IO 11 is not set as GPIO` line flood is gone (GH #754, TASK-3950); the Arduino core error lines are left out of the image and our own boot lines are printed directly (TASK-3799, ADR-389); a failed safeboot upload reports bytes sent and duration (TASK-3379); the restart counter and log stay when the unit is short of memory during a filesystem update (TASK-3385).
+- **Upgrade on DIYLESS board mode**: USB only - v2.0.1 refuses the web-Reboot (GH #738 comment 8218611428; only that button is tested).
 
 ## What's New in v2.0.0
 
@@ -203,7 +204,7 @@ For the full setup, see [Enabling SAT](docs/manuals/en/ch05-sat-thermostat.md#53
 
 When SAT is enabled and MQTT is configured, Home Assistant receives:
 
-- A `climate` entity with target temperature control and heat/off mode selection
+- A `climate` entity with target temperature control and presets; the mode (off, heat, cool) is read-only
 - 40+ sensor and binary_sensor entities for SAT state, diagnostics, and settings
 - BLE sensor entities (ESP32 only): temperature and humidity per sensor
 
@@ -352,6 +353,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
+| Release notes 2.0.2 | [docs/releases/RELEASE_NOTES_2.0.2.md](docs/releases/RELEASE_NOTES_2.0.2.md) and [release v2.0.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) |
 | Release notes 2.0.1 | [docs/releases/RELEASE_NOTES_2.0.1.md](docs/releases/RELEASE_NOTES_2.0.1.md) and [release v2.0.1](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.1) |
 | Release notes 2.0.0 | [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md) and [release v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) |
 | Complete changelog of the 2.0.0 line | [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md) |

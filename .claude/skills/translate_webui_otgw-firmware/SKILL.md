@@ -32,7 +32,7 @@ Ask once for the native name if you are not sure of it (e.g. Français, Español
    forbidden to run Chrome at all; the page tests and screenshots are yours, one at a time.
 3. **Keep English as the default** with browser-language detection (TASK-1689). Keep product and
    protocol names, MsgIDs, commands and units in English.
-4. Pattern is ADR-219/220/221 (t() helper, i18next v4 JSON, gzipped on LittleFS). Adding a
+4. Pattern is ADR-219/220/221 (t() helper, i18next v4 JSON, fetched from GitHub Pages since ADR-436). Adding a
    language needs no new ADR.
 5. Work in a lane worktree from `origin/dev` (`docs/guides/worktrees.md`); take the backlog task
    first (`backlog task edit <n> -s "In Progress" -a @claude`).

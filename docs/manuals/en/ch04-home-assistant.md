@@ -290,7 +290,7 @@ Two climate entities are published:
 - Thermostat climate: shows the current room temperature, the active setpoint, and allows setting a new target temperature from the HA dashboard.
 - DHW climate: exposes domestic hot water control as a climate entity.
 
-If SAT is enabled, the thermostat climate is the SAT-driven one and supports mode and preset selection.
+If SAT is enabled, the thermostat climate is the SAT-driven one and supports preset selection. The mode on the card is read-only: SAT has its own switch entity.
 
 ##### HVAC mode and action (off / heat / cool)
 
@@ -305,6 +305,13 @@ The thermostat climate entity supports the HVAC modes `off`, `heat`, and `cool`.
 - `hvac_action` follows the slave (boiler) actual bits: `cooling` when the cooling bit is set, `heating` when the central-heating bit is set, `idle` otherwise, and `off` when no thermostat is connected.
 
 The mode is reflective: the firmware mirrors state, it does not command the thermostat. The thermostat owns heat/cool switching. Note that `hvac_action` derives from the central-heating and cooling status bits, not the flame, so a domestic-hot-water draw does not read as heating.
+
+**The card shows Off without a thermostat, also while SAT heats.** In a setup without a thermostat on the OpenTherm bus, `hvac_mode` and `hvac_action` are both `off`, so the card shows Off. This is by design. SAT keeps working, and with SAT enabled the target and room temperature on the card are correct. Do not use `hvac_mode`, `hvac_action` or `thermostat_connected` in an automation to see whether the house is being heated in such a setup. Use these topics:
+
+| Topic | Payload | Tells you |
+|---|---|---|
+| `<pub>/sat/active` | `true` / `false` | Whether SAT is in control |
+| `<pub>/centralheating` | `ON` / `OFF` | Whether the boiler reports that it is working for the heating |
 
 Both values are also exposed as two standalone, discoverable Home Assistant sensors (`hvac_mode` and `hvac_action`). They auto-discover on first boot alongside the other non-OT entities, so they appear even if you do not use the climate entity itself.
 

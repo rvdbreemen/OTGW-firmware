@@ -3,13 +3,11 @@ id: TASK-3887
 title: >-
   ADR: the names of the Dallas sensors are in dallas_labels.ini, not in
   settings.json
-status: To Do
+status: In Progress
 assignee:
-  - '@otgw-architect'
+  - '@claude-docs'
 created_date: '2026-12-26T10:30:09Z'
-updated_date: '2026-12-29T19:44:07Z'
-field_updated_at:
-  content: '2026-12-29T19:44:07.886Z'
+updated_date: '2026-12-30T12:23:00Z'
 labels:
   - docs
   - adr
@@ -17,11 +15,12 @@ milestone: m-4
 dependencies: []
 priority: low
 ordinal: 3843000
+field_updated_at:
+  content: '2026-12-29T19:44:07.886Z'
 workflow_history:
   - at: '2026-12-26T10:30:14Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

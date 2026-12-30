@@ -3,6 +3,7 @@
 
     python test/host/test_fs_ota_rtc_snapshot.py                        # FIX and mutants
     python test/host/test_fs_ota_rtc_snapshot.py --old-rev 08f42d625    # plus OLD, before the fix
+    python test/host/test_fs_ota_rtc_snapshot.py --rev-before-3385 13bb59f34   # plus the code before TASK-3385
 
 A filesystem OTA erases the LittleFS partition from its first chunk on; the image it wrote then shipped a
 default settings.ini (until TASK-1920 took it out). A reset before the restore at
@@ -14,7 +15,8 @@ test_fs_ota_rtc_snapshot.cpp is compiled from code extracted out of the revision
   (a host address is not in RTC slow memory); empty before the fix, then the driver's stubs do nothing;
 - the fsCommitTempFile block (helperStuff.ino markers);
 - writeSettings() (settingStuff.ino), its key lines replaced by a stub body;
-- updateRebootCount() (helperStuff.ino), whole.
+- updateRebootCount() (helperStuff.ino), whole;
+- _restoreRuntimeFiles() and the KEEP_LIST code (OTGW-ModUpdateServer-esp32.h), whole (TASK-3385).
 The driver plays the upload server's order of calls; the static cases check that order on the source.
 
 Runtime cases:
@@ -28,6 +30,12 @@ Runtime cases:
   T8  an existing counter and log are not replaced; the snapshot is wiped at boot
   T9  a reset in the middle of the image write: the half-written, full image is formatted, then restored
   T10 a reset after Update.end() of a complete image: no format (the web UI stays), the restore as in T1
+  T15 low heap, so no heap copy (TASK-3385): the counter and the log come back byte for byte from the snapshot
+  T16 a heap copy that was made is not replaced by the snapshot
+  T17 a failed settings write: counter and log are back at once, the snapshot stays and restores the settings at boot
+  T18 a counter and a log written after the restore are not replaced at the next boot
+  T19 low heap and two empty files: they are filled from the snapshot
+  T20 a damaged snapshot fills nothing at the end of the upload
 Static cases, on the source text:
   S1  _handleUploadStart() fills the snapshot after _keepFiles() and before LittleFS.end()
   S2  _handleUploadWrite() arms it after a successful chunk write
@@ -50,23 +58,25 @@ from test_ot_reserved_range import GEN, HERE, REPO, host_cxx_build
 FW = "src/OTGW-firmware/"
 UPD, SET, HELP, HDR, INO = (FW + "OTGW-ModUpdateServer-esp32.h", FW + "settingStuff.ino", FW + "helperStuff.ino",
                             FW + "OTGW-firmware.h", FW + "OTGW-firmware.ino")
-RUNTIME = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14"]
+RUNTIME = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14",
+           "T15", "T16", "T17", "T18", "T19", "T20"]
 STATIC = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]
 OLD_MUST_FAIL = ["T1", "T4", "T6", "T9", "T10", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]
+LOSS_3385 = ["T15", "T17", "T19"]   # exactly these fail on the code before TASK-3385
 
 MUTANTS = [
     ("MB1", "the boot restore treats settings.ini like the counter (only when missing)", UPD,
-     [("    bool need = (i == 0);\n", "    bool need = false;\n")],
-     ["T10"]),   # T1 passes anyway: its half image is formatted first, so settings.ini is missing
+     [("    if (i > 0) {\n", "    if (i > 0 || withSettings) {\n")],
+     ["T10", "T17"]),   # T1 passes anyway: its half image is formatted first, so settings.ini is missing
     ("MB2", "writeSettings() no longer drops the settings slot", SET,
      [("  fsOtaRtcDropSettings();   // TASK-1774: flash now holds newer settings than an armed RTC snapshot\n", "")],
      ["T3", "S5"]),   # T4: a write that never completed keeps the slot either way
     ("MB3", "the boot restore keeps the snapshot (no wipe)", UPD,
-     [("    off += n;\n  }\n  fsOtaRtcWipe();\n}", "    off += n;\n  }\n}")],
-     ["T8"]),
+     [("  fsOtaRtcRestoreSlots(true);\n  fsOtaRtcWipe();\n}", "  fsOtaRtcRestoreSlots(true);\n}")],
+     ["T17", "T8"]),
     ("MB4", "the boot restore skips the CRC check", UPD,
-     [("|| g_fsOtaRtc.crc != fsOtaRtcCrc()) {", ") {")],
-     ["T7"]),
+     [(" && g_fsOtaRtc.crc == fsOtaRtcCrc();", ";")],
+     ["T20", "T7"]),
     ("MB6", "the boot restore does not format a half-written image", UPD,
      [("  if (!g_fsOtaRtc.consistent) {   // the reset came during the image write: that half image takes no write\n",
        "  if (false) {   // the reset came during the image write: that half image takes no write\n")],
@@ -84,6 +94,24 @@ MUTANTS = [
       ("    if (_uploadTarget == UploadTarget::Filesystem) fsOtaRtcArm();   "
        "// TASK-1774: the old filesystem is being erased from here\n", "")],
      ["S2"]),
+    ("MB9", "the end of the upload no longer fills from the snapshot (the code before TASK-3385)", UPD,
+     [("    if (snapshotValid) fsOtaRtcRestoreSlots(false);   "
+       "// TASK-3385: a counter or log that got no heap copy (low heap)\n", "")],
+     LOSS_3385),
+    ("MB10", "the counter and the log are always written from the snapshot", UPD,
+     [("      need = !cur || cur.size() == 0;\n", "      need = true;\n")],
+     ["T16", "T17", "T8"]),
+    ("MB11", "a skipped settings slot does not count for the offset", UPD,
+     [("    off += n;\n", "    if (need || i > 0) off += n;\n")],
+     ["T17"]),
+    ("MB12", "the snapshot is checked after writeSettings(), which has written a new CRC by then", UPD,
+     [("    const bool snapshotValid = fsOtaRtcValid();   "
+       "// before writeSettings(): that drops the settings slot and writes a new CRC\n", ""),
+      ("    if (snapshotValid) fsOtaRtcRestoreSlots(false);", "    if (fsOtaRtcValid()) fsOtaRtcRestoreSlots(false);")],
+     ["T20"]),
+    ("MB13", "the rule for an empty file is gone, only a missing file is filled", UPD,
+     [("      need = !cur || cur.size() == 0;\n", "      need = !cur;\n")],
+     ["T19"]),
 ]
 
 
@@ -150,9 +178,17 @@ def snapshot_block(src):
     return b
 
 
+def upload_slice(src):
+    """_restoreRuntimeFiles() and everything from KEEP_LIST to the heap copies, as members of the driver's struct."""
+    m = re.search(r"^  struct KeepEntry \{.*?^  uint16_t _keepLen\[KEEP_COUNT\] = \{\};\n", src[UPD], re.M | re.S)
+    if not m:
+        raise SystemExit("the KEEP_LIST code was not found")
+    return method_body(src[UPD], r"^  void _restoreRuntimeFiles\(") + "\n" + m.group(0)
+
+
 def defines(src):
     return "\n".join(l for l in src[HDR].split("\n")
-                     if re.match(r"#define (SETTINGS_(TMP_)?FILE|FS_UPDATE_INCOMPLETE_FILE)\s", l))
+                     if re.match(r"#define (SETTINGS_(TMP_)?FILE|FS_UPDATE_INCOMPLETE_FILE|REBOOT_LOG_(LINES|LINE_MAX|FILE_MAX))\s", l))
 
 
 def code(text):
@@ -212,6 +248,7 @@ def export(src, out_dir):
     (out_dir / "helper.inc").write_text(head + block(src[HELP], "fsCommitTempFile") + "\n", encoding="utf-8")
     (out_dir / "snapshot.inc").write_text(head + snapshot_block(src) + "\n", encoding="utf-8")
     (out_dir / "settings.inc").write_text(head + "\n".join(settings_slice(src)) + "\n", encoding="utf-8")
+    (out_dir / "upload.inc").write_text(head + upload_slice(src), encoding="utf-8")
     reboot = function_body(src[HELP], r"^uint32_t updateRebootCount\(\)")
     (out_dir / "rebootcount.inc").write_text(head + "\n".join(reboot) + "\n", encoding="utf-8")
 
@@ -270,6 +307,7 @@ def mutate(src, path, subs, mid):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--old-rev")
+    ap.add_argument("--rev-before-3385")
     ap.add_argument("-q", "--quiet", action="store_true")
     a = ap.parse_args()
     ok = True
@@ -289,6 +327,13 @@ def main():
         print(f"OLD {a.old_rev}: fails {','.join(got) or 'nothing'}"
               f"{'' if not missing else ' -- expected also ' + ','.join(missing)}")
         ok &= not missing
+    if a.rev_before_3385:
+        got = run_variant(f"BEFORE TASK-3385 {a.rev_before_3385}", GEN / "rtcsnap_before3385", sources(a.rev_before_3385),
+                          not a.quiet)
+        good = got == sorted(LOSS_3385)
+        print(f"BEFORE TASK-3385 {a.rev_before_3385}: fails {','.join(got) or 'nothing'}, expected {','.join(LOSS_3385)}: "
+              f"{'ok' if good else 'WRONG'}")
+        ok &= good
     print("RESULT: " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

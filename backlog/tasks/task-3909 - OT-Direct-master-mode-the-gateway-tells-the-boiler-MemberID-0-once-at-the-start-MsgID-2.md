@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T08:24:06Z'
-updated_date: '2026-12-29T20:11:17Z'
+updated_date: '2026-12-29T23:26:32Z'
 field_updated_at:
-  content: '2026-12-29T20:11:17.379Z'
+  content: '2026-12-29T23:26:32.850Z'
 labels:
   - firmware
   - ot-direct
   - github
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/683

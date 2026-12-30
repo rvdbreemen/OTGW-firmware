@@ -76,7 +76,7 @@ The normal image is built with `CORE_DEBUG_LEVEL=0`, and our own two lines are p
 
 1. **Why that function.** `log_e` already ends in the same function in the chip (`esp32-hal-uart.c:1463`). The lines therefore take the same way as today: to USB, and not to the PIC on UART0 (ADR-168).
 2. **The three ADRs.** Where ADR-127, ADR-158 and ADR-201 say that the detection result goes to the USB console with `log_e`, read `esp_rom_printf`. The text of the line stays, without the `[E]` part before it. `/bootdetect.log` does not change.
-3. **The logging of ESP Insights.** The build adds a hook of that service around the print function, although we do not use the service. A small function of our own takes its place (about 1.9 KB, calculated).
+3. **The logging of ESP Insights.** The build adds a hook of that service around the print function, although we do not use the service. The flag alone removes that hook, so we add no function of our own and there is no separate size for it. *Changed on 2026-12-30:* this point first said that a small function of our own takes its place. In the image of 2.0.2-beta.11 (13bb59f) neither the hook (`__wrap_log_printf`) nor its library is left. Robert agreed in direct message 1587883635376263340 ("Q8. A.").
 
 **What a user notices.** Lines such as "[E][Wire.cpp:...] ..." no longer appear on USB. Telnet, the web page, MQTT, our own messages, the text of a crash and the errors of the ESP-IDF libraries stay.
 

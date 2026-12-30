@@ -1,6 +1,6 @@
 // TASK-1764: the header language dropdown (Dutch, English, German, Greek) of the v2 web UI.
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. The fake device serves
-// the packs from the repo-root i18n/ folder (the build stages them into LittleFS as i18n/<lang>.json).
+// the packs from the repo-root i18n/ folder (the harness gives them to the page as GitHub Pages would).
 // Point OTGW_DATA_DIR at an older copy of data/ to see it red.
 //
 // Run: node --test tests/webui/lang-menu.test.mjs
@@ -33,7 +33,7 @@ const EN_KEYS = Object.keys(flatten(EN_OBJ, '', {}));
 const EL_NAV = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'el.json'), 'utf8')).nav;
 const GREEK_NAV = [EL_NAV.home, EL_NAV.sat, EL_NAV.monitor, EL_NAV.settings, EL_NAV.advanced, EL_NAV.credits].join('|');
 
-// The packs live outside data/: serve i18n/<lang>.json like the device does.
+// The packs live outside data/: serve i18n/<lang>.json; the harness answers the GitHub Pages address with it.
 const asset = (p, q, s) => {
   const m = /^\/i18n\/([a-z]+)\.json$/.exec(p);
   if (!m) return false;
@@ -47,7 +47,7 @@ const asset = (p, q, s) => {
 test('el is a supported language and i18n/el.json has exactly the English key set', () => {
   const src = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
   const langs = /var I18N_LANGS = \[([^\]]*)\]/.exec(src)[1].replace(/['"\s]/g, '').split(',');
-  assert.deepEqual(langs, ['en', 'nl', 'de', 'el', 'it']);
+  assert.deepEqual(langs, ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga']);
   const pack = flatten(JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'el.json'), 'utf8')), '', {});
   // TASK-2927: settings.help.<key> texts translate settingsHelp.h (English is in the firmware); settings-help-pack-keys-2927 checks them
   assert.deepEqual(Object.keys(pack).filter((k) => !k.startsWith('settings.help.') || EN_KEYS.includes(k)).sort(), EN_KEYS.slice().sort());
@@ -67,22 +67,22 @@ const MENU = `(function(){ var d = document.querySelector('.headerrow details.la
         bg: getComputedStyle(f).backgroundImage }; }) }; })()`;
 const NAV = `[].map.call(document.querySelectorAll('.switcher .seg b[data-i18n^=\"nav.\"]'), function (b) { return b.textContent; }).join('|')`;
 
-test('header has the language dropdown with five entries and flag files in data/flags', { skip }, async () => {
+test('header has the language dropdown with 22 entries and flag files in data/flags', { skip }, async () => {
   const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` });
   try {
     assert.ok(await h.until(`!!document.querySelector('.connsum')`), 'v2.js started');
     const m = await h.evalJs(MENU);
     assert.ok(m, 'details.lang-menu in the header');
-    assert.deepEqual(m.entries.map(e => e.lang), ['en', 'nl', 'de', 'el', 'it']);
-    assert.deepEqual(m.entries.map(e => e.name), ['English', 'Nederlands', 'Deutsch', 'Ελληνικά', 'Italiano']);
-    assert.deepEqual(m.entries.map(e => e.code), ['EN', 'NL', 'DE', 'EL', 'IT']);
+    assert.deepEqual(m.entries.map(e => e.lang), ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da', 'sv', 'fi', 'cs', 'sk', 'sl', 'hr', 'hu', 'ro', 'bg', 'et', 'lv', 'lt', 'mt', 'ga']);
+    assert.deepEqual(m.entries.map(e => e.name), ['English', 'Nederlands', 'Deutsch', 'Ελληνικά', 'Italiano', 'Español', 'Português', 'Dansk', 'Svenska', 'Suomi', 'Čeština', 'Slovenčina', 'Slovenščina', 'Hrvatski', 'Magyar', 'Română', 'Български', 'Eesti', 'Latviešu', 'Lietuvių', 'Malti', 'Gaeilge']);
+    assert.deepEqual(m.entries.map(e => e.code), ['EN', 'NL', 'DE', 'EL', 'IT', 'ES', 'PT', 'DA', 'SV', 'FI', 'CS', 'SK', 'SL', 'HR', 'HU', 'RO', 'BG', 'ET', 'LV', 'LT', 'MT', 'GA']);
     for (const e of m.entries) {
       assert.equal(e.w, 21); assert.equal(e.h, 14);
       const file = /flags\/([a-z]+\.svg)/.exec(e.bg);
       assert.ok(file, 'flag image for ' + e.lang + ': ' + e.bg);
       assert.ok(fs.existsSync(path.join(DATA, 'flags', file[1])), file[1] + ' exists under data/flags');
     }
-    assert.deepEqual(m.entries.map(e => e.active), [true, false, false, false, false]);
+    assert.deepEqual(m.entries.map(e => e.active), [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]);
     assert.equal(m.entries[0].current, 'true');
     assert.equal(m.code, 'EN');
     assert.equal(m.label, 'Language: English');
@@ -109,7 +109,7 @@ test('choosing Greek stores otgw.lang, switches the nav live without a reload, u
     assert.equal(m.code, 'EL');
     assert.equal(m.label, 'Γλώσσα: Ελληνικά', 'the label word itself is translated');
     assert.match(m.flag, /flags\/gr\.svg/);
-    assert.deepEqual(m.entries.map(e => e.active), [false, false, false, true, false]);
+    assert.deepEqual(m.entries.map(e => e.active), [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]);
     assert.equal(m.entries[3].current, 'true');
     assert.equal(m.entries[0].current, null);
     // and back to English
@@ -140,7 +140,7 @@ test('a late Greek pack does not override a newer English choice', { skip }, asy
   } finally { await h.close(); }
 });
 
-// A pack that cannot be loaded (the device answers 503 twice) keeps the current language and is not stored.
+// A pack that cannot be loaded (every address answers 503) keeps the current language.
 const failEl = (p, q, s) => {
   if (p !== '/i18n/el.json') return asset(p, q, s);
   s.writeHead(503); s.end('busy'); return true;
@@ -150,7 +150,7 @@ test('a Greek pack that fails to load keeps English on the page, and the choice 
   try {
     assert.ok(await h.until(`!!document.querySelector('.connsum') && !!document.querySelector('details.lang-menu')`));
     await h.evalJs(`document.querySelector('details.lang-menu a[lang="el"]').click()`);
-    await new Promise(r => setTimeout(r, 4500));   // first try, 3 s pause, second try
+    await new Promise(r => setTimeout(r, 4500));
     assert.equal(await h.evalJs(NAV), ENGLISH_NAV);
     assert.equal((await h.evalJs(MENU)).code, 'EN');
     assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), 'el', 'the own choice is kept');
@@ -211,6 +211,23 @@ test('an Italian browser without an own choice gets Italian by itself, and nothi
     assert.deepEqual(await h.evalJs('window.__gh.filter(function (u) { return /i18n/.test(u); })'), [], 'and GitHub is not asked for a pack');
   } finally { await h.close(); }
 });
+// TASK-3969 (ADR-436): Dutch was on the gateway. An update keeps the choice; the pack now comes from GitHub Pages.
+for (const packs of ['local', 'offline']) {
+  test(`a Dutch choice of an older version: ${packs === 'local' ? 'Dutch from GitHub Pages' : 'English without internet'}, and the choice stays`, { skip }, async () => {
+    const asked = [], h = await startPage({ packs, asset: (p, q, s) => { if (p.startsWith('/i18n/')) asked.push(p); return asset(p, q, s); }, beforeScript: `try { localStorage.setItem('otgw.lang', 'nl'); } catch (e) {}` });
+    try {
+      if (packs === 'local') assert.ok(await h.until(`document.documentElement.lang === 'nl'`, 15000), 'the page is Dutch');
+      else {
+        for (let i = 0; i < 75 && !h.pagesRequests.length; i++) await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 1000));
+        assert.equal(await h.evalJs(NAV), ENGLISH_NAV); assert.equal((await h.evalJs(MENU)).code, 'EN'); assert.deepEqual(asked, [], 'the gateway is not asked for a pack');
+      }
+      assert.ok(h.pagesRequests.length >= 1, 'GitHub Pages was asked');
+      assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), 'nl');
+      assert.deepEqual(h.exceptions, []);
+    } finally { await h.close(); }
+  });
+}
 test('an Italian browser without internet stays English and works', { skip }, async () => {
   const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` + browserIs(['it-IT'], `Promise.reject(new TypeError('offline'))`) });
   try {
@@ -218,5 +235,21 @@ test('an Italian browser without internet stays English and works', { skip }, as
     assert.equal(await h.evalJs(NAV), ENGLISH_NAV);
     assert.equal((await h.evalJs(MENU)).code, 'EN');
     assert.equal(await h.evalJs(`localStorage.getItem('otgw.lang')`), null);
+  } finally { await h.close(); }
+});
+
+test('language search box filters the 22 entries, scrolls, and Enter selects the first match', { skip }, async () => {
+  const h = await startPage({ asset, beforeScript: `try { localStorage.removeItem('otgw.lang'); } catch (e) {}` });
+  try {
+    assert.ok(await h.until(`!!document.querySelector('.lang-search-input') && !!document.querySelector('details.lang-menu')`));
+    await h.evalJs(`document.querySelector('details.lang-menu summary').click()`);
+    assert.equal(await h.evalJs(`document.querySelector('details.lang-menu').open`), true, 'summary opens it');
+    const sc = await h.evalJs(`(function(){var u=document.querySelector('details.lang-menu ul');return [u.scrollHeight,u.clientHeight];})()`);
+    assert.ok(sc[0] > sc[1], 'the 22-entry list scrolls: ' + JSON.stringify(sc));
+    await h.evalJs(`(function(){var i=document.querySelector('.lang-search-input'); i.value='neder'; i.dispatchEvent(new Event('input'));})()`);
+    const vis = await h.evalJs(`[].slice.call(document.querySelectorAll('details.lang-menu ul li a[data-lang]')).filter(function(a){return !a.closest('li').hidden;}).map(function(a){return a.getAttribute('data-lang');})`);
+    assert.deepEqual(vis, ['nl'], 'neder matches only Nederlands');
+    await h.evalJs(`document.querySelector('.lang-search-input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);
+    assert.ok(await h.until(`localStorage.getItem('otgw.lang')==='nl'`), 'Enter picks the first match');
   } finally { await h.close(); }
 });

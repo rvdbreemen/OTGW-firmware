@@ -40,7 +40,7 @@ function extractFunction(src, name) {
 }
 
 // TASK-3854: the sample store and the helpers of the slot recorder and the merge; absent in an older page.
-const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors']
+const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors', 'outsideFromSat', 'outsidePending']
   .filter((n) => SRC.includes('function ' + n + '(')).map((n) => extractFunction(SRC, n)).join('\n') + '\n';
 
 function load() {
@@ -56,7 +56,7 @@ function load() {
     'function fetch() { var a = answers.shift(); return Promise.resolve(a); }\n' +
     'function applyDialMode() {} function noteSatEnabled(e) { if (e !== undefined) satEnabledLive = !!e; } function applyApplianceToggle() {}\n' +
     'function activeDesign() { return "b"; } function renderA() {}\n' +
-    'function isMonitorVisible() { return false; } function renderGraph() {} function renderHomeFrost() {}\n' +
+    'function scheduleRender() {} function isMonitorVisible() { return false; } function renderGraph() {} function renderHomeFrost() {}\n' +
     [extractFunction(SRC, 'fetchSatStatus'), extractFunction(SRC, 'graphRoomLost'), extractFunction(SRC, 'pushGraphSlot'),
      extractFunction(SRC, 'roomFromSat'), extractFunction(SRC, 'roomThermostat'), extractFunction(SRC, 'roomShown')]
       .concat(/function satFresh\(/.test(SRC) ? [extractFunction(SRC, 'satFresh')] : [])

@@ -4,13 +4,13 @@ title: 'DIYLESS shields on LOLIN S3 Mini: finish support'
 status: To Do
 assignee: []
 created_date: '2026-12-29T17:01:54Z'
-updated_date: '2026-12-29T19:42:08Z'
+updated_date: '2026-12-29T23:26:18Z'
 field_updated_at:
-  content: '2026-12-29T19:42:08.479Z'
+  content: '2026-12-29T23:26:18.178Z'
 labels:
   - combo
   - hardware
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: medium
 type: feature

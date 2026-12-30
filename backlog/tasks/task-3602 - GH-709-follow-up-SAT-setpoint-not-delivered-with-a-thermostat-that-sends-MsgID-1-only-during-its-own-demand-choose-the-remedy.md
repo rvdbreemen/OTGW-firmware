@@ -6,10 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-29T21:37:50Z'
-field_updated_at:
-  content: '2026-12-29T21:37:50.398Z'
-  status: '2026-12-29T21:37:50.397Z'
+updated_date: '2026-12-30T12:52:00Z'
 labels:
   - sat pic gh-709
 milestone: m-4
@@ -17,6 +14,9 @@ dependencies:
   - TASK-3601
 priority: high
 ordinal: 3599000
+field_updated_at:
+  content: '2026-12-29T21:37:50.398Z'
+  status: '2026-12-29T21:37:50.397Z'
 workflow_history:
   - at: '2026-12-24T09:23:35Z'
     checked: {ac: [1]}
@@ -25,7 +25,6 @@ workflow_history:
     status: Done
     checked: {ac: [2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -73,10 +72,14 @@ Sergeant D chose A for release 2.0.1, 2026-12-26, 08:22 local (register entry 70
 2026-12-29 otgw-docs: AC4 ticked. BlueFlame posted the GH #709 reply: comment id 8200632403, 2026-12-29T21:35:41Z, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-8200632403 - thanks JacobLotz, v2.0.0 has the bCsNotDelivered warning, the chosen fix A goes to the next minor release (PWM pause sends CH=0 with the calculated setpoint instead of CS=10 when the thermostat stopped sending MsgID 1 and the setpoint did not reach the boiler; boiler fault stop unchanged), not in 2.0.0, no dates/telemetry numbers.
 
 2026-12-29 otgw-docs: AC5 WAIVED by Robert (DM 2026-12-29 ~23:20 CET), exact words: "waiver: dit is het risico dat we bij Interagas accepteren." AC text: "Before option A is built: recordings show that a boiler with CH=0 stays off when the setpoint is above 10; the notes name the recordings, how many boilers and how long. When a boiler does not stay off, the question goes back to Sergeant D". Risk: a boiler with CH=0 above 10 C may ignite; accepted by Robert for the Intergas Kombi Kompakt HReco 36 case. Follow-up: none (no field-check task; TASK-3945 implements option A with the accepted risk).
+
+2026-12-30 otgw-docs: Robert broadened the AC5 waiver (DM 1587814112795299861, a reply to the coordinator's question 1587810541932515421), verbatim: "1. ja, breder." The 2026-12-29 waiver ("waiver: dit is het risico dat we bij Interagas accepteren.") applies broadly: every PIC gateway where MsgID 1 was ever missing for 120 s while SAT had CH=1. The risk accepted is the same: a boiler with CH=0 above 10 C may ignite.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Done 2026-12-29. AC1 thermostat and boiler recorded (Intergas Comfort Touch, Intergas Kombi Kompakt HReco 36; TASK-3221). AC2 remedy A chosen by Robert (DM ~23:20: "1. A") and Sergeant D entry 708. AC3 follow-up TASK-3945 in 2.0.2 (high, sat,pic). AC4 GH #709 reply by BlueFlame, comment 8200632403 (2026-12-29T21:35:41Z). AC5 WAIVED by Robert ("waiver: dit is het risico dat we bij Interagas accepteren."; risk: boiler with CH=0 above 10 C may ignite; accepted for the Intergas Kombi Kompakt HReco 36; follow-up none).
+
+2026-12-30: the AC5 waiver is broadened by Robert (DM 1587814112795299861: "1. ja, breder."): it applies to every PIC gateway where MsgID 1 was ever missing for 120 s while SAT had CH=1, not only the Intergas Kombi Kompakt HReco 36 case.
 <!-- SECTION:FINAL_SUMMARY:END -->

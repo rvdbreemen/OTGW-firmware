@@ -43,6 +43,10 @@ const SAME_OK = {
   'nl.json': ['step', 'card_title', 'status_label', 'badge_on', 'badge_off'],
   'de.json': ['status_label'],
   'el.json': [],
+  // TASK-3933 phase 2: the natural word for the status label is the English one too
+  'sv.json': ['status_label'],
+  'hr.json': ['status_label'],
+  'mt.json': ['status_label'],
 };
 for (const f of packs) {
   test(f + ': card, badge, status and error keys are translated, not copied from English', () => {

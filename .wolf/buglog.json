@@ -5083,5 +5083,77 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-24T08:50:00+01:00"
+  },
+  {
+    "id": "bug-8724",
+    "timestamp": "2026-12-30T14:52:00+01:00",
+    "error_message": "GitHub #754: USB log full of '__digitalWrite(): IO 11 is not set as GPIO', about 300 lines/s, in OT-Direct master mode with OTDenableslave off",
+    "file": "src/OTGW-firmware/OTDirect.ino",
+    "root_cause": "the thermostat port is never opened in that mode; process() of the OpenTherm library takes a port that was never opened for a broken reception and makes it ready, so otdCloseThermostatPort() (TASK-1728) called end() again on every pass and each end() writes a pin that was never set as an output",
+    "fix": "OTDSlaveLine::process() and end() do nothing on a closed port; the test runs the real library (tests/test_otd_closed_port_3950.py)",
+    "tags": [
+      "ot-direct",
+      "opentherm-library",
+      "usb-log",
+      "fake-with-same-belief",
+      "TASK-3950",
+      "TASK-1728"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30"
+  },
+  {
+    "id": "bug-8725",
+    "timestamp": "2026-12-30T14:52:00+01:00",
+    "error_message": "stall_upload.py --pause 6: the unit answered 200 although it closes after 5 s without data",
+    "file": "OTGW-field-data/_comms/bench-request-3379/stall_upload.py",
+    "root_cause": "the pause started when sendall() returned; Windows still held 3 to 4 s of data in the send buffer, so the unit heard 2.1 to 2.7 s of silence. The check on loopback could not show it",
+    "fix": "wait until SIO_TCP_INFO says that every byte is ACKed, then start the pause, and report the real silence",
+    "tags": [
+      "bench-tool",
+      "tcp",
+      "send-buffer",
+      "loopback",
+      "TASK-3379"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30"
+  },
+  {
+    "id": "bug-8714",
+    "timestamp": "2026-12-30T14:37:00+01:00",
+    "error_message": "GH 709: after a PWM pause the boiler keeps a control setpoint of 10 C, because the thermostat stopped sending MsgID 1",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "a PIC gateway puts CS= only into a MsgID 1 frame that the thermostat sends; the PWM pause sent CS=10, and that was the last value the boiler received",
+    "fix": "on a gateway where the setpoint did not reach the boiler before, the control tick sends CH=0 and then the calculated setpoint in a PWM pause. Lesson: change only what is sent (pattern of the frost guard, ADR-381); a first version changed fFinalSetpoint, and a lot of code reads its 10 as heating off",
+    "tags": [
+      "sat",
+      "pwm",
+      "pic",
+      "msgid1",
+      "TASK-3945"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30T14:37:00+01:00"
+  },
+  {
+    "id": "bug-8715",
+    "timestamp": "2026-12-30T19:54:00+01:00",
+    "error_message": "The self-tune lowers a heating curve that is right in a house with a night setback in PWM on a gas boiler",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "After a setback the room is above its target for hours and SAT asks for no heat. Once the 4 hours of ADR-412 were over, satTuneTickReason() counted these ticks, with a request far below the curve.",
+    "fix": "TASK-3948 (ADR-434): a tick does not count when the room is more than 0.3 C above the target and SAT's own CH is off; own reason no_demand, checked last.",
+    "tags": [
+      "sat",
+      "self-tune",
+      "setback",
+      "pwm"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30T19:54:00+01:00"
   }
 ]

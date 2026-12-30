@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.1
+**  Version  : v2.0.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -495,7 +495,8 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bPushRefused           = false;  // the thermostat keeps its own setpoint >= 5 min after a TC= push (status only, TASK-1343)
   uint8_t  iShVerdict             = 0;      // the boiler's answer to SAT's MsgID 57 write (SH=): 0 unknown, 1 accepted (Write-Ack), 2 rejected (Data-Invalid), 3 unsupported (Unknown-DataID, TASK-3003); transient, never persisted (TASK-1412.13, entry 252)
   bool     bPm25NoSlot            = false;  // SAT needs MsgID 25 on a PIC board (the thermostat does not read it) but sees no alternative slot, or its last PM=25 went unanswered; on OT-Direct: otdFlowReadHasNoSlot() (ADR-383); status only, transient (TASK-1653)
-  bool     bCsNotDelivered        = false;  // PIC board: SAT holds CH=1 and a CS of 8 C or more, but no MsgID 1 frame went to (R) or came from (B) the boiler for 120 s, so its setpoint does not reach the boiler (a thermostat that sends MsgID 1 only during its own demand, GH 709); status only, transient (TASK-3601)
+  bool     bCsNotDelivered        = false;  // PIC board: SAT holds CH=1 and a CS of 8 C or more, but no MsgID 1 frame went to (R) or came from (B) the boiler for 120 s, so its setpoint does not reach the boiler (a thermostat that stops sending MsgID 1 while it still asks for heat, GH 709); transient; it also sets bCsNotDeliveredSeen (TASK-3601, TASK-3945)
+  bool     bCsNotDeliveredSeen    = false;  // TASK-3945 (GH 709, register entry 708 option A): the delivery watch above fired at least once since SAT was enabled; the PWM pause then sends CH=0 with the calculated setpoint instead of CS=10; RAM only: cleared by a restart and when SAT stops for good (switched off, safety trip), kept through a hand-back that SAT resumes from
   uint32_t iCsBusFrameMs          = 0;      // TASK-3601: millis() of the last MsgID 1 R or B frame (processOT); 0 = none since boot
   uint32_t iCsWatchSinceMs        = 0;      // TASK-3601: millis() when the delivery watch started; 0 = not watching
   uint32_t iPm25Sent              = 0;      // PM=25 SAT queued itself for a thermostat that does not read MsgID 25 (TASK-1653)
@@ -628,7 +629,7 @@ struct SATSection {
   float    fFlameOffOffset    = 18.0f;  // Flame-off hold offset above return temp during PWM (Python flame_off_setpoint_offset_celsius=18.0): primes the boiler for fast, clean re-ignition
   bool     bWindowDetection   = false;  // Enable window open detection via MQTT
   uint16_t iWindowMinOpenSec  = 60;     // Minimum seconds window must stay open before action
-  bool     bOvershootProtection = true; // PWM ON-phase CS override: return+offset hold then flow-offset (thermo-nova overshoot_protection; TASK-1268). The OFF phase sends CS=10 with or without it (Sergeant D entry 230, TASK-1412.6)
+  bool     bOvershootProtection = true; // PWM ON-phase CS override: return+offset hold then flow-offset (thermo-nova overshoot_protection; TASK-1268). The OFF phase sends CS=10 with or without it (Sergeant D entry 230, TASK-1412.6; one exception: bCsNotDeliveredSeen, TASK-3945)
   float    fFlowOffset        = 2.0f;   // Continuous mode: max setpoint drop from boiler temp
   float    fTargetTempStep    = 0.5f;   // Target temperature UI step size (0.1-1.0)
   float    fMinPressure       = 0.8f;   // Pressure alarm: minimum bar

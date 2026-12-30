@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-430"
 ---
 # ADR-020: Dallas DS18B20 Temperature Sensor Integration
 

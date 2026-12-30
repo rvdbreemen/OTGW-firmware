@@ -4,12 +4,12 @@ title: 'Remote telemetry: send a backlog faster'
 status: To Do
 assignee: []
 created_date: '2026-12-26T07:32:20Z'
-updated_date: '2026-12-29T19:44:06Z'
+updated_date: '2026-12-29T23:26:24Z'
 field_updated_at:
-  content: '2026-12-29T19:44:06.246Z'
+  content: '2026-12-29T23:26:24.257Z'
 labels:
   - telemetry
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3838000

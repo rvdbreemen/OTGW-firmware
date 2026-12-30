@@ -713,6 +713,13 @@ static float satFrostLiftCS(float own)
   const float maxSp = satEffectiveMaxSetpoint();
   return (maxSp < SAT_FROST_CS_C) ? maxSp : SAT_FROST_CS_C;
 }
+// What SAT asks the boiler for now, to compare with MsgID 1 on the bus. TASK-3945 (entry 708, option A): on a marked gateway the PWM pause sends the
+// calculated setpoint while fFinalSetpoint keeps the 10 of a pause, so there the last CS= that went out is compared.
+static float satAskedCS()
+{
+  if (state.sat.bCsNotDeliveredSeen && state.sat.bLastSentValid && state.sat.fFinalSetpoint > 0.0f) return state.sat.fLastSentCS;
+  return satFrostLiftCS(state.sat.fFinalSetpoint);
+}
 // The CH= of SAT itself: a CH=1 that only the frost guard asked for is not one.
 static bool satOwnChOn() { return state.sat.iLastSentCH != 0 && !satFrostLifts(); }
 
@@ -2746,8 +2753,9 @@ void satOnThermostatSetpoint(float tr)
 // --- satCsNotDeliveredDecide begin
 // Does SAT's control setpoint reach the boiler (TASK-3601, GH 709)? On a PIC board the PIC answers CS= on the serial
 // link, but it puts the value only into a MsgID 1 write the thermostat sends (gateway.asm:2799-2811). A thermostat that
-// sends MsgID 1 only during its own heat demand leaves SAT with CH enable alone. Pure: every input is an argument and the
-// watch start is an in/out argument, so tests/test_sat_cs_delivery.py compiles this function as it is. Status only.
+// stops sending MsgID 1 while it still asks for heat (GH 709) leaves SAT with CH enable alone. Pure: every input is an argument and the
+// watch start is an in/out argument, so tests/test_sat_cs_delivery.py compiles this function as it is. The result is a status, and
+// since TASK-3945 it also marks the gateway for the PWM pause of option A (the send block of the control tick).
 //  - not watching (the caller's gates: PIC board in gateway mode, SAT active, last CH=1, last CS 8 C or more): false,
 //    and the watch start is cleared, so the next ON phase gets its own window.
 //  - watching: the window starts at the later of the watch start and the last MsgID 1 frame to (R) or from (B) the
@@ -2790,7 +2798,7 @@ static void satClearSetpointMismatch()
 // processOT(), under the OT lock, for each R and B frame of MsgID 1. The value comes from the write: a boiler need not repeat it (ADR-097).
 void satOnBoilerCsWrite(bool write, bool ack, float value)
 {
-  if (ack && fabsf(satFrostLiftCS(state.sat.fFinalSetpoint) - _sat_csWritten) <= 0.5f)
+  if (ack && fabsf(satAskedCS() - _sat_csWritten) <= 0.5f)
     satClearSetpointMismatch();
   _sat_csWritten = write ? value : 0.0f;
 }
@@ -2810,9 +2818,10 @@ static void satCsDeliveryWatch()
   uint32_t since = 0;
   const bool was = state.sat.bCsNotDelivered;
   state.sat.bCsNotDelivered = satCsNotDeliveredDecide(watching, now, state.sat.iCsBusFrameMs, state.sat.iCsWatchSinceMs, since);
+  if (state.sat.bCsNotDelivered) state.sat.bCsNotDeliveredSeen = true;   // TASK-3945 (entry 708): the gateway stays marked for option A, also after CH goes off in a pause
   if (state.sat.bCsNotDelivered != was) {
-    SATDebugTf(PSTR("SATCSND state=%d since=%lu cs=%.1f\r\n"), (int)state.sat.bCsNotDelivered, (unsigned long)(since / 1000UL),
-               state.sat.fLastSentCS);
+    SATDebugTf(PSTR("SATCSND state=%d since=%lu cs=%.1f seen=%d\r\n"), (int)state.sat.bCsNotDelivered, (unsigned long)(since / 1000UL),
+               state.sat.fLastSentCS, (int)state.sat.bCsNotDeliveredSeen);
     if (state.sat.bCsNotDelivered)
       satNarratef_P(PSTR("Control setpoint %.1f does not reach the boiler: no MsgID 1 on the bus for %lu s (the thermostat sends none)"),
                     state.sat.fLastSentCS, (unsigned long)(since / 1000UL));
@@ -2820,7 +2829,7 @@ static void satCsDeliveryWatch()
       satNarratef_P(PSTR("Control setpoint reaches the boiler again"));
     _sat_csndLogMs = now;
   } else if (state.sat.bCsNotDelivered && (uint32_t)(now - _sat_csndLogMs) >= 60000UL) {
-    SATDebugTf(PSTR("SATCSND state=1 since=%lu cs=%.1f\r\n"), (unsigned long)(since / 1000UL), state.sat.fLastSentCS);
+    SATDebugTf(PSTR("SATCSND state=1 since=%lu cs=%.1f seen=1\r\n"), (unsigned long)(since / 1000UL), state.sat.fLastSentCS);
     _sat_csndLogMs = now;
   }
 }
@@ -4976,6 +4985,9 @@ void satDisable(bool persistPid, bool keepPwm)
   // TASK-1541 (entry 240): SAT stops for good (switched off, MQTT takeover lifted, safety trip): SH=, SW= and TC=0 go back too.
   // Not for a pause with SAT still enabled (OpenTherm loss, outside temperature missing, flash): SAT resumes by itself.
   const bool restore = !satIsEnabled() || state.sat.bSafetyTripped;
+  // TASK-3945 (entry 708): the option-A mark says that the setpoint did not reach the boiler on this gateway before. It ends only when SAT stops
+  // for good (and with a restart, RAM only), not at a pause that SAT resumes from by itself.
+  if (restore) state.sat.bCsNotDeliveredSeen = false;
   state.sat.bOutsideTempMissing = false;   // the outside-temperature gate sets it again after this call (TASK-1390)
   state.sat.bFlowTempMissing = false;      // the flow-temperature gate sets it again after this call (ADR-333)
   state.sat.bOtLinkLost = false;       // a switch-off ends the OpenTherm-loss state; the loss path sets it again after this call (TASK-1365)
@@ -6747,7 +6759,7 @@ void satPublishMQTT()
   // ---------------------------------------------------------------------------
   {
     {
-      float satSetpoint = satFrostLiftCS(state.sat.fFinalSetpoint);   // what SAT sends, also while the frost guard lifts it
+      float satSetpoint = satAskedCS();   // what SAT sends, also while the frost guard lifts it
       float boilerSetpoint = OTcurrentSystemState.TSet;
       bool mismatch = (fabsf(satSetpoint - boilerSetpoint) > 0.5f) && state.sat.bActive;
       if (!mismatch) _sat_syncMismatchSince = 0;
@@ -7300,8 +7312,8 @@ static void satUpdateModulationReliability()
 //=====================================================================
 static void satCheckSetpointSync()
 {
-  // Compare what we sent (fFinalSetpoint, or the CS of the frost guard) vs what boiler reports (Tset)
-  float sent = satFrostLiftCS(state.sat.fFinalSetpoint);
+  // Compare what we sent (fFinalSetpoint, the CS of the frost guard or that of an option A pause) vs what boiler reports (Tset)
+  float sent = satAskedCS();
   float reported = OTcurrentSystemState.TSet;
   uint32_t now = millis();
 
@@ -7803,6 +7815,7 @@ static const char* satTuneReasonName(uint8_t r)
     case SATT_NO_ROOM:       return PSTR("no_room");
     case SATT_DIAG_EVENT:    return PSTR("diag_event");
     case SATT_TARGET_CHANGE: return PSTR("target_change");
+    case SATT_NO_DEMAND:     return PSTR("no_demand");
     default:                 return PSTR("no_ticks");
   }
 }
@@ -7826,7 +7839,10 @@ static uint8_t satTuneTickReason(const SatTuneTickIn& in)
   // A NaN error (no room temperature) is not "under the target": the exclusion stays.
   if (!pwmGas && !(in.relMod > minMod) && !(isfinite(in.error) && in.error > SAT_CT_PHASE_BAND_C)) return SATT_MIN_MOD;   // also true when relMod is NaN
   if (in.roomLost)                              return SATT_NO_ROOM;   // Sergeant D entry 225 (Q-1525a A), TASK-1559
-  if (in.settling)                              return SATT_TARGET_CHANGE;   // last: its counter shows only what this rule costs (TASK-3575)
+  if (in.settling)                              return SATT_TARGET_CHANGE;   // after the others: its counter shows only what this rule costs (TASK-3575)
+  // TASK-3948 (ADR-434, register entries 714 and 718): the room is too warm and SAT asks for no heat (PWM pause, cold cutoff, band pause), as in a night setback.
+  // The low request then comes from the room, not from the curve. Not on the flame: a PWM pulse that waits for its ignition is heat demand.
+  if (!in.chOn && isfinite(in.error) && in.error < -SAT_CT_NO_DEMAND_C) return SATT_NO_DEMAND;   // last, for the same reason
   return SATT_NONE;
 }
 
@@ -9457,6 +9473,7 @@ static void satControlLoopRun()
     if (!satIsEnabled()) state.sat.bOtLinkLost = false;
     if (!satIsEnabled()) state.sat.bOutsideTempMissing = false;   // TASK-1390: a switch-off ends the outside-missing state
     if (!satIsEnabled()) state.sat.bFlowTempMissing = false;      // ADR-333: and the flow-missing state
+    if (!satIsEnabled()) state.sat.bCsNotDeliveredSeen = false;   // TASK-3945: a switch-off from the web task can cross the delivery watch, which then marks once more
     if (!satIsEnabled()) _sat_outsideRoomCleared = false;         // TASK-3781: cleared again when SAT is switched on
     if (!satIsEnabled()) satDiagEventsReset();                   // TASK-1882: and both diagnostic events
     _sat_flameOffSeen = false;             // TASK-1942: a flame already burning when SAT comes back is no CH start
@@ -10022,10 +10039,21 @@ static void satControlLoopRun()
   if (mmTarget == SAT_MM_T) strlcpy(mmTxt, "T", sizeof(mmTxt));
   else                      snprintf_P(mmTxt, sizeof(mmTxt), PSTR("%u"), (unsigned)mmTarget);
   if (hasOTCommandInterface()) {
-    // TASK-1370: sent every tick. Main control block.
-    satSendCS(finalSetpoint);
+    // TASK-3945 (GH 709; Sergeant D register entry 708, option A, chosen by Robert 2026-12-29): on a PIC gateway where SAT's setpoint did not
+    // reach the boiler before (bCsNotDeliveredSeen), the PWM pause sends the calculated setpoint with CH=0 instead of CS=10, so a pause made while the
+    // thermostat sends no MsgID 1 cannot leave 10 C in the boiler. Entries 5 and 230 are amended for this one case. Only what goes out differs:
+    // fFinalSetpoint, the previous CS and the PWM keep the 10 of a pause, as with the frost guard (ADR-381), whose CS=30 goes first here. The boiler-fault
+    // stop (entry 606), the cold cutoff, summer simmer and closed valves keep their 10. Not in simulation, where the delivery watch does not run.
+    const bool optionAPause = pwmDrivesSetpoint && !pwmOn && !coldCutoff && state.sat.bCsNotDeliveredSeen && !settings.sat.bSimulation && !satFrostLifts();
+    if (optionAPause) {
+      satSendCH(0);   // before the CS, so the calculated setpoint does not go out while CH is still on
+      satSendCS(fminf(fmaxf(pidOutput, SAT_MIN_SETPOINT), maxSetpoint));   // the clamps finalSetpoint had
+    } else {
+      // TASK-1370: sent every tick. Main control block.
+      satSendCS(finalSetpoint);
+    }
     satSendMM(mmTarget);   // the value above; never SAT_MM_T here since TASK-3143 (entry 505), see the comment before it (TASK-3513)
-    // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h): CH=0 with CS=10 when the cold cutoff has taken effect (ADR-350: not while a heat pump or hybrid burns its minimum); that is when the
+    // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h; in the PWM OFF phase of TASK-3945 with the calculated CS): CH=0 with CS=10 when the cold cutoff has taken effect (ADR-350: not while a heat pump or hybrid burns its minimum); that is when the
     // requested setpoint is at or below the cold setpoint or the PWM OFF phase drives the CS, else CH=1.
     satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff, coldCutHeld));   // TASK-1887: band; ADR-350: held
     // Immergas: its TP=11:12 goes with every MM= inside satSendMM() (entry 233, TASK-1537).

@@ -18879,6 +18879,62 @@
       }
     },
     {
+      "id": "ADR-414",
+      "title": "The location dialog also proposes the time zone and the gateway keeps the one the user chose (amends ADR-318)",
+      "path": "ADR-414-the-location-dialog-also-proposes-the-time-zone-and-the-gateway-keeps-the-one-the-user-chose-amends-adr-318.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "When the user sets the location, the page also proposes the time zone of that place, and after the user's yes the gat...",
+      "topics": [
+        "location",
+        "time zone",
+        "web-ui"
+      ],
+      "aliases": [
+        "TASK-3883",
+        "time zone from the location"
+      ],
+      "components": [
+        "Location dialog and first setup of the web page",
+        "Time zone setting"
+      ],
+      "symbols": [
+        "locSave",
+        "ntptimezone"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask before a time zone is written, and name the source when that is the browser.",
+          "Look the name up with a read-only search in the zone list (indexForZoneName()). The setting can be written from another task than the main loop, and creating a zone object there is not safe (SATcontrol.ino:7179).",
+          "Treat the zone name of a service as untrusted text: show it as text, never as HTML.",
+          "Decide from the setting that was read back whether the time zone was stored, not from the status code alone."
+        ],
+        "must_not": [
+          "Add a service, a request or a field to a request for the time zone.",
+          "Guess a zone from the country or from the coordinates.",
+          "Undo the saved location because the time zone failed.",
+          "Use extra static RAM for the check."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-415",
       "title": "A failed registration is tried again with growing waits, and the browser remembers an accepted one (amends ADR-407)",
       "path": "ADR-415-a-failed-registration-is-tried-again-with-growing-waits-and-the-browser-remembers-an-accepted-one-amends-adr-407.md",
@@ -19678,6 +19734,503 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-430",
+      "title": "The names of the Dallas sensors stay in their own file, dallas_labels.ini, not in the settings file (amends ADR-020 and ADR-033)",
+      "path": "ADR-430-the-names-of-the-dallas-sensors-stay-in-their-own-file-dallas-labels-ini-not-in-the-settings-file-amends-adr-020-and-adr-033.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "The names of the Dallas sensors stay in /dallaslabels.ini, a file of their own on LittleFS (the file system in the fl...",
+      "topics": [
+        "backup",
+        "dallas-sensors",
+        "settings"
+      ],
+      "aliases": [
+        "dallas_labels.ini",
+        "sensor names"
+      ],
+      "components": [
+        "Dallas sensors",
+        "Web UI sensor names"
+      ],
+      "symbols": [
+        "loadDallasLabels",
+        "saveDallasLabel",
+        "updateAllDallasLabels"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the names in /dallaslabels.ini, and name that file wherever the documentation speaks about a backup of the names.",
+          "Keep the file in KEEPLIST, so that an update of the file system does not lose the names."
+        ],
+        "must_not": [
+          "Write the names to the settings file as well. Two places could then disagree."
+        ],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-431",
+      "title": "The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)",
+      "path": "ADR-431-the-registration-dialog-opens-by-itself-until-the-user-has-pressed-yes-or-no-on-that-gateway-and-nothing-is-sent-before-a-yes-amends-adr-401.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the...",
+      "topics": [
+        "privacy",
+        "registration",
+        "web-ui"
+      ],
+      "aliases": [
+        "registration dialog",
+        "registration yes or no"
+      ],
+      "components": [
+        "Web UI registration"
+      ],
+      "symbols": [
+        "maybeRegAsk",
+        "regAsk",
+        "regOwn"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send only when the gateway has a stored \"on\", or as part of a Yes to remote telemetry (ADR-429), including the one correction of its point 3.",
+          "Keep offering the dialog until the gateway has a stored answer.",
+          "Read the answer from the gateway, not from the browser.",
+          "Make the grey button a real choice: the same size as the green one, readable, and reachable with the keyboard.",
+          "Say in the dialog what is sent, and where the choice can be changed."
+        ],
+        "must_not": [
+          "Send, or store an answer, because the user closed the dialog, skipped the step in the wizard or did nothing.",
+          "Choose an answer for the user beforehand, in the dialog or in the wizard.",
+          "Read statistics without statisticsasked.",
+          "Offer the dialog again after an answer to the new question, also not because of an update.",
+          "Send on a \"yes\" that was stored before 2.0.2.",
+          "Remove a registration that 2.0.2 or a later version sent, in the removal of point 9.",
+          "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
+        ],
+        "exceptions": [
+          "The dialog comes again, once, before a new field, a finer location or a new receiver is used. That rule of ADR-401 stays.",
+          "When the gateway cannot read its stored choice, the page asks nothing and sends nothing (SHAREUNREAD in StatisticsShare.h)."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-432",
+      "title": "OpenTherm interrupt code that gains nothing from IRAM runs from flash (amends ADR-355)",
+      "path": "ADR-432-opentherm-interrupt-code-that-gains-nothing-from-iram-runs-from-flash-amends-adr-355.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as...",
+      "topics": [
+        "flash cache",
+        "internal memory",
+        "interrupts",
+        "opentherm"
+      ],
+      "aliases": [
+        "IRAM residency of the RMT done callback",
+        "TASK-3686"
+      ],
+      "components": [
+        "OpenTherm library fork",
+        "OT-Direct receive path"
+      ],
+      "symbols": [
+        "handBackPad",
+        "handleInterrupt",
+        "isReady",
+        "masterISR",
+        "onRmtTxDone",
+        "slaveISR"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep onTxTimer(), setActiveState() and setIdleState() in IRAM.",
+          "Keep the done callback free of logging, allocation and functions that are not safe in an interrupt.",
+          "Check in a test that both SDK options are off, and that only the three functions of point 2 are marked for IRAM in the library.",
+          "Measure this change apart, against the same build without it."
+        ],
+        "must_not": [
+          "Change what the functions do.",
+          "Move the code before this decision is accepted.",
+          "Push the library without a separate yes from Robert for that push."
+        ],
+        "exceptions": [
+          "The timing measurement OTDTimingAccess::txIsr and the pad capture otdPadRxDone (OTDirect.ino:103, :241), and the pulse counter IRQcounter (s0PulseCount.ino:24) are not judged here and stay as they are.",
+          "The interrupt code of the RMT driver itself (about 2.1 KB) comes from the prebuilt libraries and is not part of this."
+        ],
+        "verification": [
+          "A source test, red on the old code and green on the new, for the functions in IRAM and the two SDK options. tests/testotdtxisriram3620.py stays green.",
+          "nm on the build: the moved functions at 0x42xxxxxx, the three of point 2 at 0x403xxxxx. The size of .iram0.text before and after, and a lower number in scripts/staticrambaseline.json.",
+          "OTGW32, three runs before and three after, one of them with flash writes: the RMT error counters stay 0, and there are no more receive errors than the difference between runs.",
+          "The timer transmitter (RMT not used): the edges are not later than the difference between runs.",
+          "The answer time of device/info and sat/status, before and after. This was not measured apart for ADR-424."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-433",
+      "title": "A PWM pause of SAT sends CH=0 with the calculated setpoint on a PIC gateway where the setpoint did not reach the boiler (amends ADR-199 and ADR-332)",
+      "path": "ADR-433-a-pwm-pause-of-sat-sends-ch-0-with-the-calculated-setpoint-on-a-pic-gateway-where-the-setpoint-did-not-reach-the-boiler-amends-adr-199-and-adr-332.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P...",
+      "topics": [
+        "control setpoint",
+        "opentherm",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "GitHub issue 709",
+        "option A of entry 708",
+        "TASK-3945"
+      ],
+      "components": [
+        "SAT control setpoint delivery watch",
+        "SAT PWM pause"
+      ],
+      "symbols": [
+        "bCsNotDeliveredSeen",
+        "satAskedCS",
+        "satControlLoopRun",
+        "satCsDeliveryWatch"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send CH=0 in every PWM pause, with or without the marker.",
+          "Set the marker only from the watch of TASK-3601, so never on an OTGW32: there the gateway sends MsgID 1 itself.",
+          "Keep the marker through a hand-back after which SAT resumes by itself.",
+          "Show the marker in the log line of the watch, so that a capture explains why a pause carries a higher setpoint."
+        ],
+        "must_not": [
+          "Change the stop on a boiler fault: that stays CH=0 with CS=10 (entry 606).",
+          "Change the 10 of the cold cutoff, the summer pause and closed valves.",
+          "Change a pause on a gateway without the marker."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatpwmpausecs3945.py, on the real code. On the code before the change the pause sends 10.0 where 31.8 is calculated (seen on 2026-12-30). It also covers a hand-back after which SAT resumes, SAT that is switched off, a boiler fa...",
+          "tests/testsatcsdelivery.py for the watch itself.",
+          "An Original OTGW with a thermostat that stops sending MsgID 1 (TASK-3945, criterion 4). Not done yet."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-434",
+      "title": "The self-tune does not count ticks without heat demand while the room is more than 0.3 C too warm (amends ADR-231)",
+      "path": "ADR-434-the-self-tune-does-not-count-ticks-without-heat-demand-while-the-room-is-more-than-0-3-c-too-warm-amends-adr-231.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no...",
+      "topics": [
+        "clean hour exclusions",
+        "heating curve self-tune",
+        "night setback",
+        "sat"
+      ],
+      "aliases": [
+        "no-demand ticks",
+        "TASK-3948"
+      ],
+      "components": [
+        "The rule that decides which hours the self-tune counts"
+      ],
+      "symbols": [
+        "satOwnChOn",
+        "satTuneTickReason"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge the condition per tick, with SAT's own CH.",
+          "Add the new reason just before SATTCOUNT, so that the numbers of the other reasons stay.",
+          "Show the reason in the log, in the REST API and on MQTT, like the other reasons.",
+          "Do the two measurements under Verification before the code is committed."
+        ],
+        "must_not": [
+          "Leave out ticks because the flame is off.",
+          "Leave out a tick with an unknown room error because of this rule; noroom is there for that.",
+          "Change the 90 % rule, the phases or the signal."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "In PWM on a gas boiler, room 0.5 C and 1.5 C too warm, CH off, longer than the 4 hours of ADR-412: the ticks count on the old code and do not count on the new. Outside PWM the old code already leaves them out, so a test there proves noth...",
+          "A PWM pause with the room 0.2 C too warm still counts. A burst that waits for its flame still counts. Two measurements in the closed loop, before the commit, were set up for the first limit, 1.0 C:",
+          "A curve that really is too steep, without a setback. The room is then more than 1.0 C too warm in PWM. With CH off for more than about 10 % of an hour that hour does not count, so the self-tune may never lower this curve.",
+          "A setback after which the room stays 0.3 to 1.0 C too warm. Those ticks still count with a large negative difference, so the coefficient may still go down. When one of them shows the problem, it goes to Sergeant D as a new question with...",
+          "Too steep, no setback. Starts of 0.5, 1.0 and 2.0, three seeds, 40 and 100 h: 18 runs. With a limit of 1.0 C and with 0.3 C every run ends the same as with the code of today, and the rule left out no hour, because the room is at most 0.1...",
+          "Setback. The problem shows. The start of 0.8 is right for this house. Final coefficient, three seeds: | Night, time constant of the house | Code of today | Limit 1.0 C | Limit 0.3 C (decided) | |---|---|---|---| | 17 C, 40 h | 0.40 0.38..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-435",
+      "title": "SAT gets its own thermostat card in Home Assistant next to the existing one (amends ADR-248)",
+      "path": "ADR-435-sat-gets-its-own-thermostat-card-in-home-assistant-next-to-the-existing-one-amends-adr-248.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "The gateway announces a second climate entity, \"SAT Thermostat\", that shows and sets SAT only, and the existing Therm...",
+      "topics": [
+        "home-assistant",
+        "mqtt",
+        "sat"
+      ],
+      "aliases": [
+        "SAT Thermostat card",
+        "separate SAT climate entity"
+      ],
+      "components": [
+        "MQTT discovery",
+        "SAT MQTT state"
+      ],
+      "symbols": [
+        "satHandleEnabled",
+        "satPublishCoreState",
+        "streamClimateDiscovery"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the target from sat/target and send it to set/ /sat/target.",
+          "Take the room temperature from sat/roomtemp.",
+          "Publish sat/target, sat/roomtemp and sat/hvacaction while SAT is off too, on change and with the usual repeat, and include them in satRepublishCoreState(). sat/target and sat/hvacaction are retained; sat/roomtemp stays not retained, as i...",
+          "Translate the mode in both directions with a template between true/false and heat/off.",
+          "Publish the presets only together with their command topic, without none (ADR-248)."
+        ],
+        "must_not": [
+          "Send TT= or any other command to the thermostat from the new card.",
+          "Change the uniqid, the discovery payload or the routing of the existing card.",
+          "Use the flame of the real boiler for the action.",
+          "Hide the card on SATenabledonce: that flag stays unset on a gateway that never heard a thermostat (satEnabledOnceDecide(), SATcontrol.ino:2658), which is the house this card is for."
+        ],
+        "exceptions": [
+          "When SAT has taken over after a loss of MQTT, sat/enabled can be false while SAT is active. The action then tells the truth. HA cannot see it during the loss itself."
+        ],
+        "verification": [
+          "A host test on the real streamClimateDiscovery(): the fields of the table above, and the payload of the existing card unchanged, byte for byte.",
+          "A host test on the publishers: SAT from on to off gives action off; a target set while SAT is off comes back on sat/target; hot water with the flame on is not heating; a trip gives action off.",
+          "SAT off, no thermostat, and an external sensor that changes: sat/roomtemp follows.",
+          "In a simulation the action follows the simulated boiler, whatever the real CH bit says.",
+          "A target sent from the new card while SAT is off puts nothing in the command queue.",
+          "Home Assistant with a gateway without a thermostat, and one with: screenshots of both cards with SAT on and off."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-436",
+      "title": "All language packs come from GitHub Pages and none is on the gateway any more (amends ADR-362, ADR-219 and ADR-428)",
+      "path": "ADR-436-all-language-packs-come-from-github-pages-and-none-is-on-the-gateway-any-more-amends-adr-362-adr-219-and-adr-428.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack...",
+      "topics": [
+        "i18n",
+        "littlefs",
+        "privacy",
+        "web-ui"
+      ],
+      "aliases": [
+        "all language packs remote",
+        "Dutch, German and Greek from GitHub Pages"
+      ],
+      "components": [
+        "Build staging of language packs",
+        "Release flow Pages step",
+        "Web UI language loader"
+      ],
+      "symbols": [
+        "I18N_REMOTE",
+        "i18nSafeRemotePack",
+        "stage_i18n_packs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the page complete and working in English when a pack cannot be loaded.",
+          "Keep a stored choice for Dutch, German or Greek, also when its pack does not load that time.",
+          "Publish all packs of a release on GitHub Pages before that release is public.",
+          "Give a text with which somebody agrees to something a new key when its meaning changes. A pack of another release then shows English for it, and never a text with another meaning.",
+          "Keep remote in i18n/packs.json, I18NREMOTE in v2.js and data-remote in v2.html the same list."
+        ],
+        "must_not": [
+          "Weaken i18nSafeRemotePack() to let the dropped texts through.",
+          "Let the gateway fetch a pack itself."
+        ],
+        "exceptions": [
+          "A test build has no folder of its own on GitHub Pages, and a release that is no longer the newest of its channel loses its folder. Both take the pack of the newest beta, else of the newest stable release. That pack can be older or newer..."
+        ],
+        "verification": [
+          "The build log lists no language pack and gives the new minimum size of LittleFS.",
+          "A page test for Dutch, German and Greek: a choice stored by an older version gives that language from GitHub Pages; without internet the page is English and the choice is still stored.",
+          "A test that the three lists are the same.",
+          "A count of the texts that the check drops: none that has a translation.",
+          "scripts/checkpagesrelease.py on the published release."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-437",
+      "title": "Every registration has a removal date: 1 February 2027 for those from before 2.0.2, and 24 months after the report for the others (amends ADR-401 and ADR-431)",
+      "path": "ADR-437-every-registration-has-a-removal-date-1-february-2027-for-those-from-before-2-0-2-and-24-months-after-the-report-for-the-others-amends-adr-401-and-adr-431.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef...",
+      "topics": [
+        "dashboard",
+        "privacy",
+        "registration"
+      ],
+      "aliases": [
+        "registrations from before 2.0.2",
+        "removal date of a registration"
+      ],
+      "components": [
+        "Dashboard count of gateways",
+        "Registrations on the collection point"
+      ],
+      "symbols": [
+        "purgeRegistrations",
+        "registrations"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Set both dates in the server, for every report.",
+          "Compare versions as numbers, with a beta before its release: 2.0.10 is later than 2.0.2, and 2.0.2-beta.9 is earlier than 2.0.2.",
+          "Keep the old rule of 24 months for a row without a removal date, so that a row is never kept forever.",
+          "Apply the date to copies and backups as ADR-328 says. A copy put back after 2027-02-01 loses the expired rows at the next check.",
+          "Say in the release notes of 2.0.2 that registrations from before 2.0.2 go on 1 February 2027, and how to have one removed earlier."
+        ],
+        "must_not": [
+          "Use a date from the sender.",
+          "Give a report from before 2.0.2 a later removal date than 2027-02-01.",
+          "Change the database for this before 2.0.2 is released and Robert has said yes to it.",
+          "Remove or change devices, recordings or anything else of remote telemetry in this check."
+        ],
+        "exceptions": [
+          "A gateway that goes back to v2.0.1 after a clean registration keeps counting, on its row of 2.0.2 or later."
+        ],
+        "verification": [
+          "New rows of 2.0.1, 2.0.2-beta.9 and an unreadable version get 2027-02-01; 2.0.2, 2.0.10 and 2.1.0-beta.1 get 24 months. A date sent along is ignored.",
+          "The check on 2027-02-01 removes nothing; on 2027-02-02 it removes only the expired rows and logs the number. A gateway that registered again keeps its registration.",
+          "A gateway from before 2.0.2 that reports with 2.0.2: one registration, with the new values, received now, 24 months. A later version moves the dates again. When that step fails halfway, the old registration is still there.",
+          "A gateway with a registration of 2.0.2 that sends a report of 2.0.1 keeps its values and dates.",
+          "The change of point 7 gives every row a date, gives the same result when it runs twice, and can be taken back.",
+          "Only rows of 2.0.1: not counted, not in a chart, not on the map. After a report of 2.0.2: counted once.",
+          "Recordings and device records are the same before and after."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20132,6 +20685,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-020",
+      "target": "ADR-430",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-021",
       "target": "ADR-006",
       "type": "related",
@@ -20416,6 +20975,12 @@
     {
       "source": "ADR-033",
       "target": "ADR-034",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-033",
+      "target": "ADR-430",
       "type": "related",
       "resolved": true
     },
@@ -25874,6 +26439,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-199",
+      "target": "ADR-433",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-200",
       "target": "ADR-022",
       "type": "related",
@@ -26612,6 +27183,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-219",
+      "target": "ADR-436",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-220",
       "target": "ADR-219",
       "type": "related",
@@ -26938,6 +27515,12 @@
     {
       "source": "ADR-231",
       "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-231",
+      "target": "ADR-434",
       "type": "related",
       "resolved": true
     },
@@ -27388,6 +27971,12 @@
     {
       "source": "ADR-248",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-248",
+      "target": "ADR-435",
       "type": "related",
       "resolved": true
     },
@@ -29408,6 +29997,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-318",
+      "target": "ADR-414",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-414",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-319",
       "target": "ADR-205",
       "type": "related",
@@ -29678,6 +30279,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-327",
+      "target": "ADR-414",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-328",
       "target": "ADR-001",
       "type": "related",
@@ -29854,6 +30461,12 @@
     {
       "source": "ADR-332",
       "target": "ADR-359",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-433",
       "type": "related",
       "resolved": true
     },
@@ -30058,6 +30671,12 @@
     {
       "source": "ADR-336",
       "target": "ADR-345",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-414",
       "type": "related",
       "resolved": true
     },
@@ -30340,6 +30959,12 @@
     {
       "source": "ADR-346",
       "target": "ADR-345",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-346",
+      "target": "ADR-414",
       "type": "related",
       "resolved": true
     },
@@ -30638,6 +31263,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-355",
+      "target": "ADR-432",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-356",
       "target": "ADR-241",
       "type": "related",
@@ -30868,6 +31499,12 @@
     {
       "source": "ADR-362",
       "target": "ADR-428",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-436",
       "type": "related",
       "resolved": true
     },
@@ -32306,6 +32943,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-431",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-437",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -32558,6 +33207,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-412",
+      "target": "ADR-434",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-413",
       "target": "ADR-179",
       "type": "related",
@@ -32566,6 +33221,30 @@
     {
       "source": "ADR-413",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-327",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-346",
       "type": "related",
       "resolved": true
     },
@@ -32816,6 +33495,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-428",
+      "target": "ADR-436",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-429",
       "target": "ADR-299",
       "type": "related",
@@ -32836,6 +33521,276 @@
     {
       "source": "ADR-429",
       "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-429",
+      "target": "ADR-431",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-008",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-020",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-033",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-430",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-407",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-437",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-123",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-373",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-424",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-426",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-412",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-140",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-156",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-174",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-435",
+      "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-219",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-221",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-361",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-436",
+      "target": "ADR-428",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-328",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-431",
       "type": "related",
       "resolved": true
     }

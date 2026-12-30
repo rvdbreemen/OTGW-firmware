@@ -340,9 +340,9 @@ class NoBehaviourChange(Base):
 
     @staticmethod
     def strip(text):
-        # TASK-3575 added the counter target_change: the old build has no such line. Only the value 0 is left out here.
+        # TASK-3575 added the counter target_change and TASK-3948 no_demand: the old build has no such lines. Only the value 0 is left out here.
         return [l for l in text.splitlines()
-                if not l.startswith(("SATTUNES ", "SATTUNEC ", "HIST ")) and l != "EXCL target_change=0"]
+                if not l.startswith(("SATTUNES ", "SATTUNEC ", "HIST ")) and l not in ("EXCL target_change=0", "EXCL no_demand=0")]
 
     @staticmethod
     def blankless(lines):

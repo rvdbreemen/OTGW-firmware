@@ -390,6 +390,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-411 | Accepted | - | The gateway keeps the body of a web request only when 4096 bytes in one block stay free after it; otherwise it breaks... |
 | ADR-412 | Accepted | - | After a target change of 0.5 C or more, no tick counts for the self-tune until 2 hours have passed and the room is wi... |
 | ADR-413 | Accepted | - | While SAT is enabled it also refuses the MQTT topic otgw32/roomsetpoint, and when SAT is switched on it clears a room... |
+| ADR-414 | Accepted | - | When the user sets the location, the page also proposes the time zone of that place, and after the user's yes the gat... |
 | ADR-415 | Accepted | - | After a failure the page waits 1, 3, 5 and 10 minutes and then 15 minutes each time, and a report that the server acc... |
 | ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |
 | ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |
@@ -404,3 +405,11 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-426 | Deprecated | - | The generated linker script places all code of libheap.a in flash, and the build refuses an image in which an interru... |
 | ADR-428 | Accepted | - | Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and... |
 | ADR-429 | Accepted | - | While remote telemetry is on, the browser registers the gateway by itself, whatever the user's own choice for the reg... |
+| ADR-430 | Accepted | - | The names of the Dallas sensors stay in /dallaslabels.ini, a file of their own on LittleFS (the file system in the fl... |
+| ADR-431 | Accepted | - | The browser registers a gateway only after the user has pressed yes, and the dialog keeps opening by itself until the... |
+| ADR-432 | Accepted | - | The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as... |
+| ADR-433 | Accepted | - | On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P... |
+| ADR-434 | Accepted | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |
+| ADR-435 | Accepted | - | The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Therm... |
+| ADR-436 | Accepted | - | Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack... |
+| ADR-437 | Accepted | - | Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef... |

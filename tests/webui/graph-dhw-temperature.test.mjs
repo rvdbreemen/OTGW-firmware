@@ -55,7 +55,7 @@ const HOT_WATER_DISPLAY = SRC.includes('function dhwView(')
   : 'function dhwView() { return { v: null, flow: false }; }\nfunction dhwText() { return "—"; }';
 
 // TASK-3854: the sample store and the helpers of the slot recorder and the merge; absent in an older page.
-const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors']
+const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors', 'satFresh', 'outsideFromSat', 'outsidePending']
   .filter((n) => SRC.includes('function ' + n + '(')).map((n) => extractFunction(SRC, n)).join('\n') + '\n';
 
 function load() {

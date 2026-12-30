@@ -1118,7 +1118,7 @@ class CleanShare(unittest.TestCase):
 
 
 REASONS = ["not_sat", "dhw", "no_sun", "sun", "pwm", "flame_off", "min_mod", "coeff_changed", "no_ticks", "not_controlling",
-           "few_ticks", "no_room", "diag_event", "target_change"]
+           "few_ticks", "no_room", "diag_event", "target_change", "no_demand"]
 
 
 class ExclusionCounters(unittest.TestCase):
@@ -1351,6 +1351,82 @@ class SettleAfterTargetChange(unittest.TestCase):
         self.assertRegex(src, r"ti\.target = effectiveTarget;[^\n]*\n\s*ti\.nowMs = millis\(\);\n\s*satCurveTuneNoteTick\(ti\);")
 
 
+class NoDemandAboveTarget(unittest.TestCase):
+    """TASK-3948 (ADR-434; register entries 714, Q-SELFTUNESETBACK1, and 718, Q-SELFTUNESETBACK4): a tick does not count when the room is more than
+    0.3 C above the target while SAT asks for no heat (CH off). Ten ticks an hour (360 s), a gas boiler in PWM, a constant target unless named.
+    Red on the tuner before it: those hours count, with a signal far below the band. The closed loop is in test_sat_tuner_no_demand_3948.py."""
+    PAUSE = dict(tgt=20, pwm=1, ch=0, flame=0, rm=0, sig=-17)
+    RULE = "if (!in.chOn && isfinite(in.error) && in.error < -SAT_CT_NO_DEMAND_C)"
+    MUTANTS = {
+        "limit of 1.0 C": (RULE, RULE.replace("SAT_CT_NO_DEMAND_C", "1.0f")),
+        "flame instead of CH": (RULE, RULE.replace("in.chOn", "in.flameOn")),
+        "CH not looked at": (RULE, RULE.replace("!in.chOn && ", "")),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.exe = build(Path(cls.tmp.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    setUp = SatCurveSelfTune.setUp
+    run_tokens = SatCurveSelfTune.run_tokens
+    ticks = staticmethod(SettleAfterTargetChange.ticks)
+    counted = SettleAfterTargetChange.counted
+
+    def hour(self, exe=None, **kw):
+        got, o = self.counted((10, {**self.PAUSE, **kw}), exe=exe)
+        return got, o.hours[0]["reason"]
+
+    def test_a_pause_with_a_warm_room_does_not_count(self):
+        for err in (-0.31, -0.5, -1.5):
+            with self.subTest(err=err):
+                self.assertEqual(self.hour(err=err), ("0", "no_demand"))
+
+    def test_a_pause_near_the_target_counts(self):
+        for err in (-0.3, -0.2, 0.0, 0.5):
+            with self.subTest(err=err):
+                self.assertEqual(self.hour(err=err), ("1", "none"))
+
+    def test_heat_demand_counts_in_a_warm_room(self):
+        self.assertEqual(self.hour(err=-1.5, ch=1), ("1", "none"), "a PWM pulse that waits for its flame")
+        self.assertEqual(self.hour(err=-1.5, ch=1, flame=1, rm=40), ("1", "none"), "a burning PWM pulse")
+
+    def test_a_night_setback_longer_than_the_settle_time(self):
+        got, o = self.counted((10, dict(tgt=20)), (120, {**self.PAUSE, "tgt": 17, "err": -2.5}))
+        self.assertEqual(got, "1" + "0" * 12)
+        self.assertEqual([h["reason"] for h in o.hours], ["none"] + ["target_change"] * 4 + ["no_demand"] * 8)
+        self.assertEqual((o.excl["target_change"], o.excl["no_demand"]), (4, 8))
+
+    def test_another_exclusion_keeps_its_own_reason(self):
+        self.assertEqual(self.hour(err=-1.5, sun=20.0), ("0", "sun"))
+        self.assertEqual(self.hour(err=-1.5, pwm=0), ("0", "min_mod"), "outside PWM these ticks did not count before either")
+        self.assertEqual(self.hour(err="nan", room=1), ("0", "no_room"))
+
+    def test_an_hour_needs_nine_clean_ticks_of_ten(self):
+        # ADR-234: with a pause of more than a tenth of the hour in a warm room the whole hour is left out, the pulses with it
+        pulse, pause = dict(tgt=20, pwm=1, err=-0.5, sig=-2), {**self.PAUSE, "err": -0.5}
+        self.assertEqual(self.counted((9, pulse), (1, pause))[0], "1")
+        self.assertEqual(self.counted((8, pulse), (2, pause))[0], "0")
+
+    def test_every_part_of_the_rule_is_needed(self):
+        body = extract(SAT_INO.read_text(encoding="utf-8"))
+        cases = {"limit of 1.0 C": dict(err=-0.5), "flame instead of CH": dict(err=-1.5, ch=1), "CH not looked at": dict(err=-1.5, ch=1, flame=1, rm=40)}
+        self.assertEqual(sorted(cases), sorted(self.MUTANTS))
+        for i, (name, kw) in enumerate(cases.items()):
+            a, b = self.MUTANTS[name]
+            with self.subTest(mutant=name):
+                self.assertEqual(body.count(a), 1)
+                exe = build(Path(self.tmp.name), body=body.replace(a, b), name=f"n{i}")
+                self.assertNotEqual(self.hour(exe=exe, **kw), self.hour(**kw), "the scenario does not see this part")
+
+    def test_the_control_loop_passes_its_own_heat_request(self):
+        self.assertIn("ti.chOn = satOwnChOn();", SAT_INO.read_text(encoding="utf-8"))   # not the frost guard's CH=1 (ADR-381)
+
+
 class DecisionUnchanged(unittest.TestCase):
     """TASK-1881 AC1: the same multi-day scenario gives byte-identical tuner records (SATTUNEH/SATTUNED/SATTUNE/NARR) and the
     same coefficient, writes and file traffic on the tuner of OTGW_TUNE_BASE_REV (e.g. d34723882, before TASK-1881) and on
@@ -1423,7 +1499,7 @@ class ProgressWiring(unittest.TestCase):
         names += re.findall(r'default:\s+return PSTR\("(\w+)"\);\s*\}\s*\}\s*// First exclusion', self.src)
         self.assertEqual(sorted(names), sorted(["none"] + REASONS), "SATT_NO_TICKS is the default branch")
         hdr = SAT_HDR.read_text(encoding="utf-8")
-        self.assertRegex(hdr, r"SATT_FEW_TICKS, SATT_NO_ROOM,\s*\n\s*SATT_DIAG_EVENT,[^\n]*\n\s*SATT_TARGET_CHANGE,[^\n]*\n\s*SATT_COUNT")
+        self.assertRegex(hdr, r"SATT_FEW_TICKS, SATT_NO_ROOM,\s*\n\s*SATT_DIAG_EVENT,[^\n]*\n\s*SATT_TARGET_CHANGE,[^\n]*\n\s*SATT_NO_DEMAND,[^\n]*\n\s*SATT_COUNT")
 
 
 class SourceChecks(unittest.TestCase):

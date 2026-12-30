@@ -295,7 +295,7 @@ This applies with overshoot protection on (default, `SATtypes.h:605`). The detai
 4. For `fModSupDelay` (20 s) from the flame edge a tick holds the same setpoint (`SATcontrol.ino:1355-1357`, `SATcontrol.ino:1849-1853`).
 5. After that the setpoint is flow minus `fModSupOffset` (1.0), clamped (`SATcontrol.ino:1346-1351`, `SATcontrol.ino:1855-1857`). A 3 s refresh recomputes it between ticks and sends it when it changed (`SATcontrol.ino:1003`, `SATcontrol.ino:1863-1888`).
 6. The refresh does not act outside a PWM ON phase, during fault or hot water, with valves closed or summer simmer, with the flame off, inside the delay, without a flow temperature, or when heating is off (`SATcontrol.ino:1866-1879`).
-7. The OFF phase sends `CS=10` and `CH=0` (`SATcontrol.ino:1831-1834`, `SATchEnable.h:96-102`).
+7. The OFF phase sends `CS=10` (on a PIC gateway where the setpoint did not reach the boiler before, the tick sends the calculated setpoint instead, TASK-3945) and `CH=0` (`SATcontrol.ino:1831-1834`, `SATchEnable.h:96-102`).
 
 **Flame already burning when SAT starts in PWM:** the 20 s hold counts from the flame-on that the first gated pass records. Inside it, with no stored hold value, the tick keeps the previous `CS`, which is the requested setpoint when SAT has sent none; after it the flow minus offset applies (`SATcontrol.ino:1355-1357`, `SATcontrol.ino:1820`, `SATcontrol.ino:1849-1857`, `SATcycles.ino:1077-1090`).
 
@@ -319,7 +319,7 @@ T+20 s on  PWM: CS = flow - 1.0, refreshed every 3 s until the ON phase ends    
 T+20..60 s continuous: CS = max(requested, flow - 1.0)                          SATcontrol.ino:2824-2830
 T+60 s on  continuous: flow-offset formula, refreshed every 5 s                 SATcontrol.ino:2833-2865
 ends       flame off                                                            SATcontrol.ino:1873, 9158
-           PWM OFF phase: CS=10, CH=0                                           SATcontrol.ino:1831-1834
+           PWM OFF phase: CS=10 (option A: the calculated setpoint), CH=0         SATcontrol.ino:1831-1834
            hot water or fault: the refresh stops                                SATcontrol.ino:1866-1879
 ```
 
@@ -1323,7 +1323,7 @@ Neither writes the coefficient.
 
 - **Runs** while the option and SAT are on. Switching either off drops the window (SATcontrol.ino:8300-8305).
 - **Sample** per control tick: the PID output clamped to 10 and the effective maximum, minus the curve (SATcontrol.ino:9734-9737).
-- **Ticks left out**, first match: SAT not active, hot water, a diagnostic event, no sun elevation, sun at 12° or higher, PWM with a source other than gas boiler, CH on without flame (not gas PWM), modulation at or below the minimum while the room is not more than 0.1 too cold (not gas PWM), no room temperature, the room still settling after a target change (next line) (SATcontrol.ino:7482-7496, SATcontrol.ino:8348, SATcurveTune.h:25, SATcurveTune.h:32).
+- **Ticks left out**, first match: SAT not active, hot water, a diagnostic event, no sun elevation, sun at 12° or higher, PWM with a source other than gas boiler, CH on without flame (not gas PWM), modulation at or below the minimum while the room is not more than 0.1 too cold (not gas PWM), no room temperature, the room still settling after a target change (next line), the room more than 0.3 above the target while SAT asks for no heat (CH off: PWM pause, cold cutoff, band pause; ADR-434) (SATcontrol.ino:7482-7496, SATcontrol.ino:8348, SATcurveTune.h:25, SATcurveTune.h:32).
 - **After a target change** of 0.5 C or more the ticks are left out until 2 hours have passed and the room is within 0.3 C of the target, for at most 4 hours. A new change starts the time again. Smaller changes are compared per hour. The first target after a start is no change, and nothing of this is saved (`satTuneSettling()` in SATcontrol.ino, SAT_CT_SETTLE_* in SATcurveTune.h; ADR-412, entry 707).
 - **Hour** counts when SAT controlled the whole hour, the coefficient did not change, it had at least 75 % of the expected ticks, clean ticks are at least 90 % of the expected, and there is a signal (SATcontrol.ino:7599-7603, SATcontrol.ino:8247-8251, SATcurveTune.h:33, SATcurveTune.h:39).
 - **Decision** after every counted hour, over the last 12 counted hours, when each has a day-part (local clock: night, morning, afternoon, evening) (SATcontrol.ino:7811-7823, SATcurveTune.h:65, SATcurveTune.h:71). The offset `E` is the mean over the day-parts of each part's median. No step with fewer than 12 hours or 2 parts, with `|E|` at most 1.0, when a part with 2 or more hours leans the other way, or when the phase verdict does not agree with `E`. The phases are warm-up and floating; a missing phase takes the verdict of the other, and floating votes only with at least 1 h of data (SATcontrol.ino:7727-7748, SATcontrol.ino:7686-7687, SATcurveTune.h:26, SATcurveTune.h:51, SATcurveTune.h:68-70).
@@ -1383,7 +1383,7 @@ Reading guide:
 The heating curve and PID give a requested flow setpoint (`pidOutput` in the code), clamped to 10 °C and the effective maximum and stored as `_sat_requestedSetpoint` (SATcontrol.ino:9504-9506). The control setpoint then follows from the mode:
 
 - **Continuous mode**: the requested value, with a start-up rule around ignition and a clamp against the flow temperature while the flame burns (SATcontrol.ino:2807-2836, SATcontrol.ino:2751-2793).
-- **PWM mode**: an ON/OFF schedule. OFF phase: CS = 10 °C. ON phase (overshoot protection on, the default): a flame-off hold setpoint before ignition, then after a delay the **suppression** setpoint `flow - fModSupOffset` (SATcontrol.ino:1588-1791, SATcontrol.ino:1816-1857).
+- **PWM mode**: an ON/OFF schedule. OFF phase: CS = 10 °C (on a PIC gateway where the setpoint did not reach the boiler before, the tick sends the calculated setpoint instead, TASK-3945). ON phase (overshoot protection on, the default): a flame-off hold setpoint before ignition, then after a delay the **suppression** setpoint `flow - fModSupOffset` (SATcontrol.ino:1588-1791, SATcontrol.ino:1816-1857).
 
 "Modulation suppression" in this firmware writes the control setpoint, not a modulation value (SATcontrol.ino:1346-1351, SATcontrol.ino:1887). Modulation is limited separately by MM, which is 0 in PWM mode for a gas boiler (SATcontrol.ino:563-571). The flag `bModSuppressed` is true when a tick returns the suppression setpoint (SATcontrol.ino:1818, SATcontrol.ino:1855-1857).
 

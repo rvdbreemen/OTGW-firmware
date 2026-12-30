@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.1
+**  Version  : v2.0.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -148,7 +148,7 @@ bool wifiPortalResetWindowExpired() {
 #if HAS_RUNTIME_HW_DETECT
 // ADR-127: persist the boot hardware-detection result to a capped, rolling
 // LittleFS log so it can be read after the fact via FSexplorer when no
-// USB/IDF console is attached. The same data goes to the console via log_e();
+// USB/IDF console is attached. The same data goes to the console with esp_rom_printf();
 // this is the durable copy. Newest entry first, oldest trimmed at the cap
 // (mirrors updateRebootLog() in helperStuff.ino).
 static void appendBootDetectLog()
@@ -420,13 +420,13 @@ static void resolveHardwareMode(bool earlyI2c) {
   // default (Classic): re-pin I2C, re-attach the ledc LEDs and re-init the
   // OLED (incl. its button pinMode) on the live pins.
   applyResolvedComboPins();
-  // Boot-time detection result to the USB-Serial-JTAG console (ERROR level =
-  // always printed, regardless of CORE_DEBUG_LEVEL; appears next to any
-  // task_wdt lines). UART0 is muted, so it does not reach the PIC.
+  // Boot-time detection result to the USB-Serial-JTAG console, next to any
+  // task_wdt lines. ADR-389: esp_rom_printf() and not log_e(), which is left out
+  // of the image (CORE_DEBUG_LEVEL=0). UART0 is muted, so it does not reach the PIC.
   // This is the ground-truth probe: did detection find the PIC, on which pins?
-  log_e("[combo] detect: eMode=%d picEnabled=%d boardMode=%d pro=%d (RST=%d RX=%d TX=%d I2C=%d/%d)",
-        (int)state.hw.eMode, isPICEnabled() ? 1 : 0, (int)settings.iBoardMode, (int)state.hw.bClassicPro,
-        activePicRst(), PIN_PIC_RX, PIN_PIC_TX, activeI2cSda(), activeI2cScl());
+  esp_rom_printf("[combo] detect: eMode=%d picEnabled=%d boardMode=%d pro=%d (RST=%d RX=%d TX=%d I2C=%d/%d)\r\n",
+                 (int)state.hw.eMode, isPICEnabled() ? 1 : 0, (int)settings.iBoardMode, (int)state.hw.bClassicPro,
+                 activePicRst(), PIN_PIC_RX, PIN_PIC_TX, activeI2cSda(), activeI2cScl());
   // Durable copy of the detection result to LittleFS (/bootdetect.log),
   // readable via FSexplorer after a power cycle when no console is attached.
   appendBootDetectLog();

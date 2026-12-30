@@ -11,11 +11,12 @@ import { startPage, CHROME } from './lib/page-harness.mjs';
 const SAT = { enabled: true, active: true, curve_self_tune: true, sun_elevation_source: 'none', outside_src: 'weather', outside_temp: 8.3, outside_temp_age_s: 60,
   curve_tune: { running: true, window_hours: 0, window_hours_needed: 12, last_decision: 'none', last_reason: '', excluded_hours: {} } };
 // for each visible credit line: the link's box, the line's box, and every other control whose box meets the link's box
+// checkVisibility: the links in the closed language menu (a <details>) keep an offsetParent and a box, but take no tap (TASK-3959)
 const MEASURE = (sel) => `(function(){ var out = [];
   document.querySelectorAll(${JSON.stringify(sel)}).forEach(function (e) { var a = e.querySelector('a'); if (!a || e.offsetParent === null) return;
     var L = a.getBoundingClientRect(), R = e.getBoundingClientRect(), hit = [];
     document.querySelectorAll('a, button, input, select, textarea, summary, [tabindex], [role=button]').forEach(function (c) {
-      if (c === a || a.contains(c) || c.contains(a) || c.offsetParent === null) return;
+      if (c === a || a.contains(c) || c.contains(a) || c.offsetParent === null || !c.checkVisibility()) return;
       var b = c.getBoundingClientRect();
       if (b.width && b.height && b.left < L.right && b.right > L.left && b.top < L.bottom && b.bottom > L.top) hit.push((c.id || c.className || c.tagName) + ':' + Math.round(b.top) + '-' + Math.round(b.bottom));
     });

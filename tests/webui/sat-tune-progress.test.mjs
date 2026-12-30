@@ -47,6 +47,9 @@ function pageEsc(src) {
   if (!m) throw new Error('page-scope esc() not found in ' + V2JS);
   return m[1];
 }
+// TASK-3949: the slope history lines and the button; absent in an older page.
+const STORY = 'var satTuneSaving = false;\n' + ['satTuneRun', 'satTuneDay', 'satTuneStory', 'satTuneBack', 'satTuneDraw']
+  .filter((n) => SRC.includes('function ' + n + '(')).map((n) => extractFunction(SRC, n)).join('\n') + '\n';
 // TASK-3179: opts.weather = the last v2/sat/weather answer (null = not read), opts.optout = the user chose not to use a location.
 function render(status, opts) {
   opts = opts || {};
@@ -57,7 +60,7 @@ function render(status, opts) {
     ' createElement: function (tag) { var el = { tag: tag, addEventListener: function (e, f) { box.onClick = f; } }; return el; } };\n' +
     'var i18nLang = "en"; var satLastWeather = weather; function locOptedOut() { return optout; } function locIsUnset() { return false; } function locOpenDialog() { box.clicks++; }\n' +
     pageEsc(SRC) + '\n' + extractFunction(SRC, 'satTuneReasonText') + '\n' + extractFunction(SRC, 'satTuneNeedsLoc') + '\n' +
-    extractFunction(SRC, 'satRenderTune') + '\nsatRenderTune(status);';
+    STORY + extractFunction(SRC, 'satRenderTune') + '\nsatRenderTune(status);';
   new Function('box', 't', 'status', 'weather', 'optout', body)(box, t, status, opts.weather || null, !!opts.optout);
   const lines = [...box.innerHTML.matchAll(/<div[^>]*>([^<]*)<\/div>/g)].map((m) => m[1]);
   const hint = box.hintParts ? box.hintParts.map((n) => (n.tag === 'button' ? '[' + n.textContent + ']' : n.innerHTML.replace(/<[^>]*>/g, ''))).join('') : null;
@@ -65,7 +68,7 @@ function render(status, opts) {
 }
 
 const REASONS = ['not_sat', 'dhw', 'no_sun', 'sun', 'pwm', 'flame_off', 'min_mod', 'coeff_changed', 'no_ticks',
-  'not_controlling', 'few_ticks', 'no_room', 'diag_event', 'target_change'];
+  'not_controlling', 'few_ticks', 'no_room', 'diag_event', 'target_change', 'no_demand'];
 function fixture(over) {
   const excluded_hours = Object.fromEntries(REASONS.map((r) => [r, 0]));
   return Object.assign({
@@ -78,7 +81,7 @@ function fixture(over) {
 }
 
 test('the curve card has the progress box, hidden until data arrives', () => {
-  assert.match(HTML, /<div class="curve-legend" id="satCurveLegend"><\/div>\s*(<div class="sat-hint" id="satCurveRec"><\/div>\s*)?<div class="sat-tune-progress" id="satTuneProgress" hidden><\/div>/);
+  assert.match(HTML, /<div class="curve-legend" id="satCurveLegend"><\/div>\s*(<div class="sat-hint" id="satCurveRec"><\/div>\s*)?<div class="sat-tune-progress" id="satTuneProgress"[^>]* hidden><\/div>/);
   assert.match(SRC, /satRenderMaxMod\(d\);\s*\n\s*satRenderTune\(d\);/);
 });
 
@@ -218,4 +221,57 @@ test('3179: the weather answer re-renders the self-tune card with that answer', 
   new Function('calls', 't', 'w', body)(calls, t, w);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].w, w);   // the card is drawn after the weather answer is stored
+});
+
+// TASK-3949: the slope the self-tune came from, why, and the button that puts it back.
+const DAY = 86400, T0 = Date.UTC(2026, 11, 14, 12) / 1000;   // noon UTC: the same date in every European time zone
+const steps = (list) => ({ count: list.length, history: list.map(([o, n], i) => ({ at: T0 + i * DAY, old: o, new: n, step: n - o, dir: n > o ? 'raise' : 'lower' })) });
+function story(coefficient, list, over) {
+  const f = fixture(Object.assign({ coefficient, simulation: false }, over));
+  f.curve_tune.steps = steps(list); f.curve_tune.last_reason = 'inside_band';
+  return f;
+}
+const button = (r) => { const m = /<button [^>]*id="satTuneBack"[^>]*>([^<]*)<\/button>/.exec(r.html); return m && m[1]; };
+const WHY_LOWER = 'Last step down: the control asked for cooler water than the heating curve gave.';
+const WHY_RAISE = 'Last step up: the control asked for warmer water than the heating curve gave.';
+const LAST = ['5/12 counted hours in the window', 'Last hour: held (curve fits)', 'No hours left out'];
+
+for (const [name, coeff, list, lines, back] of [
+  ['A: down to the limit', 0.10, [[1, 0.8], [0.8, 0.6], [0.6, 0.4], [0.4, 0.2], [0.2, 0.1]],
+    ['Heating curve slope: 1.00 → 0.10 (coefficient at its limit)', '2026-12-14 - 2026-12-18', WHY_LOWER], '1.00'],
+  ['B: set by hand after the last step', 1.00, [[1, 0.8], [0.8, 0.6]], ['Heating curve slope: 1.00'], null],
+  ['C: set by hand in between', 1.30, [[1, 0.8], [1.5, 1.4], [1.4, 1.3]], ['Heating curve slope: 1.50 → 1.30', '2026-12-15 - 2026-12-16', WHY_LOWER], '1.50'],
+  ['D: down after up', 1.05, [[1, 1.1], [1.1, 1.05]], ['Heating curve slope: 1.00 → 1.05', '2026-12-14 - 2026-12-15', WHY_LOWER], '1.00'],
+  ['E: no steps', 2.00, [], ['Heating curve slope: 2.00'], null],
+  ['F: back at the start by itself', 1.00, [[1, 1.05], [1.05, 1]], ['Heating curve slope: 1.00'], null],
+  ['one step up, one date', 1.20, [[1, 1.2]], ['Heating curve slope: 1.00 → 1.20', '2026-12-14', WHY_RAISE], '1.00'],
+  ['float noise in the status', 0.30000001, [[0.4, 0.3]], ['Heating curve slope: 0.40 → 0.30', '2026-12-14', WHY_LOWER], '0.40'],
+]) {
+  test('3949 ' + name, () => {
+    const r = render(story(coeff, list));
+    assert.deepEqual(r.lines, ['Self-tune', ...lines, ...LAST]);
+    assert.equal(button(r), back && 'Set slope back to ' + back);
+  });
+}
+
+test('3949: a step without a clock: no dates line', () => {
+  const f = story(0.8, [[1, 0.9], [0.9, 0.8]]); f.curve_tune.steps.history[0].at = null;
+  assert.deepEqual(render(f).lines.slice(1, 3), ['Heating curve slope: 1.00 → 0.80', WHY_LOWER]);
+});
+
+test('3949: self-tune off: the story and the button stay, then "off"; an unchanged card is not redrawn', () => {
+  const box = { hidden: true, hintParts: null }; let writes = 0, html = '';
+  Object.defineProperty(box, 'innerHTML', { get: () => html, set: (v) => { writes++; html = v; } });
+  const f = story(0.85, [[1, 0.85]], { curve_self_tune: false });
+  const r = render(f, { box });
+  assert.deepEqual(r.lines, ['Self-tune', 'Heating curve slope: 1.00 → 0.85', '2026-12-14', WHY_LOWER, 'Self-tune is off']);
+  assert.equal(button(r), 'Set slope back to 1.00');
+  render(f, { box });
+  assert.equal(writes, 1);
+});
+
+test('3949: simulation, a missing history or a slope that is no number: the card stays as it was', () => {
+  const sim = story(0.8, [[1, 0.8]], { simulation: true }), old = story(0.8, []), nan = story(null, [[1, 0.8]]);
+  delete old.curve_tune.steps;
+  for (const f of [sim, old, nan]) assert.deepEqual(render(f).lines, ['Self-tune', ...LAST]);
 });

@@ -70,7 +70,7 @@ struct SatSettings { uint8_t iAfterStop=0; /* TASK-3738 */ @FORCEFIELD@ @AUTOFIE
                      int iMaxRelModulation=80; float fModSupDelay=20, fModSupOffset=1, fFlameOffOffset=18, fSolarSetpointOffset=2;
                      int iHeatingMode=0; };   // TASK-1440: ECO gate on the zones and the solar offset
 struct Settings { SatSettings sat; };
-struct SatState { bool bNoHeatAsked=false; /* TASK-3780 */ uint8_t iLastSentCH=0; int iCurrentModulation=0; unsigned iModSuppressionSinceMs=0; float fFinalSetpoint=0, fPwmDutyCycle=0, fPidOutput=0; bool bModSuppressed=false, bPwmFlameRequested=false, bDhwActive=false,
+struct SatState { bool bNoHeatAsked=false, bCsNotDeliveredSeen=false; /* TASK-3780 */ uint8_t iLastSentCH=0; int iCurrentModulation=0; unsigned iModSuppressionSinceMs=0; float fFinalSetpoint=0, fPwmDutyCycle=0, fPidOutput=0; bool bModSuppressed=false, bPwmFlameRequested=false, bDhwActive=false,
                   bActive=true, bSafetyTripped=false, bValvesOpen=true, bSummerActive=false, bSolarGainActive=false,
                   bHeatingOff=false;   // TASK-3311: the heating-off marker the control tick keeps (SATRuntimeSection::bHeatingOff)
                   int eControlMode=SAT_MODE_PWM; };

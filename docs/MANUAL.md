@@ -83,7 +83,7 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 - **Flat per-value MQTT topics (ADR-101)**: Each sensor or control value publishes as a plain scalar on its own topic. No aggregated JSON state topics. This is a deliberate design choice that keeps auto-discovery transparent and avoids the need for a custom HA component.
 - **Redesigned v2 Web UI**: A new, mobile-friendly web interface (`v2.html`), the only web UI on the 2.0.0 line; the classic UI was removed to fit the LittleFS partition of the WiFi-update layout. It includes a first-time-setup onboarding wizard that runs once on a fresh device and can be re-run from Settings.
 - **Unified climate entity**: The Home Assistant climate entity now supports off / heat / cool. Its mode and action are derived from the OpenTherm status bits and published on their own topics (see Chapter 4).
-- **Web UI in five languages**: English, Dutch, German, Greek and Italian, with a menu at the top of the page (TASK-1764, TASK-3566). See Chapter 3.
+- **Web UI in 22 languages**: English, Dutch, German, Greek, Italian, Spanish, Portuguese, Danish, Swedish, Finnish, Czech, Slovak, Slovenian, Croatian, Hungarian, Romanian, Bulgarian, Estonian, Latvian, Lithuanian, Maltese and Irish, with a menu at the top of the page (TASK-1764, TASK-3566, TASK-3933). See Chapter 3.
 - **Nightly restart scheduling**: Configurable automatic reboot at a chosen time and day to recover from heap fragmentation on long-running devices.
 - **Platform abstraction (boards.h)**: A new `boards.h` header defines pin maps, feature flags (`HAS_PIC`, `HAS_DIRECT_OT`, `HAS_ETH_CAPABLE`, `HAS_OLED_CAPABLE`), and hardware capabilities per board variant. This cleanly separates platform-specific configuration from application logic.
 - **SimpleTelnet**: The telnet debug log now uses SimpleTelnet, a unified multi-client telnet library that replaces the separate TelnetStream and ESPTelnet libraries used in v1.x.
@@ -538,10 +538,10 @@ The OTGW web interface is a single-page application (SPA) served directly by the
 
 The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari.
 
-**Language.** The web interface is available in English, Dutch, German, Greek and Italian. As long as you have not chosen a language yourself, it follows the language of your browser when that is one of these five; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
+**Language.** The web interface is available in English, Dutch, German, Greek, Italian, Spanish, Portuguese, Danish, Swedish, Finnish, Czech, Slovak, Slovenian, Croatian, Hungarian, Romanian, Bulgarian, Estonian, Latvian, Lithuanian, Maltese and Irish. As long as you have not chosen a language yourself, it follows the language of your browser when that is one of these 22; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
 
-- Dutch, German and Greek are stored on the gateway, so they also work without internet. There is nothing to install.
-- Italian (marked "online" in the menu, machine translated) is not on the gateway. Your browser fetches it from the firmware's GitHub Pages site each time you open the page, when you chose Italian or when your browser is set to Italian and you did not choose a language. If you do not want that, choose English in the menu: from then on the page no longer asks GitHub for the language. With a browser set to Italian the first request has already been made by then. As with any website, GitHub sees your internet address. It also sees the address of the gateway in your home network. Without internet the page stays English.
+- English is stored on the gateway, so it also works without internet, for example on the emergency access point of the gateway.
+- Dutch, German, Greek, Italian, Spanish, Portuguese, Danish, Swedish, Finnish, Czech, Slovak, Slovenian, Croatian, Hungarian, Romanian, Bulgarian, Estonian, Latvian, Lithuanian, Maltese and Irish (marked "online" in the menu, mostly machine translated) are not on the gateway. Your browser fetches one of these from the firmware's GitHub Pages site each time you open the page, when you chose it or when your browser is set to that language and you did not choose a language. If you do not want that, choose English in the menu: from then on the page no longer asks GitHub for the language. With a browser set to such a language the first request has already been made by then. As with any website, GitHub sees your internet address. It also sees the address of the gateway in your home network. Without internet the page stays English.
 - Text that is not translated yet shows in English. These parts are always English: MQTT topics, entity names in Home Assistant, the REST API, the telnet log, the update pages and the question about remote telemetry.
 
 The interface provides:
@@ -638,7 +638,7 @@ From v2.0.0-beta.895 your browser can register your gateway with the maker of th
 - **What else can be seen:** the server also sees your internet address, your operating system, and the type, version and language of your browser. The connection passes through Cloudflare, which can read it and sees your internet address too.
 - **Pseudonymous, not anonymous:** the gateway ID cannot be turned back into the MAC address. Remote telemetry uses the same ID, so a registration and the recordings of the same gateway can be linked. In an area with few homes, the place, the board type and the ID together can point to one household. To register without a place, choose **Do not use a location** in the location dialog; that is possible only while remote telemetry is off.
 - **Turn it off:** **Settings > System**, switch **Register this gateway**. While remote telemetry is on, this switch is locked on: turn off remote telemetry first, and then check this switch. With both off, no new reports are sent. Earlier reports are not removed. Your own choice for this switch is kept while remote telemetry is on, and counts again when you turn telemetry off.
-- **How long it stays:** a registration is deleted 24 months after its last report. To have it removed earlier, first turn off remote telemetry if you use it, and then the registration. Then send the gateway ID, shown on the same page, to `number3nl` in a private message on Discord. All data under that ID is deleted within 7 days. Do not post the ID in public. Write the ID down before you erase the flash completely or make a new ID: without the old ID the old registration cannot be found.
+- **How long it stays:** a registration is deleted 24 months after its last report. A registration from before v2.0.2 is deleted after 1 February 2027, unless you register again. To have it removed earlier, first turn off remote telemetry if you use it, and then the registration. Then send the gateway ID, shown on the same page, to `number3nl` in a private message on Discord. All data under that ID is deleted within 7 days. Do not post the ID in public. Write the ID down before you erase the flash completely or make a new ID: without the old ID the old registration cannot be found.
 
 #### Wi-Fi
 
@@ -1150,7 +1150,7 @@ Two climate entities are published:
 - Thermostat climate: shows the current room temperature, the active setpoint, and allows setting a new target temperature from the HA dashboard.
 - DHW climate: exposes domestic hot water control as a climate entity.
 
-If SAT is enabled, the thermostat climate is the SAT-driven one and supports mode and preset selection.
+If SAT is enabled, the thermostat climate is the SAT-driven one and supports preset selection. The mode on the card is read-only: SAT has its own switch entity.
 
 ##### HVAC mode and action (off / heat / cool)
 
@@ -1165,6 +1165,13 @@ The thermostat climate entity supports the HVAC modes `off`, `heat`, and `cool`.
 - `hvac_action` follows the slave (boiler) actual bits: `cooling` when the cooling bit is set, `heating` when the central-heating bit is set, `idle` otherwise, and `off` when no thermostat is connected.
 
 The mode is reflective: the firmware mirrors state, it does not command the thermostat. The thermostat owns heat/cool switching. Note that `hvac_action` derives from the central-heating and cooling status bits, not the flame, so a domestic-hot-water draw does not read as heating.
+
+**The card shows Off without a thermostat, also while SAT heats.** In a setup without a thermostat on the OpenTherm bus, `hvac_mode` and `hvac_action` are both `off`, so the card shows Off. This is by design. SAT keeps working, and with SAT enabled the target and room temperature on the card are correct. Do not use `hvac_mode`, `hvac_action` or `thermostat_connected` in an automation to see whether the house is being heated in such a setup. Use these topics:
+
+| Topic | Payload | Tells you |
+|---|---|---|
+| `<pub>/sat/active` | `true` / `false` | Whether SAT is in control |
+| `<pub>/centralheating` | `ON` / `OFF` | Whether the boiler reports that it is working for the heating |
 
 Both values are also exposed as two standalone, discoverable Home Assistant sensors (`hvac_mode` and `hvac_action`). They auto-discover on first boot alongside the other non-OT entities, so they appear even if you do not use the climate entity itself.
 
@@ -2119,7 +2126,7 @@ Published to MQTT as `sat/power` (kW) and `sat/energy_total` (kWh), and as `sat/
 
 When MQTT is enabled, SAT entities are automatically discovered by Home Assistant.
 
-**Climate entity**: The firmware publishes a thermostat climate entity via HA auto-discovery (`climate.<hostname>_thermostat`). It shows current room temperature, target temperature, and mode. HA-visible modes are `off` and `heat`; the `off` / `heat` mapping is driven by the `thermostat_connected` state of the PIC, so switching heat off in HA releases SAT control. Target temperature bounds follow the HA discovery config: min 12 C, max 28 C, step 0.5 C, precision 0.1 C. Setting the target in HA sends a `TT=` command, which SAT persists to ESP flash. Presets (comfort, eco, away, sleep, home, activity) are pushed through `sat/preset` when configured.
+**Climate entity**: The firmware publishes a thermostat climate entity via HA auto-discovery (`climate.<hostname>_thermostat`). It shows current room temperature, target temperature, and mode. The mode (`off`, `heat` or `cool`) is read-only: you cannot switch SAT on or off with it. It follows the thermostat on the OpenTherm bus, so without a thermostat the card shows Off, also while SAT heats. See "HVAC mode and action" in Chapter 4 for the topics to use in automations. Target temperature bounds follow the HA discovery config: min 5 C, max 30 C, step 0.5 C, precision 0.1 C. While SAT is enabled, a new target from HA goes to SAT. While SAT is off, it is sent to the thermostat as a `TT=` command. Presets (comfort, eco, away, sleep, home, activity) are pushed through `sat/preset` when configured.
 
 The climate entity also publishes `sat/climate_attributes` (a JSON blob) as the HA `json_attributes_topic` (TASK-594). HA surfaces the SAT operational state as climate-card attributes (mode, PID output, error, curve recommendation, etc.) without requiring template sensors.
 
@@ -2837,6 +2844,18 @@ The `r` key is the fastest way to recover from a transient network hiccup withou
 | `[drip] publishing discovery for OT ID ...` | MQTT discovery publishing one entity at a time (normal) |
 | `[drip] slowed to 30s (heap pressure)` | Discovery interval increased due to low heap |
 | `Nightly restart triggered` | Scheduled restart executing at the configured hour |
+
+#### What the USB port shows
+
+The log of the firmware itself is on Telnet, not on USB. With a serial program on the USB port of the ESP32-S3 you only see:
+
+- the text of the boot ROM and the bootloader;
+- one line with the result of the board detection: `[combo] detect: eMode=...`;
+- a line that starts with `[oled]`, when a display was found on the pins of the OTGW32 before the board was known;
+- errors of the ESP-IDF libraries, in the form `E (1234) wifi: ...`;
+- the text of a crash or of the task watchdog.
+
+Up to v2.0.1 there were also error lines of the Arduino core, such as `[  1234][E][Wire.cpp:513] ...`. From v2.0.2 they are no longer in the firmware, which saves flash memory. If you miss them after an update, nothing is wrong.
 
 ---
 
@@ -4031,7 +4050,7 @@ Settings are validated server-side. Invalid values are silently ignored or const
 
 `POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it. A registration under the old ID stays too, until 24 months after its last report or until you ask for its removal.
 
-**Registration settings** (TASK-3835, ADR-401, from v2.0.0-beta.895): the web page, not the gateway, sends the registration. The gateway keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, the switch), `statisticsasked` (boolean, read only: the user answered once) and `statisticsreported` (the release without the part after `+`, empty when none). All three are absent while NVS cannot be read. A POST of `statistics` or `statisticsreported` needs `"source"` with `wizard`, `card` or `settings`; without it, or with a value for `statistics` other than true or false, the answer is `400`. A `statisticsreported` that is not the release that runs now gets `409`. A `200` means accepted: read the value back.
+**Registration settings** (TASK-3835, ADR-401, from v2.0.0-beta.895): the web page, not the gateway, sends the registration. The gateway keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, true only after a yes), `statisticsasked` (boolean, read only: the user answered the question) and `statisticsreported` (the release without the part after `+`, empty when none). An answer from before v2.0.2 does not count: `statistics` and `statisticsasked` are then both false (TASK-3955). All three are absent while NVS cannot be read. A POST of `statistics` or `statisticsreported` needs `"source"` with `wizard`, `card` or `settings`; without it, or with a value for `statistics` other than true or false, the answer is `400`. A `statisticsreported` that is not the release that runs now gets `409`. A `200` means accepted: read the value back.
 
 **Location settings (TASK-3341, ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
 
@@ -4328,7 +4347,7 @@ Update sensor labels. Authentication required.
 }
 ```
 
-Labels are persisted to `/dallas_labels.ini` on LittleFS and republished to MQTT.
+Labels are saved in `/dallas_labels.ini` on LittleFS. They are not published to MQTT.
 
 ---
 

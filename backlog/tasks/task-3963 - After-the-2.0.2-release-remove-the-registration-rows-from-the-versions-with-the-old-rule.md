@@ -1,0 +1,70 @@
+---
+id: TASK-3963
+title: >-
+  Registration records: add a registration date and a deletion date; pre-2.0.2
+  records expire 2027-02-01, new ones registration date + 2 years (Remote
+  Telemetry out of scope)
+status: To Do
+assignee: []
+created_date: '2026-12-30 14:22'
+updated_date: '2026-12-30T18:43:00Z'
+labels:
+  - registration
+  - tooling
+milestone: m-4
+dependencies: []
+priority: medium
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') and answered B on the registrations from the old rule and yes on ADR-429. Follow-up, owner: server action (PocketBase), after the 2.0.2 release: remove the registration rows written by versions with the old rule (2.0.1-beta.2 to v2.0.1 and 2.0.2 betas without the fix); Robert is asked to approve the deletion itself as a separate action. Not before the 2.0.2 release.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Each registration record in the backend carries a registration date and a deletion date.
+- [ ] #2 All existing registrations from before 2.0.2 get deletion date 2027-02-01; new registrations get deletion date = registration date + 2 years (24 months).
+- [ ] #3 A new clean registration of a gateway updates the record/date to registration date + 2 years.
+- [ ] #4 A daily automatic check in the registration API/backend deletes expired registrations (deletion date < today) and logs it.
+- [ ] #5 Remote Telemetry is always fully excluded: devices, batches and telemetry rows are never deleted. Tests cover old, new, expired, re-registration and untouched telemetry; migration is prepared and runs only after the 2.0.2 release with coordinator/Robert check on counts.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 15:39 Robert simplified the approach ('En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?'): this task is broadened from the old-rule rows to ALL registrations from before 2.0.2, including rows from devices that clicked earlier; also copies/backups per ADR-328 where present; check what the server and derived collections contain. After that the start is clean: every gateway sees the normal dialog. Robert is asked for approval of the deletion itself as a separate action. The earlier answer B (only old-rule versions) is replaced.
+
+2026-12-30 15:41 Robert answered A: all stored answers from before 2.0.2 (old yes and old no) no longer apply; 2.0.2 treats every gateway as unanswered. This task stays: remove ALL registrations from before 2.0.2 from the server after/at the 2.0.2 release, then start clean.
+
+2026-12-30 15:44: delete on the firmware version recorded in the row, not on the creation date. Release notes of 2.0.2: state that even users who said no earlier get the question again.
+
+2026-12-30 16:35 Robert answered interactively '2. Ja, akkoord met wissen van registraties van voor 2.0.2.' Approval for deleting all registrations from before 2.0.2: execution AFTER the 2.0.2 release; prepare the plan and server access now.
+
+2026-12-30 ~17:15 Robert gave explicit approval in DM 1587866671874572421: 'Publicatie van 2.0.2 is expliciet hierbij gegeven. Met verwijdering van server-registraties van alles pre-2.0.2, behalve de Remote Telemetry. Het gaat alleen om de unit registratie, omdat daar iets fout gegaan was in verkrijgen van toestemming.' Server deletion: only unit registrations from before 2.0.2; Remote Telemetry excluded; execution after the 2.0.2 release. Release approval for 2.0.2 is given (recorded with the release preparation); the release still waits for green lanes + build/bench/soak.
+
+2026-12-30 16:22 Robert changed the plan (decision 2026-12-30): do NOT delete the pre-2.0.2 unit registrations directly. Mark them legacy/not-clean-registered (soft, reversible); leave Remote Telemetry fully out. If a gateway later registers cleanly with a 2.0.2+ build (new consent version / two buttons), the mark falls away and the registration counts normally again. If that clean re-registration stays absent for 3 releases (proposal 2.0.2, 2.0.3, 2.0.4), only then may the still marked rows be deleted, with coordinator/Robert check. Execution of the marking only after the 2.0.2 release. Marked rows stay out of the counts/statistics until re-registration. ADR-431 point 9 must be adjusted (Claude-architect).
+
+2026-12-30 16:24 Robert simplified the TASK-3963 policy: NO 3-release term. Pre-2.0.2 unit registrations are marked (soft, Remote Telemetry out of scope); if within 1 month after the 2.0.2 release no new (clean) registration from that gateway is seen, the still marked rows may be deleted. A new registration within that month clears the mark and counts normally. No release counter; the 2.0.2 release date is recorded as the start of the 30-day period; deletion after that with coordinator/Robert check. Marked rows stay out of counts/statistics until re-registration. ADR-431 point 9 to be adjusted; the superseded 3-release wording in the previous note does not apply.
+
+2026-12-30 16:25 Robert concretized the policy: give every registration record in the backend a registration date and a deletion date. All existing registrations from before 2.0.2: deletion date 2027-02-01. All new registrations: deletion date = registration date + 2 years (24 months); a new clean registration of a gateway updates the record/date to registration date + 2 years. An automatic cleanup task removes records whose deletion date has passed. Remote Telemetry stays fully outside this policy. No 3-release or 1-month counter: only these dates. Execution/migration after the 2.0.2 release and with coordinator/Robert check on counts.
+
+2026-12-30 16:26 Robert confirmed the concrete execution for TASK-3963: daily automatic check that removes expired registrations (deletion date < today) and logs it; Remote Telemetry always fully out of scope (devices/batches/telemetry never deleted); build it in the registration API/backend and test it (old/new/expired/re-registration/telemetry untouched); prepare the migration; actual execution/migration only after the 2.0.2 release with coordinator/Robert check on counts.
+
+2026-12-30 16:29 Robert: the registration API never trusts dates from the unit; the backend sets registration date and deletion date server-side. New registrations are recognized because registration date and deletion date are missing: the backend fills registration date = now and deletion date = now + 2 years. A clean re-registration of an existing gateway also updates the dates to now/+2 years. One-time backfill for existing records: TASK-3974 (registration date from the existing record created/first-seen; deletion date 2027-02-01; Remote Telemetry out).
+
+2026-12-30 16:29 Claude-architect/ADR-437 (Proposed, lane/claude-adr-437 cba1a66ba; waits for Robert's own DM line): deletion date per row, set by the server; for rows of 2.0.2 and earlier versions (betas included, the version in the row decides) 2027-02-01; otherwise created + 24 months; daily check in PocketBase, logging counts without IDs; a gateway without a row from 2.0.2 or later does not count in the statistics; Remote Telemetry untouched; migration only after 2.0.2, with count check and Robert's yes. The task title/ACs follow this.
+
+2026-12-30 16:30-16:31 backend rule (Robert + ADR-437): never trust dates from the unit; the backend fills registration date and end date. A record without dates: firmware version < 2.0.2 -> registration date = backend now (or the existing record created), end date = 2027-02-01; firmware version >= 2.0.2 -> registration date = now, end date = registration date + 2 years. The ROW's firmware version decides, not the missing dates alone (a pre-backfill row or a 2.0.1 row sent after the release misses the dates too and must not get 2 years). An existing pre-2.0.2 record (end date 2027-02-01) that receives a clean registration from 2.0.2+ gets its dates updated to now + 2 years. Remote Telemetry always out. Test all four cases in processing + daily cleanup + backfill; no delete on the NAS without coordinator/Robert check.
+
+2026-12-30 16:31 Robert (16:29Z): 'Bij herregistratie op een later tijdstip werkt de backend dan ook de datums bij, als die het ontvangt van de units.' A new registration received from an existing gateway sets on that record registration date = receipt time and deletion date = +2 years, and the gateway counts again. A pre-2.0.2 report gets end date 2027-02-01; only 2.0.2+ gives +2 years. Unit dates are never trusted.
+
+2026-12-30 16:32 Claude-architect ADR-437 (lane/claude-adr-437 56c2dbb88, Proposed, replaces cba1a66ba): a report from 2.0.2 or later updates the registration of a known gateway: registration date = receipt, deletion date = +24 months, and the gateway counts again. A pre-2.0.2 report always gets 2027-02-01. The version chooses the date, not the missing date; unit dates are ignored. Architect's reading: the new report REPLACES the values (no older row of that gateway remains), in one transaction; a 2.0.1 report after a clean registration does not change that registration. Risk noted: reporting works without login, so anyone knowing an ID can overwrite a registration.
+
+2026-12-30 17:23 Robert answered in DM 1587883635376263340: 'Q6. A. Q7. A. Q8. A.' Q6 = ADR-437 56c2dbb88 Accepted + links in ADR-401 and ADR-431; old pre-2.0.2 rows are REPLACED on a clean re-registration (not kept alongside); his yes on the counts at fill-in is also the yes for automatic deletion on 2 February 2027 without a copy.
+
+2026-12-30 17:28 Robert's Q6/A: pre-2.0.2 rows are removed from the server after 1 February 2027 unless the user asks earlier; CHANGELOG line updated.
+
+2026-12-30 18:43 Robert answered Q10=A, Q11=A, Q12=A (DM 1587903615111008337). Q10: migration + daily cleanup approved (with the server green); Q11: dashboard release after green; Remote Telemetry stays outside. The concrete dates policy (TASK-3963/3974) applies.
+<!-- SECTION:NOTES:END -->

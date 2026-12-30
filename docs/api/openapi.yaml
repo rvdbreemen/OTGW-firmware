@@ -489,10 +489,11 @@ paths:
         remote telemetry is on.
 
         Registration (TASK-3835, ADR-401): `statistics` (boolean, share the
-        registration), `statisticsasked` (boolean, read only: the user answered once)
-        and `statisticsreported` (the release that was registered last, without the
-        part after `+`, empty when none). They live in NVS, not in `settings.ini`. All
-        three are absent while the gateway has not read NVS yet, or cannot read it; a
+        registration; true only after a yes), `statisticsasked` (boolean, read only:
+        the user answered the question; an answer from before 2.0.2 does not count, so
+        both are then false, TASK-3955) and `statisticsreported` (the release that was
+        registered last, without the part after `+`, empty when none). They live in
+        NVS, not in `settings.ini`. All three are absent while the gateway has not read NVS yet, or cannot read it; a
         client must then ask nothing and send nothing. A POST of `statistics` or
         `statisticsreported` needs `source` `wizard`, `card` or `settings`, else
         `400`, for on and for off; so a posted copy of the settings changes nothing.
@@ -5154,6 +5155,7 @@ components:
                 no_room: { type: integer }
                 diag_event: { type: integer, description: "TASK-1882 (entry 358): a no-ignition or heating-failure event was active" }
                 target_change: { type: integer, description: "TASK-3575 (ADR-412): the target changed by 0.5 C or more and the room had not settled yet" }
+                no_demand: { type: integer, description: "TASK-3948 (ADR-434): the room was more than 0.3 C above the target while SAT asked for no heat" }
         no_ignition: { type: boolean, description: "TASK-1882, diagnostic only (no control action): CH asked for 180 s of PWM ON / heat demand without a flame and with the flow below CS; cleared by a flame, a flow above CS or a SAT switch-off" }
         no_ignition_events: { type: integer, description: "No-ignition events since boot" }
         heating_failure: { type: boolean, description: "TASK-1882, diagnostic only: SAT at its maximum for 15 min while the room rose less than 0.5 C" }
@@ -5440,7 +5442,7 @@ components:
           last_decision: hold
           last_reason: few_days
           steps: { count: 2, run: 2, sign_flips: 0, band_hours: 30, settled: 0.63, stable: 1.0, confidence: 0.63, history: [ { at: 1765990000, old: 2.0, new: 2.2, step: 0.2, dir: raise }, { at: 1766033200, old: 2.2, new: 2.35, step: 0.15, dir: raise } ] }
-          excluded_hours: { not_sat: 0, dhw: 3, no_sun: 0, sun: 11, pwm: 0, flame_off: 0, min_mod: 0, coeff_changed: 0, no_ticks: 0, not_controlling: 0, few_ticks: 0, no_room: 1, diag_event: 0, target_change: 0 }
+          excluded_hours: { not_sat: 0, dhw: 3, no_sun: 0, sun: 11, pwm: 0, flame_off: 0, min_mod: 0, coeff_changed: 0, no_ticks: 0, not_controlling: 0, few_ticks: 0, no_room: 1, diag_event: 0, target_change: 0, no_demand: 0 }
         fireplace_mode: false
         flame_off_offset: 0.0
         min_start_setpoint: 22.0

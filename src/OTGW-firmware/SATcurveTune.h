@@ -90,6 +90,8 @@
 #define SAT_CT_SETTLE_ERR_C      0.3f    // settled: the room is this close to the target ...
 #define SAT_CT_SETTLE_MIN_HOURS  2UL     // ... and this many tuner hours have passed
 #define SAT_CT_SETTLE_MAX_HOURS  4UL     // after this many tuner hours the ticks count again in any case
+// TASK-3948 (ADR-434): more than this above the target while SAT asks for no heat, a tick says nothing about the curve (night setback).
+#define SAT_CT_NO_DEMAND_C       0.3f
 // An hour with a lost room temperature (signal 0, curve only) is not counted: reason no_room (Sergeant D entry 225,
 // Q-1525a A, TASK-1559).
 
@@ -98,6 +100,7 @@ enum SatTuneReason : uint8_t {
   SATT_COEFF_CHANGED, SATT_NO_TICKS, SATT_NOT_CONTROLLING, SATT_FEW_TICKS, SATT_NO_ROOM,
   SATT_DIAG_EVENT,   // TASK-1882 (entry 358): a no-ignition or heating-failure event was active
   SATT_TARGET_CHANGE,   // TASK-3575 (ADR-412): the room had not settled yet after a change of the target
+  SATT_NO_DEMAND,   // TASK-3948 (ADR-434): the room was too warm and SAT asked for no heat
   SATT_COUNT   // number of reasons, SATT_NONE included (size of the per-reason counters)
 };
 // TASK-1881: per-reason counters of excluded hours (telemetry only, the decision does not read them). The host test sets its

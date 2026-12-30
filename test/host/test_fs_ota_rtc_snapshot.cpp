@@ -4,7 +4,8 @@
 //  - the fsOtaRtcSnapshot block (OTGW-ModUpdateServer-esp32.h), absent before the fix (then stubs);
 //  - the fsCommitTempFile block (helperStuff.ino);
 //  - writeSettings() (settingStuff.ino) with its key lines replaced by a stub body;
-//  - updateRebootCount() (helperStuff.ino).
+//  - updateRebootCount() (helperStuff.ino);
+//  - _restoreRuntimeFiles() and the KEEP_LIST code with its heap copies (OTGW-ModUpdateServer-esp32.h, TASK-3385).
 // The driver plays the upload server's order of calls (fill before the unmount, arm at the first chunk,
 // the image replacing the partition, the restore at the end, the boot restore before readSettings()); the
 // Python side checks on the source text that the upload server and setup() call them in that order.
@@ -15,6 +16,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -38,6 +40,7 @@ struct FsModel {
   // format makes it a clean, empty, writable filesystem again.
   bool broken = false;
   int formats = 0;
+  std::string failWrites;   // TASK-3385: every write to this one path fails, the rest of the filesystem works
 };
 static const size_t kInlineMax = 256;   // model of littlefs inline data; reboot_count.txt (4 B) fits, settings.ini does not
 static FsModel fs;
@@ -57,6 +60,7 @@ class File {
   explicit operator bool() const { return h_ && h_->open; }
   size_t write(const uint8_t *p, size_t n) {
     if (!h_ || !h_->open || !h_->writing) return 0;
+    if (h_->path == fs.failWrites) return 0;
     if (fs.broken && h_->buf.size() + n > kInlineMax) {   // no free block on the half-written image
       size_t room = h_->buf.size() < kInlineMax ? kInlineMax - h_->buf.size() : 0;
       h_->buf.append(reinterpret_cast<const char *>(p), room);
@@ -124,7 +128,7 @@ struct LittleFSModel {
   void end() {}
   bool format() { fs.files.clear(); fs.openCount.clear(); fs.broken = false; fs.formats++; return true; }
   bool exists(const char *p) { return fs.files.count(p) != 0; }
-  File open(const char *p, const char *mode) {
+  File open(const char *p, const char *mode, bool = false) {
     auto h = std::make_shared<Handle>();
     h->path = p;
     if (mode[0] == 'w') {
@@ -193,6 +197,23 @@ static void writeSettingsBody(File &file) { file.print(g_ramSettings.c_str()); }
 #include "settings.inc"
 #include "rebootcount.inc"
 
+// TASK-3385: what the real _restoreRuntimeFiles() and _keepFiles() call. No PSRAM; the internal heap is one number,
+// the largest free block. The OpenTherm profiles and the SAT state are written from RAM and are not in this test.
+static uint32_t g_largestBlock = 40000;
+static uint32_t platformMaxFreeBlock() { return g_largestBlock; }
+static void *platformPsramAllocOnce(size_t) { return nullptr; }
+static void settingsMarkClean() {}
+static void settingsMarkDirty() {}
+static void saveOtSupportFilesForced() {}
+static void satPersistAllToFs() {}
+struct UploadServer {
+  bool _serial_output = true;
+  bool _satLoadedAtFsStart = true;
+#include "upload.inc"
+};
+static UploadServer g_upload;
+static const uint32_t LOW_HEAP = 8180;   // the largest block of both captures: below 8192 B plus the smallest file
+
 static const char *SET = "/settings.ini";
 static const char *CNT = "/reboot_count.txt";
 static const char *LOG = "/reboot_log.txt";
@@ -211,7 +232,14 @@ static void unitBefore(size_t settingsBytes = 5600) {
 }
 
 // The upload server's steps (OTGW-ModUpdateServer-esp32.h), in the order the Python side checks.
-static void uploadStart() { fsOtaRtcFill(); LittleFSmounted = false; }
+// between: what changes on the filesystem after the heap copies and before the snapshot, so that a test can tell
+// the two copies apart.
+static void uploadStart(void (*between)() = nullptr) {
+  g_upload._keepFiles();
+  if (between) between();
+  fsOtaRtcFill();
+  LittleFSmounted = false;
+}
 static void firstChunk() { fsOtaRtcArm(); }
 // Update.end(true) of a complete image (the upload server marks the snapshot consistent there).
 static void imageComplete() { fsOtaRtcMarkConsistent(); }
@@ -225,16 +253,13 @@ static void imageHalfWritten() {
   fs.files["/v2.html.gz"] = "u";
   fs.broken = true;
 }
-static void restoreAtEnd() {   // _restoreRuntimeFiles(): settings from RAM, the kept files, then the wipe
+static void restoreAtEnd() {   // the end handler after the remount: the real _restoreRuntimeFiles()
   LittleFSmounted = true;
-  bool saved = writeSettings(false);
-  fs.files[CNT] = "41\r\n";
-  fs.files[LOG] = std::string(1450, 'L');
-#ifdef FS_OTA_RTC_MAGIC
-  if (saved) fsOtaRtcWipe();
-#else
-  (void)saved;
-#endif
+  g_upload._restoreRuntimeFiles();
+}
+static std::string onFlash(const char *p) { return fs.files.count(p) ? fs.files[p] : std::string("(missing)"); }
+static std::string sizeOf(const char *p) {
+  return fs.files.count(p) ? std::to_string(fs.files[p].size()) + " B" : std::string("missing");
 }
 
 // A reset: RAM is lost (settings come back from the file), RTC_NOINIT and the filesystem stay.
@@ -433,12 +458,16 @@ int main(int argc, char **argv) {
       const FsModel userFs = fs;
       uploadStart(); firstChunk(); imageHalfWritten();   // armed, not consistent, as the old firmware leaves it
       fs = userFs;                                        // the filesystem is intact
+#ifdef FS_OTA_RTC_MAGIC
       if (shifted) {
         std::vector<uint8_t> raw(sizeof(g_fsOtaRtc));
         memcpy(raw.data(), &g_fsOtaRtc, raw.size());
         memset(&g_fsOtaRtc, 0xA5, sizeof(g_fsOtaRtc));    // past the old record: other data or garbage
         memcpy(&g_fsOtaRtc, raw.data() + 0x20, raw.size() - 0x20);
       }
+#else
+      (void)shifted;
+#endif
       const int before = fs.formats;
       BootResult r = rebootUnit();
       formats = fs.formats - before;
@@ -474,6 +503,80 @@ int main(int argc, char **argv) {
     return report("T8", ok, "an existing counter and log are kept; the snapshot (with secrets) is wiped at boot",
                   "count " + std::to_string(r.count) + ", log " + std::to_string(r.log.size()) + " B" +
                   (rtcClean() ? ", RTC clean" : ", RTC holds data"));
+  }
+  // TASK-3385: the end of a filesystem OTA while the heap copies were refused (low heap, no PSRAM). The snapshot holds
+  // the counter and the log; the old code wiped it without looking whether the two files were there.
+  if (c == "T15" || c == "T19") {   // T15: the image has neither file. T19: both are there, but empty
+    unitBefore();
+    const std::string cnt = fs.files[CNT], log = fs.files[LOG];
+    g_largestBlock = LOW_HEAP;
+    uploadStart(); firstChunk(); imageLanded(); imageComplete();
+    if (c == "T19") { fs.files[CNT] = ""; fs.files[LOG] = ""; }
+    restoreAtEnd();
+    const bool back = onFlash(CNT) == cnt && onFlash(LOG) == log;
+    const std::string got = "counter " + sizeOf(CNT) + ", log " + sizeOf(LOG);
+    const bool clean = rtcClean();
+    BootResult r = rebootUnit();
+    const bool ok = back && clean && r.settingsFile == g_userFile && r.count == 42 && r.log == log;
+    return report(c.c_str(), ok,
+                  c == "T15" ? "low heap, no heap copy: the counter and the log come back byte for byte from the snapshot"
+                             : "low heap and two empty files: they are filled from the snapshot",
+                  got + (clean ? ", RTC clean" : ", RTC holds data") + ", next boot count " + std::to_string(r.count) +
+                      ", log " + std::to_string(r.log.size()) + " B");
+  }
+  if (c == "T16") {   // the heap copies were made: the snapshot must not write over them
+    unitBefore();
+    std::string log;
+    for (int k = 0; k < 25; k++) log += std::string(158, (char)('a' + k)) + "\r\n";   // 4000 B: the snapshot holds a part
+    fs.files[LOG] = log;
+    uploadStart([] { fs.files[CNT] = "55\r\n"; });   // the heap copy says 41, the snapshot 55
+    firstChunk(); imageLanded(); imageComplete();
+    restoreAtEnd();
+    const bool ok = onFlash(CNT) == "41\r\n" && onFlash(LOG) == log && rtcClean();
+    return report("T16", ok, "a heap copy that was made is not replaced by the snapshot",
+                  "counter " + onFlash(CNT).substr(0, 2) + " (heap 41, snapshot 55), log " + sizeOf(LOG) + " of 4000 B");
+  }
+  if (c == "T17") {   // the settings write fails: the snapshot stays for the next boot, slot 0 is still in it
+    unitBefore();
+    const std::string cnt = fs.files[CNT], log = fs.files[LOG];
+    g_largestBlock = LOW_HEAP;
+    uploadStart(); firstChunk(); imageLanded(); imageComplete();
+    fs.failWrites = "/settings.tmp";
+    restoreAtEnd();
+    const bool back = onFlash(CNT) == cnt && onFlash(LOG) == log;
+    const std::string got = "counter " + sizeOf(CNT) + ", log " + sizeOf(LOG);
+    const bool kept = fsOtaRtcArmed() && onFlash(SET) == IMAGE_DEFAULT;
+    fs.failWrites.clear();
+    fs.files[CNT] = "90\r\n";   // written by the running unit after the restore
+    BootResult r = rebootUnit();
+    const bool ok = back && kept && r.settingsFile == g_userFile && r.count == 91 && r.log == log && rtcClean();
+    return report("T17", ok, "a failed settings write: counter and log are back at once, the snapshot restores the settings at boot",
+                  got + (kept ? ", snapshot kept" : ", snapshot gone") + ", next boot " + what(r.settingsFile) + ", count " +
+                      std::to_string(r.count) + ", log " + std::to_string(r.log.size()) + " B");
+  }
+  if (c == "T18") {   // a counter and a log written after the restore are newer than anything in RTC
+    unitBefore();
+    g_largestBlock = LOW_HEAP;
+    uploadStart(); firstChunk(); imageLanded(); imageComplete();
+    restoreAtEnd();
+    fs.files[CNT] = "90\r\n";
+    fs.files[LOG] = std::string(30, 'N');
+    BootResult r = rebootUnit();
+    const bool ok = r.count == 91 && r.log == std::string(30, 'N') && rtcClean();
+    return report("T18", ok, "a counter and a log written after the restore are not replaced at the next boot",
+                  "count " + std::to_string(r.count) + ", log " + std::to_string(r.log.size()) + " B");
+  }
+  if (c == "T20") {   // damaged between the arming and the restore; writeSettings() itself computes a new CRC
+    unitBefore();
+    g_largestBlock = LOW_HEAP;
+    uploadStart(); firstChunk(); imageLanded(); imageComplete();
+#ifdef FS_OTA_RTC_MAGIC
+    g_fsOtaRtc.data[fsOtaRtcUsed() - 10] ^= 0x40;   // in the log
+#endif
+    restoreAtEnd();
+    const bool ok = onFlash(CNT) == "(missing)" && onFlash(LOG) == "(missing)" && onFlash(SET) == g_userFile && rtcClean();
+    return report("T20", ok, "a damaged snapshot fills nothing at the end of the upload, and is wiped",
+                  "counter " + sizeOf(CNT) + ", log " + sizeOf(LOG) + (rtcClean() ? ", RTC clean" : ", RTC holds data"));
   }
   printf("unknown case %s\n", c.c_str());
   return 2;

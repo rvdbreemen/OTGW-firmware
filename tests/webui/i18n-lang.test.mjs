@@ -48,7 +48,7 @@ function load(base) {
   const body =
     extractVar(SRC, 'I18N_EN') + '\n' +
     "var i18nLang = 'en', i18nPack = null, i18nWanted = 'en';\n" +
-    'var I18N_REMOTE = [];   // TASK-3566: remote packs are tested in i18n-remote-packs-3566.test.mjs\n' +
+    'var I18N_REMOTE = [];   // a pack from the gateway (none since ADR-436); remote packs are tested in i18n-remote-packs-3566.test.mjs\n' +
     'function fetch(u, o) { return globalThis.fetch(new URL(u, BASE), o); }\n' +
     ['i18nPickLang', 'i18nLookup', 'i18nString', 't', 'loadI18nPack'].map(n => extractFunction(SRC, n)).join('\n') + '\n' +
     'return { I18N_EN: I18N_EN, pick: i18nPickLang, t: t,' +
@@ -150,7 +150,7 @@ test('i18n packs cover the English keys with the same placeholders', () => {
   const en = flatten(load().I18N_EN, '', {});
   const dir = path.join(ROOT, 'i18n');
   const packs = fs.readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'packs.json');
-  assert.deepEqual(packs.sort(), ['de.json', 'el.json', 'it.json', 'nl.json']);
+  assert.deepEqual(packs.sort(), ['de.json', 'el.json', 'es.json', 'it.json', 'nl.json', 'pt.json', 'da.json', 'sv.json', 'fi.json', 'cs.json', 'sk.json', 'sl.json', 'hr.json', 'hu.json', 'ro.json', 'bg.json', 'et.json', 'lv.json', 'lt.json', 'mt.json', 'ga.json'].sort());
   for (const file of packs) {
     const pack = flatten(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), '', {});
     for (const key of Object.keys(en)) {

@@ -14,6 +14,7 @@ related:
   - "ADR-318"
   - "ADR-337"
   - "ADR-345"
+  - "ADR-414"
 topics:
   - "location"
   - "remote-telemetry"

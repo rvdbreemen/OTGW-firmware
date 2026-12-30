@@ -16,6 +16,9 @@ import json
 import os
 import random
 import re
+import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -704,6 +707,34 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         self.assertTrue(form.startswith("firmware=@"), form)
         self.assertIn(f"Origin: http://{self.host}", cmds[0])
         self.assertIn("admin:s3cret", cmds[0])
+
+    @unittest.skipUnless(shutil.which("curl"), "curl not found")
+    def test_a_failed_try_says_how_much_was_sent_and_how_long_it_took(self):
+        # TASK-3379: the real curl against a server that reads the upload and closes without an answer, as the updater does
+        # after 5 s without data. The bytes and the time tell a stall in the middle from a connection that never started.
+        srv = socket.create_server(("127.0.0.1", 0))
+
+        def serve():
+            c, _ = srv.accept()
+            with c:
+                c.settimeout(10)
+                got = b""
+                while not got.endswith(b"--\r\n"):
+                    got += c.recv(65536)
+                c.shutdown(socket.SHUT_WR)
+                c.recv(1)
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        try:
+            cmd = self.mod._upload_command("127.0.0.1:%d" % srv.getsockname()[1], "", self._app())
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            t.join(10)
+        finally:
+            srv.close()
+        self.assertEqual(r.returncode, 52, r.stderr)   # Empty reply from server
+        m = re.search(r"HTTP 000 sent (\d+) B in (\d+\.\d+) s", r.stdout)
+        self.assertIsNotNone(m, r.stdout)
+        self.assertGreater(int(m.group(1)), 1024)
 
     def test_when_every_try_fails_the_message_names_the_manual_recovery_with_the_page_field(self):
         empty = "curl: (52) Empty reply from server | HTTP 000"

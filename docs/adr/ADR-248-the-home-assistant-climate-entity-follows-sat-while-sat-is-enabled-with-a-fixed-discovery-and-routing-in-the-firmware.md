@@ -14,6 +14,7 @@ related:
   - "ADR-174"
   - "ADR-179"
   - "ADR-380"
+  - "ADR-435"
 topics:
   - "home-assistant"
   - "mqtt"

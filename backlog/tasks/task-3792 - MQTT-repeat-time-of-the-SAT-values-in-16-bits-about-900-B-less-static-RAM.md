@@ -4,14 +4,14 @@ title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static 
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2026-12-29T20:11:20Z'
+updated_date: '2026-12-29T23:26:31Z'
 field_updated_at:
-  content: '2026-12-29T20:11:20.263Z'
+  content: '2026-12-29T23:26:31.641Z'
 labels:
   - heap
   - mqtt
   - sat
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 references:
   - TASK-3765

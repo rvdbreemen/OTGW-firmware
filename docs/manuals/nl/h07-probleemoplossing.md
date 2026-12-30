@@ -484,6 +484,18 @@ Wilt u een langere sessie vastleggen:
 nc <ip-adres> 23 | tee otgw-debug.log
 ```
 
+#### Wat de USB-poort laat zien
+
+Het logboek van de firmware zelf staat op Telnet, niet op USB. Met een serieel programma op de USB-poort van de ESP32-S3 ziet u alleen:
+
+- de tekst van de boot-ROM en de bootloader;
+- één regel met de uitkomst van de printdetectie: `[combo] detect: eMode=...`;
+- een regel die met `[oled]` begint, als er een display op de pinnen van de OTGW32 is gevonden voordat de print bekend was;
+- fouten van de ESP-IDF-bibliotheken, in de vorm `E (1234) wifi: ...`;
+- de tekst van een crash of van de task watchdog.
+
+Tot en met v2.0.1 stonden daar ook foutregels van de Arduino-core, zoals `[  1234][E][Wire.cpp:513] ...`. Vanaf v2.0.2 zitten die niet meer in de firmware; dat bespaart flashgeheugen. Mist u ze na een update, dan is er niets mis.
+
 ---
 
 ### 7.10a In v2.0.0 opgeloste problemen (wat u nog in oudere builds kunt tegenkomen)

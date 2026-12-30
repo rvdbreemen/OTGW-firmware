@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATchEnable.h
-**  Version  : v2.0.1
+**  Version  : v2.0.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -76,7 +76,8 @@ static inline bool satColdCutoffLatched(float requestedSetpoint, float coldSetpo
 // CH enable bit of the main SAT control block (TASK-1323, simplified from TASK-1316). Sergeant D,
 // 2026-10-23: "If the requested setpoint is lower than the thresholds then we send CH=0 CS=10".
 //  1. Requested setpoint at or below the cold setpoint -> CS=10, CH=0 (the cold cutoff).
-//  2. PWM drives the CS and the PWM phase is OFF -> CS=10, CH=0.
+//  2. PWM drives the CS and the PWM phase is OFF -> CS=10, CH=0. On a PIC gateway where the setpoint did not reach the boiler before: CH=0 with
+//     the calculated setpoint (TASK-3945, entry 708; the send block of the control tick in SATcontrol.ino).
 //  3. Everything else -> CH=1: PWM ON whatever low CS keeps the flame, continuous mode, and a PWM tick
 //     that keeps the previous CS (overshoot protection off, DHW, no flow temperature) while the
 //     requested setpoint is above the cold setpoint.

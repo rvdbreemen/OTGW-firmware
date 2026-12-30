@@ -130,7 +130,9 @@ class Fixture(unittest.TestCase):
 class Supersede(Fixture):
     def test_body_statement_marks_the_older_entry(self):
         _, out, _ = self.run_cli("--entry", "1")
-        self.assertIn("SUPERSEDED by entry 5 ", out)
+        # TASK-3891: "corrects" alters an entry, it does not withdraw the whole of it
+        self.assertIn("CHANGED OR CORRECTED IN PART by entry 5 ", out)
+        self.assertNotIn("SUPERSEDED", out)
         self.assertIn("2031-01-02 maintainer", out)
 
     def test_heading_statement_marks_the_older_entry(self):
@@ -146,6 +148,7 @@ class Supersede(Fixture):
     def test_day_of_a_date_is_not_an_entry_number(self):
         _, out, _ = self.run_cli("--entry", "4")
         self.assertNotIn("SUPERSEDED", out)
+        self.assertNotIn("IN PART", out)
 
 
 class Records(Fixture):

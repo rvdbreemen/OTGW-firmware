@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-318"
   - "ADR-362"
+  - "ADR-436"
 topics:
   - "i18n"
   - "web-ui-language"

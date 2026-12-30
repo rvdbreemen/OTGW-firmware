@@ -2,13 +2,18 @@
 ***************************************************************************
 **  Program  : StatisticsShare.h
 **  TASK-3835 (ADR-401): what the gateway remembers about its registration. The web page sends the registration; the gateway only
-**  keeps two things in NVS, namespace "statistics": "share" (1 on, 0 off, absent = the user never answered) and "reported" (the
-**  release that was registered last). NVS and not settings.ini, so "off" survives a filesystem flash and a restored settings.ini.
+**  keeps three things in NVS, namespace "statistics": "share" (1 on, 0 off, absent = the user never answered), "answer" (see
+**  below) and "reported" (the release that was registered last). NVS and not settings.ini, so "off" survives a filesystem flash
+**  and a restored settings.ini.
+**
+**  TASK-3955 (ADR-431): "answer" says which question "share" answers: QUESTION * 2 + share. Only when it fits, the answer counts;
+**  otherwise the user never answered. So an answer from before 2.0.2 (no "answer"), yes or no, is asked again, and so is one that
+**  2.0.1 changed after a downgrade (it writes only "share"). "share" is written first: 2.0.1 then follows the last answer.
 **
 **  Requests come from the REST task; the loop task does every write. The state in RAM changes only after the write succeeded, so
 **  the settings answer never shows "on" while that is not stored.
 **  SHARE_UNREAD = not read yet, or NVS cannot be read: the settings answer then leaves the keys out, so the page asks nothing and
-**  sends nothing, and an owner who said no is not asked again.
+**  sends nothing, and an owner who said no to this question is not asked again.
 **
 **  tests/test_statistics_share_3835.py compiles this header as it is.
 ***************************************************************************
@@ -26,6 +31,8 @@ namespace statshare {
 enum : uint8_t { SHARE_OFF = 0, SHARE_ON = 1, SHARE_NEVER = 2, SHARE_UNREAD = 3 };
 enum : uint8_t { REPORTED_NONE = 0, REPORTED_OLDER = 1, REPORTED_THIS = 2 };
 static const size_t RELEASE_SIZE = 32;
+static const uint8_t QUESTION = 1;                        // 1 = the question of 2.0.2. One higher asks every gateway again (at most 127)
+inline uint8_t answerMark(uint8_t on) { return (uint8_t)(QUESTION * 2 + on); }
 
 inline std::atomic<uint8_t> share{SHARE_UNREAD};
 inline std::atomic<uint8_t> reported{REPORTED_NONE};
@@ -58,7 +65,13 @@ inline esp_err_t setup(const char *running) {
   if (err == ESP_OK) {
     err = nvs_get_u8(nvs, "share", &s);
     if (err == ESP_ERR_NVS_NOT_FOUND) { s = SHARE_NEVER; err = ESP_OK; }
-    else if (s != SHARE_ON) s = SHARE_OFF;                // any other stored value sends nothing
+    else if (err == ESP_OK) {
+      if (s != SHARE_ON) s = SHARE_OFF;                   // any other stored value sends nothing
+      uint8_t mark = 0;
+      err = nvs_get_u8(nvs, "answer", &mark);
+      if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;     // any other error: SHARE_UNREAD below
+      if (mark != answerMark(s)) s = SHARE_NEVER;
+    }
     if (err == ESP_OK) {
       size_t len = sizeof(older);
       err = nvs_get_str(nvs, "reported", older, &len);
@@ -80,6 +93,7 @@ inline esp_err_t storeShare(uint8_t on) {
   esp_err_t err = nvs_open("statistics", NVS_READWRITE, &nvs);
   if (err != ESP_OK) return err;
   err = nvs_set_u8(nvs, "share", on);
+  if (err == ESP_OK) err = nvs_set_u8(nvs, "answer", answerMark(on));   // last: a power cut between the two asks again
   if (err == ESP_OK) err = nvs_commit(nvs);
   nvs_close(nvs);
   return err;

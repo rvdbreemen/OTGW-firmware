@@ -4,18 +4,25 @@ title: >-
   Filesystem OTA: fill a missing reboot_count.txt and reboot_log.txt from the
   RTC snapshot before it is wiped (heap copy skipped on a unit without PSRAM,
   .76 bootcount 1498 -> 1)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-dev-2'
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-29T19:43:50Z'
+updated_date: '2026-12-30T17:48:13Z'
 field_updated_at:
-  content: '2026-12-29T19:43:50.052Z'
+  content: '2026-12-30T17:48:13.846Z'
+  status: '2026-12-30T17:48:13.846Z'
 labels:
   - firmware
 milestone: m-4
 dependencies: []
 priority: high
 ordinal: 1319000
+workflow_history:
+  - at: '2026-12-30T17:48:13Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [2, 3, 5, 6]}
 ---
 
 ## Description
@@ -26,12 +33,12 @@ Bench finding of 10 Dec 21:0x on beta.593 (test unit .76, no PSRAM): after a fil
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The cause on .76 is shown from a telnet capture of one filesystem upload (the '[OTA] /reboot_count.txt not kept: low heap (largest block N)' line with N, or the line that names another cause); if another cause, the task is re-scoped before any code
-- [ ] #2 _restoreRuntimeFiles() fills reboot_count.txt and reboot_log.txt from an armed, valid RTC snapshot when the file is missing or empty after the heap restore, with the same 'missing or empty' rule as fsOtaRtcRestoreAtBoot() (one shared helper, no second copy of the rule), then wipes the snapshot as today
-- [ ] #3 Host test that runs the real _restoreRuntimeFiles() and fsOtaRtc* code with a stub LittleFS and platformMaxFreeBlock() forced below 8208 B: the old code ends with no counter and no log (red), the fix restores both byte-identical (green); a heap copy that WAS made is not overwritten; a counter written after the restore is not replaced; and the case where writeSettings() succeeds first, so fsOtaRtcDropSettings() has already moved counter and log down and zeroed len[0]: the fill reads slots 1 and 2 at their shifted offsets
+- [ ] #1 AC1 waived by Robert (interactive 2026-12-30 16:24, his words: 'Vraag Task 3385 ac1: A'): the cause is recorded twice (field 10 December and the .63 capture of 21 December, largest block 8180); no .76 capture is required (on .76 the largest block was 63476 B, no low-heap line, counter 660->662, old log lines intact). The proof is AC3 (host test red on old code, green on fix) and AC4 (bench without loss).
+- [x] #2 _restoreRuntimeFiles() fills reboot_count.txt and reboot_log.txt from an armed, valid RTC snapshot when the file is missing or empty after the heap restore, with the same 'missing or empty' rule as fsOtaRtcRestoreAtBoot() (one shared helper, no second copy of the rule), then wipes the snapshot as today
+- [x] #3 Host test that runs the real _restoreRuntimeFiles() and fsOtaRtc* code with a stub LittleFS and platformMaxFreeBlock() forced below 8208 B: the old code ends with no counter and no log (red), the fix restores both byte-identical (green); a heap copy that WAS made is not overwritten; a counter written after the restore is not replaced; and the case where writeSettings() succeeds first, so fsOtaRtcDropSettings() has already moved counter and log down and zeroed len[0]: the fill reads slots 1 and 2 at their shifted offsets
 - [ ] #4 Bench by otgw-bench-tester on .76: app and filesystem via ota_flash.py: the boot count continues (+1 per reboot) and the log keeps its earlier lines including the '[OTA] handover to safeboot' line; .63 unchanged. The heap state at upload start is not deterministic: if the old build does not reproduce the loss on the bench, the host test of AC3 is the red/green proof and the bench shows no regression
-- [ ] #5 python evaluate.py --quick shows no new FAIL
-- [ ] #6 A failed settings save keeps the snapshot for the next boot, shown by the host test (taken over from TASK-3699 AC3)
+- [x] #5 python evaluate.py --quick shows no new FAIL
+- [x] #6 A failed settings save keeps the snapshot for the next boot, shown by the host test (taken over from TASK-3699 AC3)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -60,4 +67,20 @@ Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by 
 Robert, interactive in the otgw-docs session, answer read 01:00 on 2026-12-24: "Ja, 3385 houden (Recommended)". TASK-3699 described the same fault and the same repair and is archived; its one extra requirement is the new AC here.
 
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
+
+2026-12-30 16:21 assigned to Claude-dev-2 (after TASK-3950 and TASK-3799). Analysis of the .76 capture on 2.0.2-beta.7: largest block 63476 B, no low-heap line, counter 660->662, 18 old log lines equal; the cause line was recorded twice (field 10 Dec, .63 21 Dec, block 8180); the gap in _restoreRuntimeFiles() (OTGW-ModUpdateServer-esp32.h:913) still exists; the risk is mainly on units without PSRAM since TASK-3508. The coordinator asks Robert whether AC1 is adjusted/waived (advice A) or stays (B); AC3 is the real proof. No AC text change until Robert answers.
+
+2026-12-30 16:24 Robert chose A on AC1: no .76 capture required, use the already recorded cause (field 10 Dec, .63 21 Dec, largest block 8180); proof via AC3 host test and AC4 bench. Remaining risk: on units without PSRAM, with too little heap before the fix, the counter/log can still be lost.
+
+2026-12-30 16:26 correction to the AC1 waiver ground (Claude-dev-2): the cause line (largest block 8180) was recorded twice, but on units WITH PSRAM (.63 certain, field unit probably; both before TASK-3508); on a unit without PSRAM the line was never recorded. On .76 on 10 Dec only the effect was seen (counter 1498->1); the capture of 30 Dec had largest block 63476 B and lost nothing. Advice stays A (the gap in the code is shown; AC3 host test covers that path; low heap on .76 is probable, not proven). The coordinator puts this to Robert as Q2; AC1 text/waiver waits for his answer.
+
+2026-12-30 16:28 Robert answered interactively 'Q2: A' on the corrected ground: AC1 stays A (adjusted/waived) with the corrected ground (cause line recorded only on PSRAM units: .63 certain, field unit probably, before TASK-3508; never on non-PSRAM; .76 showed only the effect); proof via AC3 host test + AC4 bench; remaining risk in the waiver.
+
+2026-12-30 Claude-dev-2, fix (2.0.2-beta.12). _restoreRuntimeFiles() now fills a missing or empty reboot_count.txt and reboot_log.txt from the RTC snapshot after the heap restore, and only then wipes it. The slot loop of the boot restore moved into one helper, fsOtaRtcRestoreSlots(withSettings), which both paths call, so the rule 'missing or empty' exists once. The validity check is fsOtaRtcValid() (armed, placed, length, CRC) and runs before writeSettings(), because writeSettings() drops the settings slot and writes a new CRC, which would hide damage.
+
+AC3 and AC6, host test test/host/test_fs_ota_rtc_snapshot.py. It now runs the real _restoreRuntimeFiles() and KEEP_LIST code; before, the driver put the counter and the log back by hand, so this fault could not show. RED on origin/dev: exactly T15, T17 and T19 fail (T15: counter missing, log missing, next boot count 1, the picture of the field). GREEN on the fix: 20 runtime and 8 static cases. T15 low heap 8180 B, both files byte for byte back; T16 a heap copy is not replaced; T17 a failed settings write keeps the snapshot, slot 0 unshifted; T18 a later counter is not replaced; T19 empty files; T20 a damaged snapshot fills nothing. 13 mutants each fail exactly the expected cases. RESULT: PASS at 18:45:14.
+
+AC5 and related tests on the same tree: evaluate.py --quick 116 passed, 1 warning, 0 failed; run_tests 11 files that read this header, 11 passed, 0 failed, 1 test skipped by itself. The documented run --old-rev 08f42d625 did not compile since T13 was added; a guard repairs that.
+
+NOT verified: AC4, no build and no bench yet. The loss itself was never reproduced on a unit without PSRAM (AC1, waived by Robert, 'Q2: A'); the red/green proof is the host test. Limit that stays: a log larger than the room in the snapshot comes back shortened to its newest whole lines (ADR-246).
 <!-- SECTION:NOTES:END -->

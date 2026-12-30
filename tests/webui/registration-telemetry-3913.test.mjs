@@ -107,6 +107,12 @@ test('remote telemetry on means registered (ADR-429)', { skip: !CHROME && 'no Ch
     assert.deepEqual(reports(h).map((r) => field(r, 'consent')), ['yes', 'no']); await sleep(3000);
     assert.equal(reports(h).length, 2, 'and then it stops: the own choice is off');
   }));
+  await t.test('B3b the same without an answer to the registration question: the correction is sent, nothing after it, and no answer is stored', () => withPage({ share: 'never', telStatus: 409 }, async (h, g) => {
+    await openSystem(h); await telemetryOn(h);
+    assert.ok(await waitFor(() => reports(h).length === 2, 20000), 'a second report puts the answer about telemetry right');
+    assert.deepEqual(reports(h).map((r) => field(r, 'consent')), ['yes', 'no']); await sleep(3000);
+    assert.equal(reports(h).length, 2, 'and then it stops: nobody agreed'); assert.deepEqual(named(g, 'statistics'), []);
+  }));
   await t.test('B4 registered before with telemetry off: a Yes sends the new answer', () => withPage({ share: 'on', reported: '2.0.0-beta.900' }, async (h, g) => {
     await openSystem(h); await sleep(3000); assert.deepEqual(h.collected, [], 'this version was registered already');
     await telemetryOn(h);
@@ -133,10 +139,9 @@ test('remote telemetry on means registered (ADR-429)', { skip: !CHROME && 'no Ch
     await act('begin'); await act('to-mqtt'); await act('loc-keep'); await act('finish');
     assert.ok(await h.until(`!!document.getElementById('telRegLine')`, 5000), 'said before the choice');
     await act(yes ? 'tel-yes' : 'tel-no'); await act('finish-tel');
-    assert.ok(await h.until(`!!document.querySelector('#onbBack .reg-switch')`), 'the registration step');
-    assert.equal(await h.evalJs(`document.querySelector('#onbBack .reg-switch').disabled`), yes);
-    if (!yes) await act('reg-toggle');
-    await act('finish-reg'); await act('go');
+    assert.ok(await h.until(`!!document.getElementById('onbRegTitle')`), 'the registration step');
+    assert.equal(await h.evalJs(`!!document.querySelector('#onbBack [data-act="reg-yes"]')`), !yes, 'a choice only without telemetry');
+    await act(yes ? 'finish-reg' : 'reg-no'); await act('go');
     assert.equal(g.tel, yes);
     if (yes) {
       assert.equal(reports(h).length, 1); assert.ok(reports(h)[0].at <= named(g, 'remotetelemetry')[0].at); assert.deepEqual(named(g, 'statistics'), [], 'no choice was made, none is stored');

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.1
+**  Version  : v2.0.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -178,9 +178,15 @@ static unsigned long otdBootSend(unsigned long request) {
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
 // getSmartPowerState() (OpenTherm.cpp:540-544) returns LOW or HIGH and never MEDIUM, so it cannot give the
 // PIC's three levels; the levels are protected members, read here without changing the library.
+// TASK-3950 (GitHub #754): a closed port (never opened, or after end()) stays closed. The library's process() takes it for a broken
+// reception, as it has no last edge, and makes it ready; otdCloseThermostatPort() then closed it again on every pass, and each end()
+// writes the output pin, which the Arduino core answers with an error line on USB while that pin was never set as an output.
 class OTDSlaveLine : public OpenTherm {
 public:
   using OpenTherm::OpenTherm;
+  bool isOpen() const { return rxStatus != OpenThermRxStatus::NOT_INITIALIZED; }
+  void process() { if (isOpen()) OpenTherm::process(); }
+  void end() { if (isOpen()) OpenTherm::end(); }
   bool txRaised()   const { return txIdleLevel; }   // PIC TransmitMode: raised idle current to the thermostat
   bool rxInverted() const { return rxIdleLevel; }   // PIC ReceiveModeT: thermostat line voltage inverted
   uint32_t lastRxEdgeUs() const { return (uint32_t)responseTimestamp; }   // TASK-3522: last edge of the thermostat frame (its stop bit)

@@ -7,10 +7,11 @@ status: To Do
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
+updated_date: '2026-12-30T16:56:00Z'
 labels:
   - tooling
   - ux
-milestone: 2.0.0
+milestone: 2.0.3
 dependencies:
   - TASK-3394
 references:
@@ -21,7 +22,6 @@ workflow_history:
   - at: '2026-12-23T23:50:41Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -48,3 +48,9 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 - [ ] #8 The READMEs in the zip, --help and the manual describe the recovery and --settings-from; the texts of both scripts are equal.
 - [ ] #9 Bench: an interrupted write on a test unit, then a second run with the same choice. The settings are equal per key to those from before. The bench-tester chooses the safe way to interrupt.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 16:55: moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
+<!-- SECTION:NOTES:END -->

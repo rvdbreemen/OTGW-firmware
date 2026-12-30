@@ -3416,6 +3416,36 @@ class WorkspaceEvaluator:
                 "No sendMQTT(MQTTPubNamespace, CONLINEOFFLINE) call sites found"
             ))
 
+    # ===== ADR-389: no log call of the Arduino core in our own source =====
+
+    def check_no_core_log_calls(self):
+        """ADR-389 gate: the image is built with CORE_DEBUG_LEVEL=0, so log_e() and the like of the Arduino core are empty
+        macros and a line that uses them is gone without a warning. The core maps ESP_LOGx to them in every file that
+        includes Arduino.h (CONFIG_ARDUHAL_ESP_LOG=1). Not in the .c files: those use the log of the ESP-IDF itself."""
+        print(f"\n{Colors.BOLD}{Colors.OKBLUE}=== ADR-389: No Arduino Core Log Calls ==={Colors.ENDC}")
+
+        call_re = re.compile(r'\b(?:(?:isr_)?log_[ewidv]|log_buf_[ewidv]|ESP_(?:EARLY_)?LOG[EWIDV])\s*\(')
+        hits: List[str] = []
+        for file in collect_firmware_source_files(config.FIRMWARE_ROOT):
+            text = file.read_text(encoding='utf-8', errors='ignore')
+            text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+            for i, line in enumerate(text.splitlines(), 1):
+                if call_re.search(_strip_line_comments(line)):
+                    hits.append(f"{file.name}:{i}: {line.strip()}")
+
+        if hits:
+            self.add_result(EvaluationResult(
+                "ADR-389", "No Arduino core log calls", "FAIL",
+                f"Found {len(hits)} call(s) that CORE_DEBUG_LEVEL=0 leaves out of the image: use esp_rom_printf() for a line on "
+                "USB, or DebugTf() for telnet",
+                "; ".join(hits)
+            ))
+        else:
+            self.add_result(EvaluationResult(
+                "ADR-389", "No Arduino core log calls", "PASS",
+                "No log_e() or ESP_LOGx() of the Arduino core in the firmware source"
+            ))
+
     # ===== ADR-111: SAT publishes use helpers =====
 
     def check_sat_publishes_use_helpers(self):
@@ -4059,6 +4089,7 @@ class WorkspaceEvaluator:
         self.check_pic_uart_task_owns_serial()       # ADR-123 Phase-1 PIC-UART task sole-owner (TASK-865.6)
         self.check_otdirect_25238_bridge()
         self.check_adr102_otbus_liveness_topic()     # ADR-102 CI gate (TASK-623)
+        self.check_no_core_log_calls()               # ADR-389 gate (TASK-3799)
         self.check_sat_publishes_use_helpers()       # ADR-111 CI gate (TASK-722)
         self.check_adr_gates()
         self.check_backlog_hygiene()

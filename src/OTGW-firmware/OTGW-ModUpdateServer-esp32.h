@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.1
+**  Version  : v2.0.2
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -318,6 +318,10 @@ inline void fsOtaRtcWipe() {
 
 inline bool fsOtaRtcArmed() { return g_fsOtaRtc.magic == FS_OTA_RTC_MAGIC; }
 
+inline bool fsOtaRtcValid() {
+  return fsOtaRtcArmed() && fsOtaRtcPlaced() && fsOtaRtcUsed() <= sizeof(g_fsOtaRtc.data) && g_fsOtaRtc.crc == fsOtaRtcCrc();
+}
+
 // Upload start, while LittleFS is still mounted: copy settings.ini and the counter whole, or not at all when they
 // do not fit; the reboot log whole or, when it does not fit, its newest whole lines (ADR-246).
 inline void fsOtaRtcFill() {
@@ -394,6 +398,31 @@ inline void fsOtaRtcDropSettings() {
   else g_fsOtaRtc.crc = fsOtaRtcCrc();
 }
 
+// Write the files of a valid snapshot back. The counter and the log only fill a missing or empty file (ADR-233);
+// settings.ini, when asked for, replaces what is there. A skipped slot still counts for the offset of the next one.
+inline void fsOtaRtcRestoreSlots(bool withSettings) {
+  size_t off = 0;
+  for (size_t i = 0; i < FS_OTA_RTC_SLOTS; i++) {
+    const size_t n = g_fsOtaRtc.len[i];
+    if (n == 0) continue;
+    bool need = (i == 0) && withSettings;
+    if (i > 0) {
+      File cur = LittleFS.open(kFsOtaRtcPath[i], "r");
+      need = !cur || cur.size() == 0;
+      if (cur) cur.close();
+    }
+    if (need) {
+      File t = LittleFS.open(kFsOtaRtcTmp[i], "w");
+      const size_t w = t ? t.write(g_fsOtaRtc.data + off, n) : 0;
+      if (t) t.close();
+      const bool ok = fsCommitTempFile(kFsOtaRtcTmp[i], kFsOtaRtcPath[i], w == n ? n : 0);
+      DebugTf(PSTR("[OTA] Restored %s from the RTC snapshot (%u B): %s\r\n"), kFsOtaRtcPath[i],
+              static_cast<unsigned>(n), ok ? "OK" : "FAILED");
+    }
+    off += n;
+  }
+}
+
 // setup(), after the mount and before readSettings(): an armed, valid snapshot means a filesystem write
 // started and its restore never finished. When the write itself was cut off, the half-written image is formatted
 // first and marked incomplete (TASK-1495: the web UI files are gone, the user uploads the filesystem again).
@@ -401,8 +430,7 @@ inline void fsOtaRtcDropSettings() {
 // fill a missing or empty file. Then the snapshot is wiped, also on failure.
 inline void fsOtaRtcRestoreAtBoot(bool mounted) {
   if (!fsOtaRtcArmed()) return;   // nothing armed; a power-on leaves garbage without the magic
-  const size_t used = fsOtaRtcUsed();
-  if (!fsOtaRtcPlaced() || used > sizeof(g_fsOtaRtc.data) || g_fsOtaRtc.crc != fsOtaRtcCrc()) {
+  if (!fsOtaRtcValid()) {
     DebugTln(F("[OTA] RTC snapshot invalid: ignored"));
     fsOtaRtcWipe();
     return;
@@ -430,26 +458,7 @@ inline void fsOtaRtcRestoreAtBoot(bool mounted) {
       m.close();
     }
   }
-  size_t off = 0;
-  for (size_t i = 0; i < FS_OTA_RTC_SLOTS; i++) {
-    const size_t n = g_fsOtaRtc.len[i];
-    if (n == 0) continue;
-    bool need = (i == 0);
-    if (!need) {
-      File cur = LittleFS.open(kFsOtaRtcPath[i], "r");
-      need = !cur || cur.size() == 0;
-      if (cur) cur.close();
-    }
-    if (need) {
-      File t = LittleFS.open(kFsOtaRtcTmp[i], "w");
-      const size_t w = t ? t.write(g_fsOtaRtc.data + off, n) : 0;
-      if (t) t.close();
-      const bool ok = fsCommitTempFile(kFsOtaRtcTmp[i], kFsOtaRtcPath[i], w == n ? n : 0);
-      DebugTf(PSTR("[OTA] Restored %s from the RTC snapshot (%u B): %s\r\n"), kFsOtaRtcPath[i],
-              static_cast<unsigned>(n), ok ? "OK" : "FAILED");
-    }
-    off += n;
-  }
+  fsOtaRtcRestoreSlots(true);
   fsOtaRtcWipe();
 }
 // --- fsOtaRtcSnapshot end
@@ -904,10 +913,12 @@ private:
   // the loop task stays off these files.
   void _restoreRuntimeFiles() {
     if (_serial_output) DebugTln(F("[OTA] Restoring settings to filesystem"));
+    const bool snapshotValid = fsOtaRtcValid();   // before writeSettings(): that drops the settings slot and writes a new CRC
     bool saved = writeSettings(false);
     settingsMarkClean();           // no deferred service restarts in the reboot window
     if (!saved) settingsMarkDirty();  // TASK-1495: the next flush (at the latest the restart) tries again
     _restoreKeptFiles();           // TASK-1266/1286: files without a RAM copy, from the heap
+    if (snapshotValid) fsOtaRtcRestoreSlots(false);   // TASK-3385: a counter or log that got no heap copy (low heap)
     saveOtSupportFilesForced();    // TASK-1286: the OT profiles live in RAM, so no heap copy is needed
     if (_satLoadedAtFsStart) satPersistAllToFs();   // TASK-1286: SAT state from RAM; TASK-1771: only a RAM loaded before the write
     if (saved) fsOtaRtcWipe();   // TASK-1774: restored; a failed settings write keeps the snapshot for the next boot

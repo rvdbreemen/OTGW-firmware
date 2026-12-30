@@ -6,12 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T19:23:09Z'
-updated_date: '2026-12-29T19:44:11Z'
+updated_date: '2026-12-29T23:26:30Z'
 field_updated_at:
-  content: '2026-12-29T19:44:11.189Z'
+  content: '2026-12-29T23:26:30.470Z'
 labels:
   - wifi
-milestone: m-4
+milestone: 2.1.0
 dependencies:
   - TASK-3881
 priority: medium
