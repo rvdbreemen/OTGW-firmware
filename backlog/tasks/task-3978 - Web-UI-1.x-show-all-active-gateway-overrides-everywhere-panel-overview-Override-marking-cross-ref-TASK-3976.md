@@ -5,8 +5,10 @@ title: >-
   Override marking; cross-ref TASK-3976)
 status: To Do
 assignee: []
-created_date: '2026-12-30 18:38'
-updated_date: '2026-12-30T19:59:00Z'
+created_date: '2026-12-30T18:38:00Z'
+updated_date: '2026-12-30T23:24:59Z'
+field_updated_at:
+  content: '2026-12-30T23:24:59.534Z'
 labels:
   - webui
   - ux
@@ -34,4 +36,6 @@ Robert asks the override panel not only for 2.x but also for 1.x (2026-12-30). S
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 ~21:00 Robert: override values must also be visible in the OT log with a '*' marker (TASK-3981); UI part linked to TASK-3976/3978.
+
+2026-12-30 Robert (relayed by OMP-Coordinator): the '*' mark in the OT log and the override value in the UI are wanted for all MsgIDs the PIC can override. Findings and design are in the notes of TASK-3976; whether the 1.x log and page have the same limits still has to be read in the 1.x code.
 <!-- SECTION:NOTES:END -->

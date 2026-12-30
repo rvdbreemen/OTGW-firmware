@@ -3319,10 +3319,11 @@
     var dl = raw.charAt(0).toUpperCase();
     if (dl === 'T' || dl === 'R') s.dirT = true;
     if (dl === 'B' || dl === 'A') s.dirB = true;
-    // label = value from the part after '>'
-    var gt = line.indexOf('>');
-    if (gt !== -1) {
-      var rest = line.substring(gt + 1).trim();
+    // label = value from the part after the mark: '>' is a valid value, '*' a value that the gateway put in (TASK-3981).
+    // The mark has its own place after the message type. Not the first '>' of the line: that can be the one of "<ignored>".
+    var m = line.substring(line.indexOf(raw) + 9).match(/^ +\d+ +[A-Z][A-Za-z-]* *[>*] ([^]*)/);   // [^]: MsgID 101 has line ends in its text
+    if (m) {
+      var rest = m[1].trim();
       var eq = rest.indexOf('=');
       if (eq !== -1) { s.label = rest.substring(0, eq).trim(); s.value = rest.substring(eq + 1).trim(); }
       else if (rest) { s.label = rest; }
