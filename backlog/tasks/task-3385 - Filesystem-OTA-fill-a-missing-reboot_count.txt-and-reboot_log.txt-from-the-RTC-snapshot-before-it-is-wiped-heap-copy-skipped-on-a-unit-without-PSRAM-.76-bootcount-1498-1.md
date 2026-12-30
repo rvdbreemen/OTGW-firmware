@@ -8,7 +8,7 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-30T15:25:00Z'
+updated_date: '2026-12-30T15:26:00Z'
 labels:
   - firmware
 milestone: m-4
@@ -64,4 +64,6 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 2026-12-30 16:21 assigned to Claude-dev-2 (after TASK-3950 and TASK-3799). Analysis of the .76 capture on 2.0.2-beta.7: largest block 63476 B, no low-heap line, counter 660->662, 18 old log lines equal; the cause line was recorded twice (field 10 Dec, .63 21 Dec, block 8180); the gap in _restoreRuntimeFiles() (OTGW-ModUpdateServer-esp32.h:913) still exists; the risk is mainly on units without PSRAM since TASK-3508. The coordinator asks Robert whether AC1 is adjusted/waived (advice A) or stays (B); AC3 is the real proof. No AC text change until Robert answers.
 
 2026-12-30 16:24 Robert chose A on AC1: no .76 capture required, use the already recorded cause (field 10 Dec, .63 21 Dec, largest block 8180); proof via AC3 host test and AC4 bench. Remaining risk: on units without PSRAM, with too little heap before the fix, the counter/log can still be lost.
+
+2026-12-30 16:26 correction to the AC1 waiver ground (Claude-dev-2): the cause line (largest block 8180) was recorded twice, but on units WITH PSRAM (.63 certain, field unit probably; both before TASK-3508); on a unit without PSRAM the line was never recorded. On .76 on 10 Dec only the effect was seen (counter 1498->1); the capture of 30 Dec had largest block 63476 B and lost nothing. Advice stays A (the gap in the code is shown; AC3 host test covers that path; low heap on .76 is probable, not proven). The coordinator puts this to Robert as Q2; AC1 text/waiver waits for his answer.
 <!-- SECTION:NOTES:END -->
