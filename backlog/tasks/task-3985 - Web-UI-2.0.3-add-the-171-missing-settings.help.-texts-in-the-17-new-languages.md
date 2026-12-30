@@ -23,5 +23,12 @@ From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them) and the i18n tests are green.
+- [ ] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them).
+- [ ] #2 A test turns red when a pack misses a settings.help key that nl has; i18n tests green.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 20:44 Claude-docs confirmed: nl/de/el/it have 2215 texts (178 settings.help.*); the other 17 packs have 2044 (7 settings.help.*), difference exactly 171 settings.help.* in each of the 17 languages (2907 texts); helpFor() falls back per key to English from settingsHelp.h. TASK-3933 line 25 called them '171 obsolete extra keys' - wrong. Not verified on a page. Claude-docs can take the task (texts + test) if the coordinator assigns it.
+<!-- SECTION:NOTES:END -->
