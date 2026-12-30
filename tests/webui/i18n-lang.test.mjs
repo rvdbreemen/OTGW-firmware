@@ -150,7 +150,7 @@ test('i18n packs cover the English keys with the same placeholders', () => {
   const en = flatten(load().I18N_EN, '', {});
   const dir = path.join(ROOT, 'i18n');
   const packs = fs.readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'packs.json');
-  assert.deepEqual(packs.sort(), ['de.json', 'el.json', 'it.json', 'nl.json']);
+  assert.deepEqual(packs.sort(), ['de.json', 'el.json', 'es.json', 'it.json', 'nl.json', 'pt.json', 'da.json'].sort());
   for (const file of packs) {
     const pack = flatten(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), '', {});
     for (const key of Object.keys(en)) {

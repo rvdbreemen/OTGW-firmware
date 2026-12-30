@@ -1,4 +1,4 @@
-# OTGW v2 Web UI: terminology glossary (nl, de, el, it)
+# OTGW v2 Web UI: terminology glossary (nl, de, el, it, es, pt, da)
 
 Binding for the translators of `v2.html` / `v2.js`. One English term = one target term,
 everywhere in the UI. If a string needs a term that is not here, pick the natural hobbyist word,
@@ -260,6 +260,71 @@ not reviewed by a native speaker yet; a reviewer may change any choice below.
 - Nouns from section 1 keep their English form and take the masculine article ("il gateway",
   "il firmware", "il SAT").
 - Quotes: "..." as in the English source.
+
+### Español (es)
+
+Added by TASK-3933 (2026-12-30): remote pack, machine translated (workflow
+translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any
+choice below.
+
+- Register: informal **tú**, as Spanish home-automation UIs commonly do. Instructions with
+  the tú imperative ("Elige primero un archivo.", "Pulsa Volver a escanear.").
+- Buttons and menu items: the **infinitive**, the Spanish UI convention ("Guardar", "Aplicar",
+  "Cancelar", "Reiniciar").
+- Status texts: past participle, no subject ("Ajustes guardados", "Reiniciando dispositivo…").
+- Heating terms: caldera, temperatura de impulsión (short: impulsión), temperatura de
+  retorno (short: retorno), ACS (agua caliente sanitaria), bomba de circulación (short:
+  bomba), avería (fault, as on Spanish boiler displays; "fault code" = código de avería),
+  consigna (setpoint), curva climática (heating curve), temperatura ambiente (short:
+  ambiente), temperatura exterior (short: exterior), quemador, llama, modulación,
+  termostato, bomba de calor, ciclos cortos (short cycling), suelo radiante.
+- Keep in English: firmware, gateway, setpoint, override, live, standby, log, PID, SAT,
+  OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1.
+- Decimal comma: `1,5 bar`, `21,5 °C`. Quotes: «…» or "…" — use "…" as in the English source.
+- Caps (diagram labels): "IMPULSIÓN", "RETORNO", "EXTERIOR".
+
+### Português (pt)
+
+Added by TASK-3933 (2026-12-30): remote pack, machine translated (workflow
+translate-webui-language), not reviewed by a native speaker yet. European Portuguese
+(pt-PT) is the base; a reviewer may change any choice below.
+
+- Register: informal **tu** (common in PT home-automation UIs). Instructions with the tu
+  imperative ("Escolhe primeiro um ficheiro.", "Carrega em Procurar novamente.").
+- Buttons and menu items: the **infinitive** ("Guardar", "Aplicar", "Cancelar", "Reiniciar").
+- Status texts: past participle, no subject ("Definições guardadas", "A reiniciar o
+  dispositivo…").
+- Heating terms: caldeira, temperatura de ida / impulsão (short: ida), temperatura de
+  retorno (short: retorno), AQS (águas quentes sanitárias), bomba circuladora (short:
+  bomba), avaria (fault; "fault code" = código de avaria), valor de referência / consigna
+  (setpoint), curva de aquecimento, temperatura ambiente (short: ambiente), temperatura
+  exterior (short: exterior), queimador, chama, modulação, termóstato, bomba de calor,
+  ciclos curtos (short cycling), pavimento radiante.
+- Keep in English: firmware, gateway, setpoint, override, live, standby, log, PID, SAT,
+  OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1.
+- pt-PT vocabulary: ficheiro (not arquivo), definições (not configurações), ecrã (not tela),
+  transferir/descarregar (download), carregar/atualizar (update).
+- Decimal comma: `1,5 bar`, `21,5 °C`. Quotes: «…» — use "…" as in the English source.
+
+### Dansk (da)
+
+Added by TASK-3933 (2026-12-30): remote pack, machine translated (workflow
+translate-webui-language), not reviewed by a native speaker yet; a reviewer may change any
+choice below.
+
+- Register: informal **du**, as Danish home-automation UIs do. Instructions with the du
+  imperative ("Vælg først en fil.", "Tryk på Scan igen.").
+- Buttons and menu items: the **infinitive** ("Gem", "Anvend", "Annuller", "Genstart").
+- Status texts: participle or short noun style ("Indstillinger gemt", "Enheden genstarter…").
+- Heating terms: kedel, fremløb (flow temperature), returløb (return temperature), varmt
+  brugsvand (short: brugsvand; DHW, keep the command `HW=`), pumpe (cirkulationspumpe),
+  fejl (fault; "fault code" = fejlkode), sætpunkt (setpoint), varmekurve (heating curve),
+  rumtemperatur (short: rum), udetemperatur (short: ude), brænder, flamme, modulation,
+  termostat, varmepumpe, cyklusser / korte cyklusser (short cycling), gulvvarme.
+- Keep in English: firmware, gateway, setpoint, override, live, standby, log, PID, SAT,
+  OpenTherm, MQTT, BLE, Wi-Fi and the names in section 1.
+- Decimal comma: `1,5 bar`, `21,5 °C`. Quotes: »…« — use "…" as in the English source.
+- Caps (diagram labels): "FREMLØB", "RETURLØB", "UDE".
 
 ## Remote telemetry card (TASK-3211)
 - Register in this block: nl je-form, de Sie, el polite plural. The earlier "du" note for de does not apply to the card.

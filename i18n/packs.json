@@ -1,4 +1,13 @@
 {
-  "local": ["nl", "de", "el"],
-  "remote": ["it"]
+  "local": [
+    "nl",
+    "de",
+    "el"
+  ],
+  "remote": [
+    "it",
+    "es",
+    "pt",
+    "da"
+  ]
 }

@@ -70,6 +70,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .lang-menu .flag-gb{background-image:url(flags/gb.svg)} .lang-menu .flag-nl{background-image:url(flags/nl.svg)}
   .lang-menu .flag-de{background-image:url(flags/de.svg)} .lang-menu .flag-gr{background-image:url(flags/gr.svg)}
   .lang-menu .flag-it{background-image:url(flags/it.svg)}
+  .lang-menu .flag-es{background-image:url(flags/es.svg)} .lang-menu .flag-pt{background-image:url(flags/pt.svg)}
+  .lang-menu .flag-da{background-image:url(flags/da.svg)}
 /* TASK-3566 (ADR-362): a pack fetched from GitHub Pages is marked in the menu */
 .lang-menu .net{font-size:.75em;opacity:.7;margin-left:auto;padding:0 .4em}
   .lang-menu ul{position:absolute;right:0;top:calc(100% + 6px);z-index:41;list-style:none;margin:0;padding:6px;min-width:190px;
