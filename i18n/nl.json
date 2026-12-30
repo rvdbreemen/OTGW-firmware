@@ -1904,6 +1904,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "zon te hoog",
     "sat_tune_r_target_change": "doeltemperatuur onlangs gewijzigd",
+    "sat_tune_r_no_demand": "kamer boven doel, geen warmtevraag",
     "sat_tune_title": "Zelf inregelen",
     "sat_tune_back": "Zet helling terug op {{to}}",
     "sat_tune_back_confirm": "De helling van de stooklijn terugzetten van {{from}} naar {{to}}?",

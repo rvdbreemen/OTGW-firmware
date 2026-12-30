@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "слънцето е твърде високо",
     "sat_tune_r_target_change": "целта е променена наскоро",
+    "sat_tune_r_no_demand": "стаята е над целта, няма нужда от топлина",
     "sat_tune_title": "Самонастройка",
     "sat_tune_back": "Върни наклона на {{to}}",
     "sat_tune_back_confirm": "Да се върне ли наклонът на отоплителната крива от {{from}} на {{to}}?",

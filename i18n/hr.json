@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "sunce previsoko",
     "sat_tune_r_target_change": "ciljna vrijednost nedavno promijenjena",
+    "sat_tune_r_no_demand": "soba iznad cilja, nema potrebe za toplinom",
     "sat_tune_title": "Samopodešavanje",
     "sat_tune_back": "Vrati nagib na {{to}}",
     "sat_tune_back_confirm": "Vratiti nagib krivulje grijanja s {{from}} na {{to}}?",

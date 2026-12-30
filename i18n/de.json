@@ -1904,6 +1904,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "Sonne zu hoch",
     "sat_tune_r_target_change": "Zieltemperatur kürzlich geändert",
+    "sat_tune_r_no_demand": "Raum über dem Ziel, keine Wärmeanforderung",
     "sat_tune_title": "Selbstoptimierung",
     "sat_tune_back": "Steilheit auf {{to}} zurücksetzen",
     "sat_tune_back_confirm": "Die Steilheit der Heizkurve von {{from}} auf {{to}} zurücksetzen?",

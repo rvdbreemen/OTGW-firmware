@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "saulė per aukštai",
     "sat_tune_r_target_change": "tikslas neseniai pakeistas",
+    "sat_tune_r_no_demand": "patalpa virš tikslo, šilumos nereikia",
     "sat_tune_title": "Savaiminis derinimas",
     "sat_tune_back": "Grąžinti nuolydį į {{to}}",
     "sat_tune_back_confirm": "Grąžinti šildymo kreivės nuolydį iš {{from}} į {{to}}?",

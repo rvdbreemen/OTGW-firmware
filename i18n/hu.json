@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "a nap túl magasan van",
     "sat_tune_r_target_change": "a célérték nemrég változott",
+    "sat_tune_r_no_demand": "a szoba a cél felett van, nincs hőigény",
     "sat_tune_title": "Önhangolás",
     "sat_tune_back": "Meredekség vissza erre: {{to}}",
     "sat_tune_back_confirm": "Visszaállítod a fűtési görbe meredekségét? {{from}} → {{to}}",

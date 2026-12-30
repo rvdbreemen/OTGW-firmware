@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "slnko príliš vysoko",
     "sat_tune_r_target_change": "cieľ sa nedávno zmenil",
+    "sat_tune_r_no_demand": "miestnosť nad cieľom, bez požiadavky na teplo",
     "sat_tune_title": "Samoladenie",
     "sat_tune_back": "Vrátiť sklon na {{to}}",
     "sat_tune_back_confirm": "Vrátiť sklon vykurovacej krivky z {{from}} na {{to}}?",

@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "xemx għolja wisq",
     "sat_tune_r_target_change": "il-mira nbidlet reċentement",
+    "sat_tune_r_no_demand": "il-kamra 'l fuq mill-mira, l-ebda talba għas-sħana",
     "sat_tune_title": "Aġġustament awtomatiku",
     "send_failed": "Ma setax jintbagħat",
     "sat_tune_back": "Erġa' ssettja s-slope għal {{to}}",

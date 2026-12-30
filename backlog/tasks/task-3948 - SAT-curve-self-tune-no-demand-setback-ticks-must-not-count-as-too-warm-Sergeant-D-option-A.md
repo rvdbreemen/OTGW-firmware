@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T12:12:00Z'
-updated_date: '2026-12-30T19:23:18Z'
+updated_date: '2026-12-30T19:25:37Z'
 field_updated_at:
   status: '2026-12-30T19:15:36.297Z'
   assignee: '2026-12-30T19:15:36.297Z'
-  content: '2026-12-30T19:23:18.658Z'
+  content: '2026-12-30T19:25:37.834Z'
 labels:
   - sat
   - sat-tune
@@ -77,4 +77,6 @@ Evidence: round of 20:12 to 20:22, 22 of 22 parts as intended. With the fix 20 p
 Red on the old source (f30a40938): 4 of the 8 tests of NoDemandAboveTarget fail on their assertions, the 4 tests of unchanged behaviour pass. In the closed loop with one model house all six runs with a night setback fail: a coefficient of 0.8 that was right ends at 0.2 to 0.6. With the fix it stays at 0.7 or higher. The run with a curve that is too steep passes on both.
 evaluate.py --quick: exit 0, 125 checks, 0 failed, 1 warning.
 Open: AC5, the bench on an Original OTGW. Not measured: a real house. Known price, in ADR-434: with free heat a curve that starts far too steep can stay too steep. The task stays In Progress.
+
+2026-12-30 Claude-webui (note only, the task stays with Claude-dev): the page shows the reason no_demand as "room above target, no heat demand" (tools.sat_tune_r_no_demand), in English and the 21 language packs, with the texts of Claude-ux-designer. sat-tune-progress.test.mjs has no_demand in its list; it fails on the v2.js without the label and passes with it. Light page and language tests pass. Not verified: on a unit. The packs come from GitHub Pages, so the label must be in the packs that go there.
 <!-- SECTION:NOTES:END -->

@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "soarele prea sus",
     "sat_tune_r_target_change": "ținta s-a schimbat recent",
+    "sat_tune_r_no_demand": "camera peste țintă, fără cerere de căldură",
     "sat_tune_title": "Autoreglare",
     "sat_tune_back": "Readu panta la {{to}}",
     "sat_tune_back_confirm": "Readuci panta curbei de încălzire de la {{from}} la {{to}}?",

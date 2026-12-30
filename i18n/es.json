@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "sol demasiado alto",
     "sat_tune_r_target_change": "consigna cambiada hace poco",
+    "sat_tune_r_no_demand": "ambiente por encima de la consigna, sin demanda de calor",
     "sat_tune_title": "Autoajuste",
     "sat_tune_back": "Volver a la pendiente {{to}}",
     "sat_tune_back_confirm": "¿Volver a poner la pendiente de la curva climática de {{from}} a {{to}}?",

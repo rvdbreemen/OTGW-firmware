@@ -1904,6 +1904,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "sole troppo alto",
     "sat_tune_r_target_change": "temperatura obiettivo modificata di recente",
+    "sat_tune_r_no_demand": "ambiente sopra l'obiettivo, nessuna richiesta di calore",
     "sat_tune_title": "Autotaratura",
     "sat_tune_back": "Riporta la pendenza a {{to}}",
     "sat_tune_back_confirm": "Riportare la pendenza della curva climatica da {{from}} a {{to}}?",

@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "saule pārāk augstu",
     "sat_tune_r_target_change": "mērķis nesen mainīts",
+    "sat_tune_r_no_demand": "telpa virs mērķa, nav siltuma pieprasījuma",
     "sat_tune_title": "Automātiskā pieregulēšana",
     "sat_tune_back": "Atjaunot slīpumu {{to}}",
     "sat_tune_back_confirm": "Vai atjaunot apkures līknes slīpumu no {{from}} uz {{to}}?",

@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "grian ró-ard",
     "sat_tune_r_target_change": "sprioc athraithe le déanaí",
+    "sat_tune_r_no_demand": "seomra os cionn na sprice, gan éileamh ar theas",
     "sat_tune_title": "Féinchoigeartú",
     "sat_tune_back": "Cuir an fhána ar ais go {{to}}",
     "sat_tune_back_confirm": "An gcuirfear fána an chuair téimh ar ais ó {{from}} go {{to}}?",

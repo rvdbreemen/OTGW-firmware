@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "sol demasiado alto",
     "sat_tune_r_target_change": "objetivo alterado recentemente",
+    "sat_tune_r_no_demand": "divisão acima do objetivo, sem pedido de calor",
     "sat_tune_title": "Autoafinação",
     "sat_tune_back": "Repor a inclinação em {{to}}",
     "sat_tune_back_confirm": "Repor a inclinação da curva de aquecimento de {{from}} para {{to}}?",

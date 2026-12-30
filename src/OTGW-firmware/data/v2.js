@@ -2145,6 +2145,7 @@
       "sat_tune_r_pwm": "PWM",
       "sat_tune_r_sun": "sun too high",
       "sat_tune_r_target_change": "target changed recently",
+      "sat_tune_r_no_demand": "room above target, no heat demand",
       "sat_tune_title": "Self-tune",
       "sat_tune_back": "Set slope back to {{to}}",
       "sat_tune_back_confirm": "Set the heating curve slope back from {{from}} to {{to}}?",

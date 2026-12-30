@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirecttypes.h
-**  Version  : v2.0.2-beta.17
+**  Version  : v2.0.2-beta.18
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

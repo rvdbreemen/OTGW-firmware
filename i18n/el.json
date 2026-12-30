@@ -1904,6 +1904,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "ήλιος πολύ ψηλά",
     "sat_tune_r_target_change": "ο στόχος άλλαξε πρόσφατα",
+    "sat_tune_r_no_demand": "χώρος πάνω από τον στόχο, χωρίς ζήτηση θέρμανσης",
     "sat_tune_title": "Αυτόματη ρύθμιση",
     "sat_tune_back": "Επαναφορά κλίσης σε {{to}}",
     "sat_tune_back_confirm": "Να επανέλθει η κλίση της καμπύλης θέρμανσης από {{from}} σε {{to}};",

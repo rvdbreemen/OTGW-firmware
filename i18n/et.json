@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "päike on liiga kõrgel",
     "sat_tune_r_target_change": "sihttemperatuuri muudeti hiljuti",
+    "sat_tune_r_no_demand": "ruum üle sihi, soojavajadust pole",
     "sat_tune_title": "Isehäälestus",
     "sat_tune_back": "Taasta tõus {{to}}",
     "sat_tune_back_confirm": "Kas taastada küttekõvera tõus: {{from}} → {{to}}?",

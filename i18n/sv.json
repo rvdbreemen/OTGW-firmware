@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "solen för högt",
     "sat_tune_r_target_change": "börvärdet ändrades nyligen",
+    "sat_tune_r_no_demand": "rummet över börvärdet, inget värmebehov",
     "sat_tune_title": "Självinställning",
     "sat_tune_back": "Återställ lutningen till {{to}}",
     "sat_tune_back_confirm": "Återställa värmekurvans lutning från {{from}} till {{to}}?",

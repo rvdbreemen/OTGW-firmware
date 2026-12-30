@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "solen står for højt",
     "sat_tune_r_target_change": "målet blev ændret for nylig",
+    "sat_tune_r_no_demand": "rummet over målet, intet varmebehov",
     "sat_tune_title": "Selvjustering",
     "sat_tune_back": "Sæt hældningen tilbage til {{to}}",
     "sat_tune_back_confirm": "Sæt varmekurvens hældning tilbage fra {{from}} til {{to}}?",

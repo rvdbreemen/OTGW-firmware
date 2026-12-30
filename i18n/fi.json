@@ -1997,6 +1997,7 @@
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "aurinko liian korkealla",
     "sat_tune_r_target_change": "tavoitetta muutettiin äskettäin",
+    "sat_tune_r_no_demand": "huone yli tavoitteen, ei lämmöntarvetta",
     "sat_tune_title": "Itseviritys",
     "sat_tune_back": "Palauta kulmakerroin arvoon {{to}}",
     "sat_tune_back_confirm": "Palautetaanko lämmityskäyrän kulmakerroin arvosta {{from}} arvoon {{to}}?",
