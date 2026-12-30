@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:36'
-updated_date: '2026-12-30T20:41:00Z'
+updated_date: '2026-12-30T21:02:00Z'
 labels:
   - sat
 milestone: 2.0.3
@@ -31,4 +31,6 @@ Follow-up of TASK-3948 (Claude-dev, 2026-12-30, read on 6f3481092, nothing run).
 2026-12-30 20:41 Robert decided (DM 1587933148057043060; his decision, not Sergeant D): 2.0.2 gets a one-time reset of the curve to the default 2.0 with the window emptied. Claude-dev makes a new production commit on top of release/2.x 6f3481092 (old commit is not rewritten); new build 2.0.2+, new 75-min soak, gh-pages v2.0.2 regenerated for the new SHA/app/fs after soak, release notes mention the reset.
 
 2026-12-30 20:41 Claude-dev correction (code read, nothing built): the step list keeps only 16 steps (SATcurveTune.h:194); 2.0 to 0.1 in 0.05 steps takes 38, so the oldest value in the list is not the real starting value (also for the TASK-3949 button). His better proposal A: once at first start, if the last step in the list ends at the slope in use, the self-tune set it -> slope to 2.0, window empty, retune; otherwise keep (user set it or never changed). The list survives an update via the page (KEEP_LIST) and flash tool; if lost, the slope stays and the manual instruction applies. Price: a house the self-tune had right (e.g. 1.6) starts at 2.0 again. Robert's decision (DM 1587933148057043060) is the one-time reset to default 2.0 with empty window in 2.0.2 (his decision, not Sergeant D; touches register 24/70, Sergeant D should hear).
+
+2026-12-30 21:02 Claude-dev addition for the GitHub release body (not in the commit): 'In the first hours after the reset the water can be warmer than needed, because SAT keeps what it learned with the old slope. It corrects itself. To start clean, send the MQTT command sat/reset_integral or change the target temperature once.' (PID integral is not reset; /sat_pid_state.json survives the update and is bounded by ADR-204; happens with a manual slope change too.)
 <!-- SECTION:NOTES:END -->
