@@ -321,6 +321,7 @@ static void writeJsonIndexedStringKV(File& file, PGM_P keyBase, unsigned index, 
 //=======================================================================
 static constexpr bool kSatBlePinOnlyMarkerValue = true;   // TASK-3011: the SATblepinonly marker; its presence counts, not its value
 static constexpr bool kSatPwmMarginMarkerValue = true;   // TASK-3151.3: the SATpwmmargin3 marker; its presence counts, not its value
+static constexpr bool kSatCurveResetMarkerValue = true;   // TASK-3984: the SATcurvereset202 marker; its presence counts, not its value
 static constexpr bool kOtdOhMarkerValue = true;   // TASK-1961: the OTDohpicdefault marker; its presence counts, not its value
 
 bool writeSettings(bool show)
@@ -409,6 +410,7 @@ bool writeSettings(bool show)
   writeJsonIntKV(file, F("SAThpcycle"), settings.sat.iHpCycleSeconds);
   writeJsonFloatKV(file, F("SATtargettemp"), satUserTargetTemp());   // the user's own target, never a preset (TASK-1487)
   writeJsonFloatKV(file, F("SATcoefficient"), settings.sat.fHeatingCurveCoeff);
+  writeJsonBoolKV(file, F("SATcurvereset202"), kSatCurveResetMarkerValue);   // TASK-3984: marker, the one-time reset of the slope is done
   writeJsonIntKV(file, F("SATinterval"), settings.sat.iControlInterval);
   writeJsonBoolKV(file, F("SATexternaltemp"), settings.sat.bUseExternalTemp);
   writeJsonFloatKV(file, F("SATpresetcomfort"), settings.sat.fPresetComfort);
@@ -620,6 +622,7 @@ static bool g_sawOtdOhMarkerKey = false;   // TASK-1961: set when OTDohpicdefaul
 static bool g_sawOtdMsgIntervalMarkerKey = false;   // TASK-3774: set when OTDmsginterval1000 is parsed; absent = a stored 100 not yet changed
 static bool g_sawSatBlePinOnlyMarkerKey = false;   // TASK-3011: set when SATblepinonly is parsed; absent = BLE pin/failover not yet migrated
 static bool g_sawSatPwmMarginMarkerKey = false;   // TASK-3151.3: set when SATpwmmargin3 is parsed; absent = margin not yet migrated
+static bool g_sawSatCurveResetKey = false;   // TASK-3984: set when SATcurvereset202 is parsed; absent = the slope of the old self-tune not yet reset
 static bool g_sawSatPvAgeKey = false;   // TASK-3771: set when SATpvsurplusmaxage is parsed; absent = SATsensormaxage not yet migrated
 static bool g_sawSatZoneCountKey = false;   // TASK-3102: set when SATzonecount is parsed; absent in an existing file = an install from before the key, which keeps 1
 // TASK-2013: true while readSettings() applies settings.ini. A value loaded from the file is not a user change:
@@ -669,6 +672,7 @@ void readSettings(bool show)
   g_sawOtdMsgIntervalMarkerKey = false;   // TASK-3774: same sentinel pattern for the new MI= default
   g_sawSatPwmMarginMarkerKey = false;   // TASK-2005: same sentinel pattern for the switch margin migration
   g_sawSatBlePinOnlyMarkerKey = false;  // TASK-3011: same sentinel pattern for the BLE pin/failover migration
+  g_sawSatCurveResetKey = false;        // TASK-3984: same sentinel pattern for the reset of the heating curve slope
   g_sawSatPvAgeKey = false;             // TASK-3771: same sentinel pattern for the 5 minutes of the external room temperature
   g_sawSatZoneCountKey = false;         // TASK-3102: same sentinel pattern for the zone count default
   if (!LittleFS.exists(SETTINGS_FILE))
@@ -827,6 +831,19 @@ void readSettings(bool show)
     DebugTln(F("[Settings] file from before SATpvsurplusmaxage: SATsensormaxage checked once (21600 becomes 300)"));
   }
   // [sat-roomage-migrate:end]
+  // [sat-curvereset-migrate:begin] TASK-3984 (Robert, 2026-12-30). Before TASK-3948 the self-tune counted night setback hours and could lower
+  // the slope down to 0.1. A file without SATcurvereset202 is from before that fix: the slope goes back to the default once and the
+  // self-tune starts again with an empty window and an empty step history. The firmware cannot tell a wrong step from a right one, so this
+  // holds for every stored slope, also with the self-tune off (Robert). The deferred flush writes the marker, so a slope set or tuned after
+  // this boot stays.
+  if (!g_sawSatCurveResetKey) {
+    DebugTf(PSTR("[Settings] no SATcurvereset202 marker: heating curve slope %.2f becomes 2.00 once, the self-tune starts again\r\n"),
+            (double)settings.sat.fHeatingCurveCoeff);
+    settings.sat.fHeatingCurveCoeff = 2.0f;   // the default of SATtypes.h
+    satCurveTuneForgetStored();
+    settingsDirty = true;
+  }
+  // [sat-curvereset-migrate:end]
   // [sat-zonecount-migrate:begin] TASK-3102 (entry 503, Robert Q12 A; entry 459). The default of SATzonecount is now 0 (no extra
   // rooms). A settings file that predates the key has no stored value, so the install ran with the old default 1: it keeps 1 and the
   // key is persisted, so this runs once. A fresh install writes its in-RAM defaults first (readSettings creates the file), so
@@ -1496,6 +1513,7 @@ void updateSetting(const char *field, const char *newValue)
     // TASK-1525 (ADR-205 decision 7): a coefficient change that is not the tuner's own empties the self-tune window
     if (settings.sat.fHeatingCurveCoeff != coeffBefore) satCurveTuneNoteManualChange();
   }
+  else if (strcasecmp_P(field, PSTR("SATcurvereset202")) == 0) g_sawSatCurveResetKey = true;   // TASK-3984: key presence = the one-time reset is done
   else if (strcasecmp_P(field, PSTR("SATinterval")) == 0) {
     settings.sat.iControlInterval = constrain(atoi(newValue), 10, 300);
     CHANGE_INTERVAL_SEC(timerSATControl, settings.sat.iControlInterval);

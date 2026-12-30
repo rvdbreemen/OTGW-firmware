@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3984",
+  "bytes": 576,
+  "reason": "One-time reset of the heating curve slope in 2.0.2: a marker in settings.ini, the reset block with its log line, and the removal of the window and the step history of the self-tune. Measured: trial build of 6f3481092 with the change against 6f3481092, app image 2306416 B against 2305840 B. Static RAM did not grow (196108 B).",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

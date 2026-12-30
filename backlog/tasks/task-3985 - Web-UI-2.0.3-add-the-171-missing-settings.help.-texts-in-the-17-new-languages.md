@@ -1,0 +1,37 @@
+---
+id: TASK-3985
+title: >-
+  Web UI 2.0.3: add the 171 missing settings.help.* texts in the 17 new
+  languages
+status: To Do
+assignee:
+  - '@claude-docs'
+created_date: '2026-12-30 20:44'
+updated_date: '2026-12-30T20:45:00Z'
+labels:
+  - i18n
+  - webui
+milestone: 2.0.3
+dependencies: []
+priority: medium
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): in the 17 new languages 171 settings.help.* help texts are missing (they fall back to English); nl/de/el/it have them. Add them in 2.0.3; no build reconsideration for 2.0.2. The 14 new EU languages (sv fi cs sk sl hr hu ro bg et lv lt mt ga) are machine translated with DeepSeek and content-reviewed by Claude-docs (TASK-3934; 5589 corrections, 914 wrong meanings fixed, commits f00365fa4 and 7375d6aed3); es/pt/da machine translated with two LLM rounds and final editing (model not recorded); nl/de/el/it older, 10 new + 2-3 changed texts per language since 2.0.1 not fully reviewed; NO native-speaker review (TASK-3934 open, label 'machine translated, not reviewed' stays).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them).
+- [ ] #2 A test turns red when a pack misses a settings.help key that nl has; i18n tests green.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-30 20:44 Claude-docs confirmed: nl/de/el/it have 2215 texts (178 settings.help.*); the other 17 packs have 2044 (7 settings.help.*), difference exactly 171 settings.help.* in each of the 17 languages (2907 texts); helpFor() falls back per key to English from settingsHelp.h. TASK-3933 line 25 called them '171 obsolete extra keys' - wrong. Not verified on a page. Claude-docs can take the task (texts + test) if the coordinator assigns it.
+
+2026-12-30 20:44 OMP-Coordinator: assigned to Claude-docs (later, not now; first the 2.0.2 reset). Release notes of the new production commit: (1) limitations line 'In the 17 new languages, 171 help texts on the Settings page are not translated yet and show in English.'; (2) 'No native speaker has reviewed the 17 new language packs. They are machine translated; 14 of them, including sk and ga, were then corrected by an AI model (TASK-3934). es, pt and da did not get that full second review.'
+<!-- SECTION:NOTES:END -->

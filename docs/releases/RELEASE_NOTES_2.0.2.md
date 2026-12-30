@@ -2,6 +2,8 @@
 
 **OTGW-firmware v2.0.2** is a patch release on top of v2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
+**Heating curve slope reset on the first start of 2.0.2.** On the first start of 2.0.2 the heating curve slope goes back to 2.0 (the default) once, for everyone, also when you set it yourself and also when the self-tune is off. Write your own slope down before the update and set it again after it. With the self-tune off nothing corrects the slope for you. The 50 C limit still applies. A settings.ini from before 2.0.2 that you put back later is reset again.
+
 Fixes and improvements:
 - Web UI: the remaining EU language packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) and es, pt, da are available as remote packs from GitHub Pages; nl, de and el move to GitHub Pages too (TASK-3933, TASK-3934, TASK-3969).
 - Web UI: the heating curve card explains the self-tune and offers a reset (TASK-3949).
@@ -26,14 +28,14 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Not verified in this release
 
-- No native-speaker review of the 17 new EU language packs (machine translated; sk and ga are single-pass). TASK-3934 stays open for that.
+- No native speaker has reviewed the 17 new language packs. They are machine translated; 14 of them, including sk and ga, were then corrected by an AI model (TASK-3934; 5589 corrections, 914 wrong meanings fixed). es, pt and da did not get that full second review; nl/de/el/it are older and 10 new + 2-3 changed texts per language since 2.0.1 were not fully reviewed (TASK-3934 open for native speakers). In the 17 new languages, 171 help texts on the Settings page are not translated yet and show in English (TASK-3985).
 - The language choice for nl, de and el from GitHub Pages can only be benched after the Pages publication; until then those languages fall back to English on the device.
 - TASK-3945 and TASK-3948 were tested with simulations; there is no signal from the field yet.
 - TASK-3379 AC1 is accepted with a waiver: the update-page path was not tested on a unit; poor WiFi can still cause the Empty-reply error; safeboot still closes at 5 s.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
 - TASK-3945 AC4 (bench on an Original OTGW with a thermostat that stops sending MsgID 1) is not done; no waiver; the task stays open.
 - Known limit (follow-up TASK-3979, after 2.0.2): after a frost-guard band pause with option A the next control tick restores the asked setpoint; if the thermostat stops sending MsgID 1 exactly then, the boiler can stay at 10 degrees.
-- TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
+- TASK-3385: the bench on .76 and .63 confirms the handover and that the old log lines are kept (15/15, RTC snapshot); the low-heap path itself was not reproduced (the memory path ran, no low-heap line).
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
 - Of our selection of 212 SAT, OpenTherm and settings test files, 63 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check. 19 of the 63 also ran with TASK-3948 included.
 

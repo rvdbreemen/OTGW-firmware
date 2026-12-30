@@ -586,6 +586,7 @@ void satNoteBridgeDropped(const char* reasonP);
 // command queue, so the CS= handler can refuse an EXTERNAL setpoint without refusing
 // SAT's own.
 void satCurveTuneNoteManualChange();      // TASK-1525: a coefficient change that is not the self-tune's own empties its window
+void satCurveTuneForgetStored();          // TASK-3984: drops the stored window and step history of the self-tune
 void satCurveTuneSetHourS(uint32_t s);    // TASK-1525: simulation-only bench hook, tuner hour length in seconds
 void satOnThermostatSetpoint(float tr);  // TASK-1259: thermostat MsgID 16 Write-Data (T frame), edge detector for follow-thermostat
 void satFrostOnThermostatFrame(uint8_t id, uint8_t type, uint16_t value);   // TASK-3772: what the thermostat itself asks, for the frost guard

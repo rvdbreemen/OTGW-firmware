@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 18:06'
-updated_date: '2026-12-30T18:44:00Z'
+updated_date: '2026-12-30T19:59:00Z'
 labels:
   - webui
   - ux
@@ -39,4 +39,6 @@ Robert's request in #nederlandse-ondersteuning (messages 1587893944539152426 and
 2026-12-30 18:37 Robert wants the override panel also for 1.x: TASK-3978 (1.8.x, webui/ux, same requirements, cross-ref TASK-3976, on the correct 1.x branch).
 
 2026-12-30 18:43 Q12=A (Robert, DM 1587903615111008337): show only numeric override values now, but check the PIC documentation for the full list of override values and note which do not go through /api/v2/otgw/overrides; a separate follow-up task for non-numeric types.
+
+2026-12-30 ~21:00 Robert: override values must also be visible in the OT log with a '*' marker (TASK-3981); UI part linked to TASK-3976/3978.
 <!-- SECTION:NOTES:END -->

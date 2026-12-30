@@ -30,6 +30,7 @@ Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languag
 - **USB-serial**: the `IO 11 is not set as GPIO` line flood from a closed thermostat port is gone (GH #754, TASK-3950).
 - **Safeboot updater**: a failed upload reports bytes sent and duration (TASK-3379).
 - **Filesystem update**: the restart counter and the restart log stay when the unit is short of memory during the update (TASK-3385).
+- **SAT**: on the first start after the update the heating curve slope is reset once to its default 2.0 and the self-tune window is emptied (TASK-3984).
 
 ### Tooling
 
