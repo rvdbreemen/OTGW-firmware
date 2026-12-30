@@ -1981,7 +1981,7 @@
     "sat_tune_r_no_loc": "sijaintia ei ole asetettu",
     "sat_tune_r_no_phases": "ei huonelämpötilatietoja",
     "sat_tune_r_no_room": "huonelämpötila menetettiin",
-    "sat_tune_r_diag_event": "ei sytytystä tai lämmitysvika",
+    "sat_tune_r_diag_event": "poltin ei syttynyt tai lämmitys epäonnistui",
     "sat_tune_r_no_sun": "ei auringon sijaintia",
     "sat_tune_r_no_ticks": "ei tietoja",
     "sat_tune_r_no_warmup": "ei lämpenemistietoja",

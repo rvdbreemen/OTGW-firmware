@@ -19845,6 +19845,198 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-432",
+      "title": "OpenTherm interrupt code that gains nothing from IRAM runs from flash (amends ADR-355)",
+      "path": "ADR-432-opentherm-interrupt-code-that-gains-nothing-from-iram-runs-from-flash-amends-adr-355.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as...",
+      "topics": [
+        "flash cache",
+        "internal memory",
+        "interrupts",
+        "opentherm"
+      ],
+      "aliases": [
+        "IRAM residency of the RMT done callback",
+        "TASK-3686"
+      ],
+      "components": [
+        "OpenTherm library fork",
+        "OT-Direct receive path"
+      ],
+      "symbols": [
+        "handBackPad",
+        "handleInterrupt",
+        "isReady",
+        "masterISR",
+        "onRmtTxDone",
+        "slaveISR"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep onTxTimer(), setActiveState() and setIdleState() in IRAM.",
+          "Keep the done callback free of logging, allocation and functions that are not safe in an interrupt.",
+          "Check in a test that both SDK options are off, and that only the three functions of point 2 are marked for IRAM in the library.",
+          "Measure this change apart, against the same build without it."
+        ],
+        "must_not": [
+          "Change what the functions do.",
+          "Move the code before this decision is accepted.",
+          "Push the library without a separate yes from Robert for that push."
+        ],
+        "exceptions": [
+          "The timing measurement OTDTimingAccess::txIsr and the pad capture otdPadRxDone (OTDirect.ino:103, :241), and the pulse counter IRQcounter (s0PulseCount.ino:24) are not judged here and stay as they are.",
+          "The interrupt code of the RMT driver itself (about 2.1 KB) comes from the prebuilt libraries and is not part of this."
+        ],
+        "verification": [
+          "A source test, red on the old code and green on the new, for the functions in IRAM and the two SDK options. tests/testotdtxisriram3620.py stays green.",
+          "nm on the build: the moved functions at 0x42xxxxxx, the three of point 2 at 0x403xxxxx. The size of .iram0.text before and after, and a lower number in scripts/staticrambaseline.json.",
+          "OTGW32, three runs before and three after, one of them with flash writes: the RMT error counters stay 0, and there are no more receive errors than the difference between runs.",
+          "The timer transmitter (RMT not used): the edges are not later than the difference between runs.",
+          "The answer time of device/info and sat/status, before and after. This was not measured apart for ADR-424."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-433",
+      "title": "A PWM pause of SAT sends CH=0 with the calculated setpoint on a PIC gateway where the setpoint did not reach the boiler (amends ADR-199 and ADR-332)",
+      "path": "ADR-433-a-pwm-pause-of-sat-sends-ch-0-with-the-calculated-setpoint-on-a-pic-gateway-where-the-setpoint-did-not-reach-the-boiler-amends-adr-199-and-adr-332.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P...",
+      "topics": [
+        "control setpoint",
+        "opentherm",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "GitHub issue 709",
+        "option A of entry 708",
+        "TASK-3945"
+      ],
+      "components": [
+        "SAT control setpoint delivery watch",
+        "SAT PWM pause"
+      ],
+      "symbols": [
+        "bCsNotDeliveredSeen",
+        "satAskedCS",
+        "satControlLoopRun",
+        "satCsDeliveryWatch"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send CH=0 in every PWM pause, with or without the marker.",
+          "Set the marker only from the watch of TASK-3601, so never on an OTGW32: there the gateway sends MsgID 1 itself.",
+          "Keep the marker through a hand-back after which SAT resumes by itself.",
+          "Show the marker in the log line of the watch, so that a capture explains why a pause carries a higher setpoint."
+        ],
+        "must_not": [
+          "Change the stop on a boiler fault: that stays CH=0 with CS=10 (entry 606).",
+          "Change the 10 of the cold cutoff, the summer pause and closed valves.",
+          "Change a pause on a gateway without the marker."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatpwmpausecs3945.py, on the real code. On the code before the change the pause sends 10.0 where 31.8 is calculated (seen on 2026-12-30). It also covers a hand-back after which SAT resumes, SAT that is switched off, a boiler fa...",
+          "tests/testsatcsdelivery.py for the watch itself.",
+          "An Original OTGW with a thermostat that stops sending MsgID 1 (TASK-3945, criterion 4). Not done yet."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-434",
+      "title": "The self-tune does not count ticks without heat demand while the room is more than 0.3 C too warm (amends ADR-231)",
+      "path": "ADR-434-the-self-tune-does-not-count-ticks-without-heat-demand-while-the-room-is-more-than-0-3-c-too-warm-amends-adr-231.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no...",
+      "topics": [
+        "clean hour exclusions",
+        "heating curve self-tune",
+        "night setback",
+        "sat"
+      ],
+      "aliases": [
+        "no-demand ticks",
+        "TASK-3948"
+      ],
+      "components": [
+        "The rule that decides which hours the self-tune counts"
+      ],
+      "symbols": [
+        "satOwnChOn",
+        "satTuneTickReason"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge the condition per tick, with SAT's own CH.",
+          "Add the new reason just before SATTCOUNT, so that the numbers of the other reasons stay.",
+          "Show the reason in the log, in the REST API and on MQTT, like the other reasons.",
+          "Do the two measurements under Verification before the code is committed."
+        ],
+        "must_not": [
+          "Leave out ticks because the flame is off.",
+          "Leave out a tick with an unknown room error because of this rule; noroom is there for that.",
+          "Change the 90 % rule, the phases or the signal."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "In PWM on a gas boiler, room 0.5 C and 1.5 C too warm, CH off, longer than the 4 hours of ADR-412: the ticks count on the old code and do not count on the new. Outside PWM the old code already leaves them out, so a test there proves noth...",
+          "A PWM pause with the room 0.2 C too warm still counts. A burst that waits for its flame still counts. Two measurements in the closed loop, before the commit, were set up for the first limit, 1.0 C:",
+          "A curve that really is too steep, without a setback. The room is then more than 1.0 C too warm in PWM. With CH off for more than about 10 % of an hour that hour does not count, so the self-tune may never lower this curve.",
+          "A setback after which the room stays 0.3 to 1.0 C too warm. Those ticks still count with a large negative difference, so the coefficient may still go down. When one of them shows the problem, it goes to Sergeant D as a new question with...",
+          "Too steep, no setback. Starts of 0.5, 1.0 and 2.0, three seeds, 40 and 100 h: 18 runs. With a limit of 1.0 C and with 0.3 C every run ends the same as with the code of today, and the rule left out no hour, because the room is at most 0.1...",
+          "Setback. The problem shows. The start of 0.8 is right for this house. Final coefficient, three seeds: | Night, time constant of the house | Code of today | Limit 1.0 C | Limit 0.3 C (decided) | |---|---|---|---| | 17 C, 40 h | 0.40 0.38..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -26053,6 +26245,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-199",
+      "target": "ADR-433",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-200",
       "target": "ADR-022",
       "type": "related",
@@ -27117,6 +27315,12 @@
     {
       "source": "ADR-231",
       "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-231",
+      "target": "ADR-434",
       "type": "related",
       "resolved": true
     },
@@ -30055,6 +30259,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-332",
+      "target": "ADR-433",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-333",
       "target": "ADR-199",
       "type": "related",
@@ -30843,6 +31053,12 @@
     {
       "source": "ADR-355",
       "target": "ADR-358",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-432",
       "type": "related",
       "resolved": true
     },
@@ -32767,6 +32983,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-412",
+      "target": "ADR-434",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-413",
       "target": "ADR-179",
       "type": "related",
@@ -33123,6 +33345,108 @@
     {
       "source": "ADR-431",
       "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-123",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-373",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-424",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-432",
+      "target": "ADR-426",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-433",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-434",
+      "target": "ADR-412",
       "type": "related",
       "resolved": true
     }

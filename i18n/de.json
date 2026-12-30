@@ -1888,7 +1888,7 @@
     "sat_tune_r_no_floating": "keine Daten am Ziel",
     "sat_tune_r_no_phases": "keine Raumtemperaturdaten",
     "sat_tune_r_no_room": "Raumtemperatur verloren",
-    "sat_tune_r_diag_event": "keine Zündung oder Heizungsausfall",
+    "sat_tune_r_diag_event": "Brenner hat nicht gezündet, oder die Heizung hat versagt",
     "sat_tune_r_no_sun": "kein Sonnenstand",
     "sat_tune_r_no_loc": "kein Standort festgelegt",
     "sat_tune_r_no_ticks": "keine Daten",

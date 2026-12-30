@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T13:45:00Z'
+updated_date: '2026-12-30T14:42:00Z'
 labels:
   - registration
   - webui
@@ -30,7 +30,7 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 - [ ] #2 Only after a click on green ('Akkoord met registratie') is the registration sent; grey ('Nee, geen registratie voor statistieken') stores the opt-out and sends nothing.
 - [ ] #3 The per-device answer is kept in NVS (statisticsasked); no new setting and no C++ change unless that field is missing; every firmware upgrade reads that device answer.
 - [ ] #4 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
-- [ ] #5 The wizard step question stays open for Robert (options 1/2); host tests red on the old code and green on the fix; web UI tests and evaluate.py --quick green.
+- [ ] #5 The registration step of the setup wizard has the same two buttons as the dialog (green: agree, grey: no), no switch, and nothing chosen beforehand. Without a press nothing is stored or sent, and the dialog comes later. A test shows red on the code of today and green after the change.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +45,16 @@ Robert decided C (DM 1587827708983906365, 2026-12-30): only after a click on gre
 Robert's decision C (DM 1587827708983906365, 2026-12-30): the ACs above replace the earlier 'no answer means consent' wording. ADR-401 and ADR-429 conflicting rules (default on, silence = consent) must be marked as amended under ADR-431 once it is Accepted (to be agreed with Claude-docs); the wizard step question is open with Robert.
 
 Firmware part (Claude-dev), correction of the architect note: restAPI.ino:5041-5042 reports statistics=true since TASK-3941 also when never answered (share != SHARE_OFF). Under decision C it must become share == SHARE_ON with a comment; this needs a firmware build (2.0.2), NVS/settings are unchanged.
+
+2026-12-30 Robert chose interactively (15:15, his words: 'optie 2') for the registration dialog wizard step: the same two buttons green 'Akkoord met registratie' / grey 'Nee, geen registratie voor statistieken' in the wizard step, without a switch beforehand; everywhere only after green. The wizard question is answered; ADR-431 still waits for Robert's approval of the end text itself.
+
+2026-12-30 wizard detail (Claude-docs): commit() of the wizard posts statistics as !!st.reg; without an answer that must send nothing, because !! turns no answer into a stored no. Decision: ADR-431 point 7 (Proposed, eb5f4e413).
+
+Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') the two Dutch registration texts: 1) 'Als je akkoord gaat, stuurt je browser dit naar de maker van de firmware, en opnieuw na elke firmware-update:' (without 'nu'); 2) 'Zonder jouw akkoord wordt er niets verstuurd. Je kunt dit later wijzigen bij Instellingen > Systeem.' Claude-webui may use these texts in the dialog and wizard step.
+
+2026-12-30 Robert approved interactively (15:34, his words: 'extra vraag: ja') an extra sentence in the registration dialog for gateways that since TASK-3941 were registered without a choice: the dialog is also shown to them, with an extra sentence that a registration has already been sent (text 2 would otherwise not be true for their past). Claude-ux-designer delivers the sentence in 22 languages; Claude-webui builds it in TASK-3955. It stays applicable until the old-rule rows are removed after the 2.0.2 release.
+
+2026-12-30 15:39 Robert simplified the registration approach (his words: 'Kan je het eenvoudig houden, namelijk nu gewoon expliciet toestemming vragen. En alle registraties tot 2.0.2 verwijderen. En gewoon opnieuw beginnen?'): the extra sentence reg.already for already-registered gateways is DROPPED (do not use it; UX removes the 22-language string). No special case for previously registered devices: after the 2.0.2 release all registrations before 2.0.2 are removed from the server and the start is clean; every gateway sees the normal dialog with green 'Akkoord met registratie' / grey 'Nee, geen registratie voor statistieken' and nothing is sent without green (except remote telemetry on per ADR-429).
+
+2026-12-30 15:41 Robert answered A to the coordinator's question about old stored answers: stored answers from before 2.0.2 (old yes and old no) no longer apply; 2.0.2 treats every gateway as unanswered and shows the regular dialog with green/grey. The page and firmware must ignore an old answer from before 2.0.2 (consent epoch, or a one-time reset of statisticsasked+share on update to 2.0.2, or an equivalent; architect/dev/webui design it; no new consent without green except remote telemetry on per ADR-429). Tests: an old yes and an old no are both asked again, grey=no, green=yes, no click=nothing sent and keeps asking.
 <!-- SECTION:NOTES:END -->

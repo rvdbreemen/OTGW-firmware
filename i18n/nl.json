@@ -1889,7 +1889,7 @@
     "sat_tune_r_no_loc": "geen locatie ingesteld",
     "sat_tune_r_no_phases": "geen kamertemperatuurgegevens",
     "sat_tune_r_no_room": "kamertemperatuur kwijt",
-    "sat_tune_r_diag_event": "geen ontsteking of verwarming faalt",
+    "sat_tune_r_diag_event": "brander ontstak niet, of verwarmen mislukte",
     "sat_tune_r_no_sun": "geen zonnestand",
     "sat_tune_r_no_ticks": "geen gegevens",
     "sat_tune_r_no_warmup": "geen opwarmgegevens",

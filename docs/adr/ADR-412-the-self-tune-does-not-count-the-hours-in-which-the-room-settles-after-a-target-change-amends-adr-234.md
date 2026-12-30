@@ -13,6 +13,7 @@ related:
   - "ADR-205"
   - "ADR-234"
   - "ADR-320"
+  - "ADR-434"
 topics:
   - "sat"
   - "heating curve self-tune"

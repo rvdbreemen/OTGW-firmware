@@ -15,6 +15,7 @@ related:
   - "ADR-253"
   - "ADR-311"
   - "ADR-332"
+  - "ADR-433"
 topics:
   - "sat"
   - "cold-setpoint"

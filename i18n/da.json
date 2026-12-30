@@ -1981,7 +1981,7 @@
     "sat_tune_r_no_loc": "ingen placering indstillet",
     "sat_tune_r_no_phases": "ingen rumtemperaturdata",
     "sat_tune_r_no_room": "rumtemperatur mangler",
-    "sat_tune_r_diag_event": "ingen tænding eller varmesvigt",
+    "sat_tune_r_diag_event": "brænderen tændte ikke, eller opvarmningen svigtede",
     "sat_tune_r_no_sun": "ingen solposition",
     "sat_tune_r_no_ticks": "ingen data",
     "sat_tune_r_no_warmup": "ingen opvarmningsdata",
