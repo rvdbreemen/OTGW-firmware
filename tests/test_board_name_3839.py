@@ -73,6 +73,14 @@ def json_strings(obj):
         yield obj
 
 
+def json_paths(obj, prefix=""):
+    for k, v in obj.items():
+        if isinstance(v, dict):
+            yield from json_paths(v, prefix + k + ".")
+        elif isinstance(v, str):
+            yield prefix + k, v
+
+
 def read(path):
     with open(path, encoding="utf-8") as f:
         return f.read()
@@ -173,6 +181,18 @@ class WebPage(unittest.TestCase):
                 if os.path.basename(path) == "packs.json": continue
                 vals = set(json_strings(json.loads(read(path))))
                 self.assertTrue(labels <= vals, "%s lacks %s" % (os.path.basename(path), labels - vals))
+
+    def test_running_text_has_the_name_too(self):
+        """TASK-3967: Original OTGW is a name, so no pack translates it in a sentence either.
+        The Dutch pack says which texts name the board. German may join the name in a compound."""
+        packs = {os.path.basename(p)[:-5]: dict(json_paths(json.loads(read(p))))
+                 for p in glob.glob(os.path.join(REPO, "i18n", "??.json"))}
+        keys = [k for k, v in packs["nl"].items() if "Original OTGW" in v]
+        self.assertIn("h_set.about_tim", keys)
+        self.assertGreaterEqual(len(keys), 5)
+        bad = ["%s %s: %s" % (lang, k, texts[k][:110]) for lang, texts in sorted(packs.items())
+               for k in keys if k in texts and not re.search(r"Original[ -]OTGW", texts[k])]
+        self.assertEqual(bad, [], "write Original OTGW, not a translation (%d texts):\n%s" % (len(bad), "\n".join(bad)))
 
 
 class FirmwareTexts(unittest.TestCase):
