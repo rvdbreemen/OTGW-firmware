@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T21:37:12Z'
-updated_date: '2026-12-30T19:02:00Z'
+updated_date: '2026-12-30T19:04:00Z'
 labels:
   - sat
   - pic
@@ -39,4 +39,6 @@ Follow-up implementation task for the remedy chosen on GH #709 / TASK-3602 AC3 (
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 19:01 Q13 = A (Robert, DM 1587908064584147035): ADR-433 Accepted (option A). Claude-architect publishes the Accepted sha.
+
+2026-12-30 19:04: AC4 (bench on an Original OTGW with a thermostat that stops sending MsgID 1) is not done; no waiver; the task stays open. Listed in the 2.0.2 release notes Not verified.
 <!-- SECTION:NOTES:END -->

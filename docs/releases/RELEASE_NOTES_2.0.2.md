@@ -31,6 +31,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - TASK-3945 and TASK-3948 were tested with simulations; there is no signal from the field yet.
 - TASK-3379 AC1 is accepted with a waiver: the update-page path was not tested on a unit; poor WiFi can still cause the Empty-reply error; safeboot still closes at 5 s.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
+- TASK-3945 AC4 (bench on an Original OTGW with a thermostat that stops sending MsgID 1) is not done; no waiver; the task stays open.
 - TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
 - Of our selection of 176 SAT/OT/settings test files, 162 files were not run on the TASK-3945/3948 change; targeted tests and evaluate.py --quick are green; the rest follows after 2.0.2.
