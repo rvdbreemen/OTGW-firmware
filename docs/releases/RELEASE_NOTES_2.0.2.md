@@ -35,7 +35,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - Known limit (follow-up TASK-3979, after 2.0.2): after a frost-guard band pause with option A the next control tick restores the asked setpoint; if the thermostat stops sending MsgID 1 exactly then, the boiler can stay at 10 degrees.
 - TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
-- Of our selection of 210 SAT, OpenTherm and settings test files, 48 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check.
+- Of our selection of 212 SAT, OpenTherm and settings test files, 63 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check.
 
 
 Release type assessment: PATCH 2.0.2 (bug fixes, language packs, small web UI additions; no breaking changes).

@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T19:15:00Z'
+updated_date: '2026-12-30T19:24:00Z'
 labels:
   - release
   - docs
@@ -56,4 +56,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 19:12 proefbuild in stable form from 52f576367 succeeded (19:59:34-20:11:45, rc 0): static RAM 196068 B (limit 198576, 2508 B under; g_tcpRing absent); image 2305568 B = 95.08 % of the slot (70767 B under the 98 % build limit, 52704 B smaller than 2.0.1). Not final: no TASK-3945/3948, never run on a unit; the final build is measured again.
 
 2026-12-30 19:15 Q16 = A (Robert, interactive 20:17): remove the contradictory 'Correction 2026-12-30' section in ADR-389; Claude-architect makes the change and lands it. Not blocking for 2.0.2; no release-note change.
+
+2026-12-30 19:24 final test count from Claude-dev (20:23): total 212, run and green 63, not run 149, red 0 (63+149=212). Release notes line updated to 212 / 63. TASK-3948 landed a422bd0a7 (beta.17); dev ready for production commit.
 <!-- SECTION:NOTES:END -->
