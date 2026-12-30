@@ -7,16 +7,16 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T20:36:00Z'
-updated_date: '2026-12-30T20:59:43Z'
-field_updated_at:
-  status: '2026-12-30T20:46:31.039Z'
-  assignee: '2026-12-30T20:46:31.040Z'
-  content: '2026-12-30T20:59:43.444Z'
+updated_date: '2026-12-30T21:01:00Z'
 labels:
   - sat
 milestone: m-4
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2026-12-30T20:46:31.039Z'
+  assignee: '2026-12-30T20:46:31.040Z'
+  content: '2026-12-30T20:59:43.444Z'
 workflow_history:
   - at: '2026-12-30T20:46:31Z'
     from: To Do
@@ -26,7 +26,6 @@ workflow_history:
   - at: '2026-12-30T20:59:43Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -71,4 +70,6 @@ Limits, for the release notes: (1) every stored slope goes to 2.0, also one that
 flash_otgw.sh and flash_otgw.bat compare settings.ini key by key after a USB migration. The reset changes SATcoefficient, so the tool restored twice and ended with 'The settings were NOT restored'. Both scripts now accept 2.0 for this key when the saved file has no SATcurvereset202, the same form as the exception of TASK-3771. Test: tests/test_flash_migrate_settings_compare.py, 13 tests OK; the 2 new ones are red on the old scripts. Found by a second read before the merge.
 
 Trial build by Claude-dev-2 (21:53 to 21:57, still with the condition): exit 0, app image 2306416 B, 576 B more than 6f3481092 (95.12 % of the slot), static RAM 196108 B, the same. scripts/flash_allowances/TASK-3984.json gives the reason (ADR-390).
+
+2026-12-30 20:58 Q24 = 'de reset geld altijd' (Robert, DM 1587937542991388774): the one-time reset to 2.0 applies also when the self-tune is off; the release notes say so at the top.
 <!-- SECTION:NOTES:END -->
