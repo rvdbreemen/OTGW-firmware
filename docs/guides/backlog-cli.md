@@ -397,3 +397,29 @@ hook and script in a scratch repository).
 | Changes not saving | Ensure using CLI, not editing files directly |
 | Metadata out of sync | Re-edit via CLI: `backlog task edit 42 -s <current-status>` |
 | Label replace vs add | `-l` replaces all labels; use `--add-label`/`--remove-label` for incremental changes |
+
+---
+
+## Editing a task under high load: scratch clone
+
+When the main tree is busy (another agent is building or running a test sweep) the
+Backlog CLI can take minutes per call or time out. A small scratch clone gives a
+quiet tree for editing an existing task:
+
+```bash
+git clone --shared --no-checkout --single-branch -b <lane> <repo> /tmp/bl-scratch
+cd /tmp/bl-scratch
+git sparse-checkout set backlog .githooks scripts
+echo "remote_operations: false" >> backlog/config.yml
+backlog task edit <id> ...          # the CLI remains the only writer of backlog/tasks
+git add backlog/tasks/<task>.md && git commit -m "backlog: ..."
+```
+
+Then fetch the commit (or just the task file) from the clone into your own lane and
+commit it there; the real commit still goes through the repository hooks.
+
+Limits:
+- Do not use this for `task create` (the id counter and the index belong to the main
+  tree).
+- First check whether another branch already has a newer version of the same task.
+- The CLI stays the only writer of `backlog/tasks`; never edit the task file by hand.
