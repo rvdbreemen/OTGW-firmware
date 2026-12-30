@@ -4,9 +4,10 @@ title: >-
   Web UI 2.0.3: add the 171 missing settings.help.* texts in the 17 new
   languages
 status: To Do
-assignee: []
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-30 20:44'
-updated_date: '2026-12-30T20:44:00Z'
+updated_date: '2026-12-30T20:45:00Z'
 labels:
   - i18n
   - webui
@@ -31,4 +32,6 @@ From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 20:44 Claude-docs confirmed: nl/de/el/it have 2215 texts (178 settings.help.*); the other 17 packs have 2044 (7 settings.help.*), difference exactly 171 settings.help.* in each of the 17 languages (2907 texts); helpFor() falls back per key to English from settingsHelp.h. TASK-3933 line 25 called them '171 obsolete extra keys' - wrong. Not verified on a page. Claude-docs can take the task (texts + test) if the coordinator assigns it.
+
+2026-12-30 20:44 OMP-Coordinator: assigned to Claude-docs (later, not now; first the 2.0.2 reset). Release notes of the new production commit: (1) limitations line 'In the 17 new languages, 171 help texts on the Settings page are not translated yet and show in English.'; (2) 'No native speaker has reviewed the 17 new language packs. They are machine translated; 14 of them, including sk and ga, were then corrected by an AI model (TASK-3934). es, pt and da did not get that full second review.'
 <!-- SECTION:NOTES:END -->
