@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T14:26:00Z'
+updated_date: '2026-12-30T14:35:00Z'
 labels:
   - registration
   - webui
@@ -51,4 +51,6 @@ Firmware part (Claude-dev), correction of the architect note: restAPI.ino:5041-5
 2026-12-30 wizard detail (Claude-docs): commit() of the wizard posts statistics as !!st.reg; without an answer that must send nothing, because !! turns no answer into a stored no. Decision: ADR-431 point 7 (Proposed, eb5f4e413).
 
 Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') the two Dutch registration texts: 1) 'Als je akkoord gaat, stuurt je browser dit naar de maker van de firmware, en opnieuw na elke firmware-update:' (without 'nu'); 2) 'Zonder jouw akkoord wordt er niets verstuurd. Je kunt dit later wijzigen bij Instellingen > Systeem.' Claude-webui may use these texts in the dialog and wizard step.
+
+2026-12-30 Robert approved interactively (15:34, his words: 'extra vraag: ja') an extra sentence in the registration dialog for gateways that since TASK-3941 were registered without a choice: the dialog is also shown to them, with an extra sentence that a registration has already been sent (text 2 would otherwise not be true for their past). Claude-ux-designer delivers the sentence in 22 languages; Claude-webui builds it in TASK-3955. It stays applicable until the old-rule rows are removed after the 2.0.2 release.
 <!-- SECTION:NOTES:END -->
