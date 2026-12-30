@@ -52,12 +52,15 @@ Terms: HA (Home Assistant), MQTT (the message protocol between the gateway and H
 
 HA shows one thermostat card for the gateway. Its mode and action follow a connected thermostat (ADR-156), so both are Off when there is none. Since ADR-248 its target, room temperature and presets follow SAT while SAT is on. In a house with SAT and without a thermostat the card therefore shows Off while SAT heats the house (GitHub issue #755, v2.0.1).
 
-Robert decided twice on 2026-12-30, both interactive and passed on by OMP-Coordinator:
+Robert decided on 2026-12-30, each time interactive and passed on by OMP-Coordinator (local time):
 
 - 16:03, "B": ADR-156 does not change, the existing card stays Off without a thermostat.
 - 16:06, "Dan doen we B, een aparte SAT Thermostaat kaart. En dan staat de standaard Thermostaat kaart OFF."
+- 16:13, "ja": the new card may switch SAT on and off.
+- 16:14, "adr 435-punt 2: ja": everybody gets the card, also with SAT off.
+- 16:15, "adr-435, punt 3; ja": the existing card keeps setting the target of SAT while SAT is on.
 
-ADR-248 had rejected a second card, on the choice of Robert for the approach of Sergeant D (entries 351 to 353). That choice is changed by the second decision.
+ADR-248 had rejected a second card, on the choice of Robert for the approach of Sergeant D (entries 351 to 353). That choice is changed by the decision of 16:06.
 
 What the code does now (origin/dev 863939cf7):
 
@@ -72,7 +75,7 @@ What the code does now (origin/dev 863939cf7):
 
 The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Thermostat card stays as it is.
 
-**Decision Maker:** Robert van den Breemen decided that there is a separate card and that the existing one shows Off, with the words above. The rest is a proposal by Agent: Claude (otgw-architect), with points of OMP-Coordinator and a review by Claude-dev.
+**Decision Maker:** Robert van den Breemen, 2026-12-30, with the words above: a separate card for everybody that can switch SAT on and off, next to the existing one, which stays Off without a thermostat and keeps setting the target of SAT. The rest (topics, presets, the rule for the action) is a proposal by Agent: Claude (otgw-architect), with points of OMP-Coordinator and a review by Claude-dev.
 
 | Part of the card | Source or destination |
 |---|---|
@@ -163,9 +166,9 @@ Guideline-level (ADR-080): no gate yet. The tests below become the gate. TASK-39
 
 ## Open Questions
 
-- [ ] **May the card switch SAT on and off?** Advice: yes. HA shows the buttons anyway, and there is already a switch for it. The price is the first risk above.
-- [ ] **Does everybody get the card, or can it be hidden for users without SAT?** Advice: everybody, like the other SAT entities. A user can switch an entity off in HA.
-- [ ] **Does the existing card keep setting the target of SAT while SAT is on (ADR-248)?** Advice: yes. Otherwise automations of current users stop working. "Off" of 16:06 is then only the mode without a thermostat, which is how OMP-Coordinator passed it on.
+- [x] **May the card switch SAT on and off?** Yes. Robert, interactive, 2026-12-30 16:13, "ja". The price was named in the question: "switch off all thermostats" also switches SAT off, and heat clears a safety trip.
+- [x] **Does everybody get the card, also users without SAT?** Yes. Robert, interactive, 2026-12-30 16:14, "adr 435-punt 2: ja".
+- [x] **Does the existing card keep setting the target of SAT while SAT is on (ADR-248)?** Yes. Robert, interactive, 2026-12-30 16:15, "adr-435, punt 3; ja".
 
 ## Related Decisions
 
