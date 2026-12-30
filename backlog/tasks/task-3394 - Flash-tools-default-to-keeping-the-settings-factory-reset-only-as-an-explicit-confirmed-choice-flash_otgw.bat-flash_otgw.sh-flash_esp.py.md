@@ -6,18 +6,17 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:11:26Z'
-updated_date: '2026-12-27T08:22:22Z'
-field_updated_at:
-  content: '2026-12-27T08:22:22.823Z'
+updated_date: '2026-12-30T16:56:00Z'
 labels:
   - tooling
   - flash
-milestone: 2.0.0
+milestone: 2.0.3
 dependencies: []
 priority: medium
 ordinal: 1326000
+field_updated_at:
+  content: '2026-12-27T08:22:22.823Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -49,4 +48,6 @@ Risk: the .bat and .sh pair drift; the existing layout tests are the guard. Not 
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
+
+2026-12-30 16:55: moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
 <!-- SECTION:NOTES:END -->
