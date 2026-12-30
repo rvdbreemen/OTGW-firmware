@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T19:00:00Z'
+updated_date: '2026-12-30T19:03:00Z'
 labels:
   - release
   - docs
@@ -46,4 +46,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 18:58 PR #756 (docs/task-3973-release-handoff -> dev, 8257d5f79): its two corrections (DIYNESS->DIYLESS/USB-only in v2.0.1 and v2.0.2 notes; registration retention 2027-02-01 / 24 months / Remote Telemetry out) are already in the release preparation via 9435561c8, 6023ab81d, 46e195c19 and the CHANGELOG line. Content verified; PR can be closed as already processed. Honesty note for the release notes: of Claude-dev's 176-file SAT/OT/settings selection, 162 files were NOT run on the TASK-3945/3948 change if the clock does not allow; targeted tests + evaluate green; the rest follows after 2.0.2.
 
 2026-12-30 19:00 Claude-dev-2: production commit prepared in wt-claude-release-202 (lane/release-2.0.2 from release/2.x 758d44b69 as a merge commit, like 2.0.1). Release notes + CHANGELOG on dev (e2b10f93e) are final for that: 2.0.2 header, type assessment PATCH, Q14 0,3 C, TASK-3385, TASK-3950 step 4, TASK-3799, registration retention, DIYLESS USB-only, unrun-test honesty note. Ready for the merge once TASK-3945/3948 are on dev.
+
+2026-12-30 19:02 final release texts per Claude-dev-2: README to 2.0.2 (title, current stable, What's New, release notes row); Not verified lines completed (TASK-3945/3948 simulations, no field signal yet; 176 test files selection, 162 unrun); internal section removed except PATCH assessment; API line for TASK-3955 statistics added. Q13/Q14 included. Q16 not received by OMP-Docs yet.
 <!-- SECTION:NOTES:END -->
