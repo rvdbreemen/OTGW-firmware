@@ -1,16 +1,16 @@
 ---
 id: TASK-3976
 title: >-
-  Web UI v2: override indicator by the value in the existing Outside Temperature
-  tile
+  Web UI v2: show all active gateway overrides everywhere (panel/overview +
+  Override marking)
 status: To Do
 assignee: []
 created_date: '2026-12-30 18:06'
-updated_date: '2026-12-30T18:08:00Z'
+updated_date: '2026-12-30T18:36:00Z'
 labels:
   - webui
   - ux
-milestone: 2.1.0
+milestone: 2.0.3
 dependencies: []
 priority: medium
 ---
@@ -23,13 +23,16 @@ Robert's request in #nederlandse-ondersteuning (messages 1587893944539152426 and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 No separate tile: the existing Outside Temperature tile shows a clear override indicator by its value when an override is active (v2, 2.1.0).
-- [ ] #2 The measured outside temperature and the override value are clearly distinguished; with no active override no value is shown.
-- [ ] #3 Tested locally; what was not tested is written down; v2 only, no new firmware API.
+- [ ] #1 A panel/overview shows all active gateway overrides for every override value the PIC firmware supports (source /api/v2/otgw/overrides, e.g. Toutside/OT= and other override types), each with a clear 'Override' marking.
+- [ ] #2 For an overridden regular value (e.g. Outside Temperature) the regular tile either no longer shows the normal value or explicitly shows 'overridden'; the override value is visible as override.
+- [ ] #3 No false value when no override is active; indication per override type; no regression for the existing tiles; tested locally with what was not tested written down.
+- [ ] #4 v2 only (1.x out of scope unless Robert asks later); no new firmware API.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 18:08 Robert concreteerde TASK-3976 (bericht 1587894624431902764): 'Ik stel voor een duidelijke override indicator, voor de waarde in de tegel Outside Temperature.' Geen aparte tegel: een duidelijke override-indicator bij de waarde in de bestaande Outside Temperature-tegel (v2, 2.1.0); onderscheid gemeten vs override; geen valse waarde zonder override.
+
+2026-12-30 18:36 Robert broadened TASK-3976 (2026-12-30): overrides must be visible in the v2 web UI, not only under Statistics. A panel/overview of all active gateway overrides for ALL override values the PIC firmware supports (source /api/v2/otgw/overrides; e.g. Toutside/OT= and other override types), always with a clear 'Override' marking. For an overridden regular value the regular tile shows either no normal value or explicitly 'overridden'; the override value is visible as override. Most elegant simple solution with Claude-ux-designer. v2 only. Tests: no false value when no override is active; indication per override type; no regression for existing tiles. Next beta (2.0.3), not in 2.0.2. Owner Claude-webui.
 <!-- SECTION:NOTES:END -->
