@@ -7,11 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T11:28:31Z'
-updated_date: '2026-12-26T00:22:53Z'
-field_updated_at:
-  content: '2026-12-26T00:22:53.615Z'
-  status: '2026-12-26T00:22:53.615Z'
-  assignee: '2026-12-26T00:22:53.615Z'
+updated_date: '2026-12-30T23:43:00Z'
 labels:
   - webui
   - sat
@@ -22,6 +18,10 @@ references:
   - TASK-3300
 priority: high
 ordinal: 3812000
+field_updated_at:
+  content: '2026-12-26T00:22:53.615Z'
+  status: '2026-12-26T00:22:53.615Z'
+  assignee: '2026-12-26T00:22:53.615Z'
 workflow_history:
   - at: '2026-12-25T11:28:33Z'
     status: To Do
@@ -30,7 +30,6 @@ workflow_history:
     status: In Progress
     checked: {ac: [1, 4, 5, 6, 7]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -81,4 +80,6 @@ Valid now has one meaning: the weather value is younger than 1 hour, the limit S
 Known and accepted by otgw-architect: with the longest interval (3600 s) the mark is off for the seconds between the end of the hour and the new value. SAT did the same already.
 
 #2 and #3 stay open: both need the web page. The firmware side of #3 is green (valid again after the next good fetch). With the first values empty, valid is false and age_seconds is -1: seen on an OTGW32. A real fetch was NOT tested on a unit, weather is off there. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:46.
+
+2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC2 and AC3 -> Claude-webui.
 <!-- SECTION:NOTES:END -->

@@ -5,10 +5,7 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T06:42:44Z'
-updated_date: '2026-12-26T00:22:43Z'
-field_updated_at:
-  content: '2026-12-26T00:22:43.728Z'
-  status: '2026-12-26T00:22:43.728Z'
+updated_date: '2026-12-30T23:43:00Z'
 labels:
   - memory
 milestone: 2.0.0
@@ -17,6 +14,9 @@ references:
   - TASK-3828
 priority: high
 ordinal: 3804000
+field_updated_at:
+  content: '2026-12-26T00:22:43.728Z'
+  status: '2026-12-26T00:22:43.728Z'
 workflow_history:
   - at: '2026-12-25T06:42:46Z'
     status: To Do
@@ -25,7 +25,6 @@ workflow_history:
     status: In Progress
     checked: {ac: [1, 2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -64,4 +63,6 @@ Criterion 3: the ELF then holds one symbol, g_rtcRecords, not seven. The address
 #3: the build of beta.923 ends with "RTC layout check OK: ... 7 records against the last public release". The reference file in the commit of that build names 2.0.0-beta.883+240132f. Evidence: OTGW-field-data/_builds/artifacts-923-6454054b5/build.log.
 
 #5 stays open: the size was measured for the whole stack only (OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 23:06), not against the build just before. #6 stays open: update of an OTGW32 from beta.895 (same places as beta.883) to beta.923, the reboot log names the cause after the app update and after the filesystem update, 178 settings equal except otdmsginterval, which changes on purpose. The criterion names beta.883 and the restart counts; the counts were not reported separately. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:01.
+
+2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC6 -> OMP-bench-tester; AC5 stays with Claude-dev-2 (two build slots later).
 <!-- SECTION:NOTES:END -->

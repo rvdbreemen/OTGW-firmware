@@ -7,10 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T22:39:11Z'
-field_updated_at:
-  status: '2026-12-30T16:12:26.349Z'
-  content: '2026-12-30T22:39:11.349Z'
+updated_date: '2026-12-30T23:42:00Z'
 labels:
   - flash-size
   - build
@@ -21,6 +18,9 @@ references:
   - ADR-389
 priority: high
 ordinal: 3755000
+field_updated_at:
+  status: '2026-12-30T16:12:26.349Z'
+  content: '2026-12-30T22:39:11.349Z'
 workflow_history:
   - at: '2026-12-24T01:23:12Z'
     status: To Do
@@ -37,7 +37,6 @@ workflow_history:
   - at: '2026-12-30T22:39:11Z'
     checked: {ac: [9]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -102,4 +101,6 @@ AC5 half shown: ESP-IDF lines still appear (.76 five, .63 one). The text of a cr
 
 2026-12-30 23:39 Claude-dev-2, AC9. The binary that landed is v2.0.2, build 2.0.2+0e8b78d (.ino.bin sha256 eeffccb1..., CORE_DEBUG_LEVEL=0 in platformio.ini). Its soak line is in OTGW-field-data/_builds/2.0.2+0e8b78d.md: 75.1 minutes on .63 and .76, 299 of 299 samples good per unit, no restart, MQTT connected in every sample. The raw samples were read and calculated again by Claude-dev-2. One soak covers all tasks of 2.0.2.
 Still open: AC5, the text of a crash on USB was not tested (ESP-IDF error lines were seen on both units with beta.11). AC8 waits for TASK-3797.
+
+2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC5 -> OMP-bench-tester; AC8 -> Claude-dev in connection with TASK-3797.
 <!-- SECTION:NOTES:END -->
