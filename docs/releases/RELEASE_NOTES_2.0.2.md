@@ -13,10 +13,13 @@ Fixes and improvements:
 - USB-serial: the `IO 11 is not set as GPIO` line flood from a closed thermostat port is gone (GH #754, TASK-3950).
 - USB-serial: the Arduino core error lines are left out of the image (CORE_DEBUG_LEVEL=0) and our own two boot lines are printed directly; the image is about 50 KB smaller (TASK-3799, ADR-389).
 - Safeboot updater: a failed upload reports how many bytes were sent and how long it took (TASK-3379).
-- Registration: an explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is a registration sent; old answers from before 2.0.2 (old yes and old no) no longer count, so every gateway is asked again (TASK-3955, ADR-430, ADR-431). Legacy unit registrations from before 2.0.2 get a deletion date of 1 February 2027; new registrations are kept for 24 months from receipt and renewed on a clean re-registration; Remote Telemetry stays out of scope (TASK-3963, ADR-437).
+- Registration: an explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is a registration sent; old answers from before 2.0.2 (old yes and old no) no longer count, so every gateway is asked again (TASK-3955, ADR-430, ADR-431). v2.0.1 registered a gateway unless you said no. Registrations from before 2.0.2 therefore get a removal date of 1 February 2027, unless you register again. A registration from 2.0.2 or later is kept for 24 months after the last report. Remote telemetry data has its own terms and does not change. To have a registration removed earlier, see "How long it stays" in chapter 3 of the manual (TASK-3963, ADR-437).
 - Internal/tooling: the commit-msg gate requires the updated task markdown in the same commit (TASK-3972); undefined-test fix (TASK-3964); new SAT loop research (TASK-3961, 3965, 3966); scratch-clone backlog guide (TASK-3962); docs and ADR work (ADR-432, ADR-435, ADR-436, TASK-3891).
 
-Upgrade: from v2.0.1 via http://<device-ip>/update (your settings stay); from 1.x via USB first flash (2.x runs on the ESP32-S3). DIYLESS board mode: USB only - v2.0.1 refuses the web-Reboot (confirmed on real hardware by Crash-Evans in GH #738 comment 8218611428; only that button is tested).
+Upgrade: from v2.0.1 via `http://<device-ip>/update` (your settings stay); from 1.x via USB first flash (2.x runs on the ESP32-S3).
+
+**DIYLESS board mode: update over USB only, not via `/update`.** On that board a restart by software can leave the gateway silent until you remove the power (GH #738), so the firmware refuses it. A tester confirmed on a real DIYLESS board that v2.0.1 refuses the Reboot button of the web page; only that button was tested.
+
 Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Not verified in this release

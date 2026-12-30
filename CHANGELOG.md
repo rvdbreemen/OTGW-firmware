@@ -6,9 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ## [2.0.2] - 2026-12-30
-- **Upgrade on DIYLESS board mode**: USB only - v2.0.1 refuses the web-Reboot (Crash-Evans on real hardware, GH #738 comment 8218611428; only that button is tested).
 
 Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. See `docs/releases/RELEASE_NOTES_2.0.2.md`.
+
+**DIYLESS board mode: update over USB only, not via `/update`** (GH #738). A tester confirmed on a real board that v2.0.1 refuses the Reboot button of the web page; only that button was tested.
 
 ### Added
 
@@ -17,7 +18,7 @@ Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languag
 - **Web UI**: Home and the graph show the outside temperature that SAT uses while SAT is on (TASK-3917).
 - **SAT**: the curve self-tune no longer counts no-demand ticks as too warm when the room is more than 0.3 C above the target (TASK-3948; register entries 718 and 719).
 - **SAT**: PWM pause sends CH=0 with the calculated setpoint when it is not delivered (TASK-3945, option A for GH #709).
-- **Registration**: explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is registration sent; old answers from before 2.0.2 no longer count and every gateway is asked again (TASK-3955, ADR-430, ADR-431). Registrations from before 2.0.2 are removed from the server after 1 February 2027, unless you ask for removal earlier (TASK-3963).
+- **Registration**: explicit dialog per device with green "Akkoord met registratie" and grey "Nee, geen registratie voor statistieken"; only after green is registration sent; old answers from before 2.0.2 no longer count and every gateway is asked again (TASK-3955, ADR-430, ADR-431). Registrations from before 2.0.2 are removed from the server after 1 February 2027, unless you register again or ask for removal earlier. A registration from 2.0.2 or later is kept for 24 months after the last report (TASK-3963, ADR-437).
 
 ### Changed
 
