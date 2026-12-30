@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Flashtypes.h
-**  Version  : v2.0.2-beta.15
+**  Version  : v2.0.2-beta.16
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

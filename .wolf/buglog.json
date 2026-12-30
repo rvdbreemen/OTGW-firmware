@@ -5120,5 +5120,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-30"
+  },
+  {
+    "id": "bug-8714",
+    "timestamp": "2026-12-30T14:37:00+01:00",
+    "error_message": "GH 709: after a PWM pause the boiler keeps a control setpoint of 10 C, because the thermostat stopped sending MsgID 1",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "a PIC gateway puts CS= only into a MsgID 1 frame that the thermostat sends; the PWM pause sent CS=10, and that was the last value the boiler received",
+    "fix": "on a gateway where the setpoint did not reach the boiler before, the control tick sends CH=0 and then the calculated setpoint in a PWM pause. Lesson: change only what is sent (pattern of the frost guard, ADR-381); a first version changed fFinalSetpoint, and a lot of code reads its 10 as heating off",
+    "tags": [
+      "sat",
+      "pwm",
+      "pic",
+      "msgid1",
+      "TASK-3945"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30T14:37:00+01:00"
   }
 ]

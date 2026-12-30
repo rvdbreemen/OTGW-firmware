@@ -64,7 +64,7 @@ template<typename... A> static void satNarratef_P(const char* f, A... a) { narra
 template<typename... A> static void SATDebugTf(const char* f, A... a) { debugLines++; char b[200]; snprintf(b, sizeof b, f, a...); }
 struct { struct { bool bSimulation = false; } sat; } settings;
 struct {
-  struct { bool bActive = true, bLastSentValid = true, bCsNotDelivered = false; int iLastSentCH = 1; float fLastSentCS = 45.0f;
+  struct { bool bActive = true, bLastSentValid = true, bCsNotDelivered = false, bCsNotDeliveredSeen = false; int iLastSentCH = 1; float fLastSentCS = 45.0f;
            uint32_t iCsBusFrameMs = 0, iCsWatchSinceMs = 0; } sat;
   struct { bool bGatewayModeKnown = true, bGatewayMode = true, bPSmode = false; } otBus;
 } state;

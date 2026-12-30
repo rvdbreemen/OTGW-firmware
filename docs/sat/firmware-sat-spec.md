@@ -295,7 +295,7 @@ This applies with overshoot protection on (default, `SATtypes.h:605`). The detai
 4. For `fModSupDelay` (20 s) from the flame edge a tick holds the same setpoint (`SATcontrol.ino:1355-1357`, `SATcontrol.ino:1849-1853`).
 5. After that the setpoint is flow minus `fModSupOffset` (1.0), clamped (`SATcontrol.ino:1346-1351`, `SATcontrol.ino:1855-1857`). A 3 s refresh recomputes it between ticks and sends it when it changed (`SATcontrol.ino:1003`, `SATcontrol.ino:1863-1888`).
 6. The refresh does not act outside a PWM ON phase, during fault or hot water, with valves closed or summer simmer, with the flame off, inside the delay, without a flow temperature, or when heating is off (`SATcontrol.ino:1866-1879`).
-7. The OFF phase sends `CS=10` and `CH=0` (`SATcontrol.ino:1831-1834`, `SATchEnable.h:96-102`).
+7. The OFF phase sends `CS=10` (on a PIC gateway where the setpoint did not reach the boiler before, the tick sends the calculated setpoint instead, TASK-3945) and `CH=0` (`SATcontrol.ino:1831-1834`, `SATchEnable.h:96-102`).
 
 **Flame already burning when SAT starts in PWM:** the 20 s hold counts from the flame-on that the first gated pass records. Inside it, with no stored hold value, the tick keeps the previous `CS`, which is the requested setpoint when SAT has sent none; after it the flow minus offset applies (`SATcontrol.ino:1355-1357`, `SATcontrol.ino:1820`, `SATcontrol.ino:1849-1857`, `SATcycles.ino:1077-1090`).
 
@@ -319,7 +319,7 @@ T+20 s on  PWM: CS = flow - 1.0, refreshed every 3 s until the ON phase ends    
 T+20..60 s continuous: CS = max(requested, flow - 1.0)                          SATcontrol.ino:2824-2830
 T+60 s on  continuous: flow-offset formula, refreshed every 5 s                 SATcontrol.ino:2833-2865
 ends       flame off                                                            SATcontrol.ino:1873, 9158
-           PWM OFF phase: CS=10, CH=0                                           SATcontrol.ino:1831-1834
+           PWM OFF phase: CS=10 (option A: the calculated setpoint), CH=0         SATcontrol.ino:1831-1834
            hot water or fault: the refresh stops                                SATcontrol.ino:1866-1879
 ```
 
@@ -1383,7 +1383,7 @@ Reading guide:
 The heating curve and PID give a requested flow setpoint (`pidOutput` in the code), clamped to 10 °C and the effective maximum and stored as `_sat_requestedSetpoint` (SATcontrol.ino:9504-9506). The control setpoint then follows from the mode:
 
 - **Continuous mode**: the requested value, with a start-up rule around ignition and a clamp against the flow temperature while the flame burns (SATcontrol.ino:2807-2836, SATcontrol.ino:2751-2793).
-- **PWM mode**: an ON/OFF schedule. OFF phase: CS = 10 °C. ON phase (overshoot protection on, the default): a flame-off hold setpoint before ignition, then after a delay the **suppression** setpoint `flow - fModSupOffset` (SATcontrol.ino:1588-1791, SATcontrol.ino:1816-1857).
+- **PWM mode**: an ON/OFF schedule. OFF phase: CS = 10 °C (on a PIC gateway where the setpoint did not reach the boiler before, the tick sends the calculated setpoint instead, TASK-3945). ON phase (overshoot protection on, the default): a flame-off hold setpoint before ignition, then after a delay the **suppression** setpoint `flow - fModSupOffset` (SATcontrol.ino:1588-1791, SATcontrol.ino:1816-1857).
 
 "Modulation suppression" in this firmware writes the control setpoint, not a modulation value (SATcontrol.ino:1346-1351, SATcontrol.ino:1887). Modulation is limited separately by MM, which is 0 in PWM mode for a gas boiler (SATcontrol.ino:563-571). The flag `bModSuppressed` is true when a tick returns the suppression setpoint (SATcontrol.ino:1818, SATcontrol.ino:1855-1857).
 

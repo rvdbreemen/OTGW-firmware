@@ -174,6 +174,7 @@ class CeilingPaths(unittest.TestCase):
             ("satSendCS", "10.0f"),                                       # valves closed
             ("satSendCS", "10.0f"),                                       # boiler fault stop (TASK-3328, entry 629): SAT_MIN_SETPOINT, below any ceiling
             ("satSendCS", "finalSetpoint"),                               # main control tick: final clamp
+            ("satSendCS", "fminf(fmaxf(pidOutput, SAT_MIN_SETPOINT), maxSetpoint)"),   # PWM pause of option A (TASK-3945): the ceiling of the same tick
             ("satSendCS", "cs"),                                          # 5 s continuous recompute: cs <= satEffectiveMaxSetpoint() just above (TASK-1924 Part 2)
         ])
         self.assertEqual(sorted(self.senders()), want)

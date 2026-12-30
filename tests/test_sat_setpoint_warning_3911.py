@@ -36,8 +36,9 @@ SAT_STATE = r"""
 #include <math.h>
 namespace sample {
 struct { struct {
-  bool bActive = true, bSetpointMismatch = false, bFrostGuardActive = false, bNoHeatAsked = false;
-  uint32_t iMismatchSinceMs = 0; float fFinalSetpoint = 0;
+  bool bActive = true, bSetpointMismatch = false, bFrostGuardActive = false, bNoHeatAsked = false,
+       bCsNotDeliveredSeen = false, bLastSentValid = true;   // TASK-3945: not a marked gateway here (tests/test_sat_pwm_pause_cs_3945.py has one)
+  uint32_t iMismatchSinceMs = 0; float fFinalSetpoint = 0, fLastSentCS = 0;
 } sat; } state;
 struct { float TSet = 0; } OTcurrentSystemState;
 static float satEffectiveMaxSetpoint() { return 80.0f; }
@@ -80,7 +81,8 @@ def source():
         a = sat.index(first)
         return sat[a:sat.index(last, a) + len(last)]
     frost = cut("static const float SAT_FROST_CS_C", "\n") + cut("static bool satFrostLifts()\n", "\n}\n") + \
-        cut("static float satFrostLiftCS(float own)\n", "\n}\n")
+        cut("static float satFrostLiftCS(float own)\n", "\n}\n") + \
+        (cut("static float satAskedCS()\n", "\n}\n") if "static float satAskedCS()\n" in sat else "")   # TASK-3945
     hook = "void satOnBoilerCsWrite(" in sat
     write = cut("static unsigned long _sat_syncMismatchSince", "\n}\n") + \
         cut("void satOnBoilerCsWrite(", "\n}\n") if hook else ""

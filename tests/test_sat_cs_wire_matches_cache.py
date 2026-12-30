@@ -46,7 +46,7 @@ STUBS = r"""
 static void satNarratef_P(const char*, ...) {}
 enum class CmdQueueResult { Queued, Replaced, Dropped };
 struct SatState {
-  bool bActive = true, bFrostGuardActive = false, bNoHeatAsked = false; uint8_t iLastSentCH = 0;   // TASK-3780
+  bool bActive = true, bFrostGuardActive = false, bNoHeatAsked = false, bCsNotDeliveredSeen = false; float fFinalSetpoint = 0; uint8_t iLastSentCH = 0;   // TASK-3780
   float fLastSentCS = 0; uint32_t iLastSentCSMs = 0, iLastSentMMMs = 0, iLastSentCHMs = 0; bool bLastSentValid = false;
   float fLastSentTC = 0; bool bTCAccountedValid = false; uint32_t iTCPushMs = 0; bool bPushRefused = false;
 };
