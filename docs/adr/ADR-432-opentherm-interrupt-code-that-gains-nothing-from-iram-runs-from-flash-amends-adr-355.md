@@ -1,7 +1,7 @@
 ---
 id: "ADR-432"
 title: "OpenTherm interrupt code that gains nothing from IRAM runs from flash (amends ADR-355)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -11,7 +11,6 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-355"
-format: "canonical"
 topics:
   - "internal memory"
   - "opentherm"
@@ -31,6 +30,7 @@ symbols:
   - "masterISR"
   - "slaveISR"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -39,7 +39,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, private message on Discord 1587847762542854175: \"ADR-432 Accepted\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -89,7 +94,7 @@ Code references are at origin/dev 3f6dcf95f, those to `OpenTherm.cpp` at library
 
 The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as the interrupts that call them are held back during a flash write anyway.
 
-**Decision Maker:** Robert van den Breemen decides; this is a proposal by Agent: Claude (otgw-architect), based on TASK-3686.
+**Decision Maker:** Robert van den Breemen, 2026-12-30, "ADR-432 Accepted" (Discord message 1587847762542854175), on a proposal by Agent: Claude (otgw-architect), based on TASK-3686.
 
 1. **To flash:** `onRmtTxDone()`, `handBackPad()`, `handleInterrupt()`, `handleInterruptHelper()`, `readState()` and `isReady()` in the library, and `masterISR()` and `slaveISR()` in `OTDirect.ino`. `readState()` goes along because `handleInterrupt()` is its only caller.
 2. **Stays in IRAM:** `onTxTimer()`, `setActiveState()` and `setIdleState()` (315 bytes). They make every edge on boards without the RMT transmitter and when the RMT channel cannot be had. A late edge there is a wrong edge (TASK-3620).

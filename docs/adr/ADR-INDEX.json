@@ -19851,7 +19851,7 @@
       "title": "OpenTherm interrupt code that gains nothing from IRAM runs from flash (amends ADR-355)",
       "path": "ADR-432-opentherm-interrupt-code-that-gains-nothing-from-iram-runs-from-flash-amends-adr-355.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "The end-of-frame code of the RMT transmitter and the receive code of our OpenTherm library run from flash, as long as...",
       "topics": [
