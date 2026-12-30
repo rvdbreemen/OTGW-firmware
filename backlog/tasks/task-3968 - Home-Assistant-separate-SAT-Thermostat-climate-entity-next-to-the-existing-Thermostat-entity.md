@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 15:07'
-updated_date: '2026-12-30T15:16:00Z'
+updated_date: '2026-12-30T15:17:00Z'
 labels:
   - ha
   - mqtt
@@ -37,4 +37,6 @@ Robert chose B (16:06, his words: 'Dan doen we B, een aparte SAT Thermostaat kaa
 2026-12-30 16:14 Robert answered interactively 'ja' on ADR-435 point 2: everyone gets the SAT Thermostat card, also when SAT is off (like the other SAT entities; status off). Question 3 follows: does the existing card keep setting the SAT target while SAT is on (ADR-248)?
 
 2026-12-30 16:15 Robert answered interactively 'ja' on ADR-435 point 3: the existing Thermostat card keeps setting the SAT target while SAT is on (ADR-248 still works in that; Off without a thermostat as chosen earlier); the new SAT Thermostat card comes next to it (everyone gets it; may switch SAT on/off; reads sat/room_temp).
+
+2026-12-30 16:16 Robert accepted ADR-435 interactively ('ADR-435 accepted') after the three yes answers; the architect adds them and sat/room_temp and sends the final sha; Robert sends his own DM line 'ADR-435 <sha> Accepted' for the adr accept.
 <!-- SECTION:NOTES:END -->
