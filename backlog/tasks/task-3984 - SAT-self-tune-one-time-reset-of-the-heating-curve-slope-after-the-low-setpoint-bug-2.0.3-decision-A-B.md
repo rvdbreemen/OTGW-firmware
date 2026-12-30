@@ -7,16 +7,16 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T20:36:00Z'
-updated_date: '2026-12-30T20:53:00Z'
+updated_date: '2026-12-30T20:58:09Z'
+field_updated_at:
+  status: '2026-12-30T20:46:31.039Z'
+  assignee: '2026-12-30T20:46:31.040Z'
+  content: '2026-12-30T20:58:09.007Z'
 labels:
   - sat
 milestone: m-4
 dependencies: []
 priority: high
-field_updated_at:
-  status: '2026-12-30T20:46:31.039Z'
-  assignee: '2026-12-30T20:46:31.040Z'
-  content: '2026-12-30T20:51:19.490Z'
 workflow_history:
   - at: '2026-12-30T20:46:31Z'
     from: To Do
@@ -24,6 +24,7 @@ workflow_history:
   - at: '2026-12-30T20:50:49Z'
     checked: {ac: [1, 2, 3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -60,4 +61,8 @@ Limits, for the release notes: (1) every stored slope goes to 2.0, also one that
 2026-12-30 21:52 Count corrected: 41 existing test files, all exit 0 (one line above says 39; two were still running then).
 
 2026-12-30 20:53 reset shipped in 2.0.2 (Claude-dev commit 6d220624a, 2.0.2-beta.19, test 10/10 green, 8/10 red on 6f3481092; 41 existing test files green; evaluate --quick 0 fail). In 2.0.2: on the first start the slope goes back to 2.0 once (only with bCurveSelfTune ON), the self-tune window is emptied, marker SATcurvereset202 in settings.ini, /sat_tune.json and /sat_tune_steps.json are removed; a settings.ini from before 2.0.2 put back later is reset again; a slope the user set stays only with the self-tune off. Bench AC4: set slope 1.30 on the old build -> flash -> 2.00 + SATcurvereset202; then set 1.70 -> restart -> stays; restore the old value and start the soak.
+
+2026-12-30 21:59 Second commit: flash_otgw.sh and flash_otgw.bat compare settings.ini key by key after a USB migration. The one-time reset changed SATcoefficient, so the tool restored twice and ended with 'The settings were NOT restored'. Both scripts now accept 2.0 for this key when the saved file has no SATcurvereset202, the same form as the exception of TASK-3771. Test: tests/test_flash_migrate_settings_compare.py, 13 tests OK; the 2 new ones are red on the scripts of 6d220624a. Found by a second read before the merge.
+
+Trial build by Claude-dev-2 (21:53 to 21:57): exit 0, app image 2306416 B, 576 B more than 6f3481092 (95.12 % of the slot), static RAM 196108 B, the same. scripts/flash_allowances/TASK-3984.json gives the reason (ADR-390).
 <!-- SECTION:NOTES:END -->
