@@ -6,28 +6,27 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-29T19:44:47Z'
-field_updated_at:
-  content: '2026-12-29T19:44:47.486Z'
+updated_date: '2026-12-30T15:12:00Z'
 labels:
   - flash-size
   - build
-milestone: 2.1.0
+milestone: m-4
 dependencies:
   - TASK-3797
   - TASK-3749
 references:
   - OTGW-field-data/_builds/audit-777-flash/RANKED_LIST_2026-12-24.md
   - ADR-389
-priority: medium
+priority: high
 ordinal: 3755000
+field_updated_at:
+  content: '2026-12-29T19:44:47.486Z'
 workflow_history:
   - at: '2026-12-24T01:23:12Z'
     status: To Do
   - at: '2026-12-24T01:31:11Z'
     checked: {ac: [7]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -57,4 +56,6 @@ AC7: ADR-389 is accepted. Robert, interactive in the coordinator session, 2026-1
 Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
 
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+
+2026-12-30 16:11: moved forward as the first flash-saving task straight after the TASK-3950 bench, before other firmware lanes like 3955/3945/3948/3968: the beta.7 image is 2372128 B and check_app_size fails above 98 % = 2376335 B, so only 4207 B remain; ADR-389 gives about 29 KB. TASK-3797 (check_flash_growth, ADR-390) stays 2.1.0 unless Robert says otherwise.
 <!-- SECTION:NOTES:END -->
