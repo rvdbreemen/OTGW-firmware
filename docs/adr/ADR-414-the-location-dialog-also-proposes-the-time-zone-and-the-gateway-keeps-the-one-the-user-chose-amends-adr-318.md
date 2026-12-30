@@ -84,7 +84,7 @@ When the user sets the location, the page also proposes the time zone of that pl
 4. **An unknown name is refused.** The gateway looks the name up in its own list before it stores it. It keeps the old zone when the name is not there. This holds for every way to change the setting. The page reads the setting back and says so when its choice was not taken.
 5. **Nothing new goes out.** No new service, no extra request, no call by the gateway. Coordinates are still never sent to a service.
 6. **What is kept.** The coordinates, the opt-out and the chosen time zone. Nothing else of an answer is stored.
-7. **The text in the dialog follows.** The sentence that only the coordinates are saved is no longer true and changes in all five languages.
+7. **The text in the dialog follows.** The sentence that only the coordinates are saved is no longer true and changes in every language of the web page.
 
 ## Decision Contract
 
