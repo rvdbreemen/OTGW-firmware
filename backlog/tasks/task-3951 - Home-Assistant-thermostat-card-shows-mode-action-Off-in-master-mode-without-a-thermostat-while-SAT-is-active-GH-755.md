@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 12:17'
-updated_date: '2026-12-30T15:05:00Z'
+updated_date: '2026-12-30T15:08:00Z'
 labels:
   - bug
   - sat
@@ -36,4 +36,6 @@ Crash-Evans report on v2.0.1+758d44b (BlueFlame acknowledged with comment 822027
 2026-12-30 16:03 Robert chose interactively B (his words: 'B') on TASK-3951/GH #755: ADR-156 stays unchanged; the Home Assistant thermostat card stays Off when no thermostat is connected, also with SAT on. TASK-3951 becomes a docs/manual task: explain that the card shows Off without a thermostat and that automations must use the topic thermostat_connected (or hvac_mode); close GH #755 with that explanation (via BlueFlame after agreement). No firmware change.
 
 2026-12-30 16:05: ACs set as a docs task. The architect's proposal applies: do not recommend hvac_mode/thermostat_connected, they come from the same bThermostatState; use sat/active and centralheating for automations. No firmware change.
+
+2026-12-30 16:07 docs change by Claude-docs: the card stays Off (ADR-156); explain the card and that automations use sat/active and centralheating. Three MANUAL corrections that go with it: MANUAL.md line 1153 (presets/no mode choice), line 2122 (no 'switching heat off releases SAT control'), setpoint limits 5-30, and README line 206.
 <!-- SECTION:NOTES:END -->
