@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:00'
-updated_date: '2026-12-30T20:12:00Z'
+updated_date: '2026-12-30T20:16:00Z'
 labels:
   - sat
   - logging
@@ -56,4 +56,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 2026-12-30 20:12 Q20 to Robert (separate): whether closing the override list may also fill the <label>/override topics on MQTT/HA. Until Q20=A, keep the override-list extension/extra MQTT override publication in a separate commit; the log line and star can be built already. 56/57 separate after the ADR.
 
 2026-12-30 20:12 correction: the note that the override-list extension may also fill <label>/override/HA is provisional and waits for Robert's answer to Q20 (DM 1587926129128247439). Q20 pending: keep the override-list extension/extra MQTT override publication in a separate commit/feature flag until Q20; the log line/star may proceed. If Q20=A the earlier note stays; if B only log/page/REST without MQTT/HA override topic.
+
+2026-12-30 20:16 Q20 = A (Robert, DM 1587927002004852980): the override list may also fill <label>/override on MQTT/HA override sensors (e.g. Toutside without an outside sensor); the main value Toutside/HA-main and SAT stay untouched. Commit 2 (MsgID 27 in the override list) may be built/committed now; commit 3 (56/57) still waits for Q21/ADR-438.
 <!-- SECTION:NOTES:END -->
