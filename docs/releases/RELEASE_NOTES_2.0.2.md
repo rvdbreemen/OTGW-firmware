@@ -39,6 +39,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - Known limit (follow-up TASK-3979, after 2.0.2): after a frost-guard band pause with option A the next control tick restores the asked setpoint; if the thermostat stops sending MsgID 1 exactly then, the boiler can stay at 10 degrees.
 - TASK-3385: the bench on .76 and .63 confirms the handover and that the old log lines are kept (15/15, RTC snapshot); the low-heap path itself was not reproduced (the memory path ran, no low-heap line).
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
+- TASK-3955 and TASK-3385 were tested on a unit with build 6f34810; the heating-curve reset and the flash-script fix were added after that, and the full 75-minute soak ran on 0e8b78d. Not proven on a unit: the USB migration, deleting the two sat_tune files (the host test covers the reset), the reset line in a telnet capture, and the low-heap path of TASK-3385.
 - Of our selection of 212 SAT, OpenTherm and settings test files, 63 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check. 19 of the 63 also ran with TASK-3948 included.
 
 
