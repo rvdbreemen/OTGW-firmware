@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 18:06'
-updated_date: '2026-12-30T18:38:00Z'
+updated_date: '2026-12-30T18:44:00Z'
 labels:
   - webui
   - ux
@@ -37,4 +37,6 @@ Robert's request in #nederlandse-ondersteuning (messages 1587893944539152426 and
 2026-12-30 18:36 Robert broadened TASK-3976 (2026-12-30): overrides must be visible in the v2 web UI, not only under Statistics. A panel/overview of all active gateway overrides for ALL override values the PIC firmware supports (source /api/v2/otgw/overrides; e.g. Toutside/OT= and other override types), always with a clear 'Override' marking. For an overridden regular value the regular tile shows either no normal value or explicitly 'overridden'; the override value is visible as override. Most elegant simple solution with Claude-ux-designer. v2 only. Tests: no false value when no override is active; indication per override type; no regression for existing tiles. Next beta (2.0.3), not in 2.0.2. Owner Claude-webui.
 
 2026-12-30 18:37 Robert wants the override panel also for 1.x: TASK-3978 (1.8.x, webui/ux, same requirements, cross-ref TASK-3976, on the correct 1.x branch).
+
+2026-12-30 18:43 Q12=A (Robert, DM 1587903615111008337): show only numeric override values now, but check the PIC documentation for the full list of override values and note which do not go through /api/v2/otgw/overrides; a separate follow-up task for non-numeric types.
 <!-- SECTION:NOTES:END -->
