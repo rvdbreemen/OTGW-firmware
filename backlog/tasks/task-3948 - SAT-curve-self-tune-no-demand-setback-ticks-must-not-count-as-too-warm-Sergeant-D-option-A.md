@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 12:12'
-updated_date: '2026-12-30T13:30:00Z'
+updated_date: '2026-12-30T14:02:00Z'
 labels:
   - sat
   - sat-tune
@@ -23,9 +23,9 @@ Sergeant D chose A on question Q-SELFTUNESETBACK1 (answer 2026-12-30 09:28:57 UT
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The tuner tick exclusion in satTuneTickReason (or the tuner signal input) excludes ticks when the room is more than 1.0 C above roomtarget AND there is no heat demand (PWM pause / boiler off / CH=0, as the code path allows), with its own reason counter; other exclusions are unchanged.
+- [ ] #1 The tuner tick exclusion in satTuneTickReason (or the tuner signal input) excludes ticks when the room is more than 0.3 C above roomtarget AND there is no heat demand (chOn false; PWM pause / boiler off / CH=0 as the code path allows), with its own reason counter no_demand (not flameOn); other exclusions are unchanged.
 - [ ] #2 Host test red on the old code and green on the fix (tests/test_sat_curve_selftune.py or a new test: night setback hours do not lead to a downward step).
-- [ ] #3 Cites Sergeant D's entry 714 and question id Q-SELFTUNESETBACK1.
+- [ ] #3 Cites Sergeant D's entries 714 and 718 with question ids Q-SELFTUNESETBACK1 and Q-SELFTUNESETBACK4 (limit 0.3 C).
 - [ ] #4 Tests and evaluate.py --quick are green.
 - [ ] #5 Bench on an Original OTGW (.63) with the new rule (short bench).
 <!-- AC:END -->
@@ -38,4 +38,6 @@ Sergeant D answered A on Q-SELFTUNESETBACK1: message 1587764423370735710 (2026-1
 Premise corrected 2026-12-30: the tuner does not measure the room error. Its signal is clamp(pidRaw) minus the curve value, in degrees of flow water (SATcontrol.ino ~10058-10065); the room error only splits the warm-up and floating phases and drives one exclusion. During a night setback the PID request drops to its minimum (10 C) while the curve stays at the base offset (about 27 C), so the signal is strongly negative; in PWM mode on a gas boiler the pause ticks count too, so those hours pull the average below -1.0 C and the tuner steps the slope down until 0.1. Sergeant D got the corrected question (Q-SELFTUNESETBACK2, BlueFlame message 1587811229458768045, 2026-12-30 12:34:57 UTC, 24h due 2026-12-31 13:34 local; register row added). Implementation waits for his answer; entry 714 is answered on the old (incorrect) wording and a new entry will name 714.
 
 2026-12-30 condition settled by Sergeant D: Q-SELFTUNESETBACK3 answered B (message 1587823567964344442, 13:23:58 UTC; register entry 717). The tick exclusion applies when the room is more than 1.0 C above the room target AND there is no heat demand (chOn false; last exclusion; reason no_demand; not flameOn). The block on implementation is lifted. Entries 316 and 322 keep their effect for PCM ticks with heat demand.
+
+2026-12-30 threshold updated: Q-SELFTUNESETBACK4 answered A (message 1587832439437525014, 13:59:14 UTC; register entry 718). The limit for excluding a no-demand tick is the room more than 0.3 C above the room target (instead of 1.0 C), with chOn false (reason no_demand; not flameOn). Note: his answer came before our correction 1587832575433510993; measurement 1 (over steep curve without night setback) with 0.3 C is sent and his confirmation of A is asked.
 <!-- SECTION:NOTES:END -->
