@@ -29,6 +29,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - No native-speaker review of the 17 new EU language packs (machine translated; sk and ga are single-pass). TASK-3934 stays open for that.
 - The language choice for nl, de and el from GitHub Pages can only be benched after the Pages publication; until then those languages fall back to English on the device.
 - TASK-3945 and TASK-3948 were tested with simulations; there is no signal from the field yet.
+- After the update the heating curve slope stays at the value that the old self-tune left. If the self-tune lowered it, use the button on the heating curve card, or set Heating curve slope to 2.0 (the default). The self-tune then starts again.
 - TASK-3379 AC1 is accepted with a waiver: the update-page path was not tested on a unit; poor WiFi can still cause the Empty-reply error; safeboot still closes at 5 s.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
 - TASK-3945 AC4 (bench on an Original OTGW with a thermostat that stops sending MsgID 1) is not done; no waiver; the task stays open.
