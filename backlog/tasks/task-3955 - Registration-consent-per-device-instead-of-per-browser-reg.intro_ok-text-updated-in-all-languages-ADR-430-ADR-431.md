@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 13:25'
-updated_date: '2026-12-30T13:37:00Z'
+updated_date: '2026-12-30T13:43:00Z'
 labels:
   - registration
   - webui
@@ -26,10 +26,11 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The opt-out dialog keeps appearing on a device until the user presses OK or uses the opt-out switch on that device; no answer means consent and registration continues.
-- [ ] #2 Registration consent is stored once per device as a firmware setting (not localStorage); every firmware upgrade checks that device consent and registers when allowed.
-- [ ] #3 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
-- [ ] #4 Host tests red on the old code and green on the fix; web UI tests and evaluate.py --quick green.
+- [ ] #1 The registration dialog is offered (once per browser session) on that device until the user explicitly chooses green or grey; no click (closing or leaving it) sends nothing and stores nothing.
+- [ ] #2 Only after a click on green ('Akkoord met registratie') is the registration sent; grey ('Nee, geen registratie voor statistieken') stores the opt-out and sends nothing.
+- [ ] #3 The per-device answer is kept in NVS (statisticsasked); no new setting and no C++ change unless that field is missing; every firmware upgrade reads that device answer.
+- [ ] #4 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
+- [ ] #5 The wizard step question stays open for Robert (options 1/2); host tests red on the old code and green on the fix; web UI tests and evaluate.py --quick green.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -38,4 +39,8 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 Design note (Claude-architect, 2026-12-30, handoff otgw-architect-note-registration-per-device.md): the device already keeps the answer in NVS (share: none/1/0; statisticsasked true once one answer is stored). No new setting and no C++ change. Remove the browser flag otgw-reg-ask in data/v2.js:12107-12122 (REG_ASK_KEY, regAskSeen, regAskMark, regAskShown); the condition that stays is !statisticsasked. The dialog opens by itself once per visit while there is no device answer, then the header button stays; show the dialog first and send the first registration only after it has been on screen (doing nothing still registers). Closing stores nothing (not 'yes'); OK on stores 1, OK off stores 0. Update the TASK-3941 test expectations (tests/webui/registration-default-3941.test.mjs expects once ever). No 'consent' wording in the privacy texts (Robert's question is open).
 
 Robert's privacy answer (DM 1587825847857979474, reply to 1587825071676858561, 2026-12-30, relayed by the coordinator): '1. ja laat weg. 2. juridische toets ingedaan, beste is om expliciet de dialoog te laten zien. Daar kan iemand dan op Groen: Akkoord met registratie knop klikken. Of, Grijs: Nee, geen registratie voor statistieken.' So: avoid the word 'toestemming'; the legal review is dropped; show the dialog explicitly with a green button 'Akkoord met registratie' and a grey button 'Nee, geen registratie voor statistieken'; registration is on by default, doing nothing registers, and the dialog keeps offering until per device OK or opt-out.
+
+Robert decided C (DM 1587827708983906365, 2026-12-30): only after a click on green ('Akkoord met registratie') is the registration sent; no click (closing or leaving the dialog) sends nothing and the dialog is offered again until the user explicitly chooses green (agree, store and register from now on) or grey ('Nee, geen registratie voor statistieken', store opt-out, stop asking) on that device. Offer once per browser session until answered. No new C++ change if the NVS field statisticsasked already exists. Avoid the word 'toestemming'; two buttons green/grey.
+
+Robert's decision C (DM 1587827708983906365, 2026-12-30): the ACs above replace the earlier 'no answer means consent' wording. ADR-401 and ADR-429 conflicting rules (default on, silence = consent) must be marked as amended under ADR-431 once it is Accepted (to be agreed with Claude-docs); the wizard step question is open with Robert.
 <!-- SECTION:NOTES:END -->
