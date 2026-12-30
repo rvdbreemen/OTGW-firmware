@@ -3895,10 +3895,10 @@
   // temperature: MsgID 24 as before (TASK-1735).
   function satFresh() { return sat.okAt > 0 && Date.now() - sat.okAt < SAT_STALE_MS; }
   function roomFromSat() { return satFresh() && sat.owns === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room); }
-    // TASK-3826: a room temperature that ended (the thermostat stopped MsgID 24, or an MQTT value hit TASK-3771's 5-minute
-    // limit) is no value on Home, by the same age window the graph uses (roomAt, GROOM_STALE_MS).
-    function roomThermostat() { return model.room !== null && !!model.roomAt && Date.now() - model.roomAt > GROOM_STALE_MS ? null : model.room; }
-    function roomShown() { return roomFromSat() ? sat.room : roomThermostat(); }
+  // TASK-3826: a room temperature that ended (the thermostat stopped MsgID 24, or an MQTT value hit TASK-3771's 5-minute
+  // limit) is no value on Home, by the same age window the graph uses (roomAt, GROOM_STALE_MS).
+  function roomThermostat() { return model.room !== null && !!model.roomAt && Date.now() - model.roomAt > GROOM_STALE_MS ? null : model.room; }
+  function roomShown() { return roomFromSat() ? sat.room : roomThermostat(); }
   // TASK-3917: while SAT owns the temperature, Home and the live graph show the outside temperature SAT uses (null: it has no
   // valid one), as the Outside tile on SAT > Control does. Otherwise, or without the outside fields in sat/status, model.outside.
   // Until the first sat/status request ended the page does not know which of the two it is, and shows no value.

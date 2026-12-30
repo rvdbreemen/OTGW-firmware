@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATboilerFeed.h
-**  Version  : v2.0.2-beta.7
+**  Version  : v2.0.2-beta.9
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
