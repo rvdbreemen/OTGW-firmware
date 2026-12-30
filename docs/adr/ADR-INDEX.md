@@ -412,3 +412,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-434 | Proposed | - | A tick does not count for the self-tune when the room is more than 0.3 C above the target and SAT itself asks for no... |
 | ADR-435 | Accepted | - | The gateway announces a second climate entity, "SAT Thermostat", that shows and sets SAT only, and the existing Therm... |
 | ADR-436 | Accepted | - | Every language pack is published on GitHub Pages and fetched by the browser, and the gateway holds no pack: i18n/pack... |
+| ADR-437 | Proposed | - | Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef... |

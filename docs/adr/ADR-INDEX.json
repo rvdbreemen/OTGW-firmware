@@ -20166,6 +20166,71 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-437",
+      "title": "Every registration has a removal date: 1 February 2027 for those from before 2.0.2, and 24 months after the report for the others (amends ADR-401 and ADR-431)",
+      "path": "ADR-437-every-registration-has-a-removal-date-1-february-2027-for-those-from-before-2-0-2-and-24-months-after-the-report-for-the-others-amends-adr-401-and-adr-431.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-30",
+      "decision_summary": "Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef...",
+      "topics": [
+        "dashboard",
+        "privacy",
+        "registration"
+      ],
+      "aliases": [
+        "registrations from before 2.0.2",
+        "removal date of a registration"
+      ],
+      "components": [
+        "Dashboard count of gateways",
+        "Registrations on the collection point"
+      ],
+      "symbols": [
+        "purgeRegistrations",
+        "registrations"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Set both dates in the server, for every report.",
+          "Compare versions as numbers, with a beta before its release: 2.0.10 is later than 2.0.2, and 2.0.2-beta.9 is earlier than 2.0.2.",
+          "Keep the old rule of 24 months for a row without a removal date, so that a row is never kept forever.",
+          "Apply the date to copies and backups as ADR-328 says. A copy put back after 2027-02-01 loses the expired rows at the next check.",
+          "Say in the release notes of 2.0.2 that registrations from before 2.0.2 go on 1 February 2027, and how to have one removed earlier."
+        ],
+        "must_not": [
+          "Use a date from the sender.",
+          "Give a report from before 2.0.2 a later removal date than 2027-02-01.",
+          "Change the database for this before 2.0.2 is released and Robert has said yes to it.",
+          "Remove or change devices, recordings or anything else of remote telemetry in this check."
+        ],
+        "exceptions": [
+          "A gateway that goes back to v2.0.1 after a clean registration keeps counting, on its row of 2.0.2 or later."
+        ],
+        "verification": [
+          "New rows of 2.0.1, 2.0.2-beta.9 and an unreadable version get 2027-02-01; 2.0.2, 2.0.10 and 2.1.0-beta.1 get 24 months. A date sent along is ignored.",
+          "The check on 2027-02-01 removes nothing; on 2027-02-02 it removes only the expired rows and logs the number. A gateway that registered again keeps its registration.",
+          "A gateway from before 2.0.2 that reports with 2.0.2: one registration, with the new values, received now, 24 months. A later version moves the dates again. When that step fails halfway, the old registration is still there.",
+          "A gateway with a registration of 2.0.2 that sends a report of 2.0.1 keeps its values and dates.",
+          "The change of point 7 gives every row a date, gives the same result when it runs twice, and can be taken back.",
+          "Only rows of 2.0.1: not counted, not in a chart, not on the map. After a report of 2.0.2: counted once.",
+          "Recordings and device records are the same before and after."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33690,6 +33755,30 @@
     {
       "source": "ADR-436",
       "target": "ADR-428",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-328",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-437",
+      "target": "ADR-431",
       "type": "related",
       "resolved": true
     }
