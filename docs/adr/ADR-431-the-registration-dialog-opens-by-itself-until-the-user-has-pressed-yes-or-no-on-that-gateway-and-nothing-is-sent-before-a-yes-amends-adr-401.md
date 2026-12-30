@@ -50,7 +50,7 @@ status_history:
 
 Registration means that the browser of the user sends a short, fixed list about the gateway to the maker of the firmware (ADR-401). A gateway already in use gets a button in the header for it. That button opens a card with a switch, which is on, and OK. ADR-401 sends nothing before the user has pressed OK.
 
-On 2026-12-29 Robert decided that a gateway is also registered when the user does nothing. TASK-3941 built that (commit bfb44275a), with a button that each browser shows once. It is in 2.0.1-beta.2 and in the stable release v2.0.1 of 2026-12-29. On 2026-12-30 he looked at it again, after he was told that silence is not consent under the GDPR (General Data Protection Regulation, recital 32), and chose otherwise. His words, from private messages on Discord, read back by Claude-docs, except the last row:
+On 2026-12-29 Robert decided that a gateway is also registered when the user does nothing. TASK-3941 built that (commit bfb44275a), with a button that each browser shows once. It is in 2.0.1-beta.2 and in the stable release v2.0.1 of 2026-12-29. On 2026-12-30 he looked at it again, after he was told that silence is not consent under the GDPR (General Data Protection Regulation, recital 32), and chose otherwise. His words, from private messages on Discord, read back by Claude-docs. The rows marked interactive were passed on by OMP-Coordinator:
 
 | Time (UTC) and message | His words | What it decides |
 |---|---|---|
@@ -58,7 +58,10 @@ On 2026-12-29 Robert decided that a gateway is also registered when the user doe
 | 13:16:08, 1587821596121239655 | "Let wel toestemming voor registratie is maar 1x per device te vragen, elke upgrade checkt of dat al eens beantwoordt is. ZO ja, en de reigstratie is toegestaan, dan altijd gewoon registeren." | One answer per gateway; after a yes every update is registered |
 | 13:33:02, 1587825847857979474 | "1. ja laat weg. 2. juridische toets ingedaan, beste is om expliciet de dialoog te laten zien. Daar kan iemand dan op "Groen: Akkoord met registratie" knop klikken. Of, "Grijs: Nee, geen registratie voor statistieken"." | The word "toestemming" stays out of the texts; the dialog is shown openly, with a green and a grey button |
 | 13:40:26, 1587827708983906365 | "C, en blijven vragen tot iemand echt reageert" | C in the question was "Alleen versturen na groen": only a press on green sends |
-| 14:15, interactive, passed on by OMP-Coordinator | "optie 2" | The step in the setup wizard gets the same two buttons, with no switch that is on beforehand |
+| 14:15, interactive | "optie 2" | The step in the setup wizard gets the same two buttons, with no switch that is on beforehand |
+| 14:18, interactive | "akkoord met voorstel adr 431" | The text of that moment, with skipping the step in the wizard as no answer |
+| 14:20, interactive | "Ja" | ADR-429 stays as it is |
+| 14:21, interactive | "B" | The registrations of the versions with the old rule are removed from the server after the release of 2.0.2, see point 9. An earlier "A" (14:19) does not count, because the question named 30 days instead of 24 months |
 
 The first text of this record had the rule of 29 December. It never became Accepted.
 
@@ -74,20 +77,24 @@ The browser registers a gateway only after the user has pressed yes, and the dia
 4. **No press, nothing sent.** Closing the dialog or leaving it open stores nothing and sends nothing.
 5. **It keeps asking.** While the gateway has no answer, the dialog opens by itself once per browser session, in every browser. A session here is one tab, until that tab is closed (`sessionStorage`). After closing, the button in the header stays and opens it again. *Once per session is a choice of Claude-architect and Claude-webui, approved by the coordinator:* the page reloads itself after a restart or an update, and would otherwise ask several times a day.
 6. **One answer per gateway.** The gateway keeps the answer, so it holds for every browser. The switch in Settings writes the same answer.
-7. **The setup wizard has the same two buttons,** and no switch. Nothing is chosen beforehand. A user who leaves the wizard without pressing one of them has given no answer, so nothing is stored or sent and the dialog comes later. *That last sentence is our reading: it follows from point 4.*
+7. **The setup wizard has the same two buttons,** and no switch. Nothing is chosen beforehand. A user who leaves the wizard without pressing one of them has given no answer, so nothing is stored or sent and the dialog comes later. This replaces "skipping the step switches sharing off" of ADR-401.
 8. **The same on every board**, also on a board without PSRAM (external pseudo-static memory).
+9. **The registrations of the old rule go.** After the release of 2.0.2 the registrations that came from 2.0.1-beta.2 up to and including v2.0.1, and from the betas of 2.0.2 without this change, are removed from the server once. Until then they stay. Older registrations stay. This includes gateways whose user did press a button, because a registration does not show that. The removal itself needs a separate yes from Robert at that moment.
 
-What is sent, the ID, how long it is kept, how a user asks for removal, and the server do not change (ADR-401). While remote telemetry is on, this record leaves ADR-429 as it is: the gateway is registered, the switch is locked and the dialog is not shown. See the open question about it.
+What is sent, the ID, how long a new registration is kept and how a user asks for removal do not change (ADR-401). While remote telemetry is on, ADR-429 holds without a change: the gateway is registered, the switch is locked and the dialog is not shown.
 
 ## What this changes in ADR-401
 
 - The card for a gateway in use opened only from the button in the header. It now also opens by itself.
 - "A card with the same text and switch. OK answers it" becomes the two buttons.
 - The step in the setup wizard, "with the switch on", gets the two buttons and no switch. "Switching off in that step is skipping it" goes with it: the grey button is the no, and skipping is no answer.
+- "Rows go only after 24 months or on request" gets one exception: the removal of point 9.
 
 The rest stays, and with it the Must "Send nothing before the user has pressed the button of the step or the card", "Closing the card stores nothing", and the rule to ask once more before a new field, a finer location or a new receiver is used. The code of TASK-3941 breaks the first of these and has to change.
 
 ## How the code has to change
+
+For point 9 the server can tell the versions apart: a registration keeps the full version, with the beta number (`regRelease()`, `data/v2.js`). Whether copies and backups hold these registrations too has to be checked before the removal (ADR-328).
 
 Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What the gateway stores does not change.
 
@@ -118,6 +125,7 @@ Read at origin/dev, commit 1ec2c868e. Almost all of it is in the web page. What 
 - Choose an answer for the user beforehand, in the dialog or in the wizard.
 - Read `statistics` without `statisticsasked`.
 - Offer the dialog again after an answer, also not because of an update.
+- Remove registrations of versions older than 2.0.1-beta.2, or of versions with this change, in the removal of point 9.
 - Use the word "toestemming", or "consent" in English, in the texts about registration that the user reads.
 
 ### Exceptions
@@ -148,18 +156,20 @@ Guideline-level (ADR-080): no gate of its own. `tests/webui/registration-default
 
 - Fewer registrations than with the rule of 29 December. The number of gateways in the dashboard says less about how many are in use.
 - A user who never answers sees the dialog in every new browser session.
-- v2.0.1 registers without an answer until it is updated. The gateways that it registered that way stay on the server until 24 months after their last report, or until the user asks for removal (ADR-401). They are asked again, and send nothing new before a yes. See the open question about them.
+- v2.0.1 registers without an answer until it is updated, and its registrations stay on the server until the removal of point 9.
+- That removal also takes gateways out of the count whose user said yes. They come back by themselves at the next firmware update, because a stored "on" registers every update. A gateway that never updates does not come back.
+- A gateway that stays on v2.0.1 and has not registered yet can still register without an answer after the removal.
 - Robert decided against a legal check ("ingedaan", which we read as "dropped"). This record does not say that the rule is legally sound; nobody has assessed that.
 
 **Risks and mitigations**
 
-- *Risk:* a user of v2.0.1 does not know that the gateway is registered without an answer. *Mitigation:* TASK-3955 changes the page for the next release, and the notes of that release have to say what v2.0.1 did and how to have a registration removed.
+- *Risk:* a user of v2.0.1 does not know that the gateway is registered without an answer. *Mitigation:* TASK-3955 changes the page for the next release, and the notes of that release have to say what v2.0.1 did, that its registrations will be removed, and how to have one removed earlier.
 
 ## Open Questions
 
 - [x] **Does the step in the setup wizard get the two buttons too?** Yes. Robert, interactive, 2026-12-30, "optie 2", passed on by OMP-Coordinator.
-- [ ] **What happens to the registrations that v2.0.1 sent without an answer?** They can stay until they expire, or be removed from the server. This record assumes that they stay.
-- [ ] **Does ADR-429 stay as it is?** A gateway that had telemetry on before is registered without a press on the green button. This record assumes that it stays.
+- [x] **What happens to the registrations that v2.0.1 sent without an answer?** They are removed after the release of 2.0.2, see point 9. Robert, interactive, 2026-12-30 14:21 UTC, "B", passed on by OMP-Coordinator.
+- [x] **Does ADR-429 stay as it is?** Yes. Robert, interactive, 2026-12-30 14:20 UTC, "Ja", passed on by OMP-Coordinator.
 
 ## Related Decisions
 

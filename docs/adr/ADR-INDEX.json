@@ -19824,6 +19824,7 @@
           "Choose an answer for the user beforehand, in the dialog or in the wizard.",
           "Read statistics without statisticsasked.",
           "Offer the dialog again after an answer, also not because of an update.",
+          "Remove registrations of versions older than 2.0.1-beta.2, or of versions with this change, in the removal of point 9.",
           "Use the word \"toestemming\", or \"consent\" in English, in the texts about registration that the user reads."
         ],
         "exceptions": [
