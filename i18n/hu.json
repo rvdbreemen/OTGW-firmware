@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "a nap túl magasan van",
     "sat_tune_r_target_change": "a célérték nemrég változott",
     "sat_tune_title": "Önhangolás",
+    "sat_tune_back": "Meredekség vissza erre: {{to}}",
+    "sat_tune_back_confirm": "Visszaállítod a fűtési görbe meredekségét? {{from}} → {{to}}",
+    "sat_tune_back_on": "Az önkalibrálás bekapcsolva marad, és újrakezdi a számlálást, ezért ismét módosíthatja a meredekséget. Ha a saját meredekségedet szeretnéd megtartani, kapcsold ki az önkalibrálást a Beállításokban.",
+    "sat_tune_why_lower": "Utolsó lépés lefelé: a szabályozás hűvösebb vizet kért, mint amit a fűtési görbe adott.",
+    "sat_tune_why_raise": "Utolsó lépés felfelé: a szabályozás melegebb vizet kért, mint amit a fűtési görbe adott.",
     "send_failed": "Küldés sikertelen",
     "yes": "Igen"
   },

@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "sonce previsoko",
     "sat_tune_r_target_change": "ciljna vrednost nedavno spremenjena",
     "sat_tune_title": "Samodejno uravnavanje",
+    "sat_tune_back": "Vrni naklon na {{to}}",
+    "sat_tune_back_confirm": "Želite naklon ogrevalne krivulje vrniti z {{from}} na {{to}}?",
+    "sat_tune_back_on": "Samodejno uravnavanje ostane vklopljeno in začne šteti znova, zato lahko naklon spet spremeni. Če želite obdržati svoj naklon, samodejno uravnavanje izklopite v Nastavitvah.",
+    "sat_tune_why_lower": "Zadnji korak navzdol: regulacija je zahtevala hladnejšo vodo, kot jo je dala ogrevalna krivulja.",
+    "sat_tune_why_raise": "Zadnji korak navzgor: regulacija je zahtevala toplejšo vodo, kot jo je dala ogrevalna krivulja.",
     "send_failed": "Pošiljanje ni uspelo",
     "yes": "Da"
   },

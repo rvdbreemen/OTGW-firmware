@@ -2144,6 +2144,11 @@
       "sat_tune_r_sun": "sun too high",
       "sat_tune_r_target_change": "target changed recently",
       "sat_tune_title": "Self-tune",
+      "sat_tune_back": "Set slope back to {{to}}",
+      "sat_tune_back_confirm": "Set the heating curve slope back from {{from}} to {{to}}?",
+      "sat_tune_back_on": "Self-tune stays on and starts counting again, so it can change the slope again. To keep your own slope, switch self-tune off in Settings.",
+      "sat_tune_why_lower": "Last step down: the control asked for cooler water than the heating curve gave.",
+      "sat_tune_why_raise": "Last step up: the control asked for warmer water than the heating curve gave.",
       "send_failed": "Send failed",
       "yes": "Yes"
     },
@@ -9109,14 +9114,75 @@
       vis: document.visibilityState, hidden: document.hidden, lowHeap: satLowHeap, selfTune: satLastData && satLastData.curve_self_tune, running: !!(satLastData && satLastData.curve_tune && satLastData.curve_tune.running),
       unsetInSettings: locIsUnset(), sig: b && b._tuneSig ? String(b._tuneSig).slice(-40) : null, html: b ? b.innerHTML.slice(0, 300) : null };
   };
+  // TASK-3949: what the self-tune did with the slope. The last unbroken run of its steps in curve_tune.steps.history that ends at the
+  // slope in use, compared in hundredths as the firmware stores them; null: no such run (no steps, or the slope was set by hand after
+  // them). `from` is the slope before that run. A break (new of a step is not old of the next) is a change by hand in between.
+  function satTuneRun(ct, coeff) {
+    function c100(v) { return Math.round(v * 100); }
+    var h = ct.steps.history || [], n = h.length, i = n - 1, now = c100(coeff);
+    if (!n || c100(h[i]['new']) !== now) return null;
+    while (i > 0 && c100(h[i - 1]['new']) === c100(h[i].old)) i--;
+    if (c100(h[i].old) === now) return null;
+    return { from: h[i].old, first: h[i].at, last: h[n - 1].at, up: h[n - 1]['new'] > h[n - 1].old };
+  }
+  function satTuneDay(at) {   // browser time, YYYY-MM-DD
+    var d = new Date(at * 1000);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  var satTuneSaving = false;
+  function satTuneStory(d, ct) {
+    var c = d.coefficient;
+    if (typeof c !== 'number' || isNaN(c) || !ct.steps || d.simulation) return '';   // simulated steps, or a firmware without the history
+    var r = satTuneRun(ct, c), c100 = Math.round(c * 100);
+    var h = '<div class="sat-tune-now">' + esc(t('settings.label.satcoefficient') + ': ' + (r ? r.from.toFixed(2) + ' → ' : '') + c.toFixed(2) +
+      (c100 <= 10 || c100 >= 500 ? ' (' + t('tools.sat_tune_r_at_limit') + ')' : '')) + '</div>';
+    if (!r) return h;
+    if (r.first && r.last) {
+      var a = satTuneDay(r.first), b = satTuneDay(r.last);
+      h += '<div>' + esc(a === b ? a : a + ' - ' + b) + '</div>';
+    }
+    h += '<div>' + esc(t(r.up ? 'tools.sat_tune_why_raise' : 'tools.sat_tune_why_lower')) + '</div>';
+    // aria-disabled, not disabled: a disabled button would lose the keyboard focus while the save runs
+    return h + '<button type="button" class="tbtn" id="satTuneBack" aria-disabled="' + satTuneSaving + '">' + esc(t('tools.sat_tune_back', { to: r.from.toFixed(2) })) + '</button>';
+  }
+  function satTuneBack() {
+    var d = satLastData, r = d && d.curve_tune && d.curve_tune.steps && !satTuneSaving ? satTuneRun(d.curve_tune, d.coefficient) : null;
+    if (!r) return;
+    var to = r.from.toFixed(2);
+    if (!window.confirm(t('tools.sat_tune_back_confirm', { from: d.coefficient.toFixed(2), to: to }) + (d.curve_self_tune ? '\n\n' + t('tools.sat_tune_back_on') : ''))) return;
+    satTuneSaving = true; satRenderTune(satLastData);
+    postSetting('satcoefficient', to).then(function (a) {
+      if (!a.ok) throw new Error('save satcoefficient -> HTTP ' + a.status);
+    }).then(function () {
+      satTuneSaving = false;
+      satLastData.coefficient = r.from; satRenderTune(satLastData);
+      if (setData.satcoefficient) { setData.satcoefficient.value = to; redrawAfterSave(); }   // an unsaved edit in setDirty stays
+      bleToast(t('settings.saved'));
+      fetchSatPage();
+    }, function () {
+      satTuneSaving = false; satRenderTune(satLastData);
+      bleToast(t('settings.save_failed'), true, 2500);
+    });
+  }
+  // Writes the card only when it changed. The focus stays on the button; when the button went away the card itself takes it.
+  function satTuneDraw(box, h, sig) {
+    if (box._tuneSig === sig) return false;
+    var had = !!document.activeElement && document.activeElement.id === 'satTuneBack';
+    box._tuneSig = sig; box.innerHTML = h;
+    var b = box.querySelector ? box.querySelector('#satTuneBack') : null;
+    if (b) b.addEventListener('click', satTuneBack);
+    if (had && b) b.focus({ preventScroll: true });
+    else if (had) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+    return true;
+  }
   function satRenderTune(d) {
     var box = document.getElementById('satTuneProgress'); if (!box) return;
     var ct = d && d.curve_tune;
     if (!ct || typeof ct !== 'object') { box.hidden = true; box.innerHTML = ''; box._tuneSig = null; return; }
     box.hidden = false;
-    var h = '<div class="marker-head">' + esc(t('tools.sat_tune_title')) + '</div>';
+    var h = '<div class="marker-head">' + esc(t('tools.sat_tune_title')) + '</div>' + satTuneStory(d, ct);
     if (!d.curve_self_tune || !ct.running) {
-      box.innerHTML = h + '<div>' + esc(t('tools.sat_tune_off')) + '</div>'; box._tuneSig = null; return;
+      h += '<div>' + esc(t('tools.sat_tune_off')) + '</div>'; satTuneDraw(box, h, h); return;
     }
     var noLoc = satTuneNeedsLoc(d, satLastWeather);
     if (noLoc) h += '<div class="sat-hint" id="satTuneNeedsLoc"></div>';
@@ -9139,9 +9205,7 @@
       : t('tools.sat_tune_excluded_none')) + '</div>';
     // The card is redrawn on every poll; a redraw would drop the keyboard focus from the link, so an unchanged card is left alone.
     var sig = h + (noLoc ? '|' + (locOptedOut() ? 1 : 0) + '|' + i18nLang : '');
-    if (box._tuneSig === sig) return;
-    box._tuneSig = sig;
-    box.innerHTML = h;
+    if (!satTuneDraw(box, h, sig)) return;
     var nlBox = noLoc && box.querySelector ? box.querySelector('#satTuneNeedsLoc') : null;
     if (nlBox) {   // the consequence (translated loc.* text) and one button that opens the location dialog (TASK-3227 entrance 4)
       var sp = document.createElement('span'); sp.innerHTML = t(locOptedOut() ? 'loc.sat_off' : 'loc.sat_nohours') + ' ';

@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "slnko príliš vysoko",
     "sat_tune_r_target_change": "cieľ sa nedávno zmenil",
     "sat_tune_title": "Samoladenie",
+    "sat_tune_back": "Vrátiť sklon na {{to}}",
+    "sat_tune_back_confirm": "Vrátiť sklon vykurovacej krivky z {{from}} na {{to}}?",
+    "sat_tune_back_on": "Samoladenie zostane zapnuté a začne počítať odznova, takže môže sklon znova zmeniť. Ak si chcete ponechať vlastný sklon, vypnite samoladenie v Nastaveniach.",
+    "sat_tune_why_lower": "Posledný krok nadol: regulácia žiadala chladnejšiu vodu, než dávala vykurovacia krivka.",
+    "sat_tune_why_raise": "Posledný krok nahor: regulácia žiadala teplejšiu vodu, než dávala vykurovacia krivka.",
     "send_failed": "Odoslanie zlyhalo",
     "yes": "Áno"
   },

@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "päike on liiga kõrgel",
     "sat_tune_r_target_change": "sihttemperatuuri muudeti hiljuti",
     "sat_tune_title": "Isehäälestus",
+    "sat_tune_back": "Taasta tõus {{to}}",
+    "sat_tune_back_confirm": "Kas taastada küttekõvera tõus: {{from}} → {{to}}?",
+    "sat_tune_back_on": "Isehäälestus jääb sisse ja alustab loendamist uuesti, nii et see võib tõusu jälle muuta. Oma tõusu säilitamiseks lülita isehäälestus seadetes välja.",
+    "sat_tune_why_lower": "Viimane samm alla: juhtimine küsis jahedamat vett, kui küttekõver andis.",
+    "sat_tune_why_raise": "Viimane samm üles: juhtimine küsis soojemat vett, kui küttekõver andis.",
     "send_failed": "Saatmine ebaõnnestus",
     "yes": "Jah"
   },

@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "solen står for højt",
     "sat_tune_r_target_change": "målet blev ændret for nylig",
     "sat_tune_title": "Selvjustering",
+    "sat_tune_back": "Sæt hældningen tilbage til {{to}}",
+    "sat_tune_back_confirm": "Sæt varmekurvens hældning tilbage fra {{from}} til {{to}}?",
+    "sat_tune_back_on": "Selvjusteringen forbliver slået til og begynder at tælle forfra, så den kan ændre hældningen igen. Slå selvjusteringen fra i Indstillinger for at beholde din egen hældning.",
+    "sat_tune_why_lower": "Seneste trin ned: styringen bad om køligere vand, end varmekurven gav.",
+    "sat_tune_why_raise": "Seneste trin op: styringen bad om varmere vand, end varmekurven gav.",
     "send_failed": "Afsendelse mislykkedes",
     "yes": "Ja"
   },

@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "soarele prea sus",
     "sat_tune_r_target_change": "ținta s-a schimbat recent",
     "sat_tune_title": "Autoreglare",
+    "sat_tune_back": "Readu panta la {{to}}",
+    "sat_tune_back_confirm": "Readuci panta curbei de încălzire de la {{from}} la {{to}}?",
+    "sat_tune_back_on": "Auto-acordarea rămâne pornită și reîncepe numărarea, deci poate schimba din nou panta. Pentru a-ți păstra propria pantă, oprește auto-acordarea din Setări.",
+    "sat_tune_why_lower": "Ultimul pas în jos: reglarea cerea apă mai rece decât dădea curba de încălzire.",
+    "sat_tune_why_raise": "Ultimul pas în sus: reglarea cerea apă mai caldă decât dădea curba de încălzire.",
     "send_failed": "Trimitere eșuată",
     "yes": "Da"
   },

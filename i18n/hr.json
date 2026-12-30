@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "sunce previsoko",
     "sat_tune_r_target_change": "ciljna vrijednost nedavno promijenjena",
     "sat_tune_title": "Samopodešavanje",
+    "sat_tune_back": "Vrati nagib na {{to}}",
+    "sat_tune_back_confirm": "Vratiti nagib krivulje grijanja s {{from}} na {{to}}?",
+    "sat_tune_back_on": "Samopodešavanje ostaje uključeno i počinje brojati ispočetka, pa može ponovno promijeniti nagib. Ako želite zadržati svoj nagib, isključite samopodešavanje u Postavkama.",
+    "sat_tune_why_lower": "Zadnji korak prema dolje: regulacija je tražila hladniju vodu nego što je davala krivulja grijanja.",
+    "sat_tune_why_raise": "Zadnji korak prema gore: regulacija je tražila topliju vodu nego što je davala krivulja grijanja.",
     "send_failed": "Slanje nije uspjelo",
     "yes": "Da"
   },

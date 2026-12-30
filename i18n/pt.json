@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "sol demasiado alto",
     "sat_tune_r_target_change": "objetivo alterado recentemente",
     "sat_tune_title": "Autoafinação",
+    "sat_tune_back": "Repor a inclinação em {{to}}",
+    "sat_tune_back_confirm": "Repor a inclinação da curva de aquecimento de {{from}} para {{to}}?",
+    "sat_tune_back_on": "A autoafinação continua ligada e recomeça a contar, por isso pode voltar a alterar a inclinação. Para manteres a tua inclinação, desliga a autoafinação nas Definições.",
+    "sat_tune_why_lower": "Último passo para baixo: o controlo pedia água mais fria do que a curva de aquecimento dava.",
+    "sat_tune_why_raise": "Último passo para cima: o controlo pedia água mais quente do que a curva de aquecimento dava.",
     "send_failed": "Falha ao enviar",
     "yes": "Sim"
   },

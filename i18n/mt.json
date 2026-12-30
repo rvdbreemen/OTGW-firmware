@@ -1998,6 +1998,11 @@
     "sat_tune_r_target_change": "il-mira nbidlet reċentement",
     "sat_tune_title": "Aġġustament awtomatiku",
     "send_failed": "Ma setax jintbagħat",
+    "sat_tune_back": "Erġa' ssettja s-slope għal {{to}}",
+    "sat_tune_back_confirm": "Terġa' tissettja s-slope tal-kurva tat-tisħin minn {{from}} għal {{to}}?",
+    "sat_tune_back_on": "L-awtotune jibqa' mixgħul u jerġa' jibda jgħodd, għalhekk jista' jerġa' jbiddel is-slope. Biex iżżomm is-slope tiegħek, itfi l-awtotune fl-Issettjar.",
+    "sat_tune_why_lower": "L-aħħar pass 'l isfel: il-kontroll talab ilma aktar frisk milli tat il-kurva tat-tisħin.",
+    "sat_tune_why_raise": "L-aħħar pass 'il fuq: il-kontroll talab ilma aktar sħun milli tat il-kurva tat-tisħin.",
     "yes": "Iva"
   },
   "values": {

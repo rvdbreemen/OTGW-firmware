@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "grian ró-ard",
     "sat_tune_r_target_change": "sprioc athraithe le déanaí",
     "sat_tune_title": "Féinchoigeartú",
+    "sat_tune_back": "Cuir an fhána ar ais go {{to}}",
+    "sat_tune_back_confirm": "An gcuirfear fána an chuair téimh ar ais ó {{from}} go {{to}}?",
+    "sat_tune_back_on": "Fanann an féin-tiúnadh ar siúl agus tosaíonn sé ag comhaireamh arís, mar sin is féidir leis an fhána a athrú arís. Chun d'fhána féin a choinneáil, múch an féin-tiúnadh sna Socruithe.",
+    "sat_tune_why_lower": "An chéim dheireanach síos: d'iarr an rialú uisce níos fuaire ná mar a thug an cuar téimh.",
+    "sat_tune_why_raise": "An chéim dheireanach suas: d'iarr an rialú uisce níos teo ná mar a thug an cuar téimh.",
     "send_failed": "Theip ar sheoladh",
     "yes": "Tá"
   },

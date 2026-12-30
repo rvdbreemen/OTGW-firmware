@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "solen för högt",
     "sat_tune_r_target_change": "börvärdet ändrades nyligen",
     "sat_tune_title": "Självinställning",
+    "sat_tune_back": "Återställ lutningen till {{to}}",
+    "sat_tune_back_confirm": "Återställa värmekurvans lutning från {{from}} till {{to}}?",
+    "sat_tune_back_on": "Självinställningen är fortsatt på och börjar räkna om, så den kan ändra lutningen igen. Stäng av självinställningen i Inställningar för att behålla din egen lutning.",
+    "sat_tune_why_lower": "Senaste steget nedåt: regleringen bad om svalare vatten än värmekurvan gav.",
+    "sat_tune_why_raise": "Senaste steget uppåt: regleringen bad om varmare vatten än värmekurvan gav.",
     "send_failed": "Sändning misslyckades",
     "yes": "Ja"
   },

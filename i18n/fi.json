@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "aurinko liian korkealla",
     "sat_tune_r_target_change": "tavoitetta muutettiin äskettäin",
     "sat_tune_title": "Itseviritys",
+    "sat_tune_back": "Palauta kulmakerroin arvoon {{to}}",
+    "sat_tune_back_confirm": "Palautetaanko lämmityskäyrän kulmakerroin arvosta {{from}} arvoon {{to}}?",
+    "sat_tune_back_on": "Itsesäätö pysyy päällä ja aloittaa laskennan alusta, joten se voi muuttaa kulmakerrointa uudelleen. Jos haluat pitää oman kulmakertoimesi, poista itsesäätö käytöstä asetuksissa.",
+    "sat_tune_why_lower": "Viimeisin askel alaspäin: säätö pyysi viileämpää vettä kuin lämmityskäyrä antoi.",
+    "sat_tune_why_raise": "Viimeisin askel ylöspäin: säätö pyysi lämpimämpää vettä kuin lämmityskäyrä antoi.",
     "send_failed": "Lähetys epäonnistui",
     "yes": "Kyllä"
   },

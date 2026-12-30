@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "saulė per aukštai",
     "sat_tune_r_target_change": "tikslas neseniai pakeistas",
     "sat_tune_title": "Savaiminis derinimas",
+    "sat_tune_back": "Grąžinti nuolydį į {{to}}",
+    "sat_tune_back_confirm": "Grąžinti šildymo kreivės nuolydį iš {{from}} į {{to}}?",
+    "sat_tune_back_on": "Savaiminis derinimas lieka įjungtas ir pradeda skaičiuoti iš naujo, todėl gali vėl pakeisti nuolydį. Jei norite išlaikyti savo nuolydį, išjunkite savaiminį derinimą nustatymuose.",
+    "sat_tune_why_lower": "Paskutinis žingsnis žemyn: valdymas prašė vėsesnio vandens, nei davė šildymo kreivė.",
+    "sat_tune_why_raise": "Paskutinis žingsnis aukštyn: valdymas prašė šiltesnio vandens, nei davė šildymo kreivė.",
     "send_failed": "Nepavyko išsiųsti",
     "yes": "Taip"
   },

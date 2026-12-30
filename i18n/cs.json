@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "slunce příliš vysoko",
     "sat_tune_r_target_change": "cíl nedávno změněn",
     "sat_tune_title": "Automatické ladění",
+    "sat_tune_back": "Vrátit sklon na {{to}}",
+    "sat_tune_back_confirm": "Vrátit sklon topné křivky z {{from}} na {{to}}?",
+    "sat_tune_back_on": "Automatické ladění zůstane zapnuté a začne počítat znovu, takže může sklon opět změnit. Chcete-li si ponechat vlastní sklon, vypněte automatické ladění v Nastavení.",
+    "sat_tune_why_lower": "Poslední krok dolů: regulace žádala chladnější vodu, než dávala topná křivka.",
+    "sat_tune_why_raise": "Poslední krok nahoru: regulace žádala teplejší vodu, než dávala topná křivka.",
     "send_failed": "Odeslání selhalo",
     "yes": "Ano"
   },

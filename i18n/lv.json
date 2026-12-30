@@ -1997,6 +1997,11 @@
     "sat_tune_r_sun": "saule pārāk augstu",
     "sat_tune_r_target_change": "mērķis nesen mainīts",
     "sat_tune_title": "Automātiskā pieregulēšana",
+    "sat_tune_back": "Atjaunot slīpumu {{to}}",
+    "sat_tune_back_confirm": "Vai atjaunot apkures līknes slīpumu no {{from}} uz {{to}}?",
+    "sat_tune_back_on": "Pašregulēšana paliek ieslēgta un sāk skaitīt no jauna, tāpēc tā var atkal mainīt slīpumu. Lai saglabātu savu slīpumu, izslēdziet pašregulēšanu sadaļā Iestatījumi.",
+    "sat_tune_why_lower": "Pēdējais solis uz leju: regulēšana prasīja vēsāku ūdeni, nekā deva apkures līkne.",
+    "sat_tune_why_raise": "Pēdējais solis uz augšu: regulēšana prasīja siltāku ūdeni, nekā deva apkures līkne.",
     "send_failed": "Sūtīšana neizdevās",
     "yes": "Jā"
   },
