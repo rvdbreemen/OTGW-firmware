@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T16:25:00Z'
+updated_date: '2026-12-30T16:27:00Z'
 labels:
   - registration
   - tooling
@@ -27,7 +27,8 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 - [ ] #1 Each registration record in the backend carries a registration date and a deletion date.
 - [ ] #2 All existing registrations from before 2.0.2 get deletion date 2027-02-01; new registrations get deletion date = registration date + 2 years (24 months).
 - [ ] #3 A new clean registration of a gateway updates the record/date to registration date + 2 years.
-- [ ] #4 An automatic cleanup task deletes records whose deletion date has passed; Remote Telemetry is fully out of this policy; migration runs after the 2.0.2 release with coordinator/Robert check on counts.
+- [ ] #4 A daily automatic check in the registration API/backend deletes expired registrations (deletion date < today) and logs it.
+- [ ] #5 Remote Telemetry is always fully excluded: devices, batches and telemetry rows are never deleted. Tests cover old, new, expired, re-registration and untouched telemetry; migration is prepared and runs only after the 2.0.2 release with coordinator/Robert check on counts.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -48,4 +49,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:24 Robert simplified the TASK-3963 policy: NO 3-release term. Pre-2.0.2 unit registrations are marked (soft, Remote Telemetry out of scope); if within 1 month after the 2.0.2 release no new (clean) registration from that gateway is seen, the still marked rows may be deleted. A new registration within that month clears the mark and counts normally. No release counter; the 2.0.2 release date is recorded as the start of the 30-day period; deletion after that with coordinator/Robert check. Marked rows stay out of counts/statistics until re-registration. ADR-431 point 9 to be adjusted; the superseded 3-release wording in the previous note does not apply.
 
 2026-12-30 16:25 Robert concretized the policy: give every registration record in the backend a registration date and a deletion date. All existing registrations from before 2.0.2: deletion date 2027-02-01. All new registrations: deletion date = registration date + 2 years (24 months); a new clean registration of a gateway updates the record/date to registration date + 2 years. An automatic cleanup task removes records whose deletion date has passed. Remote Telemetry stays fully outside this policy. No 3-release or 1-month counter: only these dates. Execution/migration after the 2.0.2 release and with coordinator/Robert check on counts.
+
+2026-12-30 16:26 Robert confirmed the concrete execution for TASK-3963: daily automatic check that removes expired registrations (deletion date < today) and logs it; Remote Telemetry always fully out of scope (devices/batches/telemetry never deleted); build it in the registration API/backend and test it (old/new/expired/re-registration/telemetry untouched); prepare the migration; actual execution/migration only after the 2.0.2 release with coordinator/Robert check on counts.
 <!-- SECTION:NOTES:END -->
