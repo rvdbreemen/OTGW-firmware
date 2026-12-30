@@ -2,7 +2,7 @@
 
 **OTGW-firmware v2.0.2** is a patch release on top of v2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
-**Heating curve slope reset on the first start of 2.0.2.** On the first start of 2.0.2 the heating curve slope goes back to 2.0 (the default) once, for everyone, also when you set it yourself and also when the self-tune is off. Write your own slope down before the update and set it again after it. With the self-tune off nothing corrects the slope for you. A settings.ini from before 2.0.2 that you put back later is reset again.
+**Heating curve slope reset on the first start of 2.0.2.** On the first start of 2.0.2 the heating curve slope goes back to 2.0 (the default) once, for everyone, also when you set it yourself and also when the self-tune is off. Write your own slope down before the update and set it again after it. With the self-tune off nothing corrects the slope for you. The 50 C limit still applies. A settings.ini from before 2.0.2 that you put back later is reset again.
 
 Fixes and improvements:
 - Web UI: the remaining EU language packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) and es, pt, da are available as remote packs from GitHub Pages; nl, de and el move to GitHub Pages too (TASK-3933, TASK-3934, TASK-3969).
