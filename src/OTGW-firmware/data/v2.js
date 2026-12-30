@@ -2268,8 +2268,8 @@
       "updated_ago": "Updated {{age}} ago"
     }
   };
-  var I18N_LANGS = ['en', 'nl', 'de', 'el', 'it'];
-  var I18N_REMOTE = ['it'];   // TASK-3566 (ADR-362): must match "remote" in i18n/packs.json
+  var I18N_LANGS = ['en', 'nl', 'de', 'el', 'it', 'es', 'pt', 'da'];
+  var I18N_REMOTE = ['it', 'es', 'pt', 'da'];   // TASK-3566 (ADR-362): must match "remote" in i18n/packs.json
   var I18N_PAGES = 'https://rvdbreemen.github.io/OTGW-firmware/';
   var i18nLang = 'en';
   var i18nPack = null;

@@ -1,23 +1,18 @@
 ---
 id: TASK-3933
 title: 'Web UI: remaining EU language packs (17 languages) for 2.0.1'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-29T10:56:49Z'
-updated_date: '2026-12-29T19:45:18Z'
-field_updated_at:
-  content: '2026-12-29T19:45:18.411Z'
+updated_date: '2026-12-30 00:04'
 labels:
   - i18n
   - webui
 milestone: 2.1.0
 dependencies: []
 priority: medium
-type: feature
 ordinal: 3887000
-workflow_history:
-  - at: '2026-12-29T10:57:05Z'
-    status: To Do
 ---
 
 ## Description
@@ -49,4 +44,8 @@ Scope tooling: translate_webui_otgw-firmware skill and i18n/glossary.md; tests i
 
 <!-- SECTION:NOTES:BEGIN -->
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large or feature work).
+
+Phase 1 (es, pt, da) done on lane/task-3933 (2026-12-30). Added remote packs i18n/es.json, i18n/pt.json, i18n/da.json: 2037/2037 English keys each, 0 missing, 0 extra, placeholder parity 0 diffs, no empty values (node check against I18N_EN in v2.js). Translations made with the translate_webui_otgw-firmware workflow (translate in 4 chunks, two adversarial reviews, editor pass); rtel.dlg_* kept equal to English (ADR-302 dec 9) and rtel.badge_on/off kept online/offline. Wiring: i18n/packs.json remote [it, es, pt, da]; v2.js I18N_LANGS/I18N_REMOTE; v2.html menu entries with data-remote=1; flags es.svg/pt.svg/da.svg (CSS rules in v2.css); glossary sections Español/Português/Dansk; docs/MANUAL.md language list (8 languages, remote list).
+
+Evidence (AC2/AC5 so far): stage_i18n_packs stages only nl/de/el = 139,545 bytes before and after the change (identical to origin/dev), so LittleFS and the image size do not grow. Tests green, one file per call: i18n-lang 6/6, i18n-placeholders 2/2, i18n-no-hardcoded 3/3, i18n-remote-packs-3566 13/13, i18n-telemetry-consent-sync 22/22, settings-help-pack-keys-2927 8/8, lang-menu (Chrome) 9/9; evaluate.py --quick 115 pass / 1 warning / 0 fail. check_pages_release.py needs a published tag, not run here. Remaining: sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga (14 languages).
 <!-- SECTION:NOTES:END -->
