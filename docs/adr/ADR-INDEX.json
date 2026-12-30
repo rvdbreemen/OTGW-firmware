@@ -19918,7 +19918,7 @@
       "title": "A PWM pause of SAT sends CH=0 with the calculated setpoint on a PIC gateway where the setpoint did not reach the boiler (amends ADR-199 and ADR-332)",
       "path": "ADR-433-a-pwm-pause-of-sat-sends-ch-0-with-the-calculated-setpoint-on-a-pic-gateway-where-the-setpoint-did-not-reach-the-boiler-amends-adr-199-and-adr-332.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-30",
       "decision_summary": "On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=0 with the calculated setpoint in a P...",
       "topics": [

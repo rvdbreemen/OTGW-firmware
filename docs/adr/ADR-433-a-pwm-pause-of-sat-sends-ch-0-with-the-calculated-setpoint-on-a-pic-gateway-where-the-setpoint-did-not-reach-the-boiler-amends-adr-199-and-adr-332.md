@@ -1,7 +1,7 @@
 ---
 id: "ADR-433"
 title: "A PWM pause of SAT sends CH=0 with the calculated setpoint on a PIC gateway where the setpoint did not reach the boiler (amends ADR-199 and ADR-332)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-30"
 binding: false
 gate: null
@@ -12,7 +12,6 @@ superseded_by: null
 related:
   - "ADR-199"
   - "ADR-332"
-format: "canonical"
 topics:
   - "sat"
   - "pwm"
@@ -31,15 +30,16 @@ symbols:
   - "satCsDeliveryWatch"
   - "bCsNotDeliveredSeen"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-433 A PWM pause of SAT sends CH=0 with the calculated setpoint on a PIC gateway where the setpoint did not reach the boiler (amends ADR-199 and ADR-332)
+# ADR-433 A PWM (pulse width modulation) pause of SAT sends CH=0 with the calculated setpoint on a PIC gateway where the setpoint did not reach the boiler (amends ADR-199 and ADR-332)
 
 ## Status
 
-Proposed, 2026-12-30.
+Accepted, 2026-12-30.
 
 ## Status History
 
@@ -50,11 +50,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-30
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Accepted by Robert by Discord DM 1587908064584147035: \"Q13: ADR 433 Accepteren, optie A dus.\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-Terms: SAT (Smart Autotune Thermostat), PWM (pulse width modulation: SAT heats in bursts with pauses in between), CS (control setpoint: the water temperature that SAT asks for), CH (central heating, here the bit that allows heating), PIC (the microcontroller on the Original OTGW), MsgID (the number of an OpenTherm message; MsgID 1 carries the control setpoint).
+Terms: SAT (Smart Autotune Thermostat), PWM (pulse width modulation: SAT heats in bursts with pauses in between), CS (control setpoint: the water temperature that SAT asks for), CH (central heating, here the bit that allows heating), PIC (the microcontroller on the Original OTGW (OpenTherm Gateway)), MsgID (the number of an OpenTherm message; MsgID 1 carries the control setpoint).
 
 In a PWM pause SAT sends CH=0 with CS=10 (ADR-199, Decision point 2). ADR-332 repeats that the 10 of a pause is never raised.
 
@@ -71,7 +76,7 @@ On a PIC gateway where the setpoint once did not reach the boiler, SAT sends CH=
 **Decision Maker:** Sergeant D (SAT design owner) chose option A on 2026-12-26, entry 708 of the private register of SAT decisions. Robert van den Breemen chose the same and accepted the risk below on 2026-12-29. The details in points 2 to 5 are by Agent: Claude, in TASK-3945 and its review.
 
 1. **When.** From the moment that the watch of TASK-3601 fires for the first time. That moment sets a marker. The first pause that caused the trouble is not prevented; the ones after it are.
-2. **How long the marker stays.** Until SAT stops for good (switched off, a takeover over MQTT that ends, a safety stop) or the gateway restarts. It is not saved.
+2. **How long the marker stays.** Until SAT stops for good (switched off, a takeover over MQTT (Message Queuing Telemetry Transport) that ends, a safety stop) or the gateway restarts. It is not saved.
 3. **An automatic hand-back does not clear it.** When SAT gives control back for a while because the OpenTherm link, the outside temperature or the flow temperature is gone, and takes it again by itself, the marker is still there. The thermostat is the same one, so the next pause would go wrong again.
 4. **The marker also stays when MsgID 1 comes back.** The thermostat can stop again at any time.
 5. **A pause stays a pause for the rest of SAT.** The boiler status shows it as every other pause, and the next burst does not start from the setpoint of the pause. In the SAT simulation the pause keeps its 10.
