@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : Header file: OTGW-Core.h
-**  Version  : v2.0.3-beta.2
+**  Version  : v2.0.3-beta.3
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -840,6 +840,8 @@ struct OpenthermData_t {
   byte bReplayed;           //TASK-1185: 1 on a line the /otgw_simulation.log replay injected. Decoded and published
                             //like a bus frame, but no boiler evidence either: no verdict, no acknowledged bit, no
                             //SAT simulation hook. Rides the 1-frame delay with the frame.
+  byte overrideMark;        //TASK-3981: OT_MARK_* (OToverrideMark.h): not 0 on a frame that holds a value the gateway put in.
+                            //For the OT log and the list of overrides; it decides nothing for the main values or SAT.
   time_t time;
   char logts[16];   //"HH:MM:SS.mmmmmm" taken when the frame arrived
   /**
@@ -888,10 +890,10 @@ extern OpenthermData_t tmpOTdata;
 #define OVERRIDE_ACTIVE_TIMEOUT   600000UL  // ~10 min: an entry not refreshed within this window is stale
 
 // kind discriminator: what the captured value means on each surface.
-//  - ANSWER  : answer-override A frame; value = gateway-forced answer shown to the
-//              thermostat (= the user-injected value). Headline case (e.g. Toutside).
-//  - SUBSTITUTED : substituted T frame; value = the thermostat's original value that
-//              the gateway replaced (the forced R reaches canonical separately).
+// In both cases the value that the gateway put in, never the one it replaced (ADR-438).
+//  - ANSWER  : a Read-Ack of the gateway to the thermostat (A frame), e.g. Toutside after OT=.
+//  - SUBSTITUTED : the write that the gateway sends to the boiler in the place of the one of
+//              the thermostat (R frame), e.g. TSet after CS=, MaxTSet after SH=.
 enum OTOverrideKind : uint8_t {
   OT_OVERRIDE_ANSWER       = 0,
   OT_OVERRIDE_SUBSTITUTED  = 1

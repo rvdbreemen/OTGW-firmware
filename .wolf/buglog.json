@@ -5172,5 +5172,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-30T23:39:04+01:00"
+  },
+  {
+    "id": "bug-8727",
+    "timestamp": "2026-12-31T00:27:57+01:00",
+    "error_message": "An answer of the gateway got the '*' of an override after a lost T line (first version of TASK-3981)",
+    "file": "src/OTGW-firmware/OToverrideMark.h",
+    "root_cause": "The mark compares the frames of one exchange. When the T line is lost, the R looks like a question of the gateway itself and the A differs from the B, so the flags of the thermostat itself counted as an override (recording: B40120100 R00000300 B40000302 AC0000202).",
+    "fix": "An R without its T gives no verdict on the A of the same MsgID (otherR, otherRId). Found by running recordings through the old and the new code, not by the unit tests.",
+    "tags": [
+      "ot-log",
+      "override",
+      "lost-frame",
+      "replay"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T00:27:57+01:00"
   }
 ]

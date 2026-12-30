@@ -13,7 +13,8 @@ does not echo (bSlaveEchoesValue = false): the last capture, the A, left 0.00 in
 The code under test is sliced by anchor from OTGW-Core.ino (print_f88(), the validity gates,
 recordOTOverride(), publishActiveOverrides(), the f8.8 codec) and OTGW-Core.h (types, store); only the
 platform and the edges (log, MQTT send) are doubled. Frames reach print_f88() with the flags processOT()
-sets for the pairings (T,R) and (B,A). OLD must fail O1 and O2 and pass the controls; FIX passes all.
+sets for the pairings (T,R) and (B,A). OLD (before TASK-1389) must fail O1, O2 and O4 and pass the control; FIX
+passes all.
 Exit code: 0 PASS, 1 FAIL, 2 harness error.
 """
 import argparse
@@ -26,7 +27,7 @@ from test_ot_reserved_range import GEN, slice_by_anchor
 
 CPP = "test_override_modlevel.cpp"
 CASES = ["O1", "O2", "O3", "O4"]
-OLD_DEFECT = ["O1", "O2"]
+OLD_DEFECT = ["O1", "O2", "O4"]   # O4 since ADR-438 (TASK-3981): the value of the T is never stored
 
 
 def export(rev, out_dir):
@@ -47,6 +48,7 @@ def export(rev, out_dir):
         construct(ch, r"^enum OTOverrideKind\b"),
         construct(ch, r"^struct OTOverrideEntry_t\b"),
         "\n".join(l for l in ch if re.match(r"^#define OVERRIDE_(STORE_MAX|ACTIVE_TIMEOUT)\b", l)),
+        "#define HAS_OVERRIDE_MARK %d" % any("byte overrideMark;" in l for l in ch),   # TASK-3981
     ])
     write(out_dir, "gen_fw_h.inc", origin, [
         construct(fwh, r"^inline bool isOTDirectEnabled\(\)"),
@@ -60,7 +62,11 @@ def export(rev, out_dir):
         construct(core, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
         construct(core, r"^bool is_value_valid_for_master_topic\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
         construct(core, r"^void recordOTOverride\(uint8_t id, uint8_t kind, float value\)\s*\{"),
+        *([construct(core, r"^static void endOTOverride\(uint8_t id\)\s*\{")]     # TASK-3981; an older revision has none
+          if any(l.startswith("static void endOTOverride(") for l in core) else []),
         construct(core, r"^void publishActiveOverrides\(\)\s*\{"),
+        *([construct(core, r"^static bool otLineShowsOverride\(\)\s*$")]            # TASK-3981; an older revision has none
+          if any(l.startswith("static bool otLineShowsOverride()") for l in core) else []),
         construct(core, r"^void print_f88\(float& value\)\s*$"),
     ])
 

@@ -161,11 +161,14 @@ static bool platformQueueReceive(PlatformQueue, void* item, uint32_t = 0) {
 // state / settings: only the fields the slices touch.
 #include "SATboilerFeed.h"                         // the real header: SatBoilerFeed, SatFeedEvent, SatShVerdict (no firmware state in it)
 #include "SATpm25Poll.h"                           // the real header: SatPm25Bus, satPm25NoteFrame (TASK-1653, no firmware state in it)
+#include "OToverrideMark.h"                       // the real header (TASK-3981, no firmware state in it)
 #include "otbus.inc"                              // the real OTBusState
 static struct {
   OTBusState otBus;
+  struct { char sGpio[8]; char sTempSensor[4]; } picSettings;   // read for the mark of TASK-3981
   struct { uint8_t iShVerdict; uint16_t iId15Boiler; } sat;   // processOT() stores the MsgID 57 verdict (TASK-1412.13) and the boiler's MsgID 15 (TASK-3784)
 } state;
+static bool otdRemoteOverrideActive() { return false; }
 static struct { struct { bool bOTmessage; bool bEnable; } mqtt; } settings;
 static struct {
   float OpenThermVersionSlave; float OpenThermVersionMaster;          // read by useV4xReservedIdRules()

@@ -35,7 +35,7 @@ import sys
 # 12:03:59.781864 (  19760| 18312) processOT   (4419): Thermostat  T10010A00   1 Write-Data  > TSet = 10.00 °C
 OT_RX = re.compile(
     r"processOT\s+\(\s*\d+\):\s+(?P<src>Request Boiler|Answer Thermostat|Thermostat|Boiler|Parity Error)\s+"
-    r"(?P<frame>[TBRAE][0-9A-F]{8})\s+(?P<id>\d+)\s+(?P<type>[A-Za-z-]+)\s*>?\s*(?P<rest>.*)$"
+    r"(?P<frame>[TBRAE][0-9A-F]{8})\s+(?P<id>\d+)\s+(?P<type>[A-Za-z-]+)\s*[>*]?\s*(?P<rest>.*)$"   # "*": a value of the gateway (TASK-3981)
 )
 MQTT_RX = re.compile(
     r"sendMQTTData\(\d+\):\s+Sending MQTT:.*?TopicId \[(?P<topic>[^\]]+)\] --> Message \[(?P<payload>[^\]]*)\]"
