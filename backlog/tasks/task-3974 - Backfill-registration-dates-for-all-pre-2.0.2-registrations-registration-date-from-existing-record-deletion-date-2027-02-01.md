@@ -3,16 +3,25 @@ id: TASK-3974
 title: >-
   Backfill registration dates for all pre-2.0.2 registrations: registration date
   from existing record, deletion date 2027-02-01
-status: To Do
-assignee: []
-created_date: '2026-12-30 16:29'
-updated_date: '2026-12-30T22:55:00Z'
+status: In Progress
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2026-12-30T16:29:00Z'
+updated_date: '2026-12-30T23:41:01Z'
+field_updated_at:
+  status: '2026-12-30T23:41:01.265Z'
+  assignee: '2026-12-30T23:41:01.265Z'
+  content: '2026-12-30T23:41:01.265Z'
 labels:
   - tooling
   - registration
 milestone: m-4
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-30T23:41:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -37,4 +46,8 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 2026-12-30 18:43 Robert Q10=A/Q11=A (DM 1587903615111008337): migration + daily cleanup + dashboard release after green; Remote Telemetry stays outside.
 
 2026-12-30 22:55 Q25 = A (Robert, DM 1587967144509833379): his yes is for the RULE, not for fixed numbers. Every gateway that registers again on 2.0.2 replaces its old rows; old pre-2.0.2 rows get removal date 2027-02-01; daily cleanup; Remote Telemetry is always excluded. No new count question per action. Current state 59 old rows / 25 gateways / 2 of 2.0.2 is context, not a new question.
+
+2026-12-31 00:41 Claude-dashboard-builder: picked up. Built in the same commits as TASK-3963 (OTGW-dashboard e456387 + 2594721): scripts/registrations_backfill_expires.py only looks by default, refuses when the counts differ from the ones given, and can be undone until 1 February 2027.
+- Read-only count 2026-12-30 22:48Z: 59 old rows of 25 gateways, 2 rows of 2.0.2. The fill has not run; both ACs stay open.
+- No mutants on this script yet. Review still to do.
 <!-- SECTION:NOTES:END -->

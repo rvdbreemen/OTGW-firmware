@@ -1,10 +1,15 @@
 ---
 id: TASK-3980
 title: 'Dashboard: fleet map full screen with a clear minimize button (and Esc)'
-status: To Do
-assignee: []
-created_date: '2026-12-30 19:29'
-updated_date: '2026-12-30T19:34:00Z'
+status: In Progress
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2026-12-30T19:29:00Z'
+updated_date: '2026-12-30T23:41:04Z'
+field_updated_at:
+  status: '2026-12-30T23:41:04.845Z'
+  assignee: '2026-12-30T23:41:04.845Z'
+  content: '2026-12-30T23:41:04.845Z'
 labels:
   - dashboard
   - webui
@@ -14,6 +19,10 @@ dependencies: []
 references:
   - TASK-3957
 priority: medium
+workflow_history:
+  - at: '2026-12-30T23:41:04Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -35,4 +44,9 @@ Robert's request 2026-12-30 (screenshot fleet map): the map view in the dashboar
 2026-12-30 19:34 Q17 = A (Robert): TASK-3980 (map full screen + minimize/back button) goes into the planned dashboard release when it is green/tested/reviewed; same release as the counting line and TASK-3957; publication after green/review. Built and tested after the 2.0.2 firmware priority.
 
 2026-12-30 19:34 (Robert, clarification): Q17/TASK-3980 is only for the DASHBOARD backend/frontend (OTGW-dashboard: map full screen + back button), NOT for the firmware and not for 2.0.2/2.0.3 firmware. Q17=A applies only to the dashboard release; no firmware change and no firmware release item. This firmware-backlog task is administration only.
+
+2026-12-31 00:41 Claude-dashboard-builder: picked up. OTGW-dashboard lane/claude-map-fullscreen on 9dff48d, built, NOT committed. A layer over the page with a button that is always visible (Full screen / Back to dashboard), and the full screen of the browser where it exists; Esc closes an open card first.
+- Written: 12 tests and 10 mutants. Only the light checks ran: node --test tests/test_mapzoom.js 7 of 7.
+- Not run yet: all Chrome tests and mutants. No screenshots yet. All ACs stay open.
+- Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
 <!-- SECTION:NOTES:END -->

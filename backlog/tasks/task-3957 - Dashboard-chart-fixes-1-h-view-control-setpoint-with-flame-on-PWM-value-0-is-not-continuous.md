@@ -3,15 +3,24 @@ id: TASK-3957
 title: >-
   Dashboard: chart fixes (1 h view control setpoint with flame on; PWM value 0
   is not continuous)
-status: To Do
-assignee: []
-created_date: '2026-12-30 13:41'
-updated_date: '2026-12-30T15:32:00Z'
+status: In Progress
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2026-12-30T13:41:00Z'
+updated_date: '2026-12-30T23:40:54Z'
+field_updated_at:
+  status: '2026-12-30T23:40:54.542Z'
+  assignee: '2026-12-30T23:40:54.542Z'
+  content: '2026-12-30T23:40:54.542Z'
 labels:
   - dashboard
   - tooling
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-30T23:40:54Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -34,4 +43,9 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 2026-12-30 16:31 Robert answered interactively 'Q3: C' on the dashboard testunit IDs: do nothing; 1341b21 is NOT pushed; the full testunit IDs stay in docs/DEPLOY-0.14.3.md and in the history; no history rewrite. If the repository is ever made public, sanitize the history first.
 
 30 dec 2026: geland op OTGW-dashboard origin/master, eec8a4d (backup) en 9dff48d (grafieken + merge). Niet live; live blijft 0.14.3. Nacontrole vond 4 volledige IDs van eigen testunits in docs/DEPLOY-0.14.3.md (commit 77de0ce). Besluit Robert (Q3: C): laten staan, ook in de geschiedenis, niet herschrijven. Wordt de repo ooit openbaar, dan eerst de geschiedenis saneren.
+
+2026-12-31 00:41 Claude-dashboard-builder: picked up, the second round of fixes from the review. OTGW-dashboard lane/claude-chart-fixes on 9dff48d, built, NOT committed.
+- AC1 is met only for the first round (9dff48d is on origin/master). Both ACs stay open for the second round.
+- Not run yet: the six Chrome modules, test_daily_field_report and 9 mutants. OMP-reviewer approves if these are green.
+- Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
 <!-- SECTION:NOTES:END -->

@@ -4,16 +4,25 @@ title: >-
   Registration records: add a registration date and a deletion date; pre-2.0.2
   records expire 2027-02-01, new ones registration date + 2 years (Remote
   Telemetry out of scope)
-status: To Do
-assignee: []
-created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T22:55:00Z'
+status: In Progress
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2026-12-30T14:22:00Z'
+updated_date: '2026-12-30T23:40:57Z'
+field_updated_at:
+  status: '2026-12-30T23:40:57.983Z'
+  assignee: '2026-12-30T23:40:57.983Z'
+  content: '2026-12-30T23:40:57.983Z'
 labels:
   - registration
   - tooling
 milestone: m-4
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-30T23:40:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -71,4 +80,10 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 19:34 Q17 = A (Robert): the dashboard release (TASK-3963/3974 counting line, TASK-3957, TASK-3980 map full screen) goes out after green/test/review.
 
 2026-12-30 22:55 Q25 = A (Robert, DM 1587967144509833379): his yes is for the RULE, not for fixed numbers. Every gateway that registers again on 2.0.2 replaces its old rows; old pre-2.0.2 rows get removal date 2027-02-01; daily cleanup; Remote Telemetry is always excluded. No new count question per action. Current state 59 old rows / 25 gateways / 2 of 2.0.2 is context, not a new question.
+
+2026-12-31 00:41 Claude-dashboard-builder: picked up. Built in OTGW-dashboard e456387 + 2594721, lane/claude-registrations-legacy on 9dff48d (local, not pushed, not live): hooks, migration, daily job and the counting rule.
+- Evidence: tests.test_pb_registrations 29 of 29 OK on a real PocketBase 0.43.1; 38 of 38 mutants red.
+- Not done: tests.test_frontend_registry (Chrome), the full suite, the review. No server change yet, so all ACs stay open.
+- Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
+- After green and review: hooks, migration and dashboard release, count, fill, count again (Q10, Q11, Q25).
 <!-- SECTION:NOTES:END -->
