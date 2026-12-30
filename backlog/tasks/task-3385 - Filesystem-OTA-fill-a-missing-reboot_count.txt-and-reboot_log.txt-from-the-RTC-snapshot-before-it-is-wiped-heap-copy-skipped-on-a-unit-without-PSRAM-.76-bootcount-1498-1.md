@@ -8,7 +8,7 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-30T15:26:00Z'
+updated_date: '2026-12-30T15:28:00Z'
 labels:
   - firmware
 milestone: m-4
@@ -66,4 +66,6 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 2026-12-30 16:24 Robert chose A on AC1: no .76 capture required, use the already recorded cause (field 10 Dec, .63 21 Dec, largest block 8180); proof via AC3 host test and AC4 bench. Remaining risk: on units without PSRAM, with too little heap before the fix, the counter/log can still be lost.
 
 2026-12-30 16:26 correction to the AC1 waiver ground (Claude-dev-2): the cause line (largest block 8180) was recorded twice, but on units WITH PSRAM (.63 certain, field unit probably; both before TASK-3508); on a unit without PSRAM the line was never recorded. On .76 on 10 Dec only the effect was seen (counter 1498->1); the capture of 30 Dec had largest block 63476 B and lost nothing. Advice stays A (the gap in the code is shown; AC3 host test covers that path; low heap on .76 is probable, not proven). The coordinator puts this to Robert as Q2; AC1 text/waiver waits for his answer.
+
+2026-12-30 16:28 Robert answered interactively 'Q2: A' on the corrected ground: AC1 stays A (adjusted/waived) with the corrected ground (cause line recorded only on PSRAM units: .63 certain, field unit probably, before TASK-3508; never on non-PSRAM; .76 showed only the effect); proof via AC3 host test + AC4 bench; remaining risk in the waiver.
 <!-- SECTION:NOTES:END -->
