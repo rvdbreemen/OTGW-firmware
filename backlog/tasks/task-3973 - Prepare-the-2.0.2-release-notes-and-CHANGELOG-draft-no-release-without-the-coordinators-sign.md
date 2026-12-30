@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30T16:09:00Z'
-updated_date: '2026-12-30T19:03:00Z'
+updated_date: '2026-12-30T19:05:00Z'
 labels:
   - release
   - docs
@@ -48,4 +48,6 @@ Prepare 2.0.2 release documentation: CHANGELOG [2.0.2] section and docs/releases
 2026-12-30 19:00 Claude-dev-2: production commit prepared in wt-claude-release-202 (lane/release-2.0.2 from release/2.x 758d44b69 as a merge commit, like 2.0.1). Release notes + CHANGELOG on dev (e2b10f93e) are final for that: 2.0.2 header, type assessment PATCH, Q14 0,3 C, TASK-3385, TASK-3950 step 4, TASK-3799, registration retention, DIYLESS USB-only, unrun-test honesty note. Ready for the merge once TASK-3945/3948 are on dev.
 
 2026-12-30 19:02 final release texts per Claude-dev-2: README to 2.0.2 (title, current stable, What's New, release notes row); Not verified lines completed (TASK-3945/3948 simulations, no field signal yet; 176 test files selection, 162 unrun); internal section removed except PATCH assessment; API line for TASK-3955 statistics added. Q13/Q14 included. Q16 not received by OMP-Docs yet.
+
+2026-12-30 19:05 corrected the test-count line: 162 of 210 (Claude-dev: 176 was only the remainder list; 210 is the selection). The final count comes after the TASK-3948 round, around 21:00, and is updated before the production commit. Q16 (ADR-389 text) does not touch 2.0.2 and does not block the production commit.
 <!-- SECTION:NOTES:END -->
