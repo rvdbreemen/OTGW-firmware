@@ -1273,7 +1273,7 @@
     "pin_not_set": "nenastaveno",
     "help_unavailable": "Nápověda není dostupná.",
     "help": {
-      "remotetelemetry": "Ve výchozím stavu vypnuto; volíte v dialogu. Zapnuto: brána posílá šifrovaný diagnostický záznam na NAS u autora doma, přes Cloudflare. U textů se posílá jen to, zda jsou vyplněné. Smaže se po 30 dnech, na žádost do 7 dnů. Podrobnosti: Nastavení / Systém / Vzdálená telemetrie.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Jmenovitý příkon plynu v kW. Zapne odhad spotřeby plynu a omezí ho (0 = vypnuto)",
       "satmanufacturer": "Zjišťuje se automaticky z kotle; zvolte Immergas výslovně pro zapnutí jeho modulačního příkazu TP=11:12",
       "satsource": "Zdroj tepla: auto (plynový kotel), plynový kotel, tepelné čerpadlo nebo hybrid. Nastavuje časování cyklů; tepelná čerpadla nikdy nedostanou modulaci 0. Tepelné čerpadlo on/off, 3h cyklus (experimentální): Experimentální. Jen pro tepelná čerpadla on/off s velkou tepelnou setrvačností (podlahové vytápění nebo akumulační nádrž). Dlouhé běhy až 3 hodiny.",

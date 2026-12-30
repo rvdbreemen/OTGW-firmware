@@ -1273,7 +1273,7 @@
     "pin_not_set": "inte inställd",
     "help_unavailable": "Hjälp ej tillgänglig.",
     "help": {
-      "remotetelemetry": "Standard av; du väljer i en dialogruta. På: gatewayen skickar en diagnosinspelning, krypterad, till en NAS hemma hos utvecklaren, via Cloudflare. För texter skickas bara om de är ifyllda eller tomma. Raderas efter 30 dagar, eller inom 7 på begäran. Detaljer: Inställningar / System / Fjärrtelemetri.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Tillförd gaseffekt i kW. Aktiverar gasuppskattningen och begränsar den (0 = av)",
       "satmanufacturer": "Identifieras automatiskt från pannan; välj Immergas uttryckligen för att aktivera dess TP=11:12-moduleringskommando",
       "satsource": "Värmekälla: auto (gaspanna), gaspanna, värmepump eller hybrid. Ställer in cykeltider; värmepumpar får aldrig modulering 0. Till/från-värmepump, 3 h cykel (experimentell): Experimentell. Endast för till/från-värmepumpar med stor termisk massa (golvvärme eller bufferttank). Långa körningar på upp till 3 timmar.",
@@ -1397,7 +1397,7 @@
       "satmaxconsumption": "Pannans gasförbrukning i m3/h vid full modulering, 0 till 8. sat/consumption kräver att både min och max är över 0.",
       "satafterstop": "Experimentellt. Hur SAT fortsätter efter ett värmestopp som pausade PWM: vidare i PWM efter av-tiden (standard) eller start i kontinuerligt läge. Gäller varje stopp: inget värmebehov, stängda ventiler, sommar, pannfel, saknad temperatur eller förlorad OpenTherm.",
       "satcyclesperhour": "PWM-cykel för gaspannor i minuter: 20 (3 cykler per timme, standard) eller 15 (4 cykler per timme). Bestämmer även gränsen för starter per timme för hybrider. Värmepumpar och hybrider får sin PWM-period från värmepumpscykeln.",
-      "satvalveoffset": "Ventilförskjutning, -1 till 1. Sparas och publiceras; regleringen använder den inte.",
+      "satvalveoffset": "Ventiloffset, -1 till 1. Sparas och publiceras; regleringen använder den inte.",
       "satsensormaxage": "Sekunder som en innetemperatur via MQTT eller REST är giltig, 60 till 86400. Standard 300 (5 minuter). Låt din sensor upprepa sitt värde, till exempel varje minut.",
       "saterrormon": "Publiceras som sat/error_monitoring. Har i dag ingen annan effekt.",
       "satsolarfreezeint": "Avsett att frysa PID-integralen under solvärmetillskott. Firmwaren fryser den oavsett.",

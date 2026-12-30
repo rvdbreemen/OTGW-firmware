@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@claude-docs'
 created_date: '2026-12-30T20:44:00Z'
-updated_date: '2026-12-30T23:35:04Z'
+updated_date: '2026-12-30T23:41:19Z'
 field_updated_at:
-  status: '2026-12-30T23:35:04.696Z'
-  content: '2026-12-30T23:35:04.696Z'
+  status: '2026-12-30T23:40:56.813Z'
+  content: '2026-12-30T23:41:19.940Z'
 labels:
   - i18n
   - webui
@@ -18,10 +18,12 @@ milestone: 2.0.3
 dependencies: []
 priority: medium
 workflow_history:
-  - at: '2026-12-30T23:35:04Z'
+  - at: '2026-12-30T23:40:56Z'
     from: To Do
     status: In Review
     checked: {ac: [1, 2]}
+  - at: '2026-12-30T23:41:19Z'
+    unchecked: {ac: [1]}
 ---
 
 ## Description
@@ -32,7 +34,7 @@ From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them).
+- [ ] #1 The 171 missing settings.help.* texts exist in the 17 new languages (no English fallback for them).
 - [x] #2 A test turns red when a pack misses a settings.help key that nl has; i18n tests green.
 <!-- AC:END -->
 
@@ -43,6 +45,8 @@ From Claude-webui's translation facts for the 2.0.2 release notes (2026-12-30): 
 
 2026-12-30 20:44 OMP-Coordinator: assigned to Claude-docs (later, not now; first the 2.0.2 reset). Release notes of the new production commit: (1) limitations line 'In the 17 new languages, 171 help texts on the Settings page are not translated yet and show in English.'; (2) 'No native speaker has reviewed the 17 new language packs. They are machine translated; 14 of them, including sk and ga, were then corrected by an AI model (TASK-3934). es, pt and da did not get that full second review.'
 
+2026-12-31 00:37 Claude-docs has TASK-3985 on 9a235f1fb (171 help texts, 17 languages; review running). A follow-up commit comes with 5 word differences + 4 nl/de/el/it remote telemetry help texts; these texts are not in a firmware build and land only after review + Robert's explicit gh-pages yes (separate gh-pages publication, NOT firmware 2.0.6).
+
 2026-12-31 Claude-docs, AC1: 171 settings.help texts written in each of the 17 packs (es pt da sv fi cs sk sl hr hu ro bg et lv lt mt ga; 2907 texts). Compared with the base 42a43f097: each pack gains exactly these 171 keys in the order of nl, no other text changed. Machine written by an AI model; five AI readers read all 171 lines of every language next to the English and 155 texts were corrected, plus 12 more by the author. No native speaker has read them; the label 'machine translated, not reviewed' stays.
 
 AC2: tests/webui/settings-help-pack-keys-2927.test.mjs now runs over every pack of i18n/packs.json (was nl de el it) and checks that every pack file is in that list. Red before the texts: 43 tests, 17 fail, exactly the 17 languages. Red again with one key removed from lv. Green now: 43/43. Also green: i18n-remote-packs-3566 18/18, i18n-lang 6/6, i18n-placeholders 2/2, i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-el-review-3047 4/4, i18n-telemetry-consent-sync 64/64, settings-help-translated-2927 4/4, settings-help 30/30, sat-settings-i18n-3284 5/5, onboarding-sat-i18n-3282 5/5, test_remote_telemetry_help_matches_dialog, test_board_name_3839; evaluate.py --quick 0 failed.
@@ -50,4 +54,10 @@ AC2: tests/webui/settings-help-pack-keys-2927.test.mjs now runs over every pack 
 Found on the way: i18nSafeRemotePack() in v2.js drops a settings.help text with a double quote, < > or &, and English shows without a word. The first version of the texts had that in remotetelemetry (menu path with >) and in es pt da also in ethipaddress and satexternaltemp; i18n-remote-packs-3566 caught it. The menu path is written with / now. Still open, outside this task: in nl de el it the text of remotetelemetry is the English one.
 
 Not verified: no look at a page or device with these packs; no native-speaker review. The packs come from GitHub Pages, so users see the texts only after a gh-pages publication, which needs Robert's own yes. Next: OMP review, landing by OMP-Docs.
+
+2026-12-31 Claude-docs, follow-up: AC1 opened again. 170 of the 171 texts are translated in the 17 packs. The 171st, settings.help.remotetelemetry, is English again in all 21 packs: ADR-302 decision 9 and ADR-309 keep the telemetry consent text English until Robert approves translations, and tests/test_remote_telemetry_help_matches_dialog.py applies that to this help text. Commit 9a235f1fb had it translated in the 17 packs without that approval; the test did not see it because it read only nl de el it. It now reads every pack: red on the packs of 9a235f1fb (the 17 languages), green now.
+
+So the 4 nl/de/el/it texts are not translated either; the note above that calls the English text open work was wrong. To close AC1 Robert decides: approve translated versions of this one text (17 drafts are in 9a235f1fb, the 4 for nl de el it are still to be written), or keep it English and change AC1 to 170 texts. An agent's go-ahead is not enough for this.
+
+Five words now match the labels: satvalveoffset in da and sv, satdhwcapacity in da sl hr. Rerun after the change: the 12 i18n and help tests listed under AC2, test_board_name_3839, test_remote_telemetry_consent_wiring, test_remote_telemetry_settings_switch_consent green; evaluate.py --quick 0 failed. Still not verified: no native speaker, not seen on a page or device.
 <!-- SECTION:NOTES:END -->

@@ -1273,7 +1273,7 @@
     "pin_not_set": "nije postavljeno",
     "help_unavailable": "Pomoć nije dostupna.",
     "help": {
-      "remotetelemetry": "Zadano isključeno; birate u dijalogu. Uključeno: gateway šalje šifriranu dijagnostičku snimku na NAS u domu autora, putem Cloudflarea. Za tekstove se šalje samo jesu li ispunjeni. Briše se nakon 30 dana, na zahtjev unutar 7 dana. Što se šalje: Postavke / Sustav / Daljinska telemetrija.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Ulazna snaga plina u kW. Omogućuje procjenu potrošnje plina i ograničava je (0 = isključeno)",
       "satmanufacturer": "Automatski se otkriva iz kotla; odaberite Immergas izričito za omogućavanje njegove TP=11:12 naredbe modulacije",
       "satsource": "Izvor topline: auto (plinski kotao), plinski kotao, dizalica topline ili hibrid. Određuje trajanje ciklusa; dizalice topline nikad ne dobivaju modulaciju 0. On/off dizalica topline, ciklus 3 h (eksperimentalno): Eksperimentalno. Samo za on/off dizalice topline s velikom toplinskom masom (podno grijanje ili akumulacijski spremnik). Duga razdoblja rada, do 3 sata.",
@@ -1406,7 +1406,7 @@
       "satpwmswitchmargin": "Ako je polaz 60 s iznad PID zadane vrijednosti plus ove granice, SAT prelazi iz neprekidnog načina u PWM; ista granica određuje računa li se završeni ciklus grijanja kao prekoračenje. 0,5 do 5 °C, zadano 3,0 (kao referentni SAT).",
       "satboilercapacity": "Najveći toplinski učin kotla u kW, 1 do 100. Koristi se samo ako ga kotao ne javlja; javljeni maksimum (MsgID 15) ima prednost i sprema se ovdje. 24 (zadano) računa se kao neispunjeno.",
       "satboilerminpower": "Toplinski učin u kW na najnižem stupnju izgaranja, 0 do 100. Koristi se samo ako ga kotao ne javlja; javljeni minimum (MsgID 15) ima prednost i sprema se ovdje. 0 = nepoznato: 20 % maksimuma. Dok gori plamen, snaga = minimum + modulacija x (maksimum - minimum).",
-      "satdhwcapacity": "Toplinski učin u kW dok se grije topla voda. 0 koristi učin kotla.",
+      "satdhwcapacity": "Toplinski učin u kW dok se grije topla voda. 0 koristi snagu kotla.",
       "satthermalcoeff": "Koeficijent toplinskog pada (0,005 do 0,3). SAT ga uči sam; obično ga ne dirajte.",
       "satpresetcomfort": "Željena temperatura predloška Udobnost, 15 do 28 °C. Zadano 21.",
       "satpreseteco": "Željena temperatura predloška Eko, 10 do 22 °C. Zadano 18.",

@@ -1273,7 +1273,7 @@
     "pin_not_set": "nesetat",
     "help_unavailable": "Ajutor indisponibil.",
     "help": {
-      "remotetelemetry": "Implicit oprit; alegeți într-un dialog. Pornit: gateway-ul trimite o înregistrare de diagnostic criptată la un NAS din casa creatorului, prin Cloudflare. Pentru texte se trimite doar dacă sunt setate. Ștearsă după 30 de zile, sau în 7 la cerere. Detalii: Setări / Sistem / Telemetrie la distanță.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Putere consumată (gaz) în kW. Activează estimarea consumului de gaz și o plafonează (0 = oprit)",
       "satmanufacturer": "Se detectează automat de la centrală; alegeți explicit Immergas pentru a activa comanda sa de modulare TP=11:12",
       "satsource": "Sursă de căldură: auto (centrală pe gaz), centrală pe gaz, pompă de căldură sau hibrid. Setează temporizarea ciclului; pompele de căldură nu primesc niciodată modulare 0. Pompă de căldură on/off, ciclu de 3 h (experimental): Experimental. Doar pentru pompe de căldură on/off cu masă termică mare (încălzire în pardoseală sau rezervor tampon). Funcționări lungi de până la 3 ore.",

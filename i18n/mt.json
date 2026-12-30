@@ -1273,7 +1273,7 @@
     "pin_not_set": "mhux issettjat",
     "help_unavailable": "Għajnuna mhux disponibbli.",
     "help": {
-      "remotetelemetry": "Default: mitfi; tagħżel fi djalogu. Mixgħul: il-gateway jibgħat reġistrazzjoni dijanjostika kriptata lil NAS fid-dar tal-awtur, via Cloudflare. Tat-testi jibgħat biss jekk humiex mimlija. Titħassar wara 30 jum, jew fi 7 jekk titlob. Dettalji: Settings / Sistema / Telemetrija mill-bogħod.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Input tal-gass f'kW. Jippermetti l-istima tal-gass u jillimitaha (0 = mitfi)",
       "satmanufacturer": "Jiskopri awtomatikament mill-bojler; agħżel Immergas b'mod espliċitu biex tippermetti l-kmand tal-modulazzjoni TP=11:12 tiegħu",
       "satsource": "Sors tas-sħana: awtomatiku (bojler tal-gass), bojler tal-gass, pompa tas-sħana jew ibridu. Jissettja l-ħin taċ-ċiklu; il-pompi tas-sħana qatt ma jieħdu modulazzjoni 0. Pompa tas-sħana on/off, ċiklu ta' 3 h (sperimentali): Sperimentali. Biss għal pompi tas-sħana on/off b'massa termali kbira (tisħin taħt l-art jew tank tal-buffer). Perjodi twal ta' tħaddim sa 3 sigħat.",

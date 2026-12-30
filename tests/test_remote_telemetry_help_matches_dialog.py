@@ -3,7 +3,7 @@
 consent dialog says, because a help text that contradicts the consent text is a consent problem.
 
 Checked on the real files, no re-implementation:
-  * the help text in settingsHelp.h (the source of the gzipped asset) and its English copies in i18n/nl|de|el.json
+  * the help text in settingsHelp.h (the source of the gzipped asset) and its English copies in every i18n/<lang>.json
     (ADR-302 decision 9) are one and the same string;
   * where the data goes: the dialog says "a NAS at the maker's home"; the help may not say "in the Netherlands";
   * how long: the retention (30 days) and the deletion on request (7 days) are the numbers of the dialog;
@@ -80,19 +80,27 @@ class HelpMatchesDialog(unittest.TestCase):
         self.assertIn("you choose in a dialog", self.help)
 
     def test_the_i18n_copies_are_the_same_string(self):
-        for lang in ("nl", "de", "el", "it"):
+        # Every pack, not only nl/de/el/it (TASK-3985): the text stays English until Robert approves translations.
+        langs = sorted(p.stem for p in I18N.glob("*.json") if p.name != "packs.json")
+        self.assertLessEqual({"nl", "de", "el", "it"}, set(langs))
+        wrong = []
+        for lang in langs:
             pack = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
             found = []
 
             def walk(node):
                 if isinstance(node, dict):
                     for k, v in node.items():
-                        if k == "remotetelemetry" and isinstance(v, str) and v.startswith("Off by default"):
+                        if k == "help" and isinstance(v, dict) and "remotetelemetry" in v:
+                            found.append(v["remotetelemetry"])
+                        elif k == "remotetelemetry" and isinstance(v, str) and v.startswith("Off by default"):
                             found.append(v)
                         else:
                             walk(v)
             walk(pack)
-            self.assertEqual(found, [self.help], lang)
+            if found != [self.help]:
+                wrong.append(lang)
+        self.assertEqual(wrong, [])
 
 
 if __name__ == "__main__":

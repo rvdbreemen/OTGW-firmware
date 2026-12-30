@@ -1273,7 +1273,7 @@
     "pin_not_set": "määramata",
     "help_unavailable": "Abi pole saadaval.",
     "help": {
-      "remotetelemetry": "Vaikimisi väljas; valite dialoogis. Sees: lüüs saadab krüptitud diagnostikasalvestise Cloudflare'i kaudu autori kodus asuvasse NAS-i. Tekstide kohta saadetakse ainult see, kas need on täidetud. Kustutatakse 30 päeva pärast, soovi korral 7 päeva jooksul. Täpsemalt: Seaded / Süsteem / Kaugtelemeetria.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "kW gaasisisend. Lubab gaasihinnangu ja piirab seda (0 = väljas)",
       "satmanufacturer": "Tuvastab automaatselt katla järgi; vali Immergas eraldi, et lubada selle TP=11:12 modulatsioonikäsk",
       "satsource": "Soojusallikas: auto (gaasikatel), gaasikatel, soojuspump või hübriid. Määrab tsükli ajastuse; soojuspumbad ei saa kunagi modulatsiooni 0. On/off-soojuspump, 3 h tsükkel (katseline): Katseline. Ainult suure soojusmassiga (põrandaküte või puhvermahuti) on/off-soojuspumpadele. Pikad töötsüklid kuni 3 tundi.",

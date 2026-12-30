@@ -1273,7 +1273,7 @@
     "pin_not_set": "gan socrú",
     "help_unavailable": "Níl cabhair ar fáil.",
     "help": {
-      "remotetelemetry": "As de réir réamhshocraithe; roghnaíonn tú i ndialóg. Ar siúl: seolann an gateway taifeadadh diagnóiseach criptithe chuig NAS i dteach an údair, trí Cloudflare. I gcás téacs, ní sheoltar ach an bhfuil sé líonta. Scriostar é tar éis 30 lá, nó 7 má iarrtar. Socruithe / Córas / Teiliméadracht chianda.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Ionchur gáis i kW. Cumasaíonn sé an meastachán gáis agus cuireann teorainn leis (0 = as)",
       "satmanufacturer": "Aimsíonn Uathoibríoch é ón gcoire; roghnaigh Immergas go sainráite chun a ordú modhnaithe TP=11:12 a chumasú",
       "satsource": "Foinse teasa: uathoibríoch (coire gáis), coire gáis, teaschaidéal nó hibrideach. Socraíonn sé uainiú na dtimthriallta; ní fhaigheann teaschaidéil modhnú 0 riamh. Teaschaidéal ar/as, timthriall 3 h (turgnamhach): Turgnamhach. Do theaschaidéil ar/as le mais theirmeach mhór amháin (téamh faoin urlár nó umar maoláin). Tréimhsí oibre fada, suas le 3 huaire an chloig.",

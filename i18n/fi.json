@@ -1273,7 +1273,7 @@
     "pin_not_set": "ei asetettu",
     "help_unavailable": "Ohje ei saatavilla.",
     "help": {
-      "remotetelemetry": "Oletus pois; valitset ikkunassa. Päällä: yhdyskäytävä lähettää salatun diagnostiikkatallenteen tekijän kotona olevalle NAS-palvelimelle Cloudflaren kautta. Teksteistä lähetetään vain, onko ne asetettu. Poisto 30 päivän kuluttua, pyynnöstä 7 päivässä. Lisää: Asetukset / Järjestelmä / Etätelemetria.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Kaasun ottoteho (kW). Ottaa kaasuarvion käyttöön ja rajoittaa sitä (0 = pois)",
       "satmanufacturer": "Tunnistetaan automaattisesti kattilasta; valitse Immergas erikseen, jos haluat ottaa käyttöön sen TP=11:12-modulaatiokomennon",
       "satsource": "Lämmönlähde: automaattinen (kaasukattila), kaasukattila, lämpöpumppu tai hybridi. Asettaa jakson ajoituksen; lämpöpumput eivät koskaan saa modulaatiota 0. On/off-lämpöpumppu, 3 h jakso (kokeellinen): Kokeellinen. Vain on/off-lämpöpumpuille, joissa on suuri lämpömassa (lattialämmitys tai puskurivaraaja). Pitkät jaksot jopa 3 tuntia.",

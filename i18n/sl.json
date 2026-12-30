@@ -1273,7 +1273,7 @@
     "pin_not_set": "ni nastavljeno",
     "help_unavailable": "Pomoč ni na voljo.",
     "help": {
-      "remotetelemetry": "Privzeto izklopljeno; izberete v pogovornem oknu. Vklopljeno: gateway pošilja šifriran diagnostični zapis na NAS na avtorjevem domu, prek Cloudflare. Pri besedilih se pošlje le, ali so izpolnjena. Izbriše se po 30 dneh, na zahtevo v 7. Več: Nastavitve / Sistem / Oddaljena telemetrija.",
+      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
       "satboilerratedkw": "Vhodna moč plina v kW. Omogoči oceno porabe plina in jo omeji (0 = izklopljeno)",
       "satmanufacturer": "Samodejno zazna iz kotla; izberite Immergas izrecno, da omogočite njegov ukaz modulacije TP=11:12",
       "satsource": "Vir toplote: samodejno (plinski kotel), plinski kotel, toplotna črpalka ali hibrid. Nastavi čas cikla; toplotne črpalke nikoli ne dobijo modulacije 0. Toplotna črpalka on/off, 3-urni cikel (poskusno): Poskusno. Samo za toplotne črpalke on/off z veliko toplotno maso (talno ogrevanje ali hranilnik toplote). Dolga obdobja delovanja do 3 ure.",
@@ -1406,7 +1406,7 @@
       "satpwmswitchmargin": "Če je dvižni vod 60 s nad nastavljeno vrednostjo PID plus to mejo, SAT preklopi iz neprekinjenega načina na PWM; ista meja določa, ali se končan ogrevalni cikel šteje za prekoračitev. 0,5 do 5 °C, privzeto 3,0 (kot referenčni SAT).",
       "satboilercapacity": "Največja toplotna moč kotla v kW, 1 do 100. Uporabi se samo, če je kotel ne sporoči; sporočena največja vrednost (MsgID 15) ima prednost in se shrani sem. 24 (privzeto) šteje kot neizpolnjeno.",
       "satboilerminpower": "Toplotna moč v kW pri najnižji stopnji gorenja, 0 do 100. Uporabi se samo, če je kotel ne sporoči; sporočeni minimum (MsgID 15) ima prednost in se shrani sem. 0 = neznano: 20 % maksimuma. Med gorenjem velja: moč = minimum + modulacija x (maksimum - minimum).",
-      "satdhwcapacity": "Toplotna moč v kW med pripravo tople vode. 0 uporabi moč kotla.",
+      "satdhwcapacity": "Toplotna moč v kW med pripravo tople vode. 0 uporabi zmogljivost kotla.",
       "satthermalcoeff": "Koeficient toplotnega padca (0,005 do 0,3). SAT se ga nauči sam; običajno ga ne spreminjajte.",
       "satpresetcomfort": "Želena temperatura prednastavitve »Udobje«, 15 do 28 °C. Privzeto 21.",
       "satpreseteco": "Želena temperatura prednastavitve »Eko«, 10 do 22 °C. Privzeto 18.",
