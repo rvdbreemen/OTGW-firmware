@@ -7,14 +7,12 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-24T01:23:11Z'
-updated_date: '2026-12-30T15:14:00Z'
+updated_date: '2026-12-30T15:19:00Z'
 labels:
   - flash-size
   - build
 milestone: m-4
-dependencies:
-  - TASK-3797
-  - TASK-3749
+dependencies: []
 references:
   - OTGW-field-data/_builds/audit-777-flash/RANKED_LIST_2026-12-24.md
   - ADR-389
@@ -43,7 +41,7 @@ Two of our own lines go through the same Arduino log call and would disappear to
 - [ ] #5 IDF error lines (esp_log) and a panic text still show on USB.
 - [ ] #6 docs/hardware/combo-esp32-s3-pinout.md and the manual say what USB still shows.
 - [x] #7 ADR-389 is accepted by Robert before the push.
-- [ ] #8 The baseline of TASK-3797 is lowered in the same change.
+- [ ] #8 Deferred until TASK-3797 exists: the baseline of TASK-3797 is lowered in the same change (the growth limit does not exist yet; done when 3797 is built).
 - [ ] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 - [ ] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
@@ -61,4 +59,6 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.1.0 (large o
 2026-12-30 16:11: moved forward as the first flash-saving task straight after the TASK-3950 bench, before other firmware lanes like 3955/3945/3948/3968: the beta.7 image is 2372128 B and check_app_size fails above 98 % = 2376335 B, so only 4207 B remain; ADR-389 gives about 29 KB. TASK-3797 (check_flash_growth, ADR-390) stays 2.1.0 unless Robert says otherwise.
 
 2026-12-30 16:13: assignee Claude-dev-2. Dependencies 3797/3749 are no blocker: 3797 is the growth limit (does not exist yet; AC8 'lower the baseline' is adjusted or deferred until 3797 exists; AC11 evaluate-log_e-check can run); 3749 (WiFiManager debug, about 6 KB) stays separate on 2.1.0 unless Robert says otherwise. TASK-3799 may only LAND after the TASK-3950 bench step 2 on beta.10 has a PASS (otherwise the error line that TASK-3950 must prove disappears); the implementation and branch can start earlier.
+
+2026-12-30 16:18: formal dependencies 3797/3749 removed (3797 is the growth limit that does not exist yet; AC8 deferred; 3749 stays apart on 2.1.0). TASK-3799 may only land after the TASK-3950 bench step 2 gives PASS on beta.10.
 <!-- SECTION:NOTES:END -->
