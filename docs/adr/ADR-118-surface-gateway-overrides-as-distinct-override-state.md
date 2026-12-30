@@ -68,7 +68,7 @@ Introduce an additive, per-message-ID **override-state store** that records the 
 **Addition of 2026-12-25 (GH #737, PR #750): the answer also says whether the control changed.** A program that sends TT= or TC= can keep the wrong idea of the state when another program sends a command, or when the gateway restarts. `GET /api/v2/otgw/overrides` therefore has two more fields. The list `overrides` stays as it is.
 
 - `boot_id`: a random number, drawn once at each start of the gateway, as 8 hexadecimal digits.
-- `control_revision`: a counter in memory that starts at 0. It goes up for an accepted TT= or TC= command, a change of the gateway mode, a restart of the PIC, an accepted GW= command on the PIC, and GW=R on OT-Direct.
+- `control_revision`: a counter in memory that starts at 0. It goes up for an accepted TT= or TC= command, a change of the gateway mode, a restart of the PIC, an accepted GW= command on the PIC, GW=R on OT-Direct, and, since 2.0.0-beta.1028, when the thermostat ends a TT= or TC=. The OTGW32 decides that end itself. On the Original OTGW the PIC decides it and does not report it, so the gateway follows the messages between the thermostat and the PIC; it can then count once too often, and with PS=1 it does not see another setpoint on the thermostat.
 
 A program compares both fields with the last answer. When one of them differs, it reads the state again. The counter does not say who sent a command, or that the boiler or the PIC has carried it out. On the PIC a command counts when it goes into the queue, so the program checks again after a few seconds.
 
