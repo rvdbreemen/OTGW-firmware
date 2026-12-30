@@ -33,7 +33,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - TASK-3950 step 4 (with a thermostat connected) is not tested.
 - TASK-3945 AC4 (bench on an Original OTGW with a thermostat that stops sending MsgID 1) is not done; no waiver; the task stays open.
 - Known limit (follow-up TASK-3979, after 2.0.2): after a frost-guard band pause with option A the next control tick restores the asked setpoint; if the thermostat stops sending MsgID 1 exactly then, the boiler can stay at 10 degrees.
-- TASK-3385 is proven with a host test; the loss itself was not reproduced on a unit.
+- TASK-3385: the bench on .76 and .63 confirms the handover and that the old log lines are kept (15/15, RTC snapshot); the low-heap path itself was not reproduced (the memory path ran, no low-heap line).
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
 - Of our selection of 212 SAT, OpenTherm and settings test files, 63 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check. 19 of the 63 also ran with TASK-3948 included.
 
