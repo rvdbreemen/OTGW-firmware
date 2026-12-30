@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 20:00'
-updated_date: '2026-12-30T20:11:00Z'
+updated_date: '2026-12-30T20:12:00Z'
 labels:
   - sat
   - logging
@@ -52,4 +52,6 @@ Robert (2026-12-30): apply the override visibility change in 1.8.x and 2.x firmw
 2026-12-30 20:09 Claude-architect writes a Proposed ADR amending ADR-118 point 2 (the override list always keeps the value filled in by the gateway; 56/57). Include: (a) point 3 only with !bLocalAnswer && !bReplayed and a fixed MsgID list with proven PIC origin (27 proven; 56/57 read first; test OTGW32 master cache answer); (b) the 56/57 behaviour change only after ADR acceptance (Robert's yes), in a separate commit; the test may be added now.
 
 2026-12-30 20:11 scope clarification (Coordinator/Claude-dev, Robert agreed): the override list also feeds the <label>/override topics (MQTT/HA override sensors); that they appear after closing the list for users without an outside sensor is desired and fits ADR-118. 'MQTT/HA/SAT untouched' from Q19 applies to the MAIN values; the override top ics may appear.
+
+2026-12-30 20:12 Q20 to Robert (separate): whether closing the override list may also fill the <label>/override topics on MQTT/HA. Until Q20=A, keep the override-list extension/extra MQTT override publication in a separate commit; the log line and star can be built already. 56/57 separate after the ADR.
 <!-- SECTION:NOTES:END -->
