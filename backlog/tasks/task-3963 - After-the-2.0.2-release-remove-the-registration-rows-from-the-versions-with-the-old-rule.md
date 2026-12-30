@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T16:27:00Z'
+updated_date: '2026-12-30T16:30:00Z'
 labels:
   - registration
   - tooling
@@ -51,4 +51,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 16:25 Robert concretized the policy: give every registration record in the backend a registration date and a deletion date. All existing registrations from before 2.0.2: deletion date 2027-02-01. All new registrations: deletion date = registration date + 2 years (24 months); a new clean registration of a gateway updates the record/date to registration date + 2 years. An automatic cleanup task removes records whose deletion date has passed. Remote Telemetry stays fully outside this policy. No 3-release or 1-month counter: only these dates. Execution/migration after the 2.0.2 release and with coordinator/Robert check on counts.
 
 2026-12-30 16:26 Robert confirmed the concrete execution for TASK-3963: daily automatic check that removes expired registrations (deletion date < today) and logs it; Remote Telemetry always fully out of scope (devices/batches/telemetry never deleted); build it in the registration API/backend and test it (old/new/expired/re-registration/telemetry untouched); prepare the migration; actual execution/migration only after the 2.0.2 release with coordinator/Robert check on counts.
+
+2026-12-30 16:29 Robert: the registration API never trusts dates from the unit; the backend sets registration date and deletion date server-side. New registrations are recognized because registration date and deletion date are missing: the backend fills registration date = now and deletion date = now + 2 years. A clean re-registration of an existing gateway also updates the dates to now/+2 years. One-time backfill for existing records: TASK-3974 (registration date from the existing record created/first-seen; deletion date 2027-02-01; Remote Telemetry out).
 <!-- SECTION:NOTES:END -->
