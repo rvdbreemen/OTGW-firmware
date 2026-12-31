@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T11:43:00Z'
+updated_date: '2026-12-31T19:21:00Z'
 labels:
   - webui
   - ux
@@ -69,4 +69,6 @@ UI work: updateStats() in v2.js reads the value after '>' and must also read '*'
 - Still to do: the tile of the outside temperature takes the last frame, so it can still jump between the boiler and the override; then the Override label, the panel and AC1 to AC4.
 
 2026-12-31 11:42 milestone 2.0.4 (was 2.0.3).
+
+2026-12-31 19:20 landing notes (Claude-webui2, _comms handoff otgw-webui2-landing-2.0.4.md): stack lane/claude-204 6a531d989 (3e6164b4e TASK-3976 beta.2, 7e6573633 TASK-3992 beta.3, 09227d2ef 18 texts, dfef9516b Spanish, 6a531d989 TASK-4006 beta.4); merge-tree clean on dev 55f62de4a. BEFORE landing: AC3 red run on old page (_evidence/task-3976-panel/old-data) missing from lijst-204.txt (VERWACHTING.md: run separately). AC1 says 'every override value', built only numeric values (Q12, Robert via OMP-Coordinator): AC text or note with his words needed before tick.
 <!-- SECTION:NOTES:END -->

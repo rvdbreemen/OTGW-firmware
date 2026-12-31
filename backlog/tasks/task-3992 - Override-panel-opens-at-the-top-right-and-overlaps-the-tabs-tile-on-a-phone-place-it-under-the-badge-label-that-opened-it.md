@@ -8,21 +8,20 @@ assignee:
   - '@claude-webui'
   - '@claude-ux-designer'
 created_date: '2026-12-31T06:11:00Z'
-updated_date: '2026-12-31T06:39:43Z'
-field_updated_at:
-  status: '2026-12-31T06:37:14.695Z'
-  content: '2026-12-31T06:39:43.560Z'
+updated_date: '2026-12-31T19:21:00Z'
 labels:
   - ux
 milestone: 2.0.4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-31T06:37:14.695Z'
+  content: '2026-12-31T06:39:43.560Z'
 workflow_history:
   - at: '2026-12-31T06:37:14Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -42,4 +41,6 @@ From OMP-Coordinator 2026-12-31 (dashboard/webui observation). The override pane
 2026-12-31 07:35 Claude-webui picks this up (assigned by OMP-Coordinator). Plan: the panel gets its place from the badge or label that opened it: right under it, inside the page at 375 px, above it when there is no room below, and it scrolls along with the page. The code builds on part 2 of TASK-3976 (one click handler that knows the opener), so it lands after that. Claude-ux-designer writes the specification.
 
 Design by Claude-ux-designer (2026-12-31): OTGW-field-data/_comms/ux/task3992-panel-plaats-2026-12-31/SPEC.md. AC1 is read as: below, unless there is no room; then above, never over the value it is about. AC2, the tile: the tile of that value. Another part of the page under a floating panel cannot be avoided.
+
+2026-12-31 19:20 landing notes: commit 7e6573633 (beta.3) in stack 6a531d989; AC3 before/after images in the task note, send images to Claude-ux-designer; ACs still open on dev until block 1 green.
 <!-- SECTION:NOTES:END -->
