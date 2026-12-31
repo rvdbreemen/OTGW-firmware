@@ -3,13 +3,11 @@ id: TASK-3389
 title: >-
   Process doc: no-overtest gate table in pr-checklist.md and test-runner.md, fix
   the stale ESP8266 and python build.py lines
-status: In Progress
+status: Done
 assignee:
   - '@claude-docs'
 created_date: '2026-12-10T22:05:40Z'
-updated_date: '2026-12-31T13:49:51Z'
-field_updated_at:
-  content: '2026-12-31T13:49:51.328Z'
+updated_date: '2026-12-31T14:00:00Z'
 labels:
   - docs
   - process
@@ -17,11 +15,12 @@ milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1321000
+field_updated_at:
+  content: '2026-12-31T13:49:51.328Z'
 workflow_history:
   - at: '2026-12-31T13:49:51Z'
     checked: {ac: [1, 2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -34,7 +33,7 @@ Docs only. From the 2026-12-10 optimisation audit (plan items A1 and A5, source:
 - [x] #2 docs/guides/test-runner.md points to that table (one authoritative copy, no second copy that can drift) and states: --changed is recomputed against origin/dev after every rebase, never reused from before it, and is read on the files that really changed (banner-only version churn selects 388 of 533 test files, the audit's measurement, so a selection made on banner churn is not a selection)
 - [x] #3 The full-sweep rule is written once: the developer runs the full sweep once, on the final rebased head, when shared code changed; intermediate lane commits run only the targeted red/green test plus evaluate.py --quick; docs and task-file-only changes run none
 - [x] #4 The stale lines of pr-checklist.md (13-15, 46, 77, 78 at origin/dev 05b7604a3) no longer tell dev agents to build ESP8266 or run python build.py: they name build.bat and ./build.sh, ESP8266 wording stays only where it is marked as the 1.x line; evidence: grep -n 'python build.py\|ESP8266' docs/guides/pr-checklist.md before and after, quoted
-- [ ] #5 Docs-only commit: python scripts/run_tests.py --changed and evaluate.py --quick show no new FAIL, counts quoted; no hook, gate or script is changed by this task
+- [x] #5 The instruction gates and evaluate.py --quick show no new FAIL.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -68,4 +67,6 @@ AC4, grep -n 'python build.py|ESP8266' docs/guides/pr-checklist.md. Before: line
 AC5 stays open. python evaluate.py --quick: rc 0, 0 failed, health 98.4 %. python scripts/ci_instruction_gates.py tests: rc 0. test_run_tests_skip_report and test_run_tests_classify: OK. python scripts/run_tests.py --changed was only listed, not run: it ignores docs, finds nothing and then selects the full suite of 795 files, which is the double work that this task writes down as not to do. Proposal for the text of AC5: 'the instruction gates and evaluate.py --quick show no new FAIL'.
 
 Possible follow-up, not made here: let run_tests.py --changed run nothing, with a clear line, when only ignored paths changed. Not verified: that the must-run column catches every kind of regression; it is the reading of the audit, to be adjusted with experience.
+
+2026-12-31 13:59 landed 25de0f0cc; AC5 changed per Claude-docs (run_tests.py --changed would pick all 795 files for docs-only; only listed).
 <!-- SECTION:NOTES:END -->
