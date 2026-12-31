@@ -6,8 +6,8 @@
 
 An override is a value that the gateway puts on the OpenTherm bus in place of the real one, for example an outside temperature that you set with `OT=`.
 
-- **On the value itself.** The tile shows the override, with the label **Override**. Under it you see the real value when it is known and different, for example "measured 7.2°" or "thermostat asks 20.0°". This works for every value on Home that can be overridden, in all three views.
-- **On a phone** the overridden values come first in the row of values at the top. Tap one to see the details.
+- **On the value itself.** The tile shows the override, with the label **Override**. Under it you see the real value when it is known and different, for example "measured 7.2°" or "thermostat asks 20.0°". This works in all three views.
+- **On a phone**, the System view has the label in the row of values at the top, with the overridden values first. Tap one to see the details. The room setpoint and the modulation have no label there: tap the badge to see them.
 - **After an override.** When the gateway has not seen the override for 5 minutes, the normal value comes back, with a note such as "Override 10.7°, last seen 6 min ago".
 - **In plain words.** Click or tap the label, or the badge with the number of overrides, to see all active overrides. Each row says who gets the value: "Boiler gets ..." or "Thermostat sees ...".
 
@@ -20,10 +20,10 @@ An override is a value that the gateway puts on the OpenTherm bus in place of th
 
 This is about `flash_otgw.bat` and `flash_otgw.sh`. **The numbers in the menu have changed: the factory reset is now 4. It was 2.**
 
-1. **Update and keep my settings** (the default). The tool asks for the IP address of the gateway, saves the settings on your computer, updates, and puts them back. The gateway must be on your network. Before, this choice reset your settings.
+1. **Update and keep my settings** (the default). The tool asks for the IP address of the gateway, saves the settings on your computer, updates, and puts them back. The gateway must be on your network. Does it have a password? Then start the tool with `--password <password>`. Before, this choice reset your settings.
 2. **Update the firmware only.** Your settings stay. The web pages stay old until you repair them on the update page of the web UI.
 3. **Update the firmware and the web pages, and reset the settings.** The WiFi login stays. You must type `RESET`.
-4. **Factory reset.** This erases everything. The tool shows the USB port and the MAC address of the board first, and you must type `ERASE`. If it finds more than one board, it stops and asks you to choose one with `--port`.
+4. **Factory reset.** Choose this for a new board. It erases everything. The tool shows the USB port and the MAC address of the board first, and you must type `ERASE`. If it finds more than one board, it stops: unplug the other board, or choose one with `--port`.
 
 Do you use the tools in your own script?
 
@@ -33,11 +33,13 @@ Do you use the tools in your own script?
 
 `flash_esp.py` now asks you to type `RESET` before it writes an image that resets the settings. `--yes` skips that question.
 
+When writing over USB fails, the flash tools now show four things to try. The capture tool now offers to open the folder with the file to upload.
+
 ## Fixed
 
 - **An update over USB that stopped half way** can be finished. The tool tells you where your saved settings are. Remove the USB cable and all other power for 10 seconds, connect the gateway again, and run the tool again from the same folder with the same choices. If the gateway has other settings by then, the tool asks which ones to keep. The backup folder can contain passwords: do not share it.
 - **Home and the graph** could show an override as if the boiler had measured it. When the boiler gives its own value, the graph now keeps that value.
-- **Statistics** said "No active gateway overrides" when the gateway was too busy to answer. The list now stays as it was.
+- **Statistics** said "No active gateway overrides" when the gateway was too busy to answer or gave an error. The list now stays as it was.
 - **`flash_otgw.bat`** could say that the flash was complete after the flash program had crashed.
 
 ## Translations
@@ -46,7 +48,7 @@ The new texts are in all 21 language packs. They are machine translated and not 
 
 ## Known limits
 
-- The list holds only overrides with a number. Switches such as `CH=` and `HW=`, and `VS=`, are not in it.
+- On an Original OTGW, the list holds only overrides with a number. Switches such as `CH=` and `HW=`, and `VS=`, are not in it.
 - While SAT controls the boiler, the heating setpoint has no Override label on Home: that value is the work of SAT itself. A value that Home takes from another source, such as the weather service, has no label either.
 - The limits on overrides in the [v2.0.3 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.3) still apply, except the one about the Statistics panel.
 
@@ -62,5 +64,5 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 - A real thermostat, a real boiler, and commands to a real PIC.
 - A DIYLESS board.
-- The flash tools were tested on a computer with a simulated gateway and a simulated flash program, not on a real gateway and not on macOS.
+- The changed flash tools on a real gateway, and on macOS or Linux.
 <!-- BEFORE PUBLICATION: replace this comment with what the bench and the soak of the 2.0.4 build showed, and add what they did not cover. -->

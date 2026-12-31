@@ -14,6 +14,7 @@ Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the
 - **Web UI Home**: an overridden value has the label "Override", with the real value under it when that is known and different. An override not seen for 5 minutes is shown as "last seen" and the normal value comes back.
 - **Flash tools** (`flash_otgw.bat`, `flash_otgw.sh`): an update that stopped half way can be finished with the settings saved before it; `--settings-from saved|unit` chooses which settings to keep.
 - **Flash tools**: a factory reset names the USB port and the MAC address of the board first, and stops when more than one board is connected and `--port` is not given (also `flash_esp.py`).
+- **Flash tools and capture tool**: four things to try after a failed write over USB; the capture tool offers to open the folder with the file to upload.
 
 ### Changed
 
