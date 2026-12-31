@@ -2,14 +2,15 @@
 id: TASK-3999
 title: Make it clearer that a firmware update is available
 status: To Do
-assignee: []
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-31 08:40'
-updated_date: '2026-12-31T08:41:00Z'
+updated_date: '2026-12-31T09:10:00Z'
 labels:
   - ux
-milestone: 2.1.0
+milestone: m-5
 dependencies: []
-priority: medium
+priority: high
 ---
 
 ## Description
@@ -28,4 +29,6 @@ Request of Robert (DM 1588111755660501083, 2026-12-31): 'can you make it more ob
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 08:40 candidate owner: Claude-webui (light); assess after 2.0.3.
+
+2026-12-31 09:10 Robert 10:05 (DM 1588117521888845865): in 2.0.3 today; keep it small; use existing texts, no new i18n strings; targeted browser test; code+review+test deadline ~11:45.
 <!-- SECTION:NOTES:END -->
