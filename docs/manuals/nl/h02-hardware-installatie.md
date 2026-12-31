@@ -21,7 +21,7 @@ De 1.x-lijn (onderhoudsbranch `otgw-1.x.x`) draait op de Wemos D1 mini (ESP8266)
 
 #### De OpenTherm Gateway OTGW32
 
-De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3-print zonder PIC die zelf OpenTherm spreekt (OT-Direct). Het is een nieuw apparaat (versie 1.0 is de eerste productierun) dat zich nog in het veld moet bewijzen. Het 10-polige klemmenblok (J4) is in de fabriek niet gemonteerd. Hoofdstuk 11 beschrijft hem en Hoofdstuk 12 vergelijkt hem met de Original OTGW.
+De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3-print zonder PIC die zelf OpenTherm spreekt (OT-Direct). Het is een nieuw apparaat (de print is versie 1.0 ruim voorbij) dat zich nog in het veld moet bewijzen. Het 10-polige klemmenblok (J4) is in de fabriek niet gemonteerd. Hoofdstuk 11 beschrijft hem en Hoofdstuk 12 vergelijkt hem met de Original OTGW.
 
 #### DIYLESS OpenTherm-shields op een LOLIN S3 Mini (communityboard)
 

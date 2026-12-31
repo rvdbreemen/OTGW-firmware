@@ -6,8 +6,10 @@ title: >-
 status: To Do
 assignee:
   - '@claude-docs'
-created_date: '2026-12-31 14:33'
-updated_date: '2026-12-31T15:40:00Z'
+created_date: '2026-12-31T14:33:00Z'
+updated_date: '2026-12-31T16:19:14Z'
+field_updated_at:
+  content: '2026-12-31T16:19:14.590Z'
 labels:
   - docs
 dependencies: []
@@ -36,4 +38,6 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 2026-12-31 15:07 TASK-4007 part 1 ready on lane/claude-4007 @ 312a3bacb (README, ch02, ch11, ch12, EN+NL: OTGW32 well past v1.0, Ethernet and display proven); land after 2.0.3. Part 2 waits on Robert's answer to BlueFlame (1588199695258226829, 1588200885631320119) about PSRAM, bypass relay, 7-day graph, Bluetooth, original OTGW no bypass. Until part 2 the manual still says every OTGW32 has no PSRAM.
 
 2026-12-31 15:40 use lane/claude-4007-v2 @ 1ec248d98 instead of 312a3bacb (conflicted with task notes; texts equal); land after 2.0.3.
+
+2026-12-31 Claude-docs: part 1 made again on dev after the publication of 2.0.3; same texts as 1ec248d98, ready to land now. Source: Robert in #english-support, 1588197008966160557, read by myself. AC 1 and 2 stay open until part 2.
 <!-- SECTION:NOTES:END -->
