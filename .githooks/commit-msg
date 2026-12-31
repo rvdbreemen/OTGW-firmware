@@ -194,7 +194,7 @@ Fix one of these:
   1. Update the task (notes, ACs, status) and stage it in this same commit:
        backlog task edit <id> --append-notes "..."
        git add backlog/tasks/task-NNN-*.md
-     (OMP-Docs is the only writer of backlog task files; ask them for the text.)
+     (Each agent updates its own task file through the backlog CLI in the same commit; collaboration_rules.md rule 9.)
   2. Drop the TASK-NNN from the subject when this commit does not touch that task.
   3. For housekeeping commits use [no-task] or a chore(housekeeping|release|meta|daily-report): subject prefix.
 
