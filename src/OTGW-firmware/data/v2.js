@@ -11595,7 +11595,7 @@
     if (old && old.parentNode) old.parentNode.removeChild(old);
     if (!tag) return;
     try { if (localStorage.getItem(UPD_DISMISS_KEY) === tag) return; } catch (e) { }
-    // After the identity group (.hdr-net), not inside it: v2.css hides .hdr-net at <= 480 px (TASK-2918).
+    // In the header, not inside the identity group (.hdr-net): v2.css hides that one at <= 480 px (TASK-2918).
     var grp = updHdrGroup();
     if (!grp) return;
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd'; box.setAttribute('data-tag', tag); box.setAttribute('data-label', label || '');
@@ -11604,7 +11604,6 @@
     a.textContent = t('conn.upd_new', { ver: label ? label + ' (' + tag.slice(1) + ')' : tag });   // both passed a filter; text only, never HTML
     var x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
     x.title = t('conn.upd_dismiss'); x.setAttribute('aria-label', t('conn.upd_dismiss'));
-    x.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 6px;font:inherit');
     x.addEventListener('click', function () {
       try { localStorage.setItem(UPD_DISMISS_KEY, tag); } catch (e) { }
       if (box.parentNode) box.parentNode.removeChild(box);
@@ -11615,9 +11614,8 @@
     var inst = document.createElement(powerCut ? 'span' : 'a'); inst.id = 'hdrUpdInstall';
     inst.textContent = t(powerCut ? 'conn.upd_usb' : 'conn.upd_install');
     if (!powerCut) { inst.href = BASE + 'update#github'; inst.addEventListener('click', function (ev) { onUpdateLink(ev); }); }
-    inst.setAttribute('style', 'margin-left:8px;font-weight:700');
     box.appendChild(a); box.appendChild(inst); box.appendChild(x);
-    grp.parentNode.insertBefore(box, grp.nextSibling);
+    grp.parentNode.appendChild(box);   // TASK-3999: the last row of the header, so the Tab order is the order on the screen
   }
   function updHdrGroup() {
     var host = document.getElementById('hdrHost');
