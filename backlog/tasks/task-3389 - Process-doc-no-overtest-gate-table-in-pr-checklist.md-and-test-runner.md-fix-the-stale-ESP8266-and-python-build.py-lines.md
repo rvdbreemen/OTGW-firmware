@@ -3,10 +3,11 @@ id: TASK-3389
 title: >-
   Process doc: no-overtest gate table in pr-checklist.md and test-runner.md, fix
   the stale ESP8266 and python build.py lines
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-10T22:05:40Z'
-updated_date: '2026-12-22T12:02:25Z'
+updated_date: '2026-12-31T12:52:00Z'
 labels:
   - docs
   - process
@@ -48,4 +49,6 @@ Plan 2026-12-10 (otgw-docs). Docs only; no hook, gate or script changes. Read-on
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 12:52 assigned to Claude-docs as light docs work (after TASK-2967).
 <!-- SECTION:NOTES:END -->
