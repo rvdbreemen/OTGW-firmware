@@ -7,17 +7,17 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T02:58:32Z'
-field_updated_at:
-  status: '2026-12-30T23:17:41.821Z'
-  assignee: '2026-12-30T22:43:02.846Z'
-  content: '2026-12-31T02:58:32.166Z'
+updated_date: '2026-12-31T07:17:00Z'
 labels:
   - tests
   - sat
 milestone: 2.0.3
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2026-12-30T23:17:41.821Z'
+  assignee: '2026-12-30T22:43:02.846Z'
+  content: '2026-12-31T02:58:32.166Z'
 workflow_history:
   - at: '2026-12-30T22:43:02Z'
     from: To Do
@@ -27,7 +27,6 @@ workflow_history:
     status: Done
     checked: {ac: [1, 2]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -55,6 +54,8 @@ Tests only, no firmware change. (1) 3777: add a stub of hasOTCommandInterface() 
 
 2026-12-31 03:58, two more tests of the same cause, on the word of OMP-Coordinator in this task. tests/test_control_revision.py and tests/test_otd_ring_bridge_flag_3135.py cut the command ring out of OTDirect.ino, and since TASK-3904 (6c69102af) that ring calls reportCommandDropped() and clearCommandDropped(). Both files stopped at a compile error (C3861), so they tested nothing, also on 2.0.2. They now have empty stubs; what the two functions do is tested in tests/test_otd_loop_task_commands.py. No firmware change. Red on the old test files, green with the stubs: test_control_revision 6 tests, test_otd_ring_bridge_flag_3135 3 tests.
 Found because test_control_revision ran for TASK-3981; neither file was in the series of 193 files for 2.0.2. 324 other test files that compile firmware code were not in a series of 2.0.2 or 2.0.3 either; they run after the broad series of 2.0.3.
+
+2026-12-31 07:17 test/host/test_cmd_queue_drop.cpp misses a stub for requestGatewayModeReadback since TASK-3919 (4c58e0204, C3861; also on 2.0.2). Claude-dev adds the stub after the 109 on lane/task-3981-tests. Waiting for the new SHA.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
