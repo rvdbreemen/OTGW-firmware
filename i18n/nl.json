@@ -665,7 +665,7 @@
     "injected_value_tip": "Deze waarde zet de gateway zelf op de OT-bus",
     "ovr_label": "Override",
     "ovr_old": "Override {{value}}, {{min}} min geleden voor het laatst gezien",
-    "ovr_badge_old": "Eerder geziene override",
+    "ovr_badge_old": "Eerdere override",
     "ovr_measured": "gemeten {{value}}",
     "ovr_thermostat_asks": "thermostaat vraagt {{value}}",
     "status_fault": "Storing gemeld: kijk op het display van het toestel.",

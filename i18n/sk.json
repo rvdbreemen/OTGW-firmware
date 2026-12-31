@@ -850,7 +850,7 @@
     "injected_value_tip": "Túto hodnotu vkladá na OT zbernicu brána",
     "ovr_label": "Prepísané",
     "ovr_old": "Prepísanie {{value}}, naposledy pred {{min}} min",
-    "ovr_badge_old": "Naposledy videné prepísanie",
+    "ovr_badge_old": "Skoršie prepísanie",
     "ovr_measured": "namerané {{value}}",
     "ovr_thermostat_asks": "termostat žiada {{value}}",
     "status_fault": "Hlásená porucha: skontrolujte displej spotrebiča.",

@@ -850,7 +850,7 @@
     "injected_value_tip": "Šią reikšmę į OT magistralę įterpia šliuzas",
     "ovr_label": "Pakeista",
     "ovr_old": "Pakeitimas {{value}}, matytas prieš {{min}} min",
-    "ovr_badge_old": "Paskutinis matytas pakeitimas",
+    "ovr_badge_old": "Ankstesnis pakeitimas",
     "ovr_measured": "išmatuota {{value}}",
     "ovr_thermostat_asks": "termostatas prašo {{value}}",
     "status_fault": "Pranešta apie gedimą: patikrinkite prietaiso ekraną.",

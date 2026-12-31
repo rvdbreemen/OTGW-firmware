@@ -852,7 +852,7 @@
     "injected_value_tip": "Tá an luach seo á instealladh ar an mbus OT ag an gateway",
     "ovr_label": "Sárú",
     "ovr_old": "Sárú {{value}}, feicthe {{min}} min ó shin",
-    "ovr_badge_old": "An sárú deireanach a chonacthas",
+    "ovr_badge_old": "Sárú roimhe seo",
     "ovr_measured": "tomhaiste {{value}}",
     "ovr_thermostat_asks": "iarrann an teirmeastat {{value}}",
     "status_fault": "Tuairiscíodh locht: seiceáil scáileán an fhearais.",

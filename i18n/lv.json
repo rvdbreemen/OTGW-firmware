@@ -850,7 +850,7 @@
     "injected_value_tip": "Šo vērtību vārteja ievada OT kopnē",
     "ovr_label": "Aizstāts",
     "ovr_old": "Aizstāšana {{value}}, redzēta pirms {{min}} min",
-    "ovr_badge_old": "Pēdējā redzētā aizstāšana",
+    "ovr_badge_old": "Iepriekšējā aizstāšana",
     "ovr_measured": "izmērīts {{value}}",
     "ovr_thermostat_asks": "termostats pieprasa {{value}}",
     "status_fault": "Ziņots par kļūmi: pārbaudiet ierīces displeju.",

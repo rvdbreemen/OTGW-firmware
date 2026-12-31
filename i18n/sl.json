@@ -851,7 +851,7 @@
     "injected_value_tip": "To vrednost gateway vstavlja na vodilo OT",
     "ovr_label": "Preglašeno",
     "ovr_old": "Preglasitev {{value}}, nazadnje opažena pred {{min}} min",
-    "ovr_badge_old": "Zadnja opažena preglasitev",
+    "ovr_badge_old": "Prejšnja preglasitev",
     "ovr_measured": "izmerjeno {{value}}",
     "ovr_thermostat_asks": "termostat zahteva {{value}}",
     "status_fault": "Prijavljena napaka: preverite zaslon naprave.",

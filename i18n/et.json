@@ -849,7 +849,7 @@
     "injected_value_tip": "Lüüs sisestab selle väärtuse OT-siini",
     "ovr_label": "Alistatud",
     "ovr_old": "Alistamine {{value}}, nähtud {{min}} min tagasi",
-    "ovr_badge_old": "Viimati nähtud alistamine",
+    "ovr_badge_old": "Varasem alistamine",
     "ovr_measured": "mõõdetud {{value}}",
     "ovr_thermostat_asks": "termostaat küsib {{value}}",
     "status_fault": "Teatatud rike: kontrolli seadme ekraani.",

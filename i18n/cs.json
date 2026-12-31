@@ -849,7 +849,7 @@
     "injected_value_tip": "Tuto hodnotu vkládá do sběrnice OT brána",
     "ovr_label": "Přepsáno",
     "ovr_old": "Přepsání {{value}}, naposledy před {{min}} min",
-    "ovr_badge_old": "Naposledy viděné přepsání",
+    "ovr_badge_old": "Dřívější přepsání",
     "ovr_measured": "naměřeno {{value}}",
     "ovr_thermostat_asks": "termostat žádá {{value}}",
     "status_fault": "Hlášena porucha: zkontrolujte displej spotřebiče.",

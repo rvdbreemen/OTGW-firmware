@@ -849,7 +849,7 @@
     "injected_value_tip": "Gateway ubacuje ovu vrijednost na OT sabirnicu",
     "ovr_label": "Nadjačano",
     "ovr_old": "Nadjačavanje {{value}}, zadnji put viđeno prije {{min}} min",
-    "ovr_badge_old": "Zadnje viđeno nadjačavanje",
+    "ovr_badge_old": "Ranije nadjačavanje",
     "ovr_measured": "izmjereno {{value}}",
     "ovr_thermostat_asks": "termostat traži {{value}}",
     "status_fault": "Prijavljen kvar: provjerite zaslon uređaja.",

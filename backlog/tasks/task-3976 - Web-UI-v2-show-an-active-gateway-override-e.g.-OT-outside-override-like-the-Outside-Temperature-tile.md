@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T20:29:05Z'
+updated_date: '2026-12-31T20:29:20Z'
 field_updated_at:
   status: '2026-12-30T23:24:49.362Z'
   assignee: '2026-12-30T23:24:49.362Z'
-  content: '2026-12-31T20:29:05.891Z'
+  content: '2026-12-31T20:29:20.657Z'
 labels:
   - webui
   - ux
@@ -86,4 +86,12 @@ Cause of the false value found: applyFrame() took the answer of the gateway (A) 
 Age limit: a row counts as active for 300 s, not the estimated 120 s. Measured in 444 captures: MsgID 27 repeats every 88 s (median), the slowest thermostat every 139 s; one read missed plus the 15 s poll makes 293 s. After that the normal value is back with 'last seen'.
 
 Evidence so far: override-rule-3976.test.mjs 10 of 10 green, 9 of 10 red on the page of 04370065c; language tests green; evaluate --quick 0 failed. Not verified: any browser test, images at 375 and 1280, a build, a real unit. Browser test override-home-3976.test.mjs is written and waits for a slot. AC1 to AC4 stay open until then.
+
+2026-12-31 07:51 Claude-webui: the second step is committed as lane/claude-3976-panel fdffdf3c7. The new texts were read by a second language model (Claude-docs), not by native speakers; least certain are ga and mt. Three corrections and 15 shorter forms of the badge text are in the commit with this note. List: OTGW-field-data/_evidence/task-3976-panel/vertalingen-correcties.md.
+
+Q12, checked in docs/pic/pic-firmware-6.8-spec.md (section b) and in the code of 668b6a48b (not on a device): recordOTOverride() is called from print_f88() only, so GET /api/v2/otgw/overrides holds numeric f8.8 values and nothing else.
+
+In the list, so on Home or in the panel: CS= (MsgID 1), C2= (8), CL= (7), MM= (14), RT= (24), OT= (27), TT= and TC= (9), SW= (56), SH= (57), and an SR= answer on another f8.8 MsgID when the boiler answered that MsgID too.
+
+Not in the list: the switches in MsgID 0 (CH=, H2=, HW=, CE=); VS= (71, a whole number, not f8.8); the operating mode (99) and the function of the override (100); the clock (20 to 22); an SR= answer on a MsgID that the boiler did not answer; SW= and SH= when only the answer to the thermostat carries them, because the PIC can then also send its own maximum; and OT= when the PIC may have its own outside sensor (GPIO function 7). A follow-up task for the values that are not a number is a decision for Robert. Also not in the list, seen with the host test setup of TASK-3981: OT=, SW= and SH= when the thermostat never asks for MsgID 27, 56 or 57; the PIC then writes the value to the boiler in a free turn. So Home shows no label Override for it.
 <!-- SECTION:NOTES:END -->

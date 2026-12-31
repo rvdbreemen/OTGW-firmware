@@ -849,7 +849,7 @@
     "injected_value_tip": "Dan il-valur qed jiġi injettat fuq il-bus OT mill-gateway",
     "ovr_label": "Override",
     "ovr_old": "Override {{value}}, deher {{min}} min ilu",
-    "ovr_badge_old": "L-aħħar override li deher",
+    "ovr_badge_old": "Override preċedenti",
     "ovr_measured": "imkejjel {{value}}",
     "ovr_thermostat_asks": "it-termostat jitlob {{value}}",
     "status_fault": "Ħsara rrappurtata: iċċekkja d-display tal-apparat.",

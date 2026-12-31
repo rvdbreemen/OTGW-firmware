@@ -850,7 +850,7 @@
     "injected_value_tip": "Această valoare este injectată pe magistrala OT de către gateway",
     "ovr_label": "Suprascris",
     "ovr_old": "Suprascriere {{value}}, văzută acum {{min}} min",
-    "ovr_badge_old": "Ultima suprascriere văzută",
+    "ovr_badge_old": "Suprascriere anterioară",
     "ovr_measured": "măsurat {{value}}",
     "ovr_thermostat_asks": "termostatul cere {{value}}",
     "status_fault": "Defecțiune raportată: verificați afișajul aparatului.",

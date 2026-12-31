@@ -849,7 +849,7 @@
     "injected_value_tip": "Detta värde injiceras på OT-bussen av gatewayen",
     "ovr_label": "Åsidosatt",
     "ovr_old": "Åsidosättning {{value}}, sågs för {{min}} min sedan",
-    "ovr_badge_old": "Senast sedda åsidosättning",
+    "ovr_badge_old": "Tidigare åsidosättning",
     "ovr_measured": "uppmätt {{value}}",
     "ovr_thermostat_asks": "termostaten begär {{value}}",
     "status_fault": "Fel rapporterat: kontrollera displayen på pannan eller värmepumpen.",
