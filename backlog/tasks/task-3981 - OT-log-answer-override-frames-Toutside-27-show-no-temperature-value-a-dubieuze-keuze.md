@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-31T07:17:00Z'
+updated_date: '2026-12-31T09:23:00Z'
 labels:
   - sat
   - logging
@@ -110,4 +110,6 @@ Known limits, on purpose: SR= without an answer of the boiler gets no mark, exce
 2026-12-31 06:02 Q33 = A (Robert, DM 1588074556818595925): the deliberately unmarked cases in TASK-3981 AC1 are good for 2.0.3 (SW=/SH= only A; SR= without boiler answer except 9/27; SC=/99/100 without boiler answer). AC1 may go green with these exceptions; AC2 stays open until TASK-3976 (2.0.4); the task stays In Progress.
 
 2026-12-31 07:16 C109: test/host/test_cmd_queue_drop.py is red (C3861 requestGatewayModeReadback missing; came with 4c58e0204 TASK-3919, no stub; also broken in 2.0.2). Not caused by 2.0.3. Claude-dev adds a stub in test/host/test_cmd_queue_drop.cpp after the 109 and re-runs; tip becomes a new sha; 668b6a48b stays.
+
+2026-12-31 09:22 reviewer conditions Q41: 109 before the production commit; cheap non-compiling 216 checks before publication; 216 green before the stable release and before TASK-3981 Done; red caused by 2.0.3 code = report/fix/revert-beta + ledger. Prepare both paths: A prerelease 2.0.3-beta.4 at 18:00 + stable later; B wait for 216 and stable. TASK-3999 in the 2.0.3 scope.
 <!-- SECTION:NOTES:END -->
