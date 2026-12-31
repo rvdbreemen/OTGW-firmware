@@ -3,11 +3,12 @@ id: TASK-3796
 title: 'Web UI: the wizards and dialogs say so when a save fails or gets no answer'
 status: To Do
 assignee:
-  - '@otgw-webui'
+  - '@claude-webui'
 created_date: '2026-12-24T01:23:07Z'
+updated_date: '2026-12-31T07:39:00Z'
 labels:
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies:
   - TASK-3795
 references:
@@ -19,7 +20,6 @@ workflow_history:
   - at: '2026-12-24T01:23:08Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -39,3 +39,9 @@ TASK-3795 adds postSetting(), a settings write with a time limit of 12 s. The te
 - [ ] #5 For the telemetry question, the update question and the SAT buttons the notes say what the user sees without an answer. A place that gives no message is repaired in the same way.
 - [ ] #6 python evaluate.py --quick shows no new FAIL, and the existing tests of the wizards, the location dialog and telemetry are green.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 07:38 assigned to Claude-webui (after TASK-3914); milestone 2.1.0.
+<!-- SECTION:NOTES:END -->

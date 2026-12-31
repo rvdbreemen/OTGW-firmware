@@ -2,15 +2,16 @@
 id: TASK-3953
 title: 'Web UI language packs: missing board names break test_board_name_3839.py'
 status: To Do
-assignee: []
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-30 13:01'
-updated_date: '2026-12-30T13:06:00Z'
+updated_date: '2026-12-31T07:39:00Z'
 labels:
   - bug
   - webui
   - i18n
   - tests
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ---
@@ -27,3 +28,9 @@ test_board_name_3839.py fails on clean dev (3f6dcf95f) because the new language 
 - [ ] #2 test_board_name_3839.py is green on dev; evaluate.py --quick green.
 - [ ] #3 Remote packs stay remote; image size unchanged.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 07:38 assigned to Claude-webui (after TASK-3914); milestone 2.1.0.
+<!-- SECTION:NOTES:END -->
