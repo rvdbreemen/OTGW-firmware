@@ -15,6 +15,7 @@
   --border:var(--border-1);
   --accent:#016f83;          /* TASK-2956: darker than --accent-primary #0288a0 so accent text and white on accent pass 4.5:1 */
   --nav-accent:var(--brand-cyan);   /* TASK-2956: active main-nav item on the #383838 header, both themes */
+  --on-nav-accent:#0d2026;   /* TASK-3999: text on a nav-accent fill, both themes */
   --on-accent:#ffffff;       /* TASK-2956: text on an accent fill */
   --pill-off:var(--fg-3);    /* TASK-2956: SAT pill idle/off fill behind white text */
   --needle:var(--fg-1);
@@ -111,6 +112,14 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .hdr-id .wbars i{width:3px;background:var(--zone-ok);border-radius:1px}
   .hdr-id .wbars i.off{background:var(--gauge-track)}
   html[data-theme="dark"] .headerrow .hdr-id{background:rgba(255,255,255,.09)}
+  /* TASK-3999: a newer firmware is a bar over the full width of the header, not one more grey chip */
+  .headerrow #hdrUpd{position:relative;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;opacity:1;background:var(--nav-accent);color:var(--on-nav-accent);
+    font-family:var(--font-sans);font-size:1rem;font-weight:700;line-height:1.3;border-radius:10px;padding:6px 56px 6px 14px}
+  #hdrUpd a{color:inherit}
+  #hdrUpd>:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+  #hdrUpd a#hdrUpdInstall{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:8px;background:var(--on-nav-accent);color:#fff;text-decoration:none}
+  #hdrUpd button{position:absolute;top:6px;right:6px;min-width:44px;min-height:44px;background:none;border:0;color:inherit;font:inherit;font-size:1.3rem;cursor:pointer}
+  #hdrUpd :focus-visible{outline-color:var(--on-nav-accent)}
   .hdr-sim{font-size:.6875rem;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap;
     line-height:1;display:inline-flex;align-items:center;letter-spacing:.03em;
     background:color-mix(in srgb,var(--zone-warn) 60%,#000);color:#fff;   /* TASK-2997: white on it >= 4.5:1 */
