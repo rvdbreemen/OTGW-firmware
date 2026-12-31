@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T08:31:00Z'
+updated_date: '2026-12-31T10:15:00Z'
 labels:
   - sat
 dependencies: []
@@ -67,4 +67,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 08:23 Q39b point 1 correction to Robert via BlueFlame: SAT on + setting 0 = accepted; SAT off = 409/log; a confirmation never turns SAT on. TASK-3023 fix may go on its lane now (not in 2.0.3), land later.
 
 2026-12-31 08:31 Q39b = A (Robert, DM 1588108104946679930, 09:16 local) on the 3 small additions; together with his yes to the tightening (1588107486295105567) and (a)(b)(c) (1588107659142500395) ADR-439 is fully agreed. Architect updates the confirm topic, sets ADR-439 Accepted; OMP-Docs lands the Accepted commit + register entry.
+
+2026-12-31 10:14 field signal TASK-3986: requester dafik replied on #757 (comment 8250670346, 10:55 local): design fits; he uses MQTT {TopTopic}/set/{UniqueId}/sat/confirm non-retained every 30 s, timeout 2 minutes for the first test; main point: when the controller stops confirming, SAT hands back to the thermostat and stays off until explicitly enabled again; restart behaviour agreed too. Design validated by the requester; 2 min timeout valid within 2-240; 30 s confirmations allowed; after timeout off until the user enables it. BlueFlame ack 8250829904.
 <!-- SECTION:NOTES:END -->
