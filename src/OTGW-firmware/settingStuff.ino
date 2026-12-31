@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.4-beta.4
+**  Version  : v2.0.4-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -111,6 +111,9 @@ void flushSettings()
     DebugTln(F("[Settings] Flush failed; the settings stay dirty for the next flush"));
   }
 
+#if defined(OTGW_HOLD_TRACE)
+  OtHoldCallScope holdScope(OT_HOLD_C_RESTART);   // TASK-3920, bench build only
+#endif
   // Apply deferred side effects — exactly once per service per save batch
   if (sideEffects & SIDE_EFFECT_MDNS) {
     DebugTln(F("[Settings] Restarting MDNS/LLMNR (deferred)"));
@@ -326,6 +329,9 @@ static constexpr bool kOtdOhMarkerValue = true;   // TASK-1961: the OTDohpicdefa
 
 bool writeSettings(bool show)
 {
+#if defined(OTGW_HOLD_TRACE)
+  OtHoldCallScope holdScope(OT_HOLD_C_SAVE);   // TASK-3920, bench build only
+#endif
   if (settingsWriteBlocked()) return true;   // TASK-3195: nothing is lost, the file on flash is the newer copy
 
   DebugTf(PSTR("[Settings] State: writeSettings called (show=%s)\r\n"), show ? "true" : "false");

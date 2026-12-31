@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-31T22:05:57Z'
+updated_date: '2026-12-31T22:53:33Z'
 field_updated_at:
   status: '2026-12-31T21:33:11.483Z'
-  content: '2026-12-31T22:05:57.866Z'
+  content: '2026-12-31T22:53:33.442Z'
 labels:
   - ot-direct
   - bug
@@ -64,4 +64,10 @@ Claude-dev-2, 2026-12-31: findings from logs that already existed (four builds, 
 The settings save is one named call that is long enough by itself: writeSettings() on the loop takes 241 ms without an upload (median of 51, 107 to 616 ms) and 794 ms during one (median of 50, 166 to 1334 ms). All 48 stalls of 500 ms or more in the timers step contain such a save. The uploads themselves give 128 to 195 stalls per run in many unrelated steps, median about 250 ms, so there it is not one slow call of the loop. In the runs without saves the late messages are there too (83 to 102 per run).
 
 Not known yet, so AC1 is open: whether an upload holds the loop by its higher task priority, by the lock of the file system, or because every flash erase and write stops both cores. In the last case a task of its own (ADR-354) cannot always be in time. The measurement plan with the decision rule, written before the measurement: OTGW-field-data/_comms/task-3920-measurement-plan-20261231.md, reviewed by OMP-dev and Claude-dev2. Evidence: OTGW-field-data/_evidence/task-3920/. The relay time needs a boiler and a thermostat; the bench has neither, and that question is with Robert (Q51).
+
+2026-12-31, claude-dev-2: the measuring code is written, no fix. It is a bench tool behind -DOTGW_HOLD_TRACE and not in a normal image: a wrapper around the two IDF functions that turn the flash cache off and on, stamps in the upload, REST and file list handlers, in the settings save and at the send of a frame, and the route /api/v2/debug/othold. For every late frame it gives what held it between the moment it was due and the moment it went out. The decision rule of the plan (version 3.2; 3.1 was agreed by OMP-dev and Claude-dev2) is a script with tests: tools/bench/othold.py.
+
+Shown so far, on the computer only: tests/test_ot_hold_trace_3920.py (arithmetic, 300 random cases against a count per 10 us) and tests/test_ot_hold_trace_hook_3920.py (the real stamp code with a made up clock and tasks). Three tests were red first and changed the code: in the longest gap of the logs (2.4 s) an upload makes about 355 flash operations after the first second, and a ring of 128 would have lost that frame; the counts of a loop that is pushed aside or waits stopped at 255; and there was no run time of async_tcp when the loop stood still from long before the frame was due. The stamp file alone compiles with the real compiler without warnings; the wrapper is in IRAM and calls only functions that are in IRAM in the 2.0.3 image (OTGW-field-data/_evidence/task-3920/wrapper-object.txt). Cost in the bench image: about 10 kB static RAM and 24 kB heap.
+
+Not shown yet: that the linked image uses the wrapper everywhere (script wrapproof.py in the evidence folder is ready and is red on the 2.0.3 image, as it should be), that the hooks in the .ino files compile with the flag, and everything on a unit. Next: two images from one commit, then about two and a half hours on unit 2 (OTGW-field-data/_comms/bench-request-3920/REQUEST.md, a draft).
 <!-- SECTION:NOTES:END -->
