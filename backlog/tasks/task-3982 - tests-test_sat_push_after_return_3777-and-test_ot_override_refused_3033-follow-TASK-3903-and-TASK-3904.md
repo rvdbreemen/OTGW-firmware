@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T10:36:00Z'
+updated_date: '2026-12-31T10:46:00Z'
 labels:
   - tests
   - sat
@@ -58,6 +58,8 @@ Found because test_control_revision ran for TASK-3981; neither file was in the s
 2026-12-31 10:54, one more test of the same kind, on the word of OMP-Coordinator (08:17) in this task. test/host/test_cmd_queue_drop.py cuts the PIC command queue out of OTGW-Core.ino, and since TASK-3919 (4c58e0204, 2026-12-29) checkCommandResponse() calls requestGatewayModeReadback(). The file stopped at compile error C3861, so it tested nothing, also on 2.0.2 (0e8b78d contains 4c58e0204). It now has an empty stub; what the function does is tested in tests/test_pr_after_gw_3919.py. No firmware change. Red on baec1ac17 (08:12, rc 2), green with the stub: 19 of 19 cases (10:54). Found in the series of 109 files for 2.0.3 (TASK-3981).
 
 2026-12-31 10:36 in the 216: test_rebump_range.py red by a stale expectation v2.0.0-beta.105 vs v2.0.3-beta.105 (not by 2.0.3 code; dev >= 2.0.1). Claude-dev repairs it under TASK-3982 on lane/claude-tests-216 and runs it again after the 216; evidence in task/ledger.
+
+2026-12-31 10:45 two repairs for TASK-3982: test_rebump_range (expects v2.0.0-beta.105) and test_gate (test_safeboot_upload_gap_3379 not classified in scripts/gate.py; add 'safeboot'); no src change; Claude-dev commits locally on lane/claude-tests-216 after the 216 and re-runs whole files; these repairs must go into the 2.0.3 lane/release so the files are green on the built version (Q41=B).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
