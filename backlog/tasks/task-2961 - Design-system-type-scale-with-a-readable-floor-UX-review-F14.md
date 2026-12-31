@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-11-20T14:32:00Z'
-updated_date: '2026-12-31T07:33:00Z'
+updated_date: '2026-12-31T08:07:00Z'
 labels:
   - ux
   - design-system
@@ -25,7 +25,7 @@ From the TASK-2952 UX review (docs/reviews/2026-11-20_ux-heuristic-v2-webui/READ
 <!-- AC:BEGIN -->
 - [ ] #1 A written type scale in the design system: named steps, at most 4 steps below body size, and a 12 px floor for text a user must read
 - [ ] #2 The decision records which elements may stay below the floor (decorative tags) and why
-- [ ] #3 A follow-up otgw-webui task exists to bring v2.css onto the scale, with the ADR-091 drift gate as its check
+- [ ] #3 The 12 px floor is enforced by an own font-size check in evaluate.py (the ADR-091 check only sees class names and stays green at font-size:8px).
 <!-- AC:END -->
 
 ## Implementation Notes
