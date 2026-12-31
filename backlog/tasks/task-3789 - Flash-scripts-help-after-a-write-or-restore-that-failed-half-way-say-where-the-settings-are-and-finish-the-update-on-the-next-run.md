@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-31T08:47:00Z'
+updated_date: '2026-12-31T21:04:00Z'
 labels:
   - tooling
   - ux
@@ -55,4 +55,6 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 2026-12-30 16:55: moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
 
 2026-12-31 08:47 decision: lane/ux-3394 goes to 2.0.4 (test slot does not fit before the 2.0.3 build; not landed untested). 2.0.4 = TASK-3976 (+3992) + TASK-3394/3708/3709/3789.
+
+2026-12-31 21:04 Claude-ux test row (lane/claude-3394-merge 6fbd737a7): 6/20 green; 1 red test_flash_unfinished_update_3789 (70/72 green, 1757 s): the 2 red cases are the same outdated test test_enter_puts_back_the_settings_from_before_the_first_run in flash_otgw.sh/.bat expecting '4 of them differ' while the script since TASK-3984 (493cd8a1e, 30-12) reports 3; alone 4 red/3 green. Fix = one number in the test, no script change; Claude-ux commits after the row and reruns the 2 cases. 2.0.4 publication waits on these 2 green.
 <!-- SECTION:NOTES:END -->
