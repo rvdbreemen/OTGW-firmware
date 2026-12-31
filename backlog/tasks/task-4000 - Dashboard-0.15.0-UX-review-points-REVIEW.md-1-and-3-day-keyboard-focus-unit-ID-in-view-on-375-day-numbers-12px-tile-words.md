@@ -1,0 +1,30 @@
+---
+id: TASK-4000
+title: >-
+  Dashboard 0.15.0 UX review points (REVIEW.md 1 and 3): day keyboard focus,
+  unit ID in view on 375, day numbers >=12px, tile words
+status: To Do
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2026-12-31 09:21'
+updated_date: '2026-12-31T09:21:00Z'
+labels:
+  - ux
+dependencies: []
+priority: medium
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points 1 and 3). Next dashboard release, together with TASK-3457. Assigned to Claude-dashboard-builder. Light build now; Chrome in the same test slot as TASK-3457. AC4 waits on Q43 (words Robert chooses).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 After choosing a day with the keyboard the focus stays on the chosen day.
+- [ ] #2 At 375 wide the unit ID stays in view while scrolling horizontally in Units.
+- [ ] #3 Day numbers >= 12 px and the hot-water marking >= 11 px without overflow.
+- [ ] #4 Tile on Home and Statistics with the words Robert chooses (waits on Q43).
+- [ ] #5 Test red on old / green on new + before/after images at 1280 and 375.
+<!-- AC:END -->
