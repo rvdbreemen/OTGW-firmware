@@ -7,17 +7,17 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T11:29:00Z'
+updated_date: '2026-12-31T13:14:50Z'
+field_updated_at:
+  status: '2026-12-30T23:17:41.821Z'
+  assignee: '2026-12-30T22:43:02.846Z'
+  content: '2026-12-31T13:14:50.340Z'
 labels:
   - tests
   - sat
 milestone: 2.0.3
 dependencies: []
 priority: low
-field_updated_at:
-  status: '2026-12-30T23:17:41.821Z'
-  assignee: '2026-12-30T22:43:02.846Z'
-  content: '2026-12-31T09:54:52.363Z'
 workflow_history:
   - at: '2026-12-30T22:43:02Z'
     from: To Do
@@ -27,6 +27,7 @@ workflow_history:
     status: Done
     checked: {ac: [1, 2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -64,6 +65,14 @@ Found because test_control_revision ran for TASK-3981; neither file was in the s
 2026-12-31 11:19 OMP-reviewer confirms condition 5: repaired files green again on the repaired tip; other results on d2988862c stay valid; no full 3-hour repeat. Additions: (1) after the scripts/gate.py repair run test_gate.py and mention it in the ledger (test_gate.py is the only real reader of gate.py; no test demands that every test_*.py is in a gate area); (2) ledger per file: the sha + a line that the green set stands on two shas (d2988862c for untouched files, repaired tip for the two repaired) with reason (test/gate-list only, no src); the two repaired tests must be green on the repaired tip before the stable release (Q41=B).
 
 2026-12-31 11:29 two extra files skipped cases because built libraries were missing in the test tree: test_espasyncws_mutex_patch (2) and test_platform_tcp_abort_where (1 of 13); run again after the series with libraries. Claude-dev corrects the reviewer: test_gate.py does contain test_every_tracked_test_file_belongs_to_an_area_or_a_listed_family (it was red); gate fix adds safeboot. Record in ledger/notes; wait for direct reviewer confirmation for the ledger agreement.
+
+2026-12-31 14:15, two more test repairs, found in the series of 216 files for 2.0.3 (TASK-3981), agreed by OMP-Coordinator (11:26, 11:41, 12:06) and OMP-reviewer (11:40, 12:11). Both files were red because of the test or its bookkeeping, not because of the code of 2.0.3. No firmware change.
+- tests/test_rebump_range.py (5cbcf6309): 2 of 13 red on d2988862c (11:02). The fixture copies the real version.h (2.0.3) but expected "Version  : v2.0.0-beta.105" and got "v2.0.3-beta.105"; the number 105 is right. dev is at 2.0.1 or higher since 6a6576605 (2026-12-29). The expected version now comes from version.h; the checks still compare the whole banner. The fixture also starts from a beta when version.h is a production one, where the prerelease line is commented out. After the repair 13 of 13 green (14:09, 335 s).
+- tests/test_gate.py (repair in scripts/gate.py, 91d6388e2): 1 of 16 red on d2988862c (11:20). tests/test_safeboot_upload_gap_3379.py (9e119d04a, TASK-3379) belonged to no area. The family safeboot is listed now. After the repair 16 of 16 green (14:10).
+- The files were tested before the commit; the git blobs of the tested files equal those in the commits (45e57bdb8 and e5645291a).
+- The series of 216 on d2988862c: 214 green, these 2 red, 1823 cases, end 14:03. Two shas on purpose: the 214 results stay valid because the repairs touch no src/ and no file that another test reads.
+- Six files skipped cases in that tree, which was never built. Each skipped case ran apart: test_platform_tcp_abort_where 13 of 13, test_reboot_listener_and_reason 6 of 6 and test_ws_no_nagle_3849 3 of 3 with the built libraries; test_espasyncws_mutex_patch 8 of 8 with OTGW_ESPASYNCWS_H on an unpatched ESPAsyncWebServer 3.11.2; test_pad_capture_gate_3651 7 of 7 with the .elf of 2.0.3+76fbdcc in OTGW_STATIC_RAM_ELF; the old-code case of test_release_assets_3116 against the version before 3cce3612d.
+Both red files were outside the test series of 2.0.2, so they were red without anyone seeing it. Evidence: OTGW-field-data/_builds/2.0.3-beta.3+668b6a4/hosttests/ (c216-*).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
