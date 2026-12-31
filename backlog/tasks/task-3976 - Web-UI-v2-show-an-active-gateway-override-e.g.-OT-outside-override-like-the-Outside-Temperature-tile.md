@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T19:37:00Z'
+updated_date: '2026-12-31T20:24:00Z'
 labels:
   - webui
   - ux
@@ -75,4 +75,6 @@ UI work: updateStats() in v2.js reads the value after '>' and must also read '*'
 2026-12-31 19:24 UX review (Claude-ux-designer2): points B/D done; final verdict waits for new images (768 light/dark, modulation only, 375 dark); 3 small points (deltaT at overridden Flow, '35.00 %' next to '40%', English names in German panel) -> TASK-4009 (2.0.5). Not blocking.
 
 2026-12-31 19:36 UX approval: design ACCEPTED (5 images, override-home-3976.tap 31/31; A/B solved; 375 dark OK; C aria-label by test 9). AC1 numeric values only Q12=A; switches MsgID 0/non-numeric overrides not included.
+
+2026-12-31 20:23 Chrome block 1 (6a531d989) 20:12:55-21:15:39: TASK-3976 31/31, TASK-3992 13/13, TASK-4006 1/1+5/5; one red home-room-ended-3826 = existing too-tight test (TASK-4011); red runs on old: override-home 31/31 red, override-rule 9/10 red; 3992 before images 375 px 3.
 <!-- SECTION:NOTES:END -->
