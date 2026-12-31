@@ -79,6 +79,8 @@ struct { struct { unsigned iCmdRingDropped; } otd; } state;
 bool otMasterRequestActive, otdBridgeLine, accepted;
 bool platformOnLoopTask() { return true; }
 bool handleOTDirectCommand(const char*, int, bool = false) { return accepted; }
+void reportCommandDropped(const char*) {}   // TASK-3904: the ring reports what became of a queued command; tested in test_otd_loop_task_commands.py
+void clearCommandDropped() {}
 void otOverrideNoteCommand(const char* cmd, int len) { controlCommand(cmd, len); }
 """ + ring + """
 void send(const char* buf, int len) {

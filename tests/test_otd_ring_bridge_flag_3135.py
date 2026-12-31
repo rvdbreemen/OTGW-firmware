@@ -49,6 +49,8 @@ static volatile bool otdBridgeLine = false;
 struct Ran { std::string text; bool bridgeSeen; };
 static std::vector<Ran> g_ran;
 static void otOverrideNoteCommand(const char*, int) {}
+static void reportCommandDropped(const char*) {}   // TASK-3904; tested in test_otd_loop_task_commands.py
+static void clearCommandDropped() {}
 bool handleOTDirectCommand(const char* buf, int len, bool satOwn = false) {
   g_ran.push_back({std::string(buf, len), (bool)otdBridgeLine}); return true;
 }
