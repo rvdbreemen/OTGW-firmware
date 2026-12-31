@@ -7,20 +7,19 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T07:13:10Z'
+updated_date: '2026-12-31T07:15:00Z'
+labels:
+  - sat
+dependencies: []
 field_updated_at:
   status: '2026-12-31T06:48:38.343Z'
   assignee: '2026-12-31T06:48:38.343Z'
   content: '2026-12-31T07:13:10.359Z'
-labels:
-  - sat
-dependencies: []
 workflow_history:
   - at: '2026-12-31T06:48:38Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -50,4 +49,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 07:08 ADR-439 revised after a second reading (6 points: frost guard own flag Must+test; boiler fault wins CS=10 CH=0; TC= waits; no second hand-back; SATmqttfallback rule; retained climate_target refused; open question 2 names an extra hand-back vs entry 129). Still Proposed. Correction to the 06:50 note: 'Sergeant D Q36/Q37' should be open questions 2 and 3 of ADR-439 (Q36/Q37 are dashboard questions). Q35 Robert; ADR questions 2/3 go to Sergeant D after his yes.
 
 2026-12-31 08:14 otgw-architect: Robert answered question 1 of ADR-439 with option A (take it up after the open work of 2.0.3, feature window 2.1.x; direct message 07:08 UTC, matched by the coordinator). ADR-439 stays Proposed. Added after a remark of Claude-docs: SAT keeps reading the flow temperature (PM=25) while it waits for the first confirmation; read in code, satPm25PollStep() needs the flag of the wait in its own check too. Open: questions 2 and 3 for Sergeant D. Nothing built.
+
+2026-12-31 07:15 ADR-439 r3 landed (7401071de): Sergeant D answered A to question 1 (keep reading the flow temperature during the wait; PM=25 is a read, not a heating command), register entry 723 (OTGW-sat-decisions 9a316de). Question 2 sent (1588092907699839037); question 3 open. ADR stays Proposed.
 <!-- SECTION:NOTES:END -->
