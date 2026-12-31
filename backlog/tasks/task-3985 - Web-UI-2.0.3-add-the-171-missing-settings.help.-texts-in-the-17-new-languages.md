@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude-docs'
 created_date: '2026-12-30T20:44:00Z'
-updated_date: '2026-12-31T00:11:00Z'
+updated_date: '2026-12-31T00:14:00Z'
 labels:
   - i18n
   - webui
@@ -71,4 +71,6 @@ tests/test_remote_telemetry_help_matches_dialog.py no longer asks for the Englis
 Not verified: no native speaker, no second reader yet for the 8 new or changed texts, not seen on a page or device.
 
 2026-12-31 00:45 Q27 = B (Robert, DM 1587979785085395189): translate the Remote telemetry help text in all 21 languages (17 concepts in 9a235f1fb, 4 still to write); the consent dialog stays English per ADR-302/309. OMP-reviewer APPROVE on 8b3636e33; Q29 = A (Robert, DM 1587985593181151415) on 2026-12-31 00:08: TASK-3985 may be landed and published as a gh-pages pack update (21 packs; no firmware build).
+
+2026-12-31 00:14 Claude-webui comparison: PASS on the files. gh-pages releases/v2.0.2/i18n/ (f3908dfcf) vs dev 3cc5fdd87 at 01:13: 21 of 21 byte-identical (sha256), HTTP 200 and Access-Control-Allow-Origin: *; the 2.0.2 page safety filter drops 0 help texts and all 174 help keys of 2.0.2 firmware have a text in every language. Evidence: OTGW-field-data/_evidence/task-3985-pages. NOT done: browser check (choose a new language, open a help text) - Claude-webui does that in the next slot.
 <!-- SECTION:NOTES:END -->
