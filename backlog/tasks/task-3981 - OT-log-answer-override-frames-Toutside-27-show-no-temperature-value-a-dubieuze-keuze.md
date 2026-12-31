@@ -7,23 +7,22 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-30T23:27:33Z'
-field_updated_at:
-  status: '2026-12-30T23:27:33.894Z'
-  assignee: '2026-12-30T23:27:33.894Z'
-  content: '2026-12-30T23:27:33.895Z'
+updated_date: '2026-12-31T05:38:00Z'
 labels:
   - sat
   - logging
 milestone: 2.0.3
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2026-12-30T23:27:33.894Z'
+  assignee: '2026-12-30T23:27:33.894Z'
+  content: '2026-12-30T23:27:33.895Z'
 workflow_history:
   - at: '2026-12-30T23:27:33Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -105,4 +104,6 @@ The web page has to read '*' in the same release, or Statistics loses the values
 2026-12-31 00:24 OMP-Coordinator on AC 2: for 2.0.3 the value counts as visible in the UI through Statistics, which reads the '*' lines (Claude-webui, TASK-3976 part 1). The override panel, the indicator and the tile Outside Temperature belong to TASK-3976, planned for 2.0.4. AC 2 stays open when the reviewer finds that this is not enough.
 
 Known limits, on purpose: SR= without an answer of the boiler gets no mark, except for 9 and 27. SW= and SH= get none when only the A holds the value. SC= (20) and 99/100 get none without a B. MsgID 1, 8, 14 and 16 sent by the gateway in a turn without a T of the same MsgID are in the list, with '>' in the log. When the boiler itself answers MsgID 9, the row of TT= stays up to 10 minutes after TT=0, as before. An OT= that is replaced by a measurement of an own sensor of the PIC gets no mark.
+
+2026-12-31 05:38 OMP-reviewer agrees with the phasing of the 325 extra tests: (1) the 109 files that read a changed firmware file (directly or via a helper module) MUST be green before the production commit; (2) the 216 others (159 source/web searching + 57 rest) run as extra certainty and must be green before the public 2.0.3 release or Done - not after; (3) red caused by the 2.0.3 code: report at once, stop publishing, fix/revert commit before release (no silent waiver); result in task note/ledger. Static RAM measured on the production build; above the limit -> waiver or small saving, measurement in the build ledger. Docs commit (AC ticks + evidence, AC2 split Statistics 2.0.3 / tile TASK-3976 2.0.4, README line, note of the release-notes obligations SW=/SH=, MsgID 9 HA, port 25238) before or with the release.
 <!-- SECTION:NOTES:END -->
