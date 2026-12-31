@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-31T10:45:00Z'
+updated_date: '2026-12-31T13:30:00Z'
 labels:
   - sat
   - logging
@@ -33,9 +33,9 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 The override value of e.g. Toutside in an Answer Thermostat Read-Ack is visible in the OT log, marked with '*' instead of '>' (e.g. '* Toutside = 10.70 °C'), not only the name, for all override OT ids the PIC can override (checked against the PIC documentation).
-- [ ] #2 The override value is also visible in the UI (override indicator/tile/panel; linked TASK-3976/3978).
-- [x] #3 Test for the '*' log marker and the override value; no change in the 2.0.2 build/soak without Q18.
+- [ ] #1 The override value of e.g. Toutside in an Answer Thermostat Read-Ack is visible in the OT log, marked with '*' instead of '>' (e.g. '* Toutside = 10.70 C').
+- [ ] #2 The override value is visible in the UI in 2.0.3: Statistics and the override list; the override tile/panel is TASK-3976 (2.0.4).
+- [ ] #3 Test for the '*' log marker and the override value; no change in the 2.0.2 build/soak without Q18.
 <!-- AC:END -->
 
 ## Implementation Plan

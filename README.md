@@ -1,4 +1,4 @@
-# OTGW-firmware v2.0.2
+# OTGW-firmware v2.0.3
 
 [![Join the Discord chat](https://img.shields.io/discord/812969634638725140.svg?style=flat-square)](https://discord.gg/zjW3ju7vGQ)
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
@@ -62,6 +62,14 @@ MQTT is how the gateway talks to Home Assistant. The "broker" is the add-on in H
 Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with its entities already created and ready to use.
 
 ---
+
+## What's New in v2.0.3
+
+Version 2.0.3 is a patch release on top of v2.0.2: the OT log and the override list show the value of an override, with a clearer update notice.
+
+- **OT log**: an override value from the gateway is marked with `*` instead of `>` and shows its value.
+- **Override list**: the value that the gateway put in is kept (also MsgID 27 without a boiler answer and MsgID 56/57; ADR-438).
+- **Web UI**: a clear bar at the top when a newer firmware is available; Statistics reads the `*` marked value.
 
 ## What's New in v2.0.2
 
