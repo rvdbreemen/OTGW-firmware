@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-31T17:17:25Z'
+updated_date: '2026-12-31T21:14:58Z'
 field_updated_at:
   status: '2026-12-31T00:18:41.943Z'
-  content: '2026-12-31T17:17:25.772Z'
+  content: '2026-12-31T21:14:58.198Z'
 labels:
   - tooling
   - ux
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-31T00:18:41Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T21:14:56Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -45,14 +47,14 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When esptool fails during the write, both scripts show the message that belongs to the chosen route (F1, F2, F3 or F4 of the plan) and stop with an error code. Test red on the old scripts, green on the new ones.
-- [ ] #2 unfinished.txt exists before the first write and is removed only after the restored settings were read back, or when the user chooses the settings on the unit. After a failed write or restore it is still there.
-- [ ] #3 Second run after a failed restore: Enter puts back the settings from before the first run, not the defaults. Test red on the old scripts. Equal settings (S2), no terminal (S4, exit code 2) and choice 2 each have a test case.
-- [ ] #4 Second run with a unit that does not answer: the script goes on only when the MAC address of the USB board matches the unfinished update (S3). With another board nothing is written.
-- [ ] #5 The --migrate route, which also writes the bootloader and the partition table, has its own test case for a failed write and for the second run.
-- [ ] #6 No route overwrites or removes an earlier copy, and no value of a setting is printed.
-- [ ] #7 When find itself fails while esptool is unpacked, flash_otgw.sh shows the existing message "Extracted archive did not contain an esptool binary."
-- [ ] #8 The READMEs in the zip, --help and the manual describe the recovery and --settings-from; the texts of both scripts are equal.
+- [x] #1 When esptool fails during the write, both scripts show the message that belongs to the chosen route (F1, F2, F3 or F4 of the plan) and stop with an error code. Test red on the old scripts, green on the new ones.
+- [x] #2 unfinished.txt exists before the first write and is removed only after the restored settings were read back, or when the user chooses the settings on the unit. After a failed write or restore it is still there.
+- [x] #3 Second run after a failed restore: Enter puts back the settings from before the first run, not the defaults. Test red on the old scripts. Equal settings (S2), no terminal (S4, exit code 2) and choice 2 each have a test case.
+- [x] #4 Second run with a unit that does not answer: the script goes on only when the MAC address of the USB board matches the unfinished update (S3). With another board nothing is written.
+- [x] #5 The --migrate route, which also writes the bootloader and the partition table, has its own test case for a failed write and for the second run.
+- [x] #6 No route overwrites or removes an earlier copy, and no value of a setting is printed.
+- [x] #7 When find itself fails while esptool is unpacked, flash_otgw.sh shows the existing message "Extracted archive did not contain an esptool binary."
+- [x] #8 The READMEs in the zip, --help and the manual describe the recovery and --settings-from; the texts of both scripts are equal.
 - [ ] #9 Bench: an interrupted write on a test unit, then a second run with the same choice. The settings are equal per key to those from before. The bench-tester chooses the safe way to interrupt.
 <!-- AC:END -->
 
@@ -78,4 +80,8 @@ Correction: test_flash_unfinished_update_3789 has 72 cases (36 per script). The 
 2026-12-31 08:47 decision (from origin/dev): lane/ux-3394 goes to 2.0.4 (test slot does not fit before the 2.0.3 build; not landed untested). 2.0.4 = TASK-3976 (+3992) + TASK-3394/3708/3709/3789.
 
 2026-12-31 18:20 (Claude-ux-designer): lane/ux-3394 merged with origin/dev after v2.0.3 on branch lane/claude-3394-merge. TASK-2967 landed the same day and prints four steps after a failed flash. Both scripts now use those four steps once: after a failed write first the text of TASK-3789 about the settings, then the steps. flash_otgw.sh keeps the exit code of esptool, as TASK-2967 asks. The full test round runs on the merged code, not on 797c5134a.
+
+2026-12-31 22:16 (Claude-ux-designer): full test round on the merge 6fbd737a7: 33 items (32 test files and evaluate.py --quick), 30 green at once. test_flash_unfinished_update_3789: 72 cases in 1757 s, no timeout, 70 green; 2 red = one test in both scripts, because the test still expected '4 of them differ'. Since TASK-3984 the one-time reset of SATcoefficient to 2.0 is no difference for a file from before SATcurvereset202, so 3 is right. The test is corrected, the scripts are unchanged; both cases green after it. The other 70 were not run again. test_update_manual_guard is red until this branch is on dev (it compares the flash scripts with origin/dev). Evidence: OTGW-field-data/_evidence/task-3394-merge.
+
+AC1 to AC8 ticked. AC1: test_failed_write_* and test_failed_factory_reset. AC2: test_marker_exists_during_the_write, test_a_unit_that_does_not_come_back, test_choice_2. AC3: test_enter_puts_back, test_equal_settings, test_no_terminal, test_choice_2. AC4: test_a_unit_that_gives_no_settings, test_another_board_or_two_boards. AC5: test_migrate_failed_write_and_second_run. AC6: test_a_folder_of_the_same_second and the check on values in the output. AC7: test_a_find_that_fails. AC8: test_flash_menu_label_matches_docs_3374 and reading build.py, --help and the three manuals. Red on the old scripts (e5af28d3a): OTGW-field-data/flash-3789-2026-12-24, the two old_test logs. Open: AC9, a real unit; nothing was run on hardware.
 <!-- SECTION:NOTES:END -->

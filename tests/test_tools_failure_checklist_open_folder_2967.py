@@ -33,6 +33,7 @@ FAILING_ESPTOOL = r"""#!/usr/bin/env bash
 out=""
 for a in "$@"; do out="$a"; done
 case " $* " in *" $FAIL_ON "*) echo "A fatal error occurred: fake"; exit 2 ;; esac
+case " $* " in *" read_mac "*) echo "Serial port FAKE"; echo "MAC: 10:20:BA:00:00:01" ;; esac   # TASK-3708: factory names the board
 case " $* " in *" read_flash "*) cp "$FAKE_TABLE" "$out" ;; esac
 exit 0
 """

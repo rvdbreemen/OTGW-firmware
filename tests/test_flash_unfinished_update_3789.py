@@ -62,7 +62,8 @@ CHECKS = ["Fails again?", "What to try, in this order:",   # the four steps of T
           "2. Use a USB data cable, not a charge-only cable.", "3. More than one board connected? Add --port {port} (",
           "4. Still failing? Add --baud 115200."]
 R1 = ["Or run this tool again from this folder with the same choices: it uses", "the saved settings above."]
-S1 = ["did not finish (", "The settings from before that update are still saved:", "4 of them differ from the settings on the unit now.",
+# 3 of the 4 keys: SATcoefficient back at its default 2.0 is no difference for a file from before SATcurvereset202 (TASK-3984).
+S1 = ["did not finish (", "The settings from before that update are still saved:", "3 of them differ from the settings on the unit now.",
       "Settings you changed after 20", " are only on the unit.",
       "Which settings do you want to keep?", "1) The saved settings from before that update   (recommended)",
       "2) The settings that are on the unit now", "Q) Quit"]

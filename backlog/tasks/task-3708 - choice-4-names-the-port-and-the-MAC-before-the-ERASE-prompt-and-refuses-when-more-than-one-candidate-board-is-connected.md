@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:56:27Z'
-updated_date: '2026-12-31T17:17:28Z'
+updated_date: '2026-12-31T21:15:01Z'
 field_updated_at:
-  content: '2026-12-31T17:17:28.094Z'
+  content: '2026-12-31T21:15:01.567Z'
 labels: []
 milestone: 2.0.4
 dependencies:
@@ -49,4 +49,6 @@ Evidence 2026-12-22, host with fake esptool: tests/test_flash_factory_names_boar
 Not proven, no real hardware used: real esptool output and port count; whether the pinned port still opens after read_mac resets a fresh 303A:4001 board (it may re-enumerate); --after reset behaviour on macOS and Linux.
 
 2026-12-31: this task file exists only on lane/ux-3394, not on origin/dev; OMP-Docs is told that the id is taken.
+
+2026-12-31 22:16 (Claude-ux-designer): test_flash_factory_names_board_3708 green on the merge 6fbd737a7. test_tools_failure_checklist_open_folder_2967 was red in 2 of 16 cases: its fake esptool gave no MAC address, so the factory reset refused to start, as this task asks. The fake now answers read_mac; 16 of 16 green.
 <!-- SECTION:NOTES:END -->
