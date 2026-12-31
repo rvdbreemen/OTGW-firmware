@@ -15,7 +15,7 @@ import struct
 import sys
 from pathlib import Path
 
-HEAD = struct.Struct("<8sHH10I3I3I4x3Q5I4x" + "8IIIQ" * 4)
+HEAD = struct.Struct("<8sHH10I3I3I4x3Q6I" + "8IIIQ" * 4)
 REC = struct.Struct("<3IiI7I8H6B2x")
 HEAD_NAMES = ("window_ms frames late_frames no_task_frames records records_lost ring_lost uploads pause_ms flash_id").split()
 REC_NAMES = ("t_ms gap due_off late freeze_left async_freeze handler call_freeze call shared loop_freeze other_freeze "
@@ -40,9 +40,9 @@ def parse(data):
         raise ValueError(f"sizes {v[1]} and {v[2]}, this script reads {HEAD.size} and {REC.size}")
     w = dict(zip(HEAD_NAMES, v[3:13]))
     w["freeze_n"], w["freeze_max_us"], w["freeze_sum_us"] = (dict(zip(STARTERS, v[a:a + 3])) for a in (13, 16, 19))
-    w["short_freezes"], w["loop_ready"], w["loop_blocked"], w["ipc0_us"], w["ipc1_us"] = v[22:27]
+    w["short_freezes"], w["loop_ready"], w["loop_blocked"], w["ipc0_us"], w["ipc1_us"], w["booked_max_us"] = v[22:28]
     for i, name in enumerate(("late", "due_over", "left", "need")):
-        s = v[27 + 11 * i:38 + 11 * i]
+        s = v[28 + 11 * i:39 + 11 * i]
         w[name] = {"bins": list(s[:8]), "max_us": s[8], "n": s[9], "sum_us": s[10]}
     if len(data) != HEAD.size + w["records"] * REC.size:
         raise ValueError(f"{len(data)} bytes, expected {HEAD.size + w['records'] * REC.size}")
@@ -103,8 +103,11 @@ def valid(w, arm=""):
         bad.append(f"{w['ring_lost']} frames with spans lost")
     if not w["frames"]:
         bad.append("no frames")
-    if arm in tuple("ABD") and not w["uploads"]:
-        bad.append("no uploads")
+    if arm in tuple("ABD"):
+        if not w["uploads"]:
+            bad.append("no uploads")
+        elif not w["booked_max_us"]:
+            bad.append("no run time booked at the start of a handler")
     return bad
 
 
@@ -184,7 +187,7 @@ def show(name, w):
     print(f"{name}: {w['window_ms'] / 1000:.0f} s, {w['frames']} frames, {w['uploads']} uploads, {w['late_frames']} late{up}, pause {w['pause_ms']} ms, flash 0x{w['flash_id']:06x}")
     print(f"  freezes: {fz}; {w['short_freezes']} under 1 ms; loop ready at {w['loop_ready']}, blocked at {w['loop_blocked']}")
     print(f"  check on the clock: {sum(w['freeze_sum_us'].values()) / 1000:.0f} ms frozen, the other core was held for "
-          f"{w['ipc0_us'] / 1000:.0f} ms (core 0) and {w['ipc1_us'] / 1000:.0f} ms (core 1)")
+          f"{w['ipc0_us'] / 1000:.0f} ms (core 0) and {w['ipc1_us'] / 1000:.0f} ms (core 1); booked at the start of a handler: at most {w['booked_max_us'] / 1000:.1f} ms")
     print("  late frames: " + ", ".join(f"{c} {n}" for c, n in zip(CLASSES[1:], s[1:])))
     late = [r for r in w["rows"] if r["cls"] != ON_TIME]
     if late:

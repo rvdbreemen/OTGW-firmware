@@ -109,7 +109,7 @@ static uint32_t taskRunUs(TaskHandle_t task)
   if (task == nullptr) return 0;
   TaskStatus_t st;
   vTaskGetInfo(task, &st, pdFALSE, eRunning);     // no stack scan, and a state that is given is not looked up
-  return (uint32_t)st.ulRunTimeCounter;           // up to the last time that the task gave up the core
+  return (uint32_t)st.ulRunTimeCounter;           // up to the last task switch
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -133,7 +133,14 @@ template <uint32_t N> static void closeOne(OtHoldOpen& o, OtHoldRing<N>& r)
 
 void otHoldHandlerOpen(uint8_t bit)
 {
-  if (sArmed && sOpenHandler.depth == 0 && (int32_t)(nowUs() - sKeepFromUs) <= 0) sOpenSample = { nowUs(), taskRunUs(sAsync) };
+  if (sArmed && sOpenHandler.depth == 0 && (int32_t)(nowUs() - sKeepFromUs) <= 0) {
+    // The counter of the running task stands still until a task switch. A yield books it, also when this task goes on, and it lets no
+    // task of a lower priority in. Without it, time from before the sample would count as after "due".
+    const uint32_t before = taskRunUs(sAsync);
+    taskYIELD();
+    sOpenSample = { nowUs(), taskRunUs(sAsync) };
+    if (sOpenSample.runUs - before > sHead.bookedMaxUs) sHead.bookedMaxUs = sOpenSample.runUs - before;
+  }
   openOne(sOpenHandler, bit);
 }
 void otHoldHandlerClose() { closeOne(sOpenHandler, sHandler); }

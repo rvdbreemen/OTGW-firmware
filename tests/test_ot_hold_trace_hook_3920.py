@@ -58,7 +58,7 @@ struct TaskStatus_t { uint32_t ulRunTimeCounter; };
 #define ESP_OK 0
 #define MALLOC_CAP_INTERNAL 1
 #define MALLOC_CAP_8BIT 2
-static uint64_t clk = 0; static size_t me = 1; static int loopState = 0; static uint32_t runUs = 0, ipcUs = 0, slept = 0; static int noMem = 0, inIsr = 0, masked = 0;
+static uint64_t clk = 0; static size_t me = 1; static int loopState = 0; static uint32_t runUs = 0, pendUs = 0, ipcUs = 0, slept = 0; static int noMem = 0, inIsr = 0, masked = 0;
 static void* esp_flash_default_chip = 0;
 static int64_t esp_timer_get_time() { return (int64_t)clk; }
 static uint32_t millis() { return (uint32_t)(clk / 1000); }
@@ -66,6 +66,7 @@ static TaskHandle_t xTaskGetCurrentTaskHandle() { return (TaskHandle_t)me; }
 static TaskHandle_t xTaskGetHandle(const char* n) { return !strcmp(n, "async_tcp") ? (TaskHandle_t)2 : !strcmp(n, "ipc0") ? (TaskHandle_t)4 : 0; }
 static eTaskState eTaskGetState(TaskHandle_t) { return (eTaskState)loopState; }
 static void vTaskGetInfo(TaskHandle_t t, TaskStatus_t* s, BaseType_t, eTaskState) { if (!t) exit(5); s->ulRunTimeCounter = t == (TaskHandle_t)4 ? ipcUs : runUs; }
+static void taskYIELD() { runUs += pendUs; pendUs = 0; }     // a task switch books the time of the running task, before that it is not in the counter
 static int xPortInIsrContext() { return inIsr; }
 static void vTaskDelay(uint32_t t) { slept += t; }
 static int esp_flash_read_id(void*, uint32_t* id) { *id = 0xC84018; return ESP_OK; }
@@ -84,6 +85,7 @@ int main() {
     else if (!strcmp(c, "task")) me = rd();
     else if (!strcmp(c, "state")) loopState = (int)rd();
     else if (!strcmp(c, "run")) runUs = rd();
+    else if (!strcmp(c, "pend")) pendUs = rd();
     else if (!strcmp(c, "ipc")) ipcUs = rd();
     else if (!strcmp(c, "nomem")) noMem = (int)rd();
     else if (!strcmp(c, "isr")) inIsr = (int)rd();
@@ -296,6 +298,14 @@ class OtHoldHook(unittest.TestCase):
             w, _ = s.at(1350, "run 650000").frame(1350).run()
             self.row(w, async_run_100us=2900, lead_100us=140)
 
+    def test_own_sample_is_booked_first(self):
+        # The counter of a running task stands still. 20 ms that async_tcp ran before due would else count as after it.
+        s = Story(self.exe).opened()
+        s.at(960, "run 100000", "pend 3000").handler(961, 970).at(990, "run 110000", "pend 20000").handler(991, 1300).at(1340, "run 130000")
+        w, _ = s.frame(1350).run()
+        self.row(w, async_run_100us=0, lead_100us=430)
+        self.assertEqual(w["booked_max_us"], 20000)                       # and the answer says how much that was
+
     def test_run_time_stops_at_the_send(self):
         s = Story(self.exe).opened()
         s.at(1020, "run 1000", f"pass {s.end}", task=LOOP).at(1190, "run 21000")
@@ -363,6 +373,7 @@ MUTANTS = (
     ("what an upload did in the first second counts", "if ((int32_t)(from - sKeepFromUs) < 0) return;", ""),
     ("no sample of the run time before the last 100 ms", "if (t - sPrevStartUs < 100000U) return;", "if (t - sPrevStartUs < 900000U) return;"),
     ("the start of a handler gives no sample", "sOpenSample = { nowUs(), taskRunUs(sAsync) };", ""),
+    ("the run time is not booked before the sample", "taskYIELD();", ""),
     ("a handler that started after the first second gives one too", "(int32_t)(nowUs() - sKeepFromUs) <= 0", "true"),
     ("the sample of an earlier frame is used", "if (o.us - sPrevStartUs <= due - sPrevStartUs", "if (o.us != 0"),
     ("the older of the two samples is used", "(int32_t)(o.us - at.us) > 0", "(int32_t)(o.us - at.us) < 0"),
@@ -442,7 +453,7 @@ def frame(cls, calls=0, run=400, lead=14, **kw):
 
 def window(late=(), frames=540, longest=30000, no_task=0, due_over=34000, late_us=300, uploads=500, **kw):
     rows = [x if isinstance(x, dict) else frame(*x) for x in late]
-    w = dict(window_ms=600000, uploads=uploads, frames=frames, late_frames=len(rows), records_lost=0, ring_lost=0, no_task_frames=no_task, rows=rows,
+    w = dict(window_ms=600000, uploads=uploads, booked_max_us=3000, frames=frames, late_frames=len(rows), records_lost=0, ring_lost=0, no_task_frames=no_task, rows=rows,
              freeze_max_us=dict(loop=0, async_tcp=longest, other=0), late=dict(sum_us=late_us * frames, n=frames), due_over=dict(sum_us=due_over * frames, n=frames))
     return {**w, **kw}
 
@@ -540,6 +551,7 @@ class OtHoldRule(unittest.TestCase):
         self.assertTrue(any("0 frames of 540" in x for x in out), out)
         for arm in "ABD":
             self.assertEqual(othold.decide({arm + "1": window(good, uploads=0)}), [arm + "1 DOES NOT COUNT: no uploads"])
+            self.assertEqual(othold.decide({arm + "1": window(good, booked_max_us=0)}), [arm + "1 DOES NOT COUNT: no run time booked at the start of a handler"])
         self.assertEqual(othold.decide({"C1": window(uploads=0)}), [])
         self.says("rest1: due formula fits", rest1=window())
         self.says("DOES NOT FIT", rest1=window(due_over=120000))

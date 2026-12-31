@@ -33,6 +33,7 @@ struct OtHoldHead {
   uint32_t shortN;                  // of them under 1 ms
   uint32_t loopReady, loopBlocked;  // state of the loop at the start of them. All freezes of the window, as freezeN; a record has those of its own hold
   uint32_t ipcRunUs[2];             // run time of ipc0 and ipc1, the tasks that hold the other core still: about the frozen time, a check on the clock
+  uint32_t bookedMaxUs;             // most run time that async_tcp had to book before a sample of itself. 0 with uploads: the booking does not work
   OtHoldSum late, dueOver, left, need;   // us: due to sent / due after the first 1000 ms / freeze left at due / those two together
 };
 
