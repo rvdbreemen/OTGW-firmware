@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T07:36:00Z'
+updated_date: '2026-12-31T07:44:00Z'
 labels:
   - sat
 dependencies: []
@@ -61,4 +61,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 08:29 otgw-architect: Sergeant D answered the corrected question with A (message 1588095888868380736): a stop during a boiler fault equals a switch-off by the user; CS=0, CH=1, MM=T once, the fault stop ends, the thermostat is in control. All three open questions of ADR-439 are answered. Added for the build: a boiler fault must clear the mark that the wait has handed back, otherwise a stop during that fault sends no hand-back and the boiler keeps CS=10/CH=0. PM=25 during the wait is named as our own technical choice. ADR-439 stays Proposed until Robert accepts it.
 
 2026-12-31 07:36 Q39 = A (Robert, DM 1588097659112136715): ADR-439 accepted. Implementation after 2.0.3 in 2.1.x.
+
+2026-12-31 07:44 Robert decision (DM 1588097901618528338): TASK-3986 is the new feature 'Remote SAT control', built in a minor release (after 2.0.3, 2.1.x); refers to GitHub feature request #757. Ticket #757 is updated with the design and requester dafik is asked for feedback (BlueFlame posts the public summary). No implementation now; design Accepted; implementation in the minor release.
 <!-- SECTION:NOTES:END -->
