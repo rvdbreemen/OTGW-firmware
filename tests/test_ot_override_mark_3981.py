@@ -186,6 +186,21 @@ class OverrideMark(unittest.TestCase):
         self.assertEqual(m["R100E0000"], ("*", "MaxRelModLevelSetting = 0.00 %"))
         self.assertEqual(m["A500E6400"], (">", "MaxRelModLevelSetting"))
 
+    def test_the_other_setpoint_commands(self):         # no recording holds these: frames made by hand; id 71 is a u8 in the low byte
+        def frame(source, kind, msgid, data):           # with the parity bit, as on the wire
+            word = (kind << 28) | (msgid << 16) | data
+            return "%s%08X" % (source, word | ((bin(word).count("1") & 1) << 31))
+        for name, msgid, label, asked, value, text in (
+                ("CL=", 7, "CoolingControl", 0x0000, 0x2D00, "45.00"), ("C2=", 8, "TsetCH2", 0x1E00, 0x2D00, "45.00"),
+                ("SW=", 56, "TdhwSet", 0x3C00, 0x3200, "50.00"), ("BS=", 16, "TrSet", 0x1400, 0x1280, "18.50"),
+                ("RT=", 24, "Tr", 0x1480, 0x1300, "19.00"), ("VS=", 71, "ControlSetpointVH", 0x001E, 0x002D, "45 %")):
+            with self.subTest(name):
+                t, r = frame("T", 1, msgid, asked), frame("R", 1, msgid, value)
+                m = self.marks(t, r, frame("B", 5, msgid, value), frame("A", 5, msgid, asked))
+                self.assertEqual(m[r][0], "*")
+                self.assertRegex(m[r][1], r"^%s = +%s( |$)" % (label, re.escape(text)))
+                self.assertEqual([f for f, (mark, _) in m.items() if mark == "*"], [r], "only the line with the value of the gateway")
+
     def test_changed_status_flags(self):            # MsgID 0 with CH=: a read as well, and A still returns the thermostat's flags
         m = self.marks("T80000200", "R00000300", "B40000302", "AC0000202")
         self.assertEqual(m["R00000300"][0], "*")

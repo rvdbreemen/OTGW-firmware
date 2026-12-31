@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-31T06:09:55Z'
+updated_date: '2026-12-31T06:10:27Z'
 field_updated_at:
   status: '2026-12-30T23:27:33.894Z'
   assignee: '2026-12-30T23:27:33.894Z'
-  content: '2026-12-31T06:09:55.098Z'
+  content: '2026-12-31T06:10:27.962Z'
 labels:
   - sat
   - logging
@@ -22,6 +22,8 @@ workflow_history:
   - at: '2026-12-30T23:27:33Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T06:10:27Z'
+    checked: {ac: [1, 3]}
 ---
 
 ## Description
@@ -32,9 +34,9 @@ From .otgw's comment on Discord (1587921391674593362, reply to 15879203225758679
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The override value of e.g. Toutside in an Answer Thermostat Read-Ack is visible in the OT log, marked with '*' instead of '>' (e.g. '* Toutside = 10.70 °C'), not only the name, for all override OT ids the PIC can override (checked against the PIC documentation).
+- [x] #1 The override value of e.g. Toutside in an Answer Thermostat Read-Ack is visible in the OT log, marked with '*' instead of '>' (e.g. '* Toutside = 10.70 °C'), not only the name, for all override OT ids the PIC can override (checked against the PIC documentation).
 - [ ] #2 The override value is also visible in the UI (override indicator/tile/panel; linked TASK-3976/3978).
-- [ ] #3 Test for the '*' log marker and the override value; no change in the 2.0.2 build/soak without Q18.
+- [x] #3 Test for the '*' log marker and the override value; no change in the 2.0.2 build/soak without Q18.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -115,4 +117,24 @@ Known limits, on purpose: SR= without an answer of the boiler gets no mark, exce
 Replay of 6 recordings, 53940 frames, 6f3481092 against 668b6a48b: the values on MQTT and the stored values are identical; the log differs only in the mark and the value behind it. The list of overrides differs for MsgID 9, 27, 56 and 57 and also for MsgID 1, which the plan did not name. Each sample was traced to its frame: in 28 samples the old list showed the value of the thermostat for MsgID 1 (its T, for a moment, until the R came), the new list shows the value of the R in all of them. MsgID 56 is gone in one recording because it came from a Write-Ack (55.0 with no replaced request). Both follow from ADR-438, points 1 and 2. The list in the plan was incomplete; the code is as decided.
 
 Build 2.0.3-beta.3+668b6a4: rc 0, 04:13:48 to 04:23:36, .ino.bin 2323888 B, sha256 e22f8d586cc0f690b5824ee3a6839acd1ee4ae76920f582337733718c2b0f8d7. check_static_ram.py says 198632 B, 56 B over its limit; the beta before it was 8 B over. This change adds 14 B of static RAM (otMarkExchange). The release build has no measuring code of OTDirect.ino and must be measured on its own. Ledger: OTGW-field-data/_builds/2.0.3-beta.3+668b6a4.md.
+
+2026-12-31 00:42 OMP-reviewer read 668b6a48b (static, no build and no tests): APPROVE, no blocker, three small points. (1) The criteria are ticked only with the results of the tests. (2) ADR-438 obliges the release notes of 2.0.3 to say that the override sensors of SW= and SH= can show another number after the update, and why; also that TrOverride (TT=, TC=) can appear in Home Assistant, and the limit of port 25238. Draft for OMP-Docs: OTGW-field-data/_comms/backlog-text-claude-dev_2026-12-30/release-notes-2.0.3-task-3981.md. (3) docs/api/README.md also says that such an OT= value has no mark in the log.
+
+Difference with 2.0.2 to know: while a program holds port 25238 from the start, the gateway does not read PR=G and PR=D itself (TASK-3584). Then an OT= value of MsgID 27 is not in the list of overrides, also when the boiler answers MsgID 27 too; 2.0.2 did show it in that case. Without those registers a value of OT= and a measurement of a sensor on the PIC look the same, so a mark would be a guess. pyotgw (Home Assistant) asks for both registers when it connects, and the PIC page asks for them as well.
+
+2026-12-31 Evidence for 668b6a48b (2.0.3-beta.3), all lines are in the ledger OTGW-field-data/_builds/2.0.3-beta.3+668b6a4.md.
+
+Host tests: the core series is green, 15 of 15 files (three did not compile at first; the fault was in the tests). The broad series is green, 129 of 129 files, 1736 tests counted of which 4 skipped. tests/test_ot_override_mark_3981.py: 29 tests green on 668b6a48b, 32 failures on 04370065c (the code before this change; each of CL=, C2=, SW=, BS=, RT= and VS= is among them), 1 failure on f2b43c46f (the code before the review, the mixed-up answer to PR=G). evaluate.py --quick: 0 failed. OMP-reviewer: APPROVE on 668b6a48b for the production commit, with three conditions: (1) the static RAM of the production build is measured, and above the limit Robert decides or the image gets smaller; (2) of the 325 extra test files the 109 that read a changed firmware file, also through a helper module, are green before the production commit, and the other 216 before the public release; a failure caused by the code of 2.0.3 is reported at once and stops the release until it is fixed or reverted; (3) this docs commit lands before or with the release.
+
+Early test on .63 (Original OTGW with an ESP32-S3 module) with 2.0.3-beta.3+668b6a4, 04:33 to 04:41, no release evidence: 778 log lines without a replay hold no '*'. With a replay of a recording at its real pace 245 of 245 lines are as expected and no other line has a '*'. The Statistics page in a browser shows 57 MaxTSet 31.00, the value of the gateway, and /api/v2/otgw/overrides holds the four values. Files: OTGW-field-data/bench-smoke-203b3/.
+
+Criterion 1, per command, against docs/pic/pic-firmware-6.8-spec.md (table of the messages that the PIC changes). '*' with the value on R: CH= (0), CS= (1), CL= (7), C2= (8), MM= (14), BS= (16), RT= (24), SW= (56), SH= (57), VS= (71). '*' with the value on A: OT= (27, also on R), TT= and TC= (9), SH= on a read (57, also on R). Frames of CL=, C2=, BS=, RT=, SW= and VS= are made by hand after the PIC document, the others come from recordings. Not marked, on purpose (see "Known limits" above): SW= and SH= when only the A holds the value, because the maximum of the PIC itself looks the same; SR= without an answer of the boiler, except for 9 and 27; SC= (20), 99 and 100 without an answer of the boiler. The criterion says "all"; Robert accepted these exceptions for 2.0.3 on 2026-12-31 at 06:49 (Q33, DM 1588074556818595925, text received through OMP-Coordinator). His answer: "A". The question: "TASK-3981 AC1: mag 2.0.3 de bewust niet-gemarkeerde gevallen uitzonderen", "(1) SW=/SH= als de ketel het bericht niet kent en de waarde alleen in het antwoord aan de thermostaat staat; (2) SR= zonder ketelantwoord behalve 9 en 27; (3) SC=, 99 en 100 zonder ketelantwoord? A (advies): deze uitzonderingen zijn goed voor 2.0.3, AC1 gaat op groen. B: eerst een oplossing zoeken, dan schuift 2.0.3." Risk that stays: in those cases the log shows only the name, as in 2.0.2. Follow-up task: none.
+
+Criterion 2: the value is visible on the Statistics page (04370065c, TASK-3976 part 1; test ot-log-override-mark-3976 18 of 18 green and the browser on .63). Claude-webui also ran a Chrome round on an export of 668b6a48b itself, 06:58 to 07:06: 14 test files, 77 tests green, and a new browser test of the log, Statistics and Home with real '*' lines, green on 668b6a48b and red on the page of 2.0.2 (OTGW-field-data/_evidence/task-3976-panel, ronde203.log). The panel, the indicator and the tile are TASK-3976 for 2.0.4, as OMP-Coordinator decided on 2026-12-31 00:24. The criterion names them, so it stays open until TASK-3976 lands.
+
+Criterion 3: met. The test exists and is red on the old code and green on the new code. v2.0.2 (0e8b78d0b) does not hold OToverrideMark.h.
+
+Not verified: a real thermostat, a real boiler and commands to a real PIC; the OTGW32 on the bench; the heap over a longer time; the release build with its static RAM; the 325 extra test files. The broad Chrome round of Claude-webui of 2026-12-31 06:34 ran on a page that also holds the change for 2.0.4, so it does not count as evidence for 2.0.3.
+
+Found on the way, not part of this task (TASK-3991): docs/api/README.md (vent_setpoint) and docs/api/openapi.yaml say that the ventilation setpoint is in the high byte of MsgID 71. It is in the low byte (OpenTherm 4.2, PIC 6.8, TASK-1831).
 <!-- SECTION:NOTES:END -->
