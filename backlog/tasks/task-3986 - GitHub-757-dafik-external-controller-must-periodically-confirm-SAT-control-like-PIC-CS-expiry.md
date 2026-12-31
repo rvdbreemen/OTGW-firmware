@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T11:09:00Z'
+updated_date: '2026-12-31T11:13:00Z'
 labels:
   - sat
 dependencies: []
@@ -28,7 +28,27 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Not implemented: decision pending (needs-maintainer-ok); if taken up, Sergeant D decision + new ADR first.
+- [ ] #1 Setting: SATconfirmtimeout is 0 by default, a value of 1 is stored as 2, above 240 as 240, a negative value as 0, a settings file without the key gives 0, and the value survives a restart (point 1).
+- [ ] #2 Setting 0 changes nothing: the commands on the bus and the MQTT topics are the same as in the baseline of step 0, with and without confirmations, a retained enabled included.
+- [ ] #3 Confirmation over REST: POST /api/v2/sat/confirm without a body starts a new period; 401 without the password when one is set, 405 on GET; with SAT on and the setting 0 it is accepted and the answer says that the timeout is off (points 3, 6, 8).
+- [ ] #4 Confirmation over MQTT: {TopTopic}/set/{UniqueId}/sat/confirm with payload 1, not retained, starts a new period; no other message does, such as a target, a repeated enabled or a room temperature (points 3, 4).
+- [ ] #5 A retained confirmation is refused and logged, and does not start a new period (point 5).
+- [ ] #6 With SAT off a confirmation never switches SAT on: REST answers 409 with the reason, MQTT logs one line; during a SATmqttfallback takeover REST answers 409 too (points 8, 10).
+- [ ] #7 Stop: with a timeout of 2 minutes and a confirmation every 30 s SAT stays on; when they stop, SAT hands back exactly once (CS=0, CH=1, MM=T) at the first pass after the period, SATenabled is stored as off and the reason as confirmation_missing (points 9, 12).
+- [ ] #8 Stop during another state: no second hand-back when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait; a stop during a boiler fault equals a switch-off by the user, with no CS=10 after it (point 12).
+- [ ] #9 SAT stays off after a stop, also after a restart, an MQTT reconnect, a retained enabled = 1 and with SATmqttfallback on; a live enabled = 1, the web page or REST switches it on, clears the reason and starts a full period (points 14, 15).
+- [ ] #10 After a stop a retained sat/climate_target is refused and logged, a live one goes to the thermostat as TT= as today, and a target on sat/target sends nothing to the bus (point 13).
+- [ ] #11 Restart with SAT on: 60 silent seconds, then one hand-back and no CS= or TC= from SAT until the first confirmation; a confirmation within the 60 seconds prevents the hand-back; without one the stop comes one full period after the start of the gateway (points 9, 11).
+- [ ] #12 During the wait the frost guard works, a boiler fault gets its fault stop and one new hand-back afterwards, and the flow temperature is still read (point 11).
+- [ ] #13 SAT that was off at the start and is switched on later gets a full period and no wait (points 9, 11).
+- [ ] #14 The timeout cannot be set over MQTT: there is no such command and no Home Assistant entity that sets it (point 15).
+- [ ] #15 Status: REST gives confirm_timeout_min, confirm_state, confirm_remaining_s and stop_reason; after a stop by this rule confirm_state is expired and stays so after a restart until SAT is switched on, and after another switch-off it is inactive; MQTT publishes sat/confirm_state and sat/stop_reason retained; Home Assistant shows a problem sensor for expired; openapi.yaml and MQTT.md describe them (points 16, 17).
+- [ ] #16 Web page: the setting, the reason of the stop, a button to switch SAT on and the warning without a thermostat are there, in all language packs, with screenshots (points 18, 20).
+- [ ] #17 Manual: minimum 2 and advised 15 minutes, and that a restart of the broker, controller or network longer than the timeout switches SAT off; the payload is 1 and not retained; the controller must not repeat enabled = 1 by itself; targets go to sat/target and not to sat/climate_target (points 2, 13, 15).
+- [ ] #18 Image size and static RAM are measured after steps 4, 6 and 7 against the baseline and stay within the limits that apply then.
+- [ ] #19 Bench on both boards (.63 with the PIC, .76 with OT-Direct): the frame log shows one hand-back at the stop, after it the thermostat's own values reach the boiler, and the ledger names the build with its sha256.
+- [ ] #20 Bench on both boards: the time from a restart of the gateway to the first accepted MQTT confirmation is measured in at least 5 restarts per board, with a confirmation every 30 s and a timeout of 2 minutes; SAT is never switched off, and the longest time is recorded.
+- [ ] #21 A named public beta carries the code, and a tester with a wired thermostat stops the controller on purpose: the report or recording shows the stop in time, the reason, the thermostat in control, and SAT still off after the controller is back.
 <!-- AC:END -->
 
 ## Implementation Notes
