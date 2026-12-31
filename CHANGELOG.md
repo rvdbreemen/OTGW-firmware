@@ -5,6 +5,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.4] - not released yet
+
+Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages and the flash tools only. See `docs/releases/RELEASE_NOTES_2.0.4.md`.
+
+### Added
+
+- **Web UI Home**: an overridden value has the label "Override", with the real value under it when that is known and different. An override not seen for 5 minutes is shown as "last seen" and the normal value comes back.
+- **Flash tools** (`flash_otgw.bat`, `flash_otgw.sh`): an update that stopped half way can be finished with the settings saved before it; `--settings-from saved|unit` chooses which settings to keep.
+- **Flash tools**: a factory reset names the USB port and the MAC address of the board first, and stops when more than one board is connected and `--port` is not given (also `flash_esp.py`).
+
+### Changed
+
+- **Web UI**: the override panel opens next to the label or badge that opened it, and says who gets each value.
+- **Web UI Statistics**: the list of overrides is the same as on Home, also on an OTGW32, and is refreshed about every 15 seconds while the page is open.
+- **Flash tools**: menu choice 1 (the default) and `--update --host <ip>` save the settings from the gateway and put them back. The menu has four choices; the factory reset moved from 2 to 4. A choice that resets the settings asks for the word `RESET`.
+- **`flash_esp.py`**: asks for the word `RESET` before a write that resets the settings; `--yes` skips it.
+
+### Fixed
+
+- **Web UI**: Home and the graph could show an override as a value measured by the boiler.
+- **Web UI Statistics**: an error answer no longer reads as "No active gateway overrides".
+- **`flash_otgw.bat`**: a flash program that crashed was reported as a completed flash.
+
 ## [2.0.3] - 2026-12-31
 
 Patch release on top of 2.0.2 (ESP32-S3 only): the OT log and the override list show the value of an override, with a clearer update notice. See `docs/releases/RELEASE_NOTES_2.0.3.md`.
