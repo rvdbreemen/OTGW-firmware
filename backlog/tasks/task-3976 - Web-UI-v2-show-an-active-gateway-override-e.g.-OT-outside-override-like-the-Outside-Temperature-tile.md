@@ -3,21 +3,21 @@ id: TASK-3976
 title: >-
   Web UI v2: show all active gateway overrides everywhere (panel/overview +
   Override marking)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T20:37:22Z'
-field_updated_at:
-  status: '2026-12-30T23:24:49.362Z'
-  assignee: '2026-12-30T23:24:49.362Z'
-  content: '2026-12-31T20:37:22.016Z'
+updated_date: '2026-12-31T20:39:00Z'
 labels:
   - webui
   - ux
 milestone: 2.0.4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:24:49.362Z'
+  assignee: '2026-12-30T23:24:49.362Z'
+  content: '2026-12-31T20:37:22.016Z'
 workflow_history:
   - at: '2026-12-30T23:24:49Z'
     from: To Do
@@ -27,7 +27,6 @@ workflow_history:
   - at: '2026-12-31T20:37:22Z'
     checked: {ac: [4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -109,3 +108,9 @@ AC1 NOT ticked: the text asks for every override value, the list shows numeric v
 
 2026-12-31 21:40 Claude-webui: AC4 ticked (the old AC1, with the scope of Q12=A; the numbers AC1 to AC4 in the notes of 21:25 are the old ones: old 2, 3 and 4 are now 1, 2 and 3). OT log: ot-log-override-mark-3976 18 of 18 green on this code, with lines made on a laptop by the real processOT() of TASK-3981, among them an Answer Thermostat Read-Ack with '*' and Toutside = 10.70; 11 of 18 red on the page from before 04370065c. Home: override-home-3976 31 of 31 green, the value of the gateway and its label are visible without a click (test 2). The values that are not a number (switches, MsgID 0) are not shown: TASK-4012. Not tested: the log and Home together on a real gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented in lane/claude-204 23a0f0744 + texts 5d3dda454/987ecefb8, landed on dev 40e15aef2 (2.0.4-beta.2). Home shows an overridden numeric value under the label Override; panel lists who sees what. AC1 numeric f8.8 only (Q12=A, Robert); non-numeric overrides are TASK-4012 (Q38=A). Evidence: browser override-home-3976 31/31 green (31/31 red on old), override-rule 9/10 red on old; OT-log ot-log-override-mark-3976 18/18 green with real processOT(); UX approved (5 images, tap 31/31). Not verified: build, real device, native speakers. Browser block: 1 red home-room-ended-3826 = existing too-tight test, TASK-4011.
+<!-- SECTION:FINAL_SUMMARY:END -->

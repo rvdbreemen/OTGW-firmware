@@ -3,20 +3,20 @@ id: TASK-3992
 title: >-
   Override panel opens at the top right and overlaps the tabs/tile on a phone;
   place it under the badge/label that opened it
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
   - '@claude-ux-designer'
 created_date: '2026-12-31T06:11:00Z'
-updated_date: '2026-12-31T20:29:33Z'
-field_updated_at:
-  status: '2026-12-31T06:37:14.695Z'
-  content: '2026-12-31T20:29:33.370Z'
+updated_date: '2026-12-31T20:39:00Z'
 labels:
   - ux
 milestone: 2.0.4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-31T06:37:14.695Z'
+  content: '2026-12-31T20:29:33.370Z'
 workflow_history:
   - at: '2026-12-31T06:37:14Z'
     from: To Do
@@ -24,7 +24,6 @@ workflow_history:
   - at: '2026-12-31T20:29:33Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -55,3 +54,9 @@ Design by Claude-ux-designer (2026-12-31): OTGW-field-data/_comms/ux/task3992-pa
 
 2026-12-31 21:25 Claude-webui: browser round on 6a531d989. ovr-panel-place-3992 13 of 13 green, 13 of 13 red on the old page (panel over the tabs, or far from its label). The panel opens under its label, and above it when there is no room below, as in SPEC.md. Before images at 375 px: OTGW-field-data/_evidence/task-3992/shots/voor-3992 (badge, chip with four rows, At a glance); after images: OTGW-field-data/_evidence/task-3992/shots/3992-*.png. Output: ovr-panel-place-3992.tap and oud-ovr-panel-place-3992.tap. Not tested: a real phone, iOS with zoom.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented in lane/claude-204 89e66b976, landed on dev 40e15aef2 (2.0.4-beta.3). The override panel opens below the badge/label that opened it; on a phone no overlap with tabs/tile. Evidence: browser 13/13 green; before images 375 px in shots/voor-3992; UX design accepted. Not verified: build, real device, native speakers.
+<!-- SECTION:FINAL_SUMMARY:END -->

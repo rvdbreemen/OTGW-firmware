@@ -3,23 +3,22 @@ id: TASK-4006
 title: >-
   Statistics 'Active gateway overrides' panel: refresh while the tab is open and
   keep rows on an error answer
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T14:05:00Z'
-updated_date: '2026-12-31T20:29:35Z'
-field_updated_at:
-  content: '2026-12-31T20:29:35.889Z'
+updated_date: '2026-12-31T20:39:00Z'
 labels:
   - bug
 milestone: 2.0.4
 dependencies: []
 priority: medium
+field_updated_at:
+  content: '2026-12-31T20:29:35.889Z'
 workflow_history:
   - at: '2026-12-31T20:29:35Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -46,3 +45,9 @@ Evidence: statistics-overrides-rule-4006 (the functions of v2.js without a brows
 
 2026-12-31 21:25 Claude-webui: browser round on 6a531d989. statistics-overrides-4006 green in Chrome: an override that starts while the tab is open appears without a click, stays on a 503 and a 500, and goes when it ended. The same test on the old page is red with 'No active gateway overrides'. statistics-overrides-rule-4006 5 of 5 green, 4 of 5 red on dev 393fdfa2b. Output: OTGW-field-data/_evidence/task-3992/statistics-overrides-4006.tap and oud-statistics-overrides-4006.tap. Not tested: a real gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented in lane/claude-204 442602d12, landed on dev 40e15aef2 (2.0.4-beta.4). While Statistics is open the existing 15 s check redraws the override list without extra requests; an error answer keeps the rows; 'checking...' before the first list. Evidence: page test statistics-overrides-rule-4006 5/5 green, 4/5 red on dev and on 3976+3992; browser 1/1 + 5/5. Not verified: build, real device, native speakers. Same bug in 'Boiler unsupported messages': TASK-4008.
+<!-- SECTION:FINAL_SUMMARY:END -->
