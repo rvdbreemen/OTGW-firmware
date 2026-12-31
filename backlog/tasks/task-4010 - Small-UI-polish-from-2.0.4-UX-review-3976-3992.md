@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:32'
-updated_date: '2026-12-31T22:14:00Z'
+updated_date: '2026-12-31T22:16:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -22,9 +22,7 @@ From Claude-ux-designer2 review 2026-12-31 19:24 (not blocking 2.0.4): deltaT sh
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 At a glance, German, 375 px and 320 px, with the override badge shown: the status dot stays round and the badge moves to its own line when it does not fit next to the status text. Evidence: before and after screenshots.
-- [ ] #2 The status line of At a glance is fixed as in AC2. The other points of the review have their own task: the percent format (TASK-4013), delta-T (TASK-4009) and the English names in the German override panel (TASK-4014).
-- [ ] #3 In the override panel and in Monitor > Statistics a temperature has one decimal (60.0°), as on Home; other units unchanged and MsgID 58 stays a ratio.
-- [ ] #4 A browser test covers the temperature format and is red on the old v2.js; delta-T is handled in TASK-4009.
+- [ ] #2 In the override panel and in Monitor > Statistics a temperature has one decimal (60.0°), as on Home; MsgID 58 keeps two; a test is red on the old v2.js.
 <!-- AC:END -->
 
 ## Implementation Notes
