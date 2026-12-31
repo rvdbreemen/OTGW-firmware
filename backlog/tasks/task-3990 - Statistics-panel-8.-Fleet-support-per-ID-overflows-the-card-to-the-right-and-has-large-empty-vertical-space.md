@@ -3,11 +3,11 @@ id: TASK-3990
 title: >-
   Statistics panel '8. Fleet support per ID' overflows the card to the right and
   has large empty vertical space
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31 00:17'
-updated_date: '2026-12-31T00:17:00Z'
+updated_date: '2026-12-31T00:18:00Z'
 labels:
   - ux
 dependencies: []
@@ -26,3 +26,9 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 - [ ] #2 No large empty vertical space in the panel.
 - [ ] #3 Regression test proves the fix (red before, green after) and before/after screenshots are referenced in the task note.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 00:18 Claude-dashboard-builder asks for the task number: it is TASK-3990 (already assigned). AC proposal: all IDs and values fully in the card at 1280 (two columns), 736, 480 and 360 px, no sideways scroll; the card is no taller than its content; test red before / green after, screenshots before/after in _comms/ux/. Own lane on 498882e.
+<!-- SECTION:NOTES:END -->
