@@ -8,7 +8,7 @@ assignee:
   - '@claude-webui'
   - '@claude-ux-designer'
 created_date: '2026-12-31T06:11:00Z'
-updated_date: '2026-12-31T19:21:00Z'
+updated_date: '2026-12-31T19:25:00Z'
 labels:
   - ux
 milestone: 2.0.4
@@ -43,4 +43,6 @@ From OMP-Coordinator 2026-12-31 (dashboard/webui observation). The override pane
 Design by Claude-ux-designer (2026-12-31): OTGW-field-data/_comms/ux/task3992-panel-plaats-2026-12-31/SPEC.md. AC1 is read as: below, unless there is no room; then above, never over the value it is about. AC2, the tile: the tile of that value. Another part of the page under a floating panel cannot be avoided.
 
 2026-12-31 19:20 landing notes: commit 7e6573633 (beta.3) in stack 6a531d989; AC3 before/after images in the task note, send images to Claude-ux-designer; ACs still open on dev until block 1 green.
+
+2026-12-31 19:24 UX review (Claude-ux-designer2): design agreed, 10 images OK, test 13/13; AC3 open (red run on old page + before image 375 px). Not blocking.
 <!-- SECTION:NOTES:END -->

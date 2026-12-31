@@ -4,11 +4,10 @@ title: >-
   OTGW32: OpenTherm messages are sent too late while many files are written to
   the gateway
 status: To Do
-assignee: []
+assignee:
+  - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-29T23:26:20Z'
-field_updated_at:
-  content: '2026-12-29T23:26:20.615Z'
+updated_date: '2026-12-31T19:33:00Z'
 labels:
   - ot-direct
   - bug
@@ -16,11 +15,12 @@ milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3876000
+field_updated_at:
+  content: '2026-12-29T23:26:20.615Z'
 workflow_history:
   - at: '2026-12-27T20:24:42Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

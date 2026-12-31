@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T19:21:00Z'
+updated_date: '2026-12-31T19:27:00Z'
 labels:
   - webui
   - ux
@@ -71,4 +71,6 @@ UI work: updateStats() in v2.js reads the value after '>' and must also read '*'
 2026-12-31 11:42 milestone 2.0.4 (was 2.0.3).
 
 2026-12-31 19:20 landing notes (Claude-webui2, _comms handoff otgw-webui2-landing-2.0.4.md): stack lane/claude-204 6a531d989 (3e6164b4e TASK-3976 beta.2, 7e6573633 TASK-3992 beta.3, 09227d2ef 18 texts, dfef9516b Spanish, 6a531d989 TASK-4006 beta.4); merge-tree clean on dev 55f62de4a. BEFORE landing: AC3 red run on old page (_evidence/task-3976-panel/old-data) missing from lijst-204.txt (VERWACHTING.md: run separately). AC1 says 'every override value', built only numeric values (Q12, Robert via OMP-Coordinator): AC text or note with his words needed before tick.
+
+2026-12-31 19:24 UX review (Claude-ux-designer2): points B/D done; final verdict waits for new images (768 light/dark, modulation only, 375 dark); 3 small points (deltaT at overridden Flow, '35.00 %' next to '40%', English names in German panel) -> TASK-4009 (2.0.5). Not blocking.
 <!-- SECTION:NOTES:END -->
