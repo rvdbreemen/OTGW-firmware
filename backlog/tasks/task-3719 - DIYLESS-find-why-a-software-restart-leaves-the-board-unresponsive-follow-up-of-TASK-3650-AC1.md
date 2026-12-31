@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-31T07:07:10Z'
+updated_date: '2026-12-31T07:23:09Z'
 field_updated_at:
   status: '2026-12-31T06:35:37.316Z'
   assignee: '2026-12-31T06:35:37.316Z'
-  content: '2026-12-31T07:07:10.872Z'
+  content: '2026-12-31T07:23:09.548Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -69,4 +69,12 @@ FIRST EXPERIMENT is now E0, on the board that fails, with settings only on v2.0.
 2026-12-31 otgw-dev-2: the architect came independently to the same place of the hang, the same first hypothesis and the same bench test (OTGW-field-data/_comms/diyless-restart-early-boot-20261231.md). Agreed order: E1 on .63 first (boiler and thermostat off, someone there to remove the power), then E0 with the reporter, using Auto-detect in step 2.
 
 2026-12-31 otgw-dev-2: bench instruction ready as a draft: OTGW-field-data/_comms/bench-request-3719/REQUEST.md. It waits for the GO of the coordinator (after the 2.0.3 soak, with someone there to remove the power). App image of beta.698 is present, sha256 c11e84dee198 equals the ledger line of 2026-12-21 13:50; nothing needs to be downloaded.
+
+HYPOTHESIS 2 (H-state, ranked second by the architect and otgw-dev-2, not proven): something in the chip or on the shield survives the restart. For: a software restart does not reset the GPIO block (esp_system.h:76), and the reset list of ESP-IDF (system_internal.c:51-62) names no RMT and no timer group; 3.3 V was measured on the pin labelled 1 during the hang, unexplained and possibly a measuring error. Against: .76 also runs OT-Direct and restarts normally, on other pins and without the shields; and RMT is put into reset at the next start. Stopping the OT timer/RMT and parking the pins would test only this hypothesis, so it is not built before the result of .63. Neither hypothesis explains a safeboot that stays silent after a real power cut; if that cut was real, safeboot has its own fault on that unit.
+
+2026-12-31, lead for the mechanism, not proven: setup() runs on core 1, and a flash operation from there waits for core 0 in a loop without a time limit (ESP-IDF 5.5.1 spi_flash/cache_utils.c:176). Nothing watches core 1 at that point, so a core 0 that does not answer gives a silent hang. The architect read the same lines and agrees that it fits. Open: why core 0 would not answer.
+
+In the image of beta.698 that loop is at 0x40376405 to 0x4037640e. Found by its instructions and checked against beta.696, which has symbols: both functions are equal except for the addresses they refer to. So the program counters of a hanging board can prove or refute this lead. The bench instruction for .63 (OTGW-field-data/_comms/bench-request-3719/) now has a debugger step for that, with a read script. The script ran only offline with stand-in commands; whether connecting leaves the board running must first be tried on the healthy unit.
+
+Correction: .63 has no external watchdog 0x26 that answers (TASK-1904), so that watchdog plays no part in the test on .63. The safety net is now TASK-3994.
 <!-- SECTION:NOTES:END -->
