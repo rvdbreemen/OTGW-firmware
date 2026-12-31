@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-31 21:58'
-updated_date: '2026-12-31T21:59:00Z'
+updated_date: '2026-12-31T22:34:00Z'
 labels:
   - docs
 milestone: 2.0.5
@@ -24,3 +24,9 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 <!-- AC:BEGIN -->
 - [ ] #1 Release notes and docs on dev carry the corrected Home sentences and OT= example; the tag is untouched.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 22:34 Claude-docs: add SAT Known limit to the dev docs: 'While SAT is active, the System view on Home shows the target of SAT in the place of the room setpoint. An override of the room setpoint then has no label there. The badge does count it, and the list shows it.' Only the room SETPOINT (aOvrRoomSet, v2.js:3927-3930) label is hidden, not the room temperature; bench .63 confirms the badge-only state. If bench saw RT= label missing, that would be another fault.
+<!-- SECTION:NOTES:END -->
