@@ -7,16 +7,16 @@ status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-31T10:42:33Z'
-field_updated_at:
-  status: '2026-12-31T10:42:33.826Z'
-  assignee: '2026-12-30T23:40:54.542Z'
-  content: '2026-12-31T10:42:33.827Z'
+updated_date: '2026-12-31T11:07:00Z'
 labels:
   - dashboard
   - tooling
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-31T10:42:33.826Z'
+  assignee: '2026-12-30T23:40:54.542Z'
+  content: '2026-12-31T10:42:33.827Z'
 workflow_history:
   - at: '2026-12-30T23:40:54Z'
     from: To Do
@@ -28,7 +28,6 @@ workflow_history:
     status: Done
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -72,4 +71,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. AC1 stays open until the push to GitHub; that needs Robert's yes.
 
 Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51. AC1: 3961d39 is an ancestor of that master; the repository has no dev branch, master is its shared branch.
+
+2026-12-31 11:06 push evidence: dashboard master 7a683f7 pushed (FF on 9dff48d); 3961d39 and 498882e are in it.
 <!-- SECTION:NOTES:END -->
