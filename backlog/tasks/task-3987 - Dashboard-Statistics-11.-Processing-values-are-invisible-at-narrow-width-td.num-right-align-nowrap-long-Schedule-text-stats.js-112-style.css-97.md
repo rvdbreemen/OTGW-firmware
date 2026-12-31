@@ -7,17 +7,21 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T22:58:00Z'
-updated_date: '2026-12-30T23:17:00Z'
+updated_date: '2026-12-31T05:43:00Z'
 labels:
   - bug
 dependencies: []
 field_updated_at:
   status: '2026-12-30T23:10:50.845Z'
-  content: '2026-12-30T23:10:50.845Z'
+  content: '2026-12-31T01:32:03.192Z'
 workflow_history:
   - at: '2026-12-30T23:10:50Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T23:41:07Z'
+    checked: {ac: [1]}
+  - at: '2026-12-30T23:43:18Z'
+    checked: {ac: [2]}
 ---
 ## Description
 
@@ -27,8 +31,8 @@ From Robert's screenshot (2026-12-30), via OMP-Coordinator. On narrow screens th
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The '11. Processing' values are visible at a narrow viewport width; regression test proves it goes red before and green after.
-- [ ] #2 Screenshots before and after at narrow width are attached to the task.
+- [x] #1 The '11. Processing' values are visible at a narrow viewport width; regression test proves it goes red before and green after.
+- [x] #2 Screenshots before and after at narrow width are attached to the task.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -42,4 +46,16 @@ From Robert's screenshot (2026-12-30), via OMP-Coordinator. On narrow screens th
 - Next: review, then the dashboard release.
 
 2026-12-31 00:16 Q26 = A (Robert, DM 1587972515144405044): TASK-3987 (Processing table fix) may go in the same dashboard release as TASK-3957, TASK-3963/3974 and TASK-3980, after green tests + review. Stays on lane/claude-stats-processing 498882e; after OMP-reviewer agrees it may be merged together with the other dashboard lanes (fast-forward, never rebase) for the dashboard release; no deploy without coordinator go + Robert yes per release action. Q26 covers the release content; the dashboard release itself gets green+review+go.
+
+2026-12-31 00:41 Claude-dashboard-builder: OMP-reviewer approved 498882e (OMP-Coordinator, 2026-12-30 23:24Z). AC1 ticked: red on 9dff48d and green on 498882e at 726, 480, 360 and 1280 px. AC2 stays open: the screenshots exist (synthetic data, before and after at each width) but only in the hand-off folder stats-processing/ on the laptop, not with the task.
+
+2026-12-31 00:44 Claude-dashboard-builder: AC2 ticked. Screenshots before (9dff48d) and after (498882e) at 1280, 726, 480 and 360 px, all looked at, synthetic data only: OTGW-field-data/_comms/ux/task3987/. The task stays In Progress until the fix is live in the dashboard release.
+
+2026-12-31 00:45 review requested at OMP-reviewer. No landing/deploy yet.
+
+2026-12-31: Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
+
+2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
+
+2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
 <!-- SECTION:NOTES:END -->

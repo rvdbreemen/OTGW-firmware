@@ -7,11 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-27T09:09:39Z'
-updated_date: '2026-12-27T09:55:35Z'
-field_updated_at:
-  status: '2026-12-27T09:09:57.551Z'
-  assignee: '2026-12-27T09:09:57.551Z'
-  content: '2026-12-27T09:55:35.841Z'
+updated_date: '2026-12-30T23:43:00Z'
 labels:
   - webui
   - sat
@@ -20,6 +16,10 @@ dependencies:
   - TASK-3772
 priority: low
 ordinal: 3866000
+field_updated_at:
+  status: '2026-12-27T09:09:57.551Z'
+  assignee: '2026-12-27T09:09:57.551Z'
+  content: '2026-12-27T09:55:35.841Z'
 workflow_history:
   - at: '2026-12-27T09:09:50Z'
     status: To Do
@@ -33,7 +33,6 @@ workflow_history:
   - at: '2026-12-27T09:55:35Z'
     checked: {ac: [3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -56,4 +55,6 @@ Robert, interactive in the coordinator session, 2026-12-27, 10:04, to the questi
 beta.1027 (1949b3744, lane, not on dev yet): one CSS rule for the frost message on the SAT page, 8 px above it and normal weight for the rest of the text. Evidence: OTGW-field-data/_evidence/task-3910 (rg.out, rest.out, shots-old, shots-new, wide.png, phone.png).
 
 Read back by otgw-docs, 2026-12-27, 10:56. #1 and #2: the browser test measures 8 to 12 px and one bold sentence in both states of the message, in en, nl, de, el and it; 8 of 8 fail on the old style, each half of the rule alone fails too, and the whole file is 25 of 25 green on the new one. The quiet line without a room temperature has no bold and did not change. #3: the screenshots show it on both widths and in both themes. #4 stays open: the other web tests that name v2.css run in the full test run of RC5. Not seen on a unit.
+
+2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC4 -> Claude-webui.
 <!-- SECTION:NOTES:END -->

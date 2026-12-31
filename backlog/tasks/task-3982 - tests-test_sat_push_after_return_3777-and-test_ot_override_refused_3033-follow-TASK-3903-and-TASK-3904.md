@@ -7,11 +7,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-30T23:17:41Z'
+updated_date: '2026-12-31T02:58:32Z'
 field_updated_at:
   status: '2026-12-30T23:17:41.821Z'
   assignee: '2026-12-30T22:43:02.846Z'
-  content: '2026-12-30T23:17:41.821Z'
+  content: '2026-12-31T02:58:32.166Z'
 labels:
   - tests
   - sat
@@ -52,6 +52,9 @@ Tests only, no firmware change. (1) 3777: add a stub of hasOTCommandInterface() 
 2026-12-30 20:07 Claude-dev ran the restored test_sat_push_after_return_3777 on the production code (6f3481092): 51 checks, 50 green, 1 red: test_push_switched_off_during_the_loss_with_follow_on expects 1 TC command and counts 2; the second is the TC=0 TASK-3903 deliberately sends when Push setpoint is turned off. Removing only those lines makes it green; target and takeover are correct. The firmware does what TASK-3903 and the manual say; the test expectation is outdated. TASK-3982 repairs both: the missing mock and this expectation. Soak series 89 green, 1 red; no reason to hold 2.0.2.
 
 2026-12-30 20:40 second red test in the soak test series: test_ot_override_refused_3033 (10 of 11 green; test_wiring red). Cause: test_wiring looks for an exact source line 'if (accepted) otOverrideNoteCommand(c.text, c.len);'; since 6c69102af (TASK-3904, 29-12 21:02) there is a block with braces because a second line came in (OTDirect.ino:4854-4855). The guarded behaviour still holds; the other 10 tests are green; the same code is in v2.0.1 (in v2.0.0 the old line was there). Repair only the test expectation in TASK-3982 after the freeze. Test series: 2 red, both outdated test expectations (3777 and 3033).
+
+2026-12-31 03:58, two more tests of the same cause, on the word of OMP-Coordinator in this task. tests/test_control_revision.py and tests/test_otd_ring_bridge_flag_3135.py cut the command ring out of OTDirect.ino, and since TASK-3904 (6c69102af) that ring calls reportCommandDropped() and clearCommandDropped(). Both files stopped at a compile error (C3861), so they tested nothing, also on 2.0.2. They now have empty stubs; what the two functions do is tested in tests/test_otd_loop_task_commands.py. No firmware change. Red on the old test files, green with the stubs: test_control_revision 6 tests, test_otd_ring_bridge_flag_3135 3 tests.
+Found because test_control_revision ran for TASK-3981; neither file was in the series of 193 files for 2.0.2. 324 other test files that compile firmware code were not in a series of 2.0.2 or 2.0.3 either; they run after the broad series of 2.0.3.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

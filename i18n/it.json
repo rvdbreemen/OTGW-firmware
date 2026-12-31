@@ -1089,7 +1089,7 @@
     "help_none": "Nessun testo di guida per questa impostazione.",
     "help_unavailable": "Guida non disponibile.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Disattivata di default; si sceglie in una finestra. Attiva: il gateway invia una registrazione diagnostica cifrata a un NAS a casa dell'autore, via Cloudflare. Dei testi si indica solo se sono compilati. Eliminata dopo 30 giorni, o entro 7 su richiesta. Impostazioni / Sistema / Telemetria remota.",
       "satboilerratedkw": "kW di potenza gas in ingresso. Abilita la stima del gas e la limita (0 = off)",
       "satmanufacturer": "Auto rileva dalla caldaia; scegli Immergas esplicitamente per abilitare il suo comando di modulazione TP=11:12",
       "satsource": "Fonte di calore: auto (caldaia a gas), caldaia a gas, pompa di calore o ibrido. Determina la temporizzazione dei cicli; le pompe di calore non ricevono mai modulazione 0. Pompa di calore on/off, ciclo di 3 h (sperimentale): Sperimentale. Solo per pompe di calore on/off con una grande massa termica (pavimento radiante o serbatoio di accumulo). Funzionamenti lunghi fino a 3 ore.",
