@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-31T08:24:00Z'
+updated_date: '2026-12-31T08:09:51Z'
+field_updated_at:
+  content: '2026-12-31T08:09:51.426Z'
 labels:
   - rest
   - sat
@@ -15,12 +17,11 @@ milestone: m-4
 dependencies: []
 priority: low
 ordinal: 1137000
-field_updated_at:
-  content: '2026-12-31T07:54:12.794Z'
 workflow_history:
   - at: '2026-12-28T21:30:55Z'
     checked: {ac: [1, 2, 3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -80,5 +81,5 @@ Web page callers read (AC 6): ten satPost() calls and one fetch() in v2.js. satP
 
 Open before coding, for the architect: is room_source answered as the stored number (form of GET /api/v2/settings) or as its name (form of sat/status and of the topic)? Proposal: the name, because that is what a client posts; it is one exception in the reader.
 
-2026-12-31 08:23 fix may go on the lane now (not in 2.0.3), land later.
+2026-12-31 09:10 (Claude-dev-2): Claude-architect agreed with the settings answer as the reader and set the conditions that are now in the plan (one plain function with a filter, no copy of the list in flash, the GET unchanged, value stays text, no silent echo). room_source answers the name. No ADR needed. Checked in the code: the status and the topic give the name (SATcontrol.ino:5905, :6164), the GET the number (restAPI.ino:5070), and the MQTT table has the setting key of every name except bleriskack. Waiting for the coordinator: may the fix start now, or after 2.0.3.
 <!-- SECTION:NOTES:END -->
