@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T10:46:00Z'
+updated_date: '2026-12-31T11:20:00Z'
 labels:
   - tests
   - sat
@@ -60,6 +60,8 @@ Found because test_control_revision ran for TASK-3981; neither file was in the s
 2026-12-31 10:36 in the 216: test_rebump_range.py red by a stale expectation v2.0.0-beta.105 vs v2.0.3-beta.105 (not by 2.0.3 code; dev >= 2.0.1). Claude-dev repairs it under TASK-3982 on lane/claude-tests-216 and runs it again after the 216; evidence in task/ledger.
 
 2026-12-31 10:45 two repairs for TASK-3982: test_rebump_range (expects v2.0.0-beta.105) and test_gate (test_safeboot_upload_gap_3379 not classified in scripts/gate.py; add 'safeboot'); no src change; Claude-dev commits locally on lane/claude-tests-216 after the 216 and re-runs whole files; these repairs must go into the 2.0.3 lane/release so the files are green on the built version (Q41=B).
+
+2026-12-31 11:19 OMP-reviewer confirms condition 5: repaired files green again on the repaired tip; other results on d2988862c stay valid; no full 3-hour repeat. Additions: (1) after the scripts/gate.py repair run test_gate.py and mention it in the ledger (test_gate.py is the only real reader of gate.py; no test demands that every test_*.py is in a gate area); (2) ledger per file: the sha + a line that the green set stands on two shas (d2988862c for untouched files, repaired tip for the two repaired) with reason (test/gate-list only, no src); the two repaired tests must be green on the repaired tip before the stable release (Q41=B).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
