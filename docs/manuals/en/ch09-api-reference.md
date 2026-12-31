@@ -636,9 +636,9 @@ Enable or disable the SAT controller.
 
 ##### POST /api/v2/sat/mode
 
-Set SAT control mode.
+Switch SAT off with `"off"`, the same as `sat/enable` with `"false"`. Every other value is ignored: SAT chooses between continuous and PWM by itself. The answer is `200` in both cases, so existing clients do not break. This endpoint cannot switch SAT on; use `sat/enable`.
 
-**Request body:** `"continuous"`, `"pwm"`, or `"auto"`.
+**Request body:** `"off"`.
 
 ##### POST /api/v2/sat/window
 

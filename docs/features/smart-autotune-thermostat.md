@@ -442,7 +442,7 @@ Safety is the most important aspect of any heating controller. SAT implements si
 
 1. **Fail safe**: Any failure sends `CS=0`. The boiler reverts to thermostat control.
 2. **RAM only**: All safety state is transient. No flash writes needed for safety. This means safety cannot be corrupted by flash failures.
-3. **Manual recovery**: Once safety trips, SAT stays disabled until the user explicitly re-enables it. No automatic retry that could mask a persistent problem.
+3. **Manual recovery**: Once safety trips, SAT stays disabled until the user explicitly re-enables it or the gateway restarts (the trip is kept in RAM only). No automatic retry that could mask a persistent problem.
 4. **Independent layers**: Each layer operates independently. A bug in one layer doesn't compromise the others.
 
 ### The six defense layers
@@ -505,7 +505,7 @@ When any safety layer trips:
 3. The control loop returns immediately on every subsequent call
 4. The `safety_tripped` field is visible in REST API, MQTT, and Web UI (red badge)
 
-**Recovery**: The user must explicitly re-enable SAT (via settings, MQTT `sat/enabled`, or REST). The `satHandleEnabled(true)` function clears `bSafetyTripped` and resets all failure counters.
+**Recovery**: The user must explicitly re-enable SAT (via settings, MQTT `sat/enabled`, or REST). The `satHandleEnabled(true)` function clears `bSafetyTripped` and resets all failure counters. A restart of the gateway clears the trip as well.
 
 ### Boiler status evaluator
 

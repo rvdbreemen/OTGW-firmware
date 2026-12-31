@@ -253,7 +253,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Alleen Laag 6 is een vei
 
 **Fundamentele veiligheidsprincipes:**
 - **Veilig bij falen:** als SAT niet kan regelen, stuurt het `CS=0`. De ketel valt terug op de wandthermostaat.
-- **Geen automatisch herstel na een veiligheidsafsluiting:** SAT blijft uitgeschakeld totdat de gebruiker het expliciet opnieuw inschakelt. Een verloren OpenTherm-verbinding is geen veiligheidsafsluiting; zie "OpenTherm weg" hieronder.
+- **Geen automatisch herstel na een veiligheidsafsluiting:** SAT blijft uitgeschakeld totdat de gebruiker het expliciet opnieuw inschakelt of de gateway herstart. Een verloren OpenTherm-verbinding is geen veiligheidsafsluiting; zie "OpenTherm weg" hieronder.
 - **Onafhankelijke lagen:** een bug in een laag raakt de andere lagen niet.
 
 **Laag 1: Opstart.** Na een opstart, herstart of stroomuitval stuurt SAT de eerste 60 s geen stuurcommando (CS, MM, CH). Op een OTGW32 zonder thermostaat tellen die 60 s vanaf het eerste bericht aan de ketel, zodat een trage start ze niet langer maakt. De eigen opstart-uitlezingen van de gateway (MsgID 3, 15 en 48) lopen in die tijd wel. De vroegere `CS=0` bij het opstarten bestaat niet meer; zie "Herstart" hieronder voor wat daarna gebeurt.
@@ -271,7 +271,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Alleen Laag 6 is een vei
 #### Herstel na veiligheidsafsluiting
 
 1. Het `safety_tripped`-veld is zichtbaar in de webinterface (rode badge), MQTT (`sat/safety_tripped`) en REST API.
-2. SAT blijft inactief totdat de gebruiker hem expliciet opnieuw inschakelt.
+2. SAT blijft inactief totdat de gebruiker hem expliciet opnieuw inschakelt. Een herstart van de gateway wist de afsluiting ook: SAT begint dan opnieuw, en sluit weer af als de oorzaak er nog is.
 3. Herstel via webinterface: SAT-schakelaar uit en opnieuw aan.
 4. Herstel via MQTT: publiceer `true` naar `OTGW/set/{UniqueId}/sat/enabled`.
 
@@ -548,7 +548,7 @@ Zones ontvangen hun temperatuur en doel via MQTT. Elke zone, ook zone 1, is een 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
 | `satzonecount` | `0` | 0-4 | Aantal extra ruimtes naast de hoofdruimte (0 = geen) |
-| `satzonetimeout` | `300` | 60-3600 s | Seconden zonder update voordat een zone inactief wordt |
+| `satzonetimeout` | `300` | 30-3600 s | Seconden zonder update voordat een zone inactief wordt |
 
 `satzonecount` telt de extra ruimtes naast de hoofdruimte: 0 (standaard) betekent geen extra ruimtes, 1 tot 4 voegen er zoveel toe. SAT gebruikt een extra ruimte alleen als er ruimte- en doelwaarden voor worden gepusht. Een ruimte zonder gegevens telt niet mee, dus een opstelling zonder zonegegevens gedraagt zich zoals voorheen. De MQTT-diagnosewaarden per zone (`sat/zone/<n>/...`) worden gepubliceerd vanaf een extra ruimte, en alleen voor een ruimte die gegevens heeft ontvangen. De retained status `sat/zone_count` geeft de instelling weer en `GET /api/v2/sat/status` toont de ruimtes in een `zones`-array. Een installatie die zijn instellingen opsloeg voordat deze sleutel bestond, houdt 1.
 

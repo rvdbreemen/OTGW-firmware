@@ -416,7 +416,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | Topic suffix | Description |
 |---|---|
 | `sat/enabled` | SAT enabled setting (`true`/`false`), also published while SAT is disabled |
-| `sat/control_mode` | Requested control mode: `auto`, `continuous`, or `pwm` (`sat/mode` is the mode in use) |
+| `sat/control_mode` | Always `auto`: SAT chooses between continuous and PWM by itself (`sat/mode` is the mode in use) |
 | `sat/preset` | Active preset (`none`, `away`, `eco`, ...) |
 | `sat/fallback_active` | MQTT-loss fallback switched SAT on. Reads `false` over MQTT, because the fallback only runs while MQTT is down; REST `/api/v2/sat/status` shows it live |
 | `sat/ot_link_lost` | `true` while SAT has seen no boiler reply for 30 s; SAT handed the boiler back once and resumes by itself on the next reply (see chapter 5, Safety System) |
@@ -431,7 +431,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | Topic suffix | Accepted values | Description |
 |---|---|---|
 | `sat/target` | Float, e.g. `21.0` | Set target room temperature |
-| `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Set control mode; `off` switches SAT off (same as `sat/enabled` 0) |
+| `sat/control_mode` | `off` | Switches SAT off (same as `sat/enabled` 0). Any other value is ignored, so this topic cannot switch SAT on; use `sat/enabled` |
 | `sat/enabled` | `true` / `false` | Enable or disable SAT |
 | `sat/indoor_temp` | Float, e.g. `20.5` | Push indoor temperature from external sensor; valid for 5 minutes, so repeat it |
 | `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source; valid for 1 hour, so repeat it |
@@ -441,7 +441,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 
 ### 4.8 Sending Commands from Home Assistant
 
-#### Setting the Boiler CH Setpoint
+#### Setting the Room Setpoint
 
 ```yaml
 action:
@@ -450,6 +450,8 @@ action:
       topic: "OTGW/set/otgw-AABBCCDDEEFF/setpoint"
       payload: "20.5"
 ```
+
+This sends `TT=` to the thermostat. While SAT is enabled the gateway refuses it, and MQTT gives no answer to a refused command. With SAT, send the target to `OTGW/set/otgw-AABBCCDDEEFF/sat/target`.
 
 #### Controlling Hot Water (DHW)
 
@@ -502,6 +504,8 @@ automation:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/setpoint"
           payload: "16.0"
 ```
+
+This is for a gateway without SAT. While SAT is enabled the gateway refuses `setpoint`; use the topic `OTGW/set/otgw-AABBCCDDEEFF/sat/preset` with the payload `away`, or `sat/target` with a temperature.
 
 #### Push outdoor temperature to the gateway for weather compensation
 

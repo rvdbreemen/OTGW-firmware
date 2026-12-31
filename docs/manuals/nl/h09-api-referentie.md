@@ -569,7 +569,7 @@ Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 2
 |---------|-----|-------------|
 | POST | `/api/v2/sat/preset` | Voorinstelling activeren (`comfort`, `eco`, `away`, `sleep`, `activity`, `home`) |
 | POST | `/api/v2/sat/enable` | SAT in-/uitschakelen (`true`/`false` of `1`/`0`) |
-| POST | `/api/v2/sat/mode` | Bedrijfsmodus instellen (`continuous`, `pwm`, `auto`) |
+| POST | `/api/v2/sat/mode` | `off` zet SAT uit. Elke andere waarde wordt genegeerd (antwoord ook `200`): SAT kiest zelf tussen continu en PWM. Aanzetten gaat met `sat/enable` |
 | POST | `/api/v2/sat/window` | Raamopendetectie (`open`/`closed`, `1`/`0`, `ON`) |
 | POST | `/api/v2/sat/flush` | PID-integraal en cyclusvenster wissen |
 | POST | `/api/v2/sat/reset_integral` | Alleen PID-integraal resetten |
