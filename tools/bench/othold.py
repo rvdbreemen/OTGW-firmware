@@ -28,7 +28,7 @@ F_ANSWERED, F_NO_START, F_LOST, F_NO_TASK = 1, 2, 4, 8
 C_SAVE, C_RESTART = 1, 2
 LIMIT_US = 1150000
 ROOM_US = 116000           # 1150 ms minus the 1034 ms at which a frame is due without a boiler
-MIN_LATE = 20              # fewer late frames in a run of arm A: the problem is not reproduced (the old runs had 83 to 149)
+MIN_LATE = 20              # fewer late frames in a run of arm A: not reproduced (the old runs had 83 to 149). The shares need as many too
 
 
 def parse(data):
@@ -144,8 +144,10 @@ def decide(runs):
         count = [sum(shares(w)) - m for w, m in zip(a, moved)]
         if any(moved):
             out.append(f"{', '.join(map(str, moved))} late frames of A had a due after 1150 ms. They are in the answer above and not in the shares below.")
-        if min(count) < MIN_LATE:
-            out.append(f"Is the upload work the cause? {', '.join(map(str, count))} other late frames in A, a run needs {MIN_LATE}: not reproduced")
+        if min(w["late_frames"] for w in a) < MIN_LATE:
+            out.append(f"Is the upload work the cause? {', '.join(str(w['late_frames']) for w in a)} late frames in A, a run needs {MIN_LATE}: not reproduced")
+        elif min(count) < MIN_LATE:
+            out.append(f"Is the upload work the cause? {', '.join(map(str, count))} other late frames in A: too few for a share, a run needs {MIN_LATE}")
         else:
             part = [100.0 * (shares(w)[UPLOAD] + shares(w)[EITHER]) / n for w, n in zip(a, count)]
             out.append(f"Is the upload work the cause? {', '.join(f'{p:.0f} %' for p in part)} of the late frames of A: "

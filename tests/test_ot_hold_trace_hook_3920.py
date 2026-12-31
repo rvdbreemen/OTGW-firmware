@@ -510,6 +510,11 @@ class OtHoldRule(unittest.TestCase):
         self.says("not reproduced", A1=good, A2=window())
         self.says("not reproduced", A1=good, A2=window([self.U] * 19))
         self.says("of A: shown", A1=good, A2=window([self.U] * 20))
+        # Most late frames have a due that came too late: that is the problem, but a share of the few others says nothing.
+        moved = frame(othold.NEITHER, due_off=1160000, late=20000, gap=1180000, flags=othold.F_NO_TASK)
+        for others in (0, 10, 19):
+            out = self.says(f"100, {others} other late frames in A: too few for a share", A1=good, A2=window([self.U] * others + [moved] * 140))
+            self.assertFalse(any("not reproduced" in x or "shown" in x for x in out), out)
 
     def test_task_of_its_own(self):
         self.says("excluded for this load", A1=window(longest=58000))
