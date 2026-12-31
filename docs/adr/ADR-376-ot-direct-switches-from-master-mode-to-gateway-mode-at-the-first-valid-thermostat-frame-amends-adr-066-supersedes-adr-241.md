@@ -20,6 +20,7 @@ related:
   - "ADR-333"
   - "ADR-334"
   - "ADR-360"
+  - "ADR-354"
 topics:
   - "ot-direct"
   - "master-mode"

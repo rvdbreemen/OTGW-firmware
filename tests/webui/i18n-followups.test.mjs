@@ -49,9 +49,9 @@ test('change and override counts use _one/_other plural keys in every language',
       }
     }
   }
-  for (const id of ['dirtyCountSfx', 'satDirtyCountSfx', 'aOvrCountSfx']) assert.match(HTML, new RegExp(`id="${id}"`), id + ' span missing');
+  for (const id of ['dirtyCountSfx', 'satDirtyCountSfx', 'aOvrCountSfx', 'bOvrCountSfx', 'cOvrCountSfx']) assert.match(HTML, new RegExp(`id="${id}"`), id + ' span missing');
   assert.match(JS, /txt\(ids\[1\] \+ 'Sfx', t\(/, 'updateSaveBar does not set the plural suffix');
-  assert.match(JS, /txt\('aOvrCountSfx', t\('h_home\.ovr_badge_suffix', \{ count: no \}\)\)/);
+  assert.match(JS, /txt\(k \+ 'OvrCountSfx', old \? t\('home\.ovr_badge_old'\) : t\('h_home\.ovr_badge_suffix', \{ count: no \}\)\)/);
 });
 
 test('the Home chips and cells label hot water through a key, not a hard-coded DHW', () => {

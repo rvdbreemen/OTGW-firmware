@@ -4101,6 +4101,50 @@ def ask(prompt, default=""):
     return answer or default
 
 
+def upload_folder_command(upload, platform=None):
+    """TASK-2967: the command that shows the upload file in the file manager; None when there is no desktop to show it on."""
+    platform = platform or sys.platform
+    path = Path(upload).resolve()
+    if platform == "win32":
+        # The full path: for a bare name Windows also looks in the current folder, often the one with the downloads.
+        # One string: explorer does not understand the quoting of an argument list.
+        windows = os.environ.get("SystemRoot") or r"C:\Windows"
+        return f'"{windows}\\explorer.exe" /select,"{path}"'
+    if platform == "darwin":
+        return ["/usr/bin/open", "-R", str(path)]
+    opener = shutil.which("xdg-open")
+    if opener and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return [opener, str(path.parent)]
+    return None
+
+
+def offer_upload_folder(upload, no_prompt):
+    """TASK-2967 (CLI review C7): after an interactive run, offer to open the folder with the upload file selected.
+    Not through ask(): there a closed input means the default, and here it must mean no."""
+    # stdout too: on Windows isatty() is true for NUL, and a script that reads our output expects the upload path as the last line
+    if no_prompt or not interactive() or not sys.stdout.isatty():
+        return
+    command = upload_folder_command(upload)
+    if command is None:
+        return
+    previous = signal.getsignal(signal.SIGINT)
+    try:
+        signal.signal(signal.SIGINT, signal.default_int_handler)   # the capture's own handler only sets a flag: Ctrl+C has to end this question
+        answer = input("Open the folder with the upload file? [Y/n]: ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+    finally:
+        signal.signal(signal.SIGINT, previous if previous is not None else signal.SIG_DFL)
+    if answer not in ("", "y", "yes"):
+        return
+    try:
+        # The exit code says nothing: explorer returns 1 after a success too.
+        subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as exc:
+        print(f"Could not open the folder ({exc}). The file is here: {upload}")
+
+
 ALIASES = {
     "-DeviceHost": "--device", "-BrokerHost": "--broker", "-BrokerPort": "--broker-port",
     "-Topic": "--topic", "-MqttAllTopics": "--mqtt-all-topics", "-Username": "--username", "-Password": "--password",
@@ -4820,6 +4864,8 @@ def main(argv=None):
     signalled = cap.stop_reason in ("Ctrl+C/Ctrl+Break", "terminated (SIGTERM)", "terminal closed (SIGHUP)")
     if upload is None:
         return 1
+    if cap.stop_reason not in ("terminated (SIGTERM)", "terminal closed (SIGHUP)"):   # nobody is there to answer
+        offer_upload_folder(upload, args.no_prompt)
     return 130 if signalled else 0
 
 

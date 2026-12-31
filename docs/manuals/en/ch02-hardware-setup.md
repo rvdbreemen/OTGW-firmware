@@ -21,7 +21,7 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 #### The OpenTherm Gateway OTGW32
 
-The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
+The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (the board is well past version 1.0) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
 
 #### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
 
@@ -41,7 +41,7 @@ Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PI
 - **Restart:** remove the power for 10 seconds and switch it on again. The nightly restart and the restart after long WiFi trouble do not happen on this board; it keeps trying to reconnect.
 - **Settings that need a restart,** and a `settings.ini` that you upload: they apply after you remove the power.
 - **Reset Wireless** clears the WiFi settings. The setup access point appears after you remove the power.
-- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose Update, not Factory reset. Unplug the USB cable afterwards and remove the power for 10 seconds. Updating the web files clears the settings and the board choice, so choose DIYLESS again, save, wait 10 seconds and remove the power once more.
+- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose 1 (Update and keep my settings). When the tool asks for it, unplug the USB cable and remove the power for 10 seconds: the settings and the board choice apply only after that. Do not choose 2: the web pages then stay old, and this board refuses the repair on the update page. Choice 3 clears the settings and the board choice: remove the power for 10 seconds, choose DIYLESS again, save, wait 10 seconds and remove the power once more. These steps have not been tested on a DIYLESS board.
 
 Until you have chosen DIYLESS again and removed the power, the firmware does not recognise the board and can restart it. A crash can also still restart it. If the gateway stays silent, remove the power for 10 seconds.
 
@@ -201,7 +201,7 @@ Up to four Xiaomi LYWSD03MMC Bluetooth LE sensors are supported on the ESP32-S3;
 
 The first flash of a new S3 Mini goes over USB. The release zip (`OTGW-firmware-esp32-combo-<version>-flash.zip`) contains the flash scripts `flash_otgw.bat` (Windows) and `flash_otgw.sh` (Linux/macOS) and a merged-full image that combines the bootloader, partition table, firmware, and filesystem in a single file flashed at address 0x0.
 
-The scripts need no Python: on the first run they download Espressif's standalone esptool to `./tools/esptool/`. By default they do a factory reset: they erase the flash and write the merged-full image. WiFi credentials and settings are removed.
+The scripts need no Python: on the first run they download Espressif's standalone esptool to `./tools/esptool/`. A bare run shows a menu (see below). Choice 4, the factory reset, erases the flash and writes the merged-full image: WiFi credentials and settings are removed.
 
 **Prerequisites:**
 
@@ -220,7 +220,7 @@ flash_otgw.bat          # Windows
 ./flash_otgw.sh         # Linux/macOS
 ```
 
-3. The script picks the merged-full image from the folder and auto-detects the serial port by USB VID/PID. If auto-detection fails, or more than one S3 is connected, specify the port explicitly:
+3. The script shows a menu. For a new board, choose 4 (Factory reset) and type `ERASE` when it asks. For this choice the script picks the merged-full image from the folder. It auto-detects the serial port by USB VID/PID. If auto-detection fails, or more than one S3 is connected, specify the port explicitly:
 
 ```bash
 flash_otgw.bat --port COM5              # Windows
@@ -230,7 +230,9 @@ flash_otgw.bat --port COM5              # Windows
 
 4. After flashing completes, the device reboots automatically.
 
-A bare `flash_otgw` run shows a menu. Option 2 is the factory reset. Option 1 keeps your WiFi login but resets your settings (hostname too). Save `settings.ini` first, or use `--migrate --host <ip>` to keep them.
+A bare `flash_otgw` run shows a menu. Option 1 keeps your WiFi login and your settings: it saves them from the unit first (it asks for the unit's IP address) and puts them back. Option 2 updates the firmware only: your settings stay, but the web pages stay old and the web UI shows "The web files do not match the firmware" until you repair them on its update page. Option 3 also writes the web pages and resets your settings (hostname too); it asks you to type RESET. Option 4 is the factory reset. Without the menu, `--update --host <ip>` saves and puts back the settings the same way.
+
+If an update that keeps your settings stops half way, remove the USB cable and all other power for 10 seconds, connect the unit again and run the tool again from the same folder with the same choices: it finds the settings it saved in the backup folder and finishes the update. If the unit has other settings by then, it asks which ones to keep; if they cannot be read, it asks before it uses the saved ones. `--settings-from saved` or `--settings-from unit` answers this beforehand.
 
 To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults; an app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
 

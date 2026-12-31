@@ -5,6 +5,41 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.4] - 2027-01-01
+
+Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages, the flash tools and the capture tool; the firmware itself behaves as in 2.0.3. See `docs/releases/RELEASE_NOTES_2.0.4.md`.
+
+### Added
+
+- **Web UI Home**: an overridden value has the label "Override", with the real value under it when that is known and different. An override not seen for 5 minutes is shown as "last seen" and the normal value comes back.
+- **Flash tools** (`flash_otgw.bat`, `flash_otgw.sh`): an update that stopped half way can be finished with the settings saved before it; `--settings-from saved|unit` chooses which settings to keep.
+- **Flash tools**: a factory reset names the USB port and the MAC address of the board first, and stops when more than one board is connected and `--port` is not given. `flash_esp.py` does the same, unless you choose the port from its list.
+- **Flash tools and capture tool**: four things to try after a failed write over USB; the capture tool offers to open the folder with the file to upload.
+
+### Changed
+
+- **Web UI**: the override panel opens next to the label or badge that opened it, and says who gets each value.
+- **Web UI Statistics**: the list of overrides is the same as on Home, also on an OTGW32, and is refreshed about every 15 seconds while the page is open.
+- **Flash tools**: menu choice 1 (the default) and `--update --host <ip>` save the settings from the gateway and put them back. The menu has four choices; the factory reset moved from 2 to 4. A choice that resets the settings asks for the word `RESET`.
+- **`flash_esp.py`**: asks for the word `RESET` before a write that resets the settings; `--yes` skips it.
+
+### Fixed
+
+- **Web UI**: Home and the graph could show an override as a value measured by the boiler.
+- **Web UI Statistics**: an error answer no longer reads as "No active gateway overrides".
+- **`flash_otgw.bat`**: a flash program that crashed was reported as a completed flash.
+
+## [2.0.3] - 2026-12-31
+
+Patch release on top of 2.0.2 (ESP32-S3 only): the OT log and the override list show the value of an override, with a clearer update notice. See `docs/releases/RELEASE_NOTES_2.0.3.md`.
+
+- OT log: an override value from the gateway is shown with `*` instead of `>` and with its value (TASK-3981).
+- Override list (`/api/v2/otgw/overrides`, `<name>/override` topics): always the value the gateway put in, so `TdhwSet` (`SW=`) and `MaxTSet` (`SH=`) can show another number than in 2.0.2. `Toutside` (`OT=`) and `TrOverride` (`TT=`, `TC=`) are now also there when the boiler does not answer the message. A temperature measured by a sensor on the PIC is no longer in the list (TASK-3981, ADR-438).
+- Web UI: a clear bar at the top when a newer firmware is available (TASK-3999).
+- Web UI Statistics reads the `*` marked value (TASK-3976 part 1).
+- Web UI language packs: the 171 help texts on the Settings page that were still in English in 17 languages are translated (TASK-3985).
+- Tests repaired: 3777, 3033, test_cmd_queue_drop (TASK-3982).
+
 ## [2.0.2] - 2026-12-30
 
 Patch release on top of 2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. See `docs/releases/RELEASE_NOTES_2.0.2.md`.

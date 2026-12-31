@@ -11,7 +11,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 **Also not on the OTGW32:** a working bypass mode (bypass needs a relay on the board, and that relay is optional: board version 1.0 has no option for it, on 1.1 it is a modification afterwards, newer boards support it, still as an option. Also with the relay fitted, this release does not offer bypass: the firmware only drives GPIO47 for normal pass-through), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
-> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
+> **The OTGW32 is new and still has to prove itself in the field.** The board is well past version 1.0, and its Ethernet and OLED options have been proven in use. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -19,7 +19,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 - **Processor and memory:** an ESP32-S3 with 4 MB of flash and no PSRAM (extra working memory; the LOLIN S3 Mini module has it). The firmware checks for PSRAM while it runs.
 - **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Original OTGW). There is no PIC, so there is no PIC firmware to update.
-- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. They have not been seen on real OTGW32 hardware in our tests.
+- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. Ethernet and the OLED display have been proven in use on the OTGW32; they are not part of our own bench tests.
 - **Power:** 5 V over the USB-C socket, from a supply of at least 500 mA (Nodo Shop manual). The OpenTherm wires do not power the board.
 - **Connector:** the 10 way terminal block (J4) is not fitted at the factory; you fit it yourself. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground. Terminals 6 to 10 carry power, ground and the 1-wire line, but we do not know their order yet. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins.
 - **What the unit reports:** `GET /api/v2/device/info` shows `hardware_type` `otgw32` and the hardware mode `OT-Direct`. MQTT publishes the same as `otgw-firmware/hardware_type` and `otgw-firmware/hardware_mode`.
@@ -49,7 +49,7 @@ If you choose master mode while a thermostat is connected, the choice is stored 
 
 ### 11.3 First install and updating
 
-- **First install over USB:** use `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS) from the release zip. A factory install erases the unit: its WiFi login and its settings are gone. The tool finds the USB port by itself. (The older flash guide is for the 1.x ESP8266 only.)
+- **First install over USB:** use `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS) from the release zip, choose 4 (Factory reset) in the menu and type `ERASE`. A factory install erases the unit: its WiFi login and its settings are gone. The tool finds the USB port by itself. (The older flash guide is for the 1.x ESP8266 only.)
 - **Updating over WiFi:** open `http://<device-ip>/update` and give it the release zip. Settings are kept; save them first anyway.
 
 > **Before you update:** for 1 to 2 minutes the thermostat is not connected to the boiler, and the boiler runs on its own settings. Pick a time when nobody needs a warm house in the next few minutes.
@@ -93,4 +93,4 @@ The core of the gateway does not depend on PSRAM. The list below is what is diff
 
 Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot.
 
-Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet, the OLED display, OTmonitor over port 25238, the USB first install, and long runs. These are what field reports will show.
+Not part of our own tests on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet and the OLED display (both proven in use by others), OTmonitor over port 25238, the USB first install, and long runs. These are what field reports show.

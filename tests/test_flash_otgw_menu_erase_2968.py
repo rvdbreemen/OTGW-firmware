@@ -3,7 +3,8 @@
 The real script runs from a temporary copy with a fake esptool at tools/esptool/esptool (no download). Answers come from a file
 through OTGW_FLASH_TTY (the script reads the terminal, like its firmware picker, so a pipe on stdin is not an answer); a path that
 cannot be opened stands for "no terminal". The fake esptool logs its arguments: an empty log means nothing was flashed.
-Checks: bare run shows the 1/2/Q menu, Enter = update; Q quits 0; closed input exits 2; factory asks for the case-sensitive word
+TASK-3394 renumbered the menu: 1 update and keep my settings, 2 firmware only, 3 web pages too (reset), 4 factory reset, Q quit.
+Checks: bare run shows the menu, Enter = 1 (asks the unit's address; the save and restore are in test_flash_default_keeps_settings_3394.py); Q quits 0; closed input exits 2; factory asks for the case-sensitive word
 ERASE (right word flashes with -e, wrong word / empty / EOF: 'Cancelled: nothing was flashed.' exit 1); --yes skips only that
 question; --update and --migrate-less explicit modes ask nothing; the closing text names OTGW2-<MAC> and never OTGW-AP.
 Old-vs-fix: OTGW_FLASH_SH=<old flash_otgw.sh> python tests/test_flash_otgw_menu_erase_2968.py
@@ -23,7 +24,7 @@ from test_flash_otgw_sh_update import FAKE_ESPTOOL, partition_table  # noqa: E40
 
 SCRIPT = Path(os.environ.get("OTGW_FLASH_SH", REPO / "flash_otgw.sh"))
 BASH = find_bash()
-MENU_TEXT = "Update the firmware: keeps WiFi login, resets settings"
+MENU_TEXT = "Update and keep my settings"
 
 
 @unittest.skipUnless(BASH, "bash not found")
@@ -72,12 +73,12 @@ class FlashShQuestions(unittest.TestCase):
         self.assertIn("Quit. Nothing was flashed.", out)
         self.assertEqual(self.writes(), [])
 
-    def test_enter_alone_chooses_update(self):
+    def test_enter_alone_chooses_update_and_without_an_address_writes_nothing(self):
         rc, out = self.run_sh("\n")
-        self.assertEqual(rc, 0, out)
-        w = self.writes()
-        self.assertEqual(len(w), 1, out)
-        self.assertNotIn(" -e ", w[0] + " ")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("Address of the unit", out)
+        self.assertIn("Nothing was written", out)
+        self.assertEqual(self.writes(), [], out)
 
     def test_bare_run_without_input_exits_2_and_flashes_nothing(self):
         rc, out = self.run_sh("")
@@ -98,7 +99,7 @@ class FlashShQuestions(unittest.TestCase):
 
     # ---- ERASE question
     def test_factory_from_the_menu_with_the_right_word_erases(self):
-        rc, out = self.run_sh("2\nERASE\n")
+        rc, out = self.run_sh("4\nERASE\n")
         self.assertEqual(rc, 0, out)
         self.assertIn("Type ERASE to continue", out)
         w = self.writes()
@@ -110,13 +111,13 @@ class FlashShQuestions(unittest.TestCase):
             with self.subTest(word=word):
                 if self.log.exists():
                     self.log.unlink()
-                rc, out = self.run_sh(f"2\n{word}\n")
+                rc, out = self.run_sh(f"4\n{word}\n")
                 self.assertEqual(rc, 1, out)
                 self.assertIn("Cancelled: nothing was flashed.", out)
                 self.assertEqual(self.writes(), [])
 
     def test_closed_input_at_the_erase_question_cancels(self):
-        rc, out = self.run_sh("2\n")
+        rc, out = self.run_sh("4\n")
         self.assertEqual(rc, 1, out)
         self.assertIn("Cancelled: nothing was flashed.", out)
         self.assertEqual(self.writes(), [])

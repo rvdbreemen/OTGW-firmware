@@ -66,7 +66,6 @@ const ALLOW_HTML = [
   [/^Enabled$/, 'satEnableLbl: render sets it with t(tools.enabled/disabled)'],
   [/^Loading…$/, 'valStatus: renderValues() sets it with t(values.loading)'],
   [/^(master|slave|gateway)$/, 'cnThermSub/cnBoilerSub/cnPicSub: renderConnMap sets them with t()'],
-  [/^⛓ 0 injected$/, 'cnOvrTxt: renderConnMap sets it with t(settings.ovr_injected)'],
   [/^Current directory: \/$/, 'fsCrumb: renderFs sets it with t(adv.fs_crumb)'],
   [/^Stream every frame straight to a local file you pick$/, 'chipStream: wiring sets data-i18n-title (sat.stream_title) and applyI18n re-runs'],
   // names that stay English

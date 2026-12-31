@@ -1528,7 +1528,7 @@ Returns the persisted OT-direct configuration settings.
 | `open_bypass` | boolean | Open the ventilation bypass valve (OT MsgID 70 HB bit 1) |
 | `auto_bypass` | boolean | Automatic ventilation bypass valve mode (OT MsgID 70 HB bit 2) |
 | `free_vent_enable` | boolean | Free ventilation mode (OT MsgID 70 HB bit 3) |
-| `vent_setpoint` | integer | Ventilation setpoint 0-100 % (OT MsgID 71 HB) |
+| `vent_setpoint` | integer | Ventilation setpoint 0-100 % (OT MsgID 71 LB) |
 
 SAT is the only temperature controller on OT-Direct. The former standalone controller fields (`ch_mode`, `flow_temp`, `flow_max`, `room_setpoint`, `gradient`, `exponent`, `offset`, `room_comp`, `kp`, `ki`, `kboost`, `hysteresis_enable`, `hysteresis`) are removed (see `docs/BREAKING_CHANGES.md`).
 

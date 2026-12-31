@@ -7,17 +7,17 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-30T12:16:00Z'
-updated_date: '2026-12-30T17:50:06Z'
-field_updated_at:
-  content: '2026-12-30T17:50:06.437Z'
-  status: '2026-12-30T17:50:06.437Z'
+updated_date: '2026-12-31T06:34:00Z'
 labels:
   - bug
 milestone: m-4
 dependencies: []
 references:
-  - https://github.com/rvdbreemen/OTGW-firmware/issues/754
+  - 'https://github.com/rvdbreemen/OTGW-firmware/issues/754'
 priority: medium
+field_updated_at:
+  content: '2026-12-30T17:50:06.437Z'
+  status: '2026-12-30T17:50:06.437Z'
 workflow_history:
   - at: '2026-12-30T16:50:52Z'
     checked: {ac: [2]}
@@ -25,7 +25,6 @@ workflow_history:
     from: In Progress
     status: In Review
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -75,4 +74,6 @@ Soak on .63 with 2.0.2-beta.10+025e373, 60 minutes, 2026-12-30 17:36:04 to 18:36
 Step 4 of the bench request (a unit as gateway with a thermostat on the port) is NOT tested. Robert chose Q7 = A in DM 1587883635376263340: 2.0.2 may go with the note 'not tested'; passed on by OMP-Coordinator at 18:23, Claude-dev-2 did not read the DM itself. Risk that stays: on an OTGW32 with a thermostat the opened port is only proven by the host test and by reading the code. The DIYLESS board of GH #754 (GPIO 11) was not on the bench either; .76 showed the same fault on its own closed port. Follow-up task: none.
 
 In Review: all criteria have evidence, the field signal is still missing. Done after the reporter of GH #754 confirms on the published 2.0.2 that the lines are gone, or after telemetry of such a board shows it.
+
+2026-12-31 06:33 Robert (DM 1588082258848387136, 07:37 local): (A) BlueFlame asks Crash-Evans via issue #754/#738 + Discord for a 2.0.2 confirmation (#754) and loginformation (#738); (B) then the team continues; issues are updated with status; TASK-3719 is assigned to Claude-dev-2 for timeboxed research/next safe experiment.
 <!-- SECTION:NOTES:END -->

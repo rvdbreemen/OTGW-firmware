@@ -1452,7 +1452,9 @@ class DecisionUnchanged(unittest.TestCase):
                 exe = build(Path(d), body, name=name)
                 if not exe:
                     self.skipTest("no host C++ compiler")
-                env = dict(os.environ, SATTUNE_FILE=str(Path(d) / f"{name}.json"))
+                # TASK-3982: the step history too, else the second run reads the steps of the first one (TASK-3508)
+                env = dict(os.environ, SATTUNE_FILE=str(Path(d) / f"{name}.json"),
+                           SATTUNE_HIST_FILE=str(Path(d) / f"{name}_steps.json"))
                 r = subprocess.run([str(exe)], input="\n".join(toks), capture_output=True, text=True, check=True, env=env)
                 lines = r.stdout.splitlines()
                 outs.append((lines[0], [l for l in lines[1:] if not l.startswith(("PROGRESS ", "EXCL "))]))

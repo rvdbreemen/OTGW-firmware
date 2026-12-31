@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.cpp
-**  Version  : v2.0.3
+**  Version  : v2.0.4
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

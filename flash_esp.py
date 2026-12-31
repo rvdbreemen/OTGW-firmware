@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -287,6 +288,50 @@ def detect_board_port(board):
     except ImportError:
         pass
     return None
+
+
+def board_ports(board):
+    """Every serial port whose USB VID/PID matches the board. Empty without pyserial."""
+    usb_ids = BOARD_CONFIGS.get(board, {}).get("usb_ids", [])
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        return []
+    return [p.device for p in list_ports.comports() if (p.vid, p.pid) in usb_ids]
+
+
+def read_board_mac(port, chip):
+    """The MAC of the board on this port (esptool read_mac, which resets it), or None."""
+    cmd = [sys.executable, "-m", "esptool", "--port", port, "--chip", chip, esptool_subcmd("read_mac")]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"^MAC:\s*((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})\s*$", r.stdout, re.MULTILINE)
+    if r.returncode == 0 and m:
+        return m.group(1).upper()
+    print((r.stdout or "") + (r.stderr or ""))   # why it failed: port busy, no permission, not in download mode
+    return None
+
+
+def identify_erase_board(board, port, chosen):
+    """TASK-3708: name the board that -e is about to erase. chosen is True when the user picked the port (--port or the menu);
+    without that, more than one candidate stops the run. Returns False to stop with nothing written."""
+    if not chosen:
+        candidates = board_ports(board) or detect_serial_ports()
+        if platform.system() == "Darwin":   # macOS lists one adapter twice, as cu.* and tty.*
+            candidates = [c for c in candidates if not c.startswith("/dev/tty.")] or candidates
+        if len(candidates) > 1:
+            print_refusal(f"Found {len(candidates)} candidate serial ports ({', '.join(candidates)}) and --port was not given. "
+                          "An erase wipes a whole board. Nothing was written. Run again with --port <the port of the unit to "
+                          "erase>, or unplug the other board(s).")
+            return False
+    mac = read_board_mac(port, BOARD_CONFIGS[board]["chip"])
+    if mac is None:
+        print_refusal(f"Could not read the MAC of the board on {port}. Nothing was written.")
+        return False
+    print_info(f"Board to erase: {port}, MAC {mac}")
+    return True
 
 
 def select_port(ports, default_port=None):
@@ -637,6 +682,44 @@ def what_is_lost(board, artifacts, do_erase=False):
     return None
 
 
+def writes_filesystem_image(board, artifacts):
+    """True when this flash replaces the filesystem image on an ESP32: the merged-full image (flash_device prefers it whenever it
+    exists) or a filesystem component. settings.ini and the hostname live on that filesystem."""
+    if board != "esp32":
+        return False
+    if artifacts.get("merged_full"):
+        return True
+    return not artifacts.get("merged") and "filesystem" in artifacts
+
+
+SETTINGS_KEEP_HINT = ("To keep them: update over WiFi, or use flash_otgw.bat or flash_otgw.sh --update --host <unit ip>, which saves "
+                      "the settings from the unit first and puts them back (ADR-309: this tool cannot read the unit's layout, so it "
+                      "never writes a firmware-only image).")
+
+
+def confirm_settings_reset(board, artifacts, assume_yes, do_erase=False):
+    """TASK-3394: a write that resets the settings is never silent. Names what is lost (what_is_lost, TASK-3866) and, when the
+    filesystem image of an ESP32 is replaced and --yes is not given, asks for the word RESET (case-sensitive, like ERASE in
+    flash_otgw). Returns True to go on, False to stop with nothing written."""
+    lost = what_is_lost(board, artifacts, do_erase)
+    if lost:
+        print_warning(lost)
+        if board == "esp32":
+            print_info(SETTINGS_KEEP_HINT)
+    if not writes_filesystem_image(board, artifacts):
+        return True
+    if assume_yes:
+        return True
+    if not sys.stdin.isatty():
+        print_refusal("No terminal and no --yes: refusing to reset the settings. Add --yes to confirm.")
+        return False
+    answer = input(f"\n{Colors.BOLD}Type RESET to continue, or press Enter to stop: {Colors.ENDC}")
+    if answer != "RESET":
+        print_info("Cancelled: nothing was flashed.")
+        return False
+    return True
+
+
 def flash_device(board, port, artifacts, baud=None, do_erase=False):
     """Flash the device. Handles both ESP8266 and ESP32."""
     cfg = BOARD_CONFIGS[board]
@@ -766,7 +849,11 @@ def interactive_mode_selection(board):
                 print(f"  {key.capitalize():<14} {artifacts[key].name}")
 
         print(f"\n{Colors.BOLD}What would you like to do?{Colors.ENDC}")
-        print("  1. Flash existing artifacts")
+        if writes_filesystem_image(board, artifacts):
+            wifi = "clears" if artifacts.get("merged_full") else "keeps"
+            print(f"  1. Flash existing artifacts (resets settings and hostname, {wifi} the WiFi login)")
+        else:
+            print("  1. Flash existing artifacts")
         print("  2. Rebuild from source and flash")
         print("  3. Download latest release and flash")
         print("  4. Exit")
@@ -979,6 +1066,7 @@ Examples:
 
     # Port selection
     port = args.port
+    chosen = bool(port)
     if not port:
         # Try VID/PID match first — reliable, no user interaction needed
         port = detect_board_port(board)
@@ -995,15 +1083,17 @@ Examples:
                     sys.exit(1)
             else:
                 port = select_port(ports)
+                chosen = True
 
     # Baud rate
     baud = args.baud if args.baud else cfg["default_baud"]
 
-    lost = what_is_lost(board, artifacts, args.erase)
-    if lost:
-        print_warning(lost)
-        if board == "esp32":
-            print_info("To keep both: update over WiFi, or use flash_otgw --update --app <firmware image>.")
+    if args.erase and not identify_erase_board(board, port, chosen):
+        sys.exit(1)
+
+    # TASK-3394: a write that resets the settings names the loss and asks for RESET (--yes skips the question)
+    if not confirm_settings_reset(board, artifacts, args.no_interactive, args.erase):
+        sys.exit(1)
 
     # Confirm before flashing (unless --no-interactive)
     if not args.no_interactive:

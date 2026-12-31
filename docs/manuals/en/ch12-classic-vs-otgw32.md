@@ -4,7 +4,7 @@
 
 Firmware 2.0 supports two hardware configurations: the **Original OTGW with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
+> **The OTGW32 is new and still has to prove itself in the field.** The board is well past version 1.0, and its Ethernet and OLED options have been proven in use. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -19,9 +19,9 @@ Firmware 2.0 supports two hardware configurations: the **Original OTGW with an E
 | **Operating modes** | The PIC decides (gateway behaviour). You steer it with PIC commands. | Gateway (default), monitor, master, loopback (chapter 11.2). |
 | **Graph history** | Up to 7 days on a module with PSRAM. | 1 hour. |
 | **Bluetooth (BLE) room sensor** | Yes, on a module with PSRAM. | Off on this board (needs PSRAM). |
-| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are supported by the firmware; not seen on real hardware in our tests. |
+| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are options, both proven in use. |
 | **Updating over WiFi** | The PIC keeps passing messages (not measured on a bench). | The thermostat to boiler link is interrupted for 1 to 2 minutes; the boiler runs on its own settings. |
-| **Field experience** | Alpha and beta runs on several units. | New device, version 1.0 is the first production run. |
+| **Field experience** | Alpha and beta runs on several units. | New device, well past version 1.0; used at home by a small number of testers. |
 
 ### 12.1b For the curious
 

@@ -227,7 +227,7 @@ SAT implements six independent safety layers. Only Layer 6 is a safety trip, whi
 
 **Fundamental safety principles:**
 - Fail-safe: when SAT cannot control, it sends `CS=0`. The boiler falls back to the wall thermostat.
-- No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
+- No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it or the gateway restarts. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
 **Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s. On an OTGW32 without a thermostat the 60 s count from the first message to the boiler, so a slow start does not make them longer. In that time the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
@@ -244,7 +244,7 @@ SAT implements six independent safety layers. Only Layer 6 is a safety trip, whi
 
 **Recovery after safety shutdown:**
 1. The `safety_tripped` field is visible in the web interface (red badge), MQTT (`sat/safety_tripped`), and REST API.
-2. SAT stays inactive until the user explicitly re-enables it.
+2. SAT stays inactive until the user explicitly re-enables it. A restart of the gateway also clears the trip: SAT then starts again, and trips again if the cause is still there.
 3. Recovery via web interface: toggle the SAT switch off and back on.
 4. Recovery via MQTT: publish `true` to `OTGW/set/{UniqueId}/sat/enabled`.
 
@@ -513,7 +513,7 @@ Zones receive their temperature and target via MQTT. Each zone, zone 1 included,
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `satzonecount` | 0 | 0-4 | Number of extra rooms next to the main room (0 = none) |
-| `satzonetimeout` | 300 | 60-3600 s | Seconds without update before a zone goes inactive |
+| `satzonetimeout` | 300 | 30-3600 s | Seconds without update before a zone goes inactive |
 
 `satzonecount` counts the extra rooms next to the main room: 0 (default) means no extra rooms, 1 to 4 add that many. SAT only uses an extra room if room and target data is pushed for it. A room without data does not count, so a setup without zone data behaves as before. The per-zone MQTT diagnostics (`sat/zone/<n>/...`) are published from one extra room, and only for a room that has received data. The retained state `sat/zone_count` echoes the setting, and `GET /api/v2/sat/status` lists the rooms in a `zones` array. An installation that saved its settings before this key existed keeps 1.
 

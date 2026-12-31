@@ -3,26 +3,26 @@ id: TASK-3914
 title: >-
   Web UI: the live link shows "connecting" while the page connects, not
   "Disconnected"
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-27T10:55:57Z'
-updated_date: '2026-12-27T13:09:16Z'
-field_updated_at:
-  content: '2026-12-27T13:09:16.079Z'
+updated_date: '2026-12-31T07:35:00Z'
 labels:
   - webui
   - github
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
-  - https://github.com/rvdbreemen/OTGW-firmware/issues/746
+  - 'https://github.com/rvdbreemen/OTGW-firmware/issues/746'
 priority: medium
 ordinal: 3870000
+field_updated_at:
+  content: '2026-12-27T13:09:16.079Z'
 workflow_history:
   - at: '2026-12-27T10:56:04Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -52,4 +52,6 @@ Evidence, 12:04: node --test tests/webui/ws-show-reconnect-3731.test.mjs on the 
 otgw-webui, 2026-12-27, beta.1040: repair of the three points that otgw-dev-2 found in beta.1036. Back on screen with a socket that looks open but is dead, or while an attempt runs, the live link shows "connecting" at once, not only after onclose. While the live link connects the bar at the top shows "checking", never "All systems connected"; a fault in another part still counts.
 
 Evidence: ws-show-reconnect-3731 15 of 15, with the real renderConnStrip(); on the page of beta.1037 the three new cases are red. connection-states-3914 (Chrome, 13:47) 4 of 4, on the page of beta.1037 red. hidden-tab-keeps-data-3854 11 of 11, poll-spread-hidden 6 of 6. evaluate.py --quick 115 passed, 0 failed. Not tested on a phone.
+
+2026-12-31 07:35 assigned to Claude-webui (light web work); milestone set to 2.1.0 (was 2.0.0, which is released).
 <!-- SECTION:NOTES:END -->

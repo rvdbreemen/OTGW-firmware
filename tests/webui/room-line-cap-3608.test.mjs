@@ -4,7 +4,7 @@
 //       is needed, and line 2 stays at or under 215 svg units (the designer's condition: the cap is the safety net, not the plan)
 //   C1  with a font about 8 % wider (a device that serves the page offline may fall back to a wider font) both lines still end at
 //       or before x=800 of the 800 wide viewBox, and #aRoomSet carries the textLength cap like #aRoomSub does
-//   C2  source: setMark() puts the cap on #aRoomSet, also for the injected-mark text
+//   C2  source: renderA() puts the cap on #aRoomSet
 // Real v2.html/v2.js in headless Chrome against a fake device; synthetic data (setpoint 20.5, SAT target 19.5, BLE room 20.9).
 // Run: node --test tests/webui/room-line-cap-3608.test.mjs
 // Old-vs-fix: OTGW_DATA_DIR=<an older copy of data/> shows W1 and C1 red on the old v2.js/v2.html.
@@ -94,9 +94,9 @@ test('W3 it: the remote Italian pack carries the wording (a remote pack is fetch
   assert.equal(it.home.room_thermostat_sub, 'termostato legge {{temp}} · tramite {{source}}');
 });
 
-test('C2 source: setMark() caps #aRoomSet like #aRoomSub', () => {
+test('C2 source: renderA() caps #aRoomSet like #aRoomSub', () => {
   const js = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
   assert.match(js, /function capSvgText\(el, maxW\)/, 'one shared cap helper');
-  assert.match(js, /function setMark\(id, base, on\)[\s\S]{0,400}?if \(id === 'aRoomSet'\) capSvgText\(el, 215\)/, 'setMark caps #aRoomSet after the mark is added');
+  assert.match(js, /setEl\.textContent = setBase; capSvgText\(setEl, 215\)/, 'the setpoint line is capped after its text is set');
   assert.match(js, /capSvgText\(sub, id === 'aRoom' \? 215 : 220\)/, 'the room sub line uses the same helper');
 });

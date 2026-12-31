@@ -3,10 +3,11 @@ id: TASK-3624
 title: >-
   Web UI: measure the Monitor matrix cell id at 375 px and raise it to a
   readable size
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-ux-designer'
 created_date: '2026-12-21T05:04:46Z'
-updated_date: '2026-12-22T12:08:36Z'
+updated_date: '2026-12-31T06:43:00Z'
 labels:
   - ux
   - webui
@@ -36,4 +37,6 @@ UX review 2026-12-21 finding 2. .mcellq is .55rem (8.8 px) and .5rem (8 px) at 4
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 06:42 assigned to Claude-ux-designer (light work while waiting for the test slot).
 <!-- SECTION:NOTES:END -->

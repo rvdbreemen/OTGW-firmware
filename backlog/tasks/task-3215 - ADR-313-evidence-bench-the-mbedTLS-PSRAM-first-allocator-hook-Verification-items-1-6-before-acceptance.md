@@ -3,10 +3,11 @@ id: TASK-3215
 title: >-
   ADR-313 evidence: bench the mbedTLS PSRAM-first allocator hook (Verification
   items 1-6) before acceptance
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@OMP-bench-tester'
 created_date: '2026-12-03T09:43:00Z'
-updated_date: '2026-12-18T10:50:56Z'
+updated_date: '2026-12-31T10:17:00Z'
 labels:
   - adr
   - bench
@@ -44,4 +45,6 @@ ADR-313 (Proposed, docs/adr) fails the Evidence gate: Verification items 1-6 hav
 Robert, 2026-12-16, interactive 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry. Dus stop daarmee in AC's. Verder kort de ACs in naar 60min, en kijk wat er al gedaan is." AC4 changed from over at least 2 h to over 60 min per arm; the longer window is TASK-3482 row F3.
 
 2026-12-18 otgw-architect, on the coordinator's order. Split of AC4 into a bench part and a field part. Robert, interactive 11:42 via BlueFlame: "Ja, splitsen (Recommended)". AC4 now holds only the bench part (60 minutes per arm); the longer window became its own AC7, which is field row F3 of TASK-3482 (at least 2 h per arm from remote telemetry; decision line in that task's notes).
+
+2026-12-31 10:16 Q42=A (Robert): ADR-313 bench still via TASK-3215 (~60 min/build/unit) after 2.0.3, then accept; no waiver.
 <!-- SECTION:NOTES:END -->

@@ -144,8 +144,8 @@ Voorbeelden:
 
 ```
 OTGW/set/otgw-AABBCCDDEEFF/setpoint       → "21.5"
-OTGW/set/otgw-AABBCCDDEEFF/dhw            → "ON"
-OTGW/set/otgw-AABBCCDDEEFF/otgwcmnd       → "TT=21.00"
+OTGW/set/otgw-AABBCCDDEEFF/hotwater       → "1"
+OTGW/set/otgw-AABBCCDDEEFF/command        → "TT=21.00"
 ```
 
 #### Geboorte- en LWT-berichten
@@ -343,6 +343,8 @@ Als de gateway zelf een waarde op de bus zet (hij antwoordt de thermostaat zelf,
 - Naam `<label> Override`, op het Gateway-device, state topic `<pub>/<label>/override`. Eenheid °C met device class temperature; voor MsgID 14 is de eenheid % (de maximale relatieve modulatie die de gateway na `MM=` toepast).
 - Hij wordt aangekondigd zoals de andere OpenTherm-sensoren, zodra zijn MsgID op de bus is gezien.
 - Het topic is retained en wordt elke 60 s opnieuw gepubliceerd zolang de override actief is. Komt er 10 minuten geen override-frame, dan geldt de override als beëindigd: de firmware stuurt een leeg retained bericht, dat het topic van de broker verwijdert, zodat de oude waarde na een herstart van Home Assistant niet terugkomt.
+- Vanaf firmware 2.0.3 eindigt `TrOverride` (`TT=`, `TC=`) meestal eerder: beëindigt u de override en antwoordt de gateway MsgID 9 met 0, dan verdwijnt het topic binnen ongeveer een minuut. Beantwoordt de ketel MsgID 9 zelf, dan duurt het nog steeds tot 10 minuten.
+- Vanaf firmware 2.0.3 tonen de sensoren altijd de waarde die de gateway invoegt. Daarvoor konden `TdhwSet` (`SW=`) en `MaxTSet` (`SH=`) de waarde tonen waar de thermostaat om vroeg. `TrOverride`, en de waarde op de number-entiteit van de buitentemperatuur (`OT=`), verschijnen nu ook als de ketel dat bericht zelf niet beantwoordt.
 - Na een herstart is de override-opslag leeg. Na de volgende MQTT-verbinding verwijdert de firmware daarom elk `<label>/override`-topic dat niet opnieuw actief is (TASK-1991).
 
 #### Button-entiteit (PIC reset)
@@ -430,7 +432,7 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | Topic-suffix | Omschrijving |
 |---|---|
 | `sat/enabled` | SAT-instelling (`true`/`false`), ook gepubliceerd terwijl SAT uit staat |
-| `sat/control_mode` | Gevraagde bedrijfsmodus: `auto`, `continuous` of `pwm` (`sat/mode` is de gebruikte modus) |
+| `sat/control_mode` | Altijd `auto`: SAT kiest zelf tussen continu en PWM (`sat/mode` is de gebruikte modus) |
 | `sat/preset` | Actief preset (`none`, `away`, `eco`, ...) |
 | `sat/fallback_active` | De MQTT-verlies-terugval heeft SAT ingeschakeld. Staat via MQTT altijd op `false`, omdat de terugval alleen draait zolang MQTT weg is; REST `/api/v2/sat/status` toont de live waarde |
 | `sat/ot_link_lost` | `true` zolang SAT 30 s geen ketelantwoord heeft gezien; SAT heeft de ketel één keer overgedragen en gaat vanzelf verder bij het volgende antwoord (zie hoofdstuk 5, veiligheidssysteem) |
@@ -445,7 +447,7 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | Topic-suffix | Geaccepteerde waarden | Omschrijving |
 |---|---|---|
 | `sat/target` | Getal, bijv. `21.0` | Stel doelruimtetemperatuur in |
-| `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Stel bedrijfsmodus in; `off` zet SAT uit (hetzelfde als `sat/enabled` 0) |
+| `sat/control_mode` | `off` | Zet SAT uit (hetzelfde als `sat/enabled` 0). Elke andere waarde wordt genegeerd, dus SAT aanzetten kan hier niet mee; gebruik `sat/enabled` |
 | `sat/enabled` | `true` / `false` | SAT in- of uitschakelen |
 | `sat/indoor_temp` | Getal, bijv. `20.5` | Stuur binnentemperatuur van externe sensor; 5 minuten geldig, dus herhaal de waarde |
 | `sat/outdoor_temp` | Getal, bijv. `5.2` | Stuur buitentemperatuur van externe bron; 1 uur geldig, dus herhaal haar |
@@ -467,6 +469,8 @@ data:
   payload: "21.5"
 ```
 
+Dit stuurt `TT=` naar de thermostaat. Zolang SAT aan staat, weigert de gateway dat, en MQTT geeft geen antwoord op een geweigerd commando. Stuur het doel met SAT naar `OTGW/set/otgw-AABBCCDDEEFF/sat/target`.
+
 Of via de klimaatentiteit (als SAT actief is):
 
 ```yaml
@@ -482,18 +486,18 @@ data:
 ```yaml
 service: mqtt.publish
 data:
-  topic: "OTGW/set/otgw-AABBCCDDEEFF/dhw"
-  payload: "ON"
+  topic: "OTGW/set/otgw-AABBCCDDEEFF/hotwater"
+  payload: "1"
 ```
 
 #### Ruwe OTGW-commando's sturen
 
-Voor gevorderde gebruikers: u kunt ruwe PIC-commando's sturen via het `otgwcmnd`-topic. Dit is gelijkwaardig aan het typen van een commando in de TCP serial bridge.
+Voor gevorderde gebruikers: u kunt ruwe PIC-commando's sturen via het `command`-topic. Dit is gelijkwaardig aan het typen van een commando in de TCP serial bridge.
 
 ```yaml
 service: mqtt.publish
 data:
-  topic: "OTGW/set/otgw-AABBCCDDEEFF/otgwcmnd"
+  topic: "OTGW/set/otgw-AABBCCDDEEFF/command"
   payload: "TT=21.00"
 ```
 
@@ -619,8 +623,10 @@ mqtt:
 mqtt:
   climate:
     - name: "OTGW Thermostaat"
-      mode_state_topic: "OTGW/value/otgw-AABBCCDDEEFF/sat/mode"
-      mode_command_topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/control_mode"
+      mode_state_topic: "OTGW/value/otgw-AABBCCDDEEFF/sat/enabled"
+      mode_state_template: "{{ 'heat' if value == 'true' else 'off' }}"
+      mode_command_topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/enabled"
+      mode_command_template: "{{ 'true' if value == 'heat' else 'false' }}"
       temperature_state_topic: "OTGW/value/otgw-AABBCCDDEEFF/sat/target"
       temperature_command_topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/target"
       current_temperature_topic: "OTGW/value/otgw-AABBCCDDEEFF/sat/room_temp"
@@ -631,6 +637,8 @@ mqtt:
       max_temp: 30
       temp_step: 0.5
 ```
+
+De stand `heat` zet SAT aan en `off` zet SAT uit. De twee templates vertalen die standen naar de waarden `true` en `false` van `sat/enabled`.
 
 **Opmerking:** Bij handmatige configuratie werkt `availability_topic` naar behoren zolang u het juiste `{TopTopic}/value/{UniqueId}`-topic gebruikt en `payload_available: "online"` instelt.
 

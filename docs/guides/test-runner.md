@@ -59,9 +59,20 @@ edits) plus untracked files. Changes under `docs/`, `backlog/`, `.wolf/`, `.clau
 3. its name shares a word of 4+ letters with the changed file (`otgw_capture.py` selects
    `test_capture_*`).
 
-The runner prints which tests were selected and why. When nothing maps, it runs the full
-suite. The selection is a heuristic for fast feedback: the full suite runs once per candidate, on the final
-commit ("One round per candidate" in `agent-build-and-bench.md`).
+The runner prints which tests were selected and why. When only docs or task files changed, it runs no test and says
+so (TASK-4005); that is not a test result. A script on an ignored path, such as a hook in `.claude/`, does not count
+as docs. When nothing maps for another reason, it runs the full suite: look with `--list` first. The selection is a heuristic for fast feedback. Which change needs which tests, and when the full
+suite runs, is in one table: `pr-checklist.md`, "What to run, and what not to run again".
+
+Two rules for the selection (TASK-3389):
+
+- **Make it again after every rebase or merge.** Fetch, then run `--changed` against the new `origin/dev`. Never
+  reuse a list from before it: other files changed.
+- **Read it on the files that really changed.** Every firmware commit also changes the version line at the top of
+  many files, and each of those files selects tests. Measured on 2026-12-31 for commit 668b6a48b: 77 changed files
+  select 538 of the 795 test files; the 55 files in which only the version line changed select 475 on their own,
+  the other 22 select 204. A test that is selected only by a version line is not a reason to run it. The runner
+  names the file behind each choice, at most three per test.
 
 ## Parallel safety
 

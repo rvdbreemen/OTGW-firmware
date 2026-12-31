@@ -252,7 +252,7 @@ Zo komt u erop, ook bij een apparaat zonder scherm: zoek op uw telefoon of lapto
 Als de firmware niet meer reageert na een mislukte update:
 
 1. Een firmware-update via WiFi loopt via de safeboot-updater. Start de nieuwe firmware niet goed op, dan keert de unit terug naar safeboot en kunt u de update opnieuw uitvoeren.
-2. Helpt dat niet, verbind de S3 Mini dan via USB en flash de zip opnieuw met `flash_otgw.bat` (Windows) of `./flash_otgw.sh` (Linux/macOS). Zonder opties wist het script de flash: WiFi-gegevens en instellingen gaan verloren.
+2. Helpt dat niet, verbind de S3 Mini dan via USB en flash de zip opnieuw met `flash_otgw.bat` (Windows) of `./flash_otgw.sh` (Linux/macOS). Kies in het menu 1 om uw instellingen te bewaren; de unit moet daarvoor bereikbaar zijn via het netwerk. Is dat niet zo, kies dan 4 (Factory reset) en typ `ERASE`: dat wist de flash, en WiFi-gegevens en instellingen gaan verloren.
 3. Een unit op de oude partitie-indeling (een vroege 2.0.0-alpha) heeft eenmalig `--migrate --host <ip>` nodig; dat bewaart `settings.ini` en zet de instellingen terug. Draai het script met `--help` voor alle opties.
 
 > **WAARSCHUWING: Flash PIC-firmware NOOIT via WiFi.**
@@ -549,7 +549,7 @@ Werk deze stappen op volgorde af en stop bij de eerste die helpt:
 
 1. **Stroom eraf en de instelling uitzetten in het venster na het opstarten.** Haal de stroom eraf, wacht tien seconden en zet hem er weer op. Een herstart vanuit de webinterface herstart alleen de ESP. Zodra de webinterface antwoordt, ga naar Settings, **Sensoren**, **BLE sensors** en zet **BLE-sensoren inschakelen** uit (of draai de instelling terug die u het laatst wijzigde) en sla op. Wees snel: op de testopstelling reageerde de webinterface binnen ongeveer 1 tot 2 minuten na het opnieuw inschakelen weer niet. Lukt het niet, probeer het nog een keer en ga dan naar stap 2.
 2. **De instellingen via USB terugzetten, met behoud van WiFi.** Verbind de gateway met een USB-kabel met een pc en start vanuit de uitgepakte release-zip `flash_otgw.bat --update --fs <OTGW-firmware-...littlefs.bin>` op Windows, of `./flash_otgw.sh --update --fs <OTGW-firmware-...littlefs.bin>` op Linux en macOS. Dit schrijft alleen de filesystem-image: de WiFi-gegevens (in NVS) blijven bewaard, `settings.ini` gaat terug naar de standaardwaarden, en op een board zonder PSRAM start BLE daarna uit (een instellingenbestand zonder de BLE-sleutel betekent BLE uit). Voer uw andere instellingen met de hand opnieuw in, met het bewaarde bestand als lijst. Gebruik hiervoor niet `--migrate`: dat bewaart eerst `settings.ini` en zet het daarna terug, zodat de instelling die het vastlopen veroorzaakte terugkomt.
-3. **Fabrieksflash als laatste redmiddel.** `flash_otgw.bat` zonder opties wist het hele flashgeheugen en schrijft de `-merged-full.bin`-image: WiFi-gegevens en instellingen zijn weg en de gateway start zijn WiFi-configuratieportaal (paragraaf 7.13).
+3. **Fabrieksflash als laatste redmiddel.** Start `flash_otgw.bat` (Windows) of `./flash_otgw.sh` (Linux en macOS), kies 4 (Factory reset) en typ `ERASE`. Dit wist het hele flashgeheugen en schrijft de `-merged-full.bin`-image: WiFi-gegevens en instellingen zijn weg en de gateway start zijn WiFi-configuratieportaal (paragraaf 7.13).
 
 Loopt de gateway met BLE uit nog steeds vast, of loopt hij vast op een board met PSRAM, verzamel dan de crash log (paragraaf 7.11) en vraag om hulp (paragraaf 7.14).
 
@@ -595,13 +595,13 @@ Wilt u alleen de WiFi-verbinding herstellen maar overige instellingen bewaren:
 
 #### Methode 3: Firmware en filesysteem opnieuw flashen (volledige reset)
 
-Voor een volledige reset inclusief alle bestanden flasht u de release-zip via USB met `flash_otgw.bat` (Windows) of `./flash_otgw.sh` (Linux/macOS), zonder opties:
+Voor een volledige reset inclusief alle bestanden flasht u de release-zip via USB met `flash_otgw.bat` (Windows) of `./flash_otgw.sh` (Linux/macOS):
 
 ```bash
 ./flash_otgw.sh
 ```
 
-Het script wist de flash en schrijft firmware en filesysteem opnieuw. Alle opgeslagen gegevens verdwijnen, inclusief instellingen, WiFi-gegevens en de LittleFS-bestandspartitie.
+Kies in het menu 4 (Factory reset) en typ `ERASE`. Het script wist de flash en schrijft firmware en filesysteem opnieuw. Alle opgeslagen gegevens verdwijnen, inclusief instellingen, WiFi-gegevens en de LittleFS-bestandspartitie.
 
 ---
 

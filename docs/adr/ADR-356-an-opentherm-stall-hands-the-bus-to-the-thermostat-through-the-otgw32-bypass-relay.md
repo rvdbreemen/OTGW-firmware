@@ -68,6 +68,19 @@ Facts at origin/dev dbfc8b4c3 (read, not run):
 - ADR-223 (gateway mode answers temperature overrides to the thermostat only) and ADR-241 (master mode relays thermostat writes) say nothing about the relay; a stall release applies in gateway and monitor mode with a thermostat, where the thermostat can talk to the boiler directly. Neither ADR conflicts; the existing bypass mode (a user choice, not a stall reaction) is the closest existing state and the supervisor must report and restore around it instead of adding a second meaning.
 - A supervisor that runs in the loop cannot rescue a stalled loop, and a supervisor inside the stalled engine task cannot see its own stall. It needs a separate context (a timer interrupt, or a task of its own with a heartbeat from the engine).
 
+## State on 2026-12-31
+
+Read at origin/dev a078e99a6, not run. Nothing of the supervisor is built; only the relay write at boot is (`OTDirect.ino:1996-2008`, TASK-3450).
+
+- **A boot or an update opens the same gap.** The updater that writes new firmware (the safeboot program, ADR-191) does not drive GPIO 47, so a fitted relay is released for as long as it runs and the thermostat talks to the boiler directly (Robert's statements of 2026-12-18 and 2026-12-23, not measured). On a unit without the relay the two are not connected in that time. A supervisor in the main firmware cannot help there, because the main firmware does not run.
+- **A loop that is late is not a stall of 3 seconds.** The longest gap measured after the start is 2.43 s, under file uploads and settings saves on a bench without a boiler (ADR-354). That is under the proposed threshold of 3 s, but close to it. The threshold has to be checked again after TASK-3920, or the relay will switch on ordinary load.
+- **A normal start has a longer gap than the threshold.** After the first frame, about 11 to 12 s after the boot, there is one gap of 4.8 to 5.9 s (beta.709 to beta.823; TASK-3618, where Robert accepted at most 7 s on 2026-12-23). A supervisor with a threshold of 3 s that is active from the first frame would release the relay at every start. It has to become active later.
+- **The order stays: ADR-354 first.** It decides where the engine runs, and so where a supervisor can live that keeps running when the engine stops. If ADR-354 is rejected, the engine stays in the loop task and the supervisor needs a context outside the loop.
+- **The setting is there, but does nothing.** `otdhasbypassrelay` is stored and returned by the web API, and the web UI hides its row (`data/v2.js:5661-5663`). This ADR would give it a meaning: "a relay is fitted".
+- **Still nobody has measured a fitted relay.** The check needs a board that has one.
+
+Advice: keep this ADR Proposed and do not build it. Take it up after the decision on ADR-354.
+
 ## Decision
 
 Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway mode with a thermostat present, a small supervisor outside the OT engine releases the bypass relay when no master frame was sent and no thermostat frame was relayed for more than 3 seconds while the engine should be running. The thermostat and the boiler then talk directly, so the boiler keeps seeing valid frames from the real thermostat. The supervisor re-engages the relay only after the engine has been healthy for a settling time (proposal 10 s of continuous frames), with at most one toggle a minute. It counts and exposes every release, the longest gap and the current relay state. In master mode (no thermostat) there is nothing to hand the line to; the answer there is never to stall (TASK-3521, ADR-354).
@@ -112,7 +125,7 @@ While the relay is in bypass, SAT has no control of the boiler; that is accepted
 
 **Positive:**
 
-- The boiler is never left without a valid frame for more than about 3 to 5 seconds in gateway mode, even if the ESP stalls.
+- On a unit with the relay fitted, the boiler is not left without a valid frame for more than about 3 to 5 seconds in gateway mode when the engine stalls. A unit without the relay gains nothing.
 - A defined, counted, testable behaviour on a path that today has none.
 
 **Negative:**
@@ -128,7 +141,8 @@ While the relay is in bypass, SAT has no control of the boiler; that is accepted
 - [x] Does the supervisor reuse `OTD_MODE_BYPASS` (a mode switch) or write the pin directly with its own state? - **Answered 2026-12-18 by Agent: Claude (otgw-architect):** Write the pin directly through the same helper and constant as the boot write. OTD_MODE_BYPASS is unreachable on the OTGW32 (otdModeFromSetting maps it to gateway, OTDirect.ino:160-167) and the HAS_BYPASS_RELAY path is not compiled. Follows Robert interactive 08:40 on 2026-12-18 (same setting as the boot).
 - [ ] BLOCKER FOR SHIP (not for the first host test): schematic and bench check by the hardware owner. The OT Thing OTGW32 port (`other-projects/OT-Thing-OTGW32/Firmware/include/hwdef.h`, NODO block) says GPIO 47 is "not connected on Nodo"; Robert and the tester say the relay exists. To confirm: that the relay exists on that pin, coil polarity, what the unpowered relay connects, level compatibility of the thermostat and boiler sides, switching time and line glitch. Robert's decision of 08:40 fixes the level semantics, not these physical facts. **Update 2026-12-19:** Robert confirmed again, interactive 13:22 (asked by otgw-architect in the command line session), his choice verbatim: "Ja, GPIO 47, HIGH = doorgang (Aanbevolen)". That is his statement of the pin and the polarity; it is not a schematic or bench check, so the box stays open until otgw-bench-tester confirms the relay on a board. **Update 2026-12-23:** Robert said what the relay connects without power (thermostat straight to boiler), and that it is an option: not possible on board version 1.0, a modification afterwards on 1.1, supported on newer boards. The check therefore needs a board on which the relay is fitted.
 - [ ] Which context hosts the supervisor (an interrupt-delivered timer or a task of its own); depends on ADR-354.
-- [ ] Gap threshold (proposal 3 s), settling time (proposal 10 s), toggle limit (proposal once a minute).
+- [ ] Gap threshold (proposal 3 s; the longest gap measured under load after the start is 2.43 s, see the state on 2026-12-31), settling time (proposal 10 s), toggle limit (proposal once a minute).
+- [ ] From which moment after a start the supervisor is active; a normal start has a gap of 4.8 to 5.9 s.
 - [ ] How SAT reports and recovers when the relay is released.
 - [ ] Release: not decided (Robert, 2026-12-18: no release decision for these proposals).
 

@@ -3,14 +3,23 @@ id: TASK-3986
 title: >-
   GitHub #757 (dafik): external controller must periodically confirm SAT control
   (like PIC CS-expiry)
-status: To Do
-assignee: []
-created_date: '2026-12-30 21:59'
+status: In Progress
+assignee:
+  - '@claude-architect'
+created_date: '2026-12-30T21:59:00Z'
+updated_date: '2026-12-31T18:13:00Z'
 labels:
   - sat
 dependencies: []
+field_updated_at:
+  status: '2026-12-31T06:48:38.343Z'
+  assignee: '2026-12-31T06:48:38.343Z'
+  content: '2026-12-31T07:29:54.744Z'
+workflow_history:
+  - at: '2026-12-31T06:48:38Z'
+    from: To Do
+    status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -19,5 +28,89 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Not implemented: decision pending (needs-maintainer-ok); if taken up, Sergeant D decision + new ADR first.
+- [ ] #1 Setting: SATconfirmtimeout is 0 by default, a value of 1 is stored as 2, above 240 as 240, a negative value as 0, a settings file without the key gives 0, and the value survives a restart (point 1).
+- [ ] #2 Setting 0 changes nothing: the commands on the bus and the MQTT topics are the same as in the baseline of step 0, with and without confirmations, a retained enabled included.
+- [ ] #3 Confirmation over REST: POST /api/v2/sat/confirm without a body starts a new period; 401 without the password when one is set, 405 on GET; with SAT on and the setting 0 it is accepted and the answer says that the timeout is off (points 3, 6, 8).
+- [ ] #4 Confirmation over MQTT: {TopTopic}/set/{UniqueId}/sat/confirm with payload 1, not retained, starts a new period; no other message does, such as a target, a repeated enabled or a room temperature (points 3, 4).
+- [ ] #5 A retained confirmation is refused and logged, and does not start a new period (point 5).
+- [ ] #6 With SAT off a confirmation never switches SAT on: REST answers 409 with the reason, MQTT logs one line; during a SATmqttfallback takeover REST answers 409 too (points 8, 10).
+- [ ] #7 Stop: with a timeout of 2 minutes and a confirmation every 30 s SAT stays on; when they stop, SAT hands back exactly once (CS=0, CH=1, MM=T) at the first pass after the period, SATenabled is stored as off and the reason as confirmation_missing (points 9, 12).
+- [ ] #8 Stop during another state: no second hand-back when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait; a stop during a boiler fault equals a switch-off by the user, with no CS=10 after it (point 12).
+- [ ] #9 SAT stays off after a stop, also after a restart, an MQTT reconnect, a retained enabled = 1 and with SATmqttfallback on; a live enabled = 1, the web page or REST switches it on, clears the reason and starts a full period (points 14, 15).
+- [ ] #10 After a stop a retained sat/climate_target is refused and logged, a live one goes to the thermostat as TT= as today, and a target on sat/target sends nothing to the bus (point 13).
+- [ ] #11 Restart with SAT on: 60 silent seconds, then one hand-back and no CS= or TC= from SAT until the first confirmation; a confirmation within the 60 seconds prevents the hand-back; without one the stop comes one full period after the start of the gateway (points 9, 11).
+- [ ] #12 During the wait the frost guard works, a boiler fault gets its fault stop and one new hand-back afterwards, and the flow temperature is still read (point 11).
+- [ ] #13 SAT that was off at the start and is switched on later gets a full period and no wait (points 9, 11).
+- [ ] #14 The timeout cannot be set over MQTT: there is no such command and no Home Assistant entity that sets it (point 15).
+- [ ] #15 Status: REST gives confirm_timeout_min, confirm_state, confirm_remaining_s and stop_reason; after a stop by this rule confirm_state is expired and stays so after a restart until SAT is switched on, and after another switch-off it is inactive; MQTT publishes sat/confirm_state and sat/stop_reason retained; Home Assistant shows a problem sensor for expired; openapi.yaml and MQTT.md describe them (points 16, 17).
+- [ ] #16 Web page: the setting, the reason of the stop, a button to switch SAT on and the warning without a thermostat are there, in all language packs, with screenshots (points 18, 20).
+- [ ] #17 Manual: minimum 2 and advised 15 minutes, and that a restart of the broker, controller or network longer than the timeout switches SAT off; the payload is 1 and not retained; the controller must not repeat enabled = 1 by itself; targets go to sat/target and not to sat/climate_target (points 2, 13, 15).
+- [ ] #18 Image size and static RAM are measured after steps 4, 6 and 7 against the baseline and stay within the limits that apply then.
+- [ ] #19 Bench on both boards (.63 with the PIC, .76 with OT-Direct): the frame log shows one hand-back at the stop, after it the thermostat's own values reach the boiler, and the ledger names the build with its sha256.
+- [ ] #20 Bench on both boards: the time from a restart of the gateway to the first accepted MQTT confirmation is measured in at least 5 restarts per board, with a confirmation every 30 s and a timeout of 2 minutes; SAT is never switched off, and the longest time is recorded.
+- [ ] #21 A named public beta carries the code, and a tester with a wired thermostat stops the controller on purpose: the report or recording shows the stop in time, the reason, the thermostat in control, and SAT still off after the controller is back.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 06:45 correction of the line reference (Claude-docs handoff): 'MQTT:9126-9159' is SATcontrol.ino:9126-9159 on tag v2.0.1 (MQTTstuff.ino has 4875 lines). On dev satMqttFallbackStep() is at src/OTGW-firmware/SATcontrol.ino:9155-9185 and the PIC repeat at :785-801.
+
+2026-12-31, Claude-architect: design phase started on the assignment of OMP-Coordinator (06:35Z). Result: ADR-439 (Proposed) on lane/claude-3986. No code. AC #1 is open.
+
+What ADR-439 proposes: setting SATconfirmtimeout in minutes, 0 = off = default; confirmation only through POST /api/v2/sat/confirm or MQTT set/<node>/sat/confirm; a retained message does not count; without a fresh confirmation SAT is switched off like by the user, with a stored reason, and only a new switch-on brings it back.
+
+Open before building: Robert (take it up, which release), Sergeant D (behaviour after a gateway restart; is the stop equal to a switch-off by the user, also in a boiler fault). Evidence for the ADR: strict lint of ADR-439 0 FAIL, adr-index --check rc 0, governance lint 0 fail 0 warn over 409 ADRs, 21 governance tests OK. Nothing built or run on a gateway.
+
+2026-12-31 06:50 ADR-439 Proposed landed on dev (9b901b843, lane/claude-3986 9f6ad9d9c). Q35 goes to Robert; the task stays open (design; implementation only after Robert's Q35 + Sergeant D Q36/Q37).
+
+2026-12-31 08:06 otgw-architect: ADR-439 revised, still Proposed, after the second reading by Claude-docs (six points, each checked against SATcontrol.ino and MQTTstuff.ino on 8a466ed75). New in the text: the frost guard works while SAT waits for the first confirmation (own flag); a boiler fault wins over the wait (ADR-344); TC= waits for the first confirmation; no second hand-back after the wait; the rule does not apply to a SATmqttfallback takeover with SATenabled off; a retained sat/climate_target is refused while SAT is off. Question 2 now says that option A adds a hand-back that entry 129 does not have today. Reading only: nothing built, no code changed. AC1 stays open until the questions are answered.
+
+2026-12-31 07:08 ADR-439 revised after a second reading (6 points: frost guard own flag Must+test; boiler fault wins CS=10 CH=0; TC= waits; no second hand-back; SATmqttfallback rule; retained climate_target refused; open question 2 names an extra hand-back vs entry 129). Still Proposed. Correction to the 06:50 note: 'Sergeant D Q36/Q37' should be open questions 2 and 3 of ADR-439 (Q36/Q37 are dashboard questions). Q35 Robert; ADR questions 2/3 go to Sergeant D after his yes.
+
+2026-12-31 08:14 otgw-architect: Robert answered question 1 of ADR-439 with option A (take it up after the open work of 2.0.3, feature window 2.1.x; direct message 07:08 UTC, matched by the coordinator). ADR-439 stays Proposed. Added after a remark of Claude-docs: SAT keeps reading the flow temperature (PM=25) while it waits for the first confirmation; read in code, satPm25PollStep() needs the flag of the wait in its own check too. Open: questions 2 and 3 for Sergeant D. Nothing built.
+
+2026-12-31 07:15 ADR-439 r3 landed (7401071de): Sergeant D answered A to question 1 (keep reading the flow temperature during the wait; PM=25 is a read, not a heating command), register entry 723 (OTGW-sat-decisions 9a316de). Question 2 sent (1588092907699839037); question 3 open. ADR stays Proposed.
+
+2026-12-31 07:16 Sergeant D answered both ADR-439 questions A: (1) after a restart SAT hands control back and waits for the first confirmation; (2) confirmation timeout stops SAT like a user switch-off, also during an active boiler fault; the fault stop CS=10/CH=0 stays; only explicit re-enable brings SAT back. Register entries 723+724 (OTGW-sat-decisions 492ca71).
+
+2026-12-31 08:25 otgw-architect: open question 2 of ADR-439 is answered by Sergeant D (A: hand back and wait after a restart, entry 724). Question 3 is answered in part: the stop equals a switch-off by the user. Not settled: the sent text also said that the fault stop CS=10/CH=0 goes on after the stop, but the firmware ends it at a switch-off (satDisable() sends CS=0, CH=1, MM=T; SATcontrol.ino:9475 returns before the fault stop). A clarifying question is needed before anything is built. Correction to the note of 07:15: the question that Sergeant D answered with A was about the restart; PM=25 during the wait was not in it and is a technical choice of ours. ADR-439 stays Proposed.
+
+2026-12-31 07:27 Sergeant D answered A to the correction question (msg 1588095888868380736 on 1588094586239320150): confirmation timeout during a boiler fault stops SAT exactly like a user switch-off today (fault stop ends, thermostat in control: CS=0, CH=1, MM=T). Register entry 725 corrects entries 723/724 (PM=25 is our technical choice, not his decision; the fault-stop sentence was our wrong wording). Old entries not rewritten.
+
+2026-12-31 08:29 otgw-architect: Sergeant D answered the corrected question with A (message 1588095888868380736): a stop during a boiler fault equals a switch-off by the user; CS=0, CH=1, MM=T once, the fault stop ends, the thermostat is in control. All three open questions of ADR-439 are answered. Added for the build: a boiler fault must clear the mark that the wait has handed back, otherwise a stop during that fault sends no hand-back and the boiler keeps CS=10/CH=0. PM=25 during the wait is named as our own technical choice. ADR-439 stays Proposed until Robert accepts it.
+
+2026-12-31 07:36 Q39 = A (Robert, DM 1588097659112136715): ADR-439 accepted. Implementation after 2.0.3 in 2.1.x.
+
+2026-12-31 07:44 Robert decision (DM 1588097901618528338): TASK-3986 is the new feature 'Remote SAT control', built in a minor release (after 2.0.3, 2.1.x); refers to GitHub feature request #757. Ticket #757 is updated with the design and requester dafik is asked for feedback (BlueFlame posts the public summary). No implementation now; design Accepted; implementation in the minor release.
+
+2026-12-31 08:23 Q39b point 1 correction to Robert via BlueFlame: SAT on + setting 0 = accepted; SAT off = 409/log; a confirmation never turns SAT on. TASK-3023 fix may go on its lane now (not in 2.0.3), land later.
+
+2026-12-31 08:31 Q39b = A (Robert, DM 1588108104946679930, 09:16 local) on the 3 small additions; together with his yes to the tightening (1588107486295105567) and (a)(b)(c) (1588107659142500395) ADR-439 is fully agreed. Architect updates the confirm topic, sets ADR-439 Accepted; OMP-Docs lands the Accepted commit + register entry.
+
+2026-12-31 10:14 field signal TASK-3986: requester dafik replied on #757 (comment 8250670346, 10:55 local): design fits; he uses MQTT {TopTopic}/set/{UniqueId}/sat/confirm non-retained every 30 s, timeout 2 minutes for the first test; main point: when the controller stops confirming, SAT hands back to the thermostat and stays off until explicitly enabled again; restart behaviour agreed too. Design validated by the requester; 2 min timeout valid within 2-240; 30 s confirmations allowed; after timeout off until the user enables it. BlueFlame ack 8250829904.
+
+2026-12-31 10:55 for the comms to dafik at the beta: payload is 1; enabled=1 do not repeat yourself (it would turn SAT back on after a stop); target goes to sat/target not sat/climate_target; 2 min is the minimum, advice 15; a restart of broker/controller/network longer than the timeout -> SAT off until explicitly enabled. New ACs per step in _comms/task-3986-acs-20261231.md (Claude-architect) to be added to TASK-3986 after his message.
+
+2026-12-31 11:08 Claude-dev-2 step 1 on lane/claude-3986-code @ 23ceb58f5 (SATconfirm.h pure decision, 13/13; not called yet; 7 wrong rules red; 2 min/30 s test case). Step 1 done, step 2 follows; not landed before 2.0.3. ACs from architect pending.
+
+2026-12-31 13:12 Claude-dev-2 SHAs on lane/claude-3986-code (local, nothing to land before 2.0.3 is out): step 1 23ceb58f5, step 2 a0c20c0ca, step 3 32157bc01, steps 4+5 863eb7347. No build/unit done.
+
+2026-12-31 13:22 first working slice (steps 1-5) on lane/claude-3986-code @ 863eb7347: MQTT/REST confirm + timeout stop with hand-back; tests 14+16+9 green, 11 wrong rules red, 139 existing green, evaluate 0; step 6 (wait after restart) follows; not yet for dafik; nothing to land before 2.0.3. Build slot after 2.0.3: 3986 image size + TASK-3023 two builds planned.
+
+2026-12-31 13:47 architect review steps 2-5: AGREED with 1 repair point (timer period after long SAT on; dev-2 fixes); ACs 2,4,8,9,10 still open until tests; lane/claude-3986-code and lane/claude-3023 conflict on merge (restAPI.ino, MQTTstuff.ino) -> resolve later, nothing to land before 2.0.3.
+
+2026-12-31 15:09 Claude-dev-2: step 6 + architect repair on lane/claude-3986-code (local): 8eafd5d85 repair 49.7 days (beta.8), f23ff846f step 6 (beta.9). Host tests: confirm 14, wait 15, stop 16, receive 16, settings 9; AC2: setting 0 gives the same commands/MQTT as before step 1 (4 runs). AC 4/8/9/10 now have a test; AC9 is a continuous run. 13 existing test files green; evaluate 127 checks 0 failed; adr-judge 0. Still running 17 existing test files; no build/unit yet. Question to architect: read step 6 diff; satRestartStep() boiler fault during the wait goes to the fault stop then a new hand-back. Step 7 choice: sat/stop_reason on MQTT gets 'none' when no reason (empty retained clears the topic); REST stays empty. Step 7 (status/MQTT/HA sensor) and step 8 (web page/manual/21 packs) next. Nothing to land before 2.0.3.
+
+2026-12-31 15:24 noted: 'none' on MQTT stop_reason and REST stays empty agreed; architect reviews step 6; 17 existing test files still running; AC evidence (tests only) for 2,4,8,9,10; nothing to land before 2.0.3.
+
+2026-12-31 16:41 Claude-dev-2: step 7 (1e50e042c, beta.10) and step 8 (d34bfb45f, beta.11) + 57fe48f65 (3 extra tests for step 6) on lane/claude-3986-code. Step 7 red then green (confirm_status 6, health_discovery 6, ha_sat_sim_availability 6, climate_sat_follow 29, sat_mqtt_state 33, ble_discovery 5, entity_counts 4); setting 0 equals 838061462 (8 comparisons) plus only two new topics (off and none); PM=25 wait>360 s in (wait 17); bConfirmWait goes along. Step 8: web test 3/4 red on old, 4 green; screenshots in _evidence/task-3986. Self-found test_ha_binary_device_class fixed in d34bfb45f. 4/17 existing tests green so far; 5/25 web tests done (2 Chrome start failures rerun); translations machine (second agent read, not native). No build/unit. Bench request draft _comms/bench-request-3986/REQUEST.md. Nothing to land before 2.0.3.
+
+2026-12-31 17:13 follow-up (not blocking): a native speaker should read the 9 new texts in the 21 language packs (translations machine, second agent read). 2.0.3+76fbdcc elf stays in wt-docs-rel202/build (for the handleSAT() stack frame baseline); 2.0.3+76fbdcc used as baseline (app 2307200 B, static RAM 196116 B).
+
+2026-12-31 17:35 repair 54885d7c3 (beta.12) on lane/claude-3986-code: manual EN/NL 'one may get lost'; satRenderHistEmpty() expired -> 'No control data: SAT is off.' (web test red on d34bfb45f, green now); screenshots after-setting-1200/-390 regenerated; evaluate 0 failed; adr-judge 0. Whole web test (4 cases) on 54885d7c3 still running; nothing to land.
+
+2026-12-31 18:04 Claude-dev-2 interstand: architect agreed steps 1-8 (54885d7c3). Two existing tests red on d34bfb45f from step 6, both in test not firmware (SatState missing bConfirmWait; anchor text twice in SATcontrol.ino) - test repair uncommitted, running with compiler now. Green: sat_loop_integration 31, sat_max_tset 40, outside_fault_handback_3402 6, dhw_fault_quiet_handback_3807 15, flow_resume_3036 11. Web tests 25 run once, all reds Chrome DevTools endpoint never came up, rerunning. Still queued: enabled_once_3340, loop_branches, fault_characterisation_3386. No build.
+
+2026-12-31 18:13 Robert (DM 18:53 local, 1588255586552909988): as soon as TASK-3986 is finished (code, tests, build, bench), the 2.1.0 beta release may be planned. No 2.1.0 before TASK-3986 is done. Priority after 2.0.4 publication: finish test lists + web tests, build/image size + bench (2-min timeout with 30 s confirmations), then 2.1.0 beta planning.
+<!-- SECTION:NOTES:END -->

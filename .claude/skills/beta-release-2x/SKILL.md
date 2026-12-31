@@ -482,7 +482,7 @@ Every post (the #alpha-testing zip post, the #beta-testing announcement) gets it
    - the beta disclaimer: what was not tested, stay on 1.x if you need stability,
      going back to 1.x means the Wemos back in
    - before you flash: save settings, USB first flash for a new S3 Mini
-     (`flash_otgw.bat` / `./flash_otgw.sh`, menu choice 2 = factory reset, then type ERASE), `/update` with the zip on
+     (`flash_otgw.bat` / `./flash_otgw.sh`, menu choice 4 = factory reset, then type ERASE), `/update` with the zip on
      a 2.0.0 unit, port 25238 opt-in, read Breaking changes + Known issues
    - how to report (here or a GitHub issue; the capture tool is a download on the release page, all its files in one folder, and the upload zip it makes)
    After sending, read the channel back and check the text arrived intact (every part, in order).

@@ -187,7 +187,7 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 #### The OpenTherm Gateway OTGW32
 
-The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
+The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (the board is well past version 1.0) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
 
 #### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
 
@@ -207,7 +207,7 @@ Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PI
 - **Restart:** remove the power for 10 seconds and switch it on again. The nightly restart and the restart after long WiFi trouble do not happen on this board; it keeps trying to reconnect.
 - **Settings that need a restart,** and a `settings.ini` that you upload: they apply after you remove the power.
 - **Reset Wireless** clears the WiFi settings. The setup access point appears after you remove the power.
-- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose Update, not Factory reset. Unplug the USB cable afterwards and remove the power for 10 seconds. Updating the web files clears the settings and the board choice, so choose DIYLESS again, save, wait 10 seconds and remove the power once more.
+- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose 1 (Update and keep my settings). When the tool asks for it, unplug the USB cable and remove the power for 10 seconds: the settings and the board choice apply only after that. Do not choose 2: the web pages then stay old, and this board refuses the repair on the update page. Choice 3 clears the settings and the board choice: remove the power for 10 seconds, choose DIYLESS again, save, wait 10 seconds and remove the power once more. These steps have not been tested on a DIYLESS board.
 
 Until you have chosen DIYLESS again and removed the power, the firmware does not recognise the board and can restart it. A crash can also still restart it. If the gateway stays silent, remove the power for 10 seconds.
 
@@ -367,7 +367,7 @@ Up to four Xiaomi LYWSD03MMC Bluetooth LE sensors are supported on the ESP32-S3;
 
 The first flash of a new S3 Mini goes over USB. The release zip (`OTGW-firmware-esp32-combo-<version>-flash.zip`) contains the flash scripts `flash_otgw.bat` (Windows) and `flash_otgw.sh` (Linux/macOS) and a merged-full image that combines the bootloader, partition table, firmware, and filesystem in a single file flashed at address 0x0.
 
-The scripts need no Python: on the first run they download Espressif's standalone esptool to `./tools/esptool/`. By default they do a factory reset: they erase the flash and write the merged-full image. WiFi credentials and settings are removed.
+The scripts need no Python: on the first run they download Espressif's standalone esptool to `./tools/esptool/`. A bare run shows a menu (see below). Choice 4, the factory reset, erases the flash and writes the merged-full image: WiFi credentials and settings are removed.
 
 **Prerequisites:**
 
@@ -386,7 +386,7 @@ flash_otgw.bat          # Windows
 ./flash_otgw.sh         # Linux/macOS
 ```
 
-3. The script picks the merged-full image from the folder and auto-detects the serial port by USB VID/PID. If auto-detection fails, or more than one S3 is connected, specify the port explicitly:
+3. The script shows a menu. For a new board, choose 4 (Factory reset) and type `ERASE` when it asks. For this choice the script picks the merged-full image from the folder. It auto-detects the serial port by USB VID/PID. If auto-detection fails, or more than one S3 is connected, specify the port explicitly:
 
 ```bash
 flash_otgw.bat --port COM5              # Windows
@@ -396,7 +396,9 @@ flash_otgw.bat --port COM5              # Windows
 
 4. After flashing completes, the device reboots automatically.
 
-A bare `flash_otgw` run shows a menu. Option 2 is the factory reset. Option 1 keeps your WiFi login but resets your settings (hostname too). Save `settings.ini` first, or use `--migrate --host <ip>` to keep them.
+A bare `flash_otgw` run shows a menu. Option 1 keeps your WiFi login and your settings: it saves them from the unit first (it asks for the unit's IP address) and puts them back. Option 2 updates the firmware only: your settings stay, but the web pages stay old and the web UI shows "The web files do not match the firmware" until you repair them on its update page. Option 3 also writes the web pages and resets your settings (hostname too); it asks you to type RESET. Option 4 is the factory reset. Without the menu, `--update --host <ip>` saves and puts back the settings the same way.
+
+If an update that keeps your settings stops half way, remove the USB cable and all other power for 10 seconds, connect the unit again and run the tool again from the same folder with the same choices: it finds the settings it saved in the backup folder and finishes the update. If the unit has other settings by then, it asks which ones to keep; if they cannot be read, it asks before it uses the saved ones. `--settings-from saved` or `--settings-from unit` answers this beforehand.
 
 To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults; an app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
 
@@ -576,13 +578,14 @@ The Home page offers several layouts through a **View** picker dropdown at the t
 
 The room temperature readouts in all three views (the System schematic, the At a glance dial and chip strip, and the Mission control cells) follow SAT while SAT owns the temperature: they show the room temperature SAT controls on, and the thermostat's own value (MsgID 24) moves into a tooltip on the System and At a glance readouts. While SAT is off, or has no valid room temperature, they show the thermostat's MsgID 24 as before.
 
-When the gateway is injecting values onto the OT bus (active gateway overrides), an "injected" badge appears on the Home schematic and on the Connection map; clicking it opens a floating detail panel listing the active overrides. The badge stays when one refresh of the overrides list fails (for example when the gateway closes the connection on a starved heap); the next refresh decides.
+When the gateway puts its own value on the OT bus (an override, for example after `OT=`), Home shows that value with the label **Override**. Under it you see the real value when it is known and different, for example "measured 7.2°" or "thermostat asks 20.0°". When the gateway has not seen the override for 5 minutes, the normal value comes back, with a note such as "Override 10.7°, last seen 6 min ago". A badge on Home and on the Connection map gives the number of active overrides. Click a label or the badge to open a panel with all of them, and who gets each value ("Boiler gets ..." or "Thermostat sees ..."). While SAT controls the boiler, the heating setpoint has no label: that value is the work of SAT itself. On a phone, the System view has the labels in the row of values at the top; the room setpoint and the modulation have no label there, but they are in the panel. When one refresh of the list fails, the labels and the badge stay; the next refresh decides. (The labels: from firmware 2.0.4. Before, Home had a badge with the word "injected" and a small chain mark on two values.)
 
 #### Monitor page
 
 The Monitor page has five sub-tabs:
 
 - **Log**: a live console fed by the WebSocket stream, one OpenTherm frame per line (dense rendering). A toolbar carries Pause, **Clear**, **Download**, a frame filter, and toggle chips for Auto-scroll, Timestamps, **SAT only** (show only SAT narration lines), **Auto-download** (save the log every 15 minutes), and **Stream to file** (append frames straight to a local file in Chrome/Edge). Below the toolbar a command bar sends a raw OTGW command (for example `PS=1`, `TT=20.5`, `GW=1`); the command echoes into the log and the prompt label reflects the live command interface (a `PIC ›` prompt on PIC hardware, `OT ›` on OT-Direct).
+  A mark after the message type tells what kind of value the line holds: `>` is an ordinary value, and `*` (from firmware 2.0.3) is a value that the gateway itself put in the message. After `CS=`, `MM=`, `SW=`, `SH=` or `CH=` the `*` is on the "Request Boiler" line; after `OT=`, `TT=` or `TC=` it is on the "Answer Thermostat" line. After `OT=`, and after `SW=` or `SH=` when the thermostat only reads that value, it can be on both. Not every override gets a `*`: when the gateway cannot tell its own value from another one, the line shows only the name. A script that reads this log must accept both marks.
 - **Statistics**: a per-message-ID table (msgID, description, direction, interval, count, value) with a search box, followed by an **Active gateway overrides** panel and a **Boiler unsupported messages** panel.
 - **OT Support**: a matrix of all 128 OpenTherm message IDs colour-coded by where each ID was seen (thermostat + boiler, thermostat only, boiler only, or never seen). Click a cell to pin a detail panel with the decoded message.
 - **Graph**: a flow / return / setpoint / modulation chart that opens with the history the gateway has kept (the last hour at 30-second resolution on a board without PSRAM, or the last 7 days at 2-minute resolution on a board with PSRAM; it is held in the gateway's RAM, so it starts empty after a reboot) and then continues live at 5 seconds; Dallas sensor lines start at page load. A line is drawn with a break where more than 2.5 minutes of data are missing. While the room temperature is not valid (SAT on: SAT reports it lost; otherwise the thermostat has not reported it for 4.5 minutes) the room line stops and a dotted line in another colour (pink) runs along the bottom of the plot, and the CSV export has an empty room value for those samples; the history the gateway itself kept does not show this. It has window chips (10 min, 1 hour, 4 h, 24 h, and on a board with PSRAM also 7 days; the 7-day window is fetched from the gateway thinned to one point per 10 minutes, while the live part keeps 5 seconds for up to 24 hours), a time axis on round clock times, one-off **PNG** (with the legend of the visible series, axis labels and time axis, in the current theme) and **CSV** export buttons, and **Auto-PNG** / **Auto-CSV** chips for periodic auto-save. The control setpoint, the thermostat setpoint and the SAT target are drawn as dashed lines; from beta.396 their legend entries show the same dash, on screen and in the PNG. The SAT target is its own series (and its own CSV column) only while SAT is enabled; the gateway history carries it only for a window in which it held a SAT value. Click a legend entry to hide or show that series; the choice is remembered in your browser.
@@ -688,14 +691,14 @@ The nightly restart causes a brief service interruption of approximately 30 seco
 
 #### Check GitHub for new versions
 
-From firmware 2.0.0-beta.387. The web UI can tell you when a newer firmware is on GitHub. A notice then appears in the header next to the firmware version, with a link to the release page. From beta.393 the notice also shows on a phone (a window of 480 px or less).
+From firmware 2.0.0-beta.387. The web UI can tell you when a newer firmware is on GitHub. From firmware 2.0.3 this is a clear bar over the full width of the header, with the new version (a link to the release page) and an **Install** button that opens the update page. Nothing installs by itself. On a gateway in DIYLESS board mode the bar has no Install button, because that board is updated over USB. Before 2.0.3 the notice was a small label in the header. The bar comes about 30 seconds after the page loads, also on a phone.
 
 - Who contacts GitHub: your browser, not the gateway. The gateway stays on your local network and sends nothing to the internet for this.
 - What is sent: your browser asks api.github.com for the list of OTGW-firmware releases, at most every 6 hours. As with any website, GitHub sees your internet IP address. The gateway's address is not sent: the request carries no referrer and no cookies.
 - First use: the check is off until you say yes. The web UI asks once, about 30 seconds after the page loads, and not while the setup wizard or the simulation prompt is open. From beta.393 the question is a chip "Check for new versions?" in the header, next to the identity chips; a click on it shows the explanation with No and "Yes, check", and closing it without an answer means not now (the chip stays). Before beta.393 the question opened as a dialog over the page. Your answer is stored on the gateway and applies to every browser.
 - Switch it off: Settings > Behavior > "Check GitHub for new versions". When it is off, the browser makes no request to GitHub at all.
 - Betas: a beta firmware is told about newer betas and stable releases. A stable firmware is only told about stable releases, unless you also switch on "Show beta releases".
-- Hide a notice: the × next to it hides that version until a newer one appears.
+- Hide a notice: the × in the bar hides that version until a newer one appears.
 
 #### Device
 
@@ -1189,6 +1192,8 @@ When the gateway injects a value on the bus (it answers the thermostat itself, o
 - Name `<label> Override`, on the Gateway device, state topic `<pub>/<label>/override`. Unit °C with device class temperature; for MsgID 14 the unit is % (the maximum relative modulation the gateway applies after `MM=`).
 - It is announced like the other OpenTherm sensors, once its MsgID has been seen on the bus.
 - The topic is retained and published again every 60 s while the override is active. After 10 minutes without an override frame the override counts as ended: the firmware sends an empty retained message, which removes the topic from the broker, so the old value is not replayed after a restart of HA.
+- From firmware 2.0.3 `TrOverride` (`TT=`, `TC=`) usually ends sooner: when you end the override and the gateway answers MsgID 9 with 0, the topic goes away within about a minute. When the boiler answers MsgID 9 itself, it still takes up to 10 minutes.
+- From firmware 2.0.3 the sensors always show the value that the gateway put in. Before, `TdhwSet` (`SW=`) and `MaxTSet` (`SH=`) could show the value that the thermostat asked for. `TrOverride`, and the value on the number entity of the outside temperature (`OT=`), now also appear when the boiler does not answer that message itself.
 - After a reboot the override store is empty, so after the next MQTT connect the firmware removes every `<label>/override` topic that is not active again (TASK-1991).
 
 #### Button Entity (PIC reset)
@@ -1276,7 +1281,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | Topic suffix | Description |
 |---|---|
 | `sat/enabled` | SAT enabled setting (`true`/`false`), also published while SAT is disabled |
-| `sat/control_mode` | Requested control mode: `auto`, `continuous`, or `pwm` (`sat/mode` is the mode in use) |
+| `sat/control_mode` | Always `auto`: SAT chooses between continuous and PWM by itself (`sat/mode` is the mode in use) |
 | `sat/preset` | Active preset (`none`, `away`, `eco`, ...) |
 | `sat/fallback_active` | MQTT-loss fallback switched SAT on. Reads `false` over MQTT, because the fallback only runs while MQTT is down; REST `/api/v2/sat/status` shows it live |
 | `sat/ot_link_lost` | `true` while SAT has seen no boiler reply for 30 s; SAT handed the boiler back once and resumes by itself on the next reply (see chapter 5, Safety System) |
@@ -1291,7 +1296,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | Topic suffix | Accepted values | Description |
 |---|---|---|
 | `sat/target` | Float, e.g. `21.0` | Set target room temperature |
-| `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Set control mode; `off` switches SAT off (same as `sat/enabled` 0) |
+| `sat/control_mode` | `off` | Switches SAT off (same as `sat/enabled` 0). Any other value is ignored, so this topic cannot switch SAT on; use `sat/enabled` |
 | `sat/enabled` | `true` / `false` | Enable or disable SAT |
 | `sat/indoor_temp` | Float, e.g. `20.5` | Push indoor temperature from external sensor; valid for 5 minutes, so repeat it |
 | `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source; valid for 1 hour, so repeat it |
@@ -1301,7 +1306,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 
 ### 4.8 Sending Commands from Home Assistant
 
-#### Setting the Boiler CH Setpoint
+#### Setting the Room Setpoint
 
 ```yaml
 action:
@@ -1310,6 +1315,8 @@ action:
       topic: "OTGW/set/otgw-AABBCCDDEEFF/setpoint"
       payload: "20.5"
 ```
+
+This sends `TT=` to the thermostat. While SAT is enabled the gateway refuses it, and MQTT gives no answer to a refused command. With SAT, send the target to `OTGW/set/otgw-AABBCCDDEEFF/sat/target`.
 
 #### Controlling Hot Water (DHW)
 
@@ -1362,6 +1369,8 @@ automation:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/setpoint"
           payload: "16.0"
 ```
+
+This is for a gateway without SAT. While SAT is enabled the gateway refuses `setpoint`; use the topic `OTGW/set/otgw-AABBCCDDEEFF/sat/preset` with the payload `away`, or `sat/target` with a temperature.
 
 #### Push outdoor temperature to the gateway for weather compensation
 
@@ -1707,7 +1716,7 @@ SAT implements six independent safety layers. Only Layer 6 is a safety trip, whi
 
 **Fundamental safety principles:**
 - Fail-safe: when SAT cannot control, it sends `CS=0`. The boiler falls back to the wall thermostat.
-- No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
+- No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it or the gateway restarts. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
 **Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s. On an OTGW32 without a thermostat the 60 s count from the first message to the boiler, so a slow start does not make them longer. In that time the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
@@ -1724,7 +1733,7 @@ SAT implements six independent safety layers. Only Layer 6 is a safety trip, whi
 
 **Recovery after safety shutdown:**
 1. The `safety_tripped` field is visible in the web interface (red badge), MQTT (`sat/safety_tripped`), and REST API.
-2. SAT stays inactive until the user explicitly re-enables it.
+2. SAT stays inactive until the user explicitly re-enables it. A restart of the gateway also clears the trip: SAT then starts again, and trips again if the cause is still there.
 3. Recovery via web interface: toggle the SAT switch off and back on.
 4. Recovery via MQTT: publish `true` to `OTGW/set/{UniqueId}/sat/enabled`.
 
@@ -1993,7 +2002,7 @@ Zones receive their temperature and target via MQTT. Each zone, zone 1 included,
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `satzonecount` | 0 | 0-4 | Number of extra rooms next to the main room (0 = none) |
-| `satzonetimeout` | 300 | 60-3600 s | Seconds without update before a zone goes inactive |
+| `satzonetimeout` | 300 | 30-3600 s | Seconds without update before a zone goes inactive |
 
 `satzonecount` counts the extra rooms next to the main room: 0 (default) means no extra rooms, 1 to 4 add that many. SAT only uses an extra room if room and target data is pushed for it. A room without data does not count, so a setup without zone data behaves as before. The per-zone MQTT diagnostics (`sat/zone/<n>/...`) are published from one extra room, and only for a room that has received data. The retained state `sat/zone_count` echoes the setting, and `GET /api/v2/sat/status` lists the rooms in a `zones` array. An installation that saved its settings before this key existed keeps 1.
 
@@ -2910,7 +2919,7 @@ Work through these steps in order and stop at the first one that helps:
 
 1. **Power-cycle and switch the setting off in the window after boot.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only. As soon as the web UI answers, go to Settings, **Sensors**, **BLE sensors** and switch **Enable BLE sensors** off (or undo the setting you changed last), then save. Be quick: on the bench the web UI stopped answering again within about 1 to 2 minutes after a power-cycle. If you do not get in, repeat once, then go to step 2.
 2. **Reset the settings over USB, keeping WiFi.** Connect the gateway to a PC with a USB cable and run, from the unpacked release zip, `flash_otgw.bat --update --fs <OTGW-firmware-...littlefs.bin>` on Windows, or `./flash_otgw.sh --update --fs <OTGW-firmware-...littlefs.bin>` on Linux and macOS. This writes only the filesystem image: the WiFi credentials (in NVS) are kept, `settings.ini` goes back to the defaults, and on a board without PSRAM BLE then starts off (a settings file without the BLE key means BLE off). Re-enter your other settings by hand, using the file you saved. Do not use `--migrate` for this: it saves `settings.ini` first and puts it back afterwards, so the setting that caused the hang returns.
-3. **Factory flash as the last resort.** `flash_otgw.bat` without options erases the whole flash and writes the `-merged-full.bin` image: WiFi credentials and settings are gone, and the gateway starts its WiFi config portal (section 7.13).
+3. **Factory flash as the last resort.** Run `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS), choose 4 (Factory reset) and type `ERASE`. This erases the whole flash and writes the `-merged-full.bin` image: WiFi credentials and settings are gone, and the gateway starts its WiFi config portal (section 7.13).
 
 If the gateway still hangs with BLE off, or hangs on a board with PSRAM, collect the crash log (section 7.11), and ask for help (section 7.14).
 
@@ -4449,9 +4458,9 @@ Enable or disable the SAT controller.
 
 ##### POST /api/v2/sat/mode
 
-Set SAT control mode.
+Switch SAT off with `"off"`, the same as `sat/enable` with `"false"`. Every other value is ignored: SAT chooses between continuous and PWM by itself. The answer is `200` in both cases, so existing clients do not break. This endpoint cannot switch SAT on; use `sat/enable`.
 
-**Request body:** `"continuous"`, `"pwm"`, or `"auto"`.
+**Request body:** `"off"`.
 
 ##### POST /api/v2/sat/window
 
@@ -5992,7 +6001,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 **Also not on the OTGW32:** a working bypass mode (bypass needs a relay on the board, and that relay is optional: board version 1.0 has no option for it, on 1.1 it is a modification afterwards, newer boards support it, still as an option. Also with the relay fitted, this release does not offer bypass: the firmware only drives GPIO47 for normal pass-through), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
-> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
+> **The OTGW32 is new and still has to prove itself in the field.** The board is well past version 1.0, and its Ethernet and OLED options have been proven in use. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -6000,7 +6009,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 - **Processor and memory:** an ESP32-S3 with 4 MB of flash and no PSRAM (extra working memory; the LOLIN S3 Mini module has it). The firmware checks for PSRAM while it runs.
 - **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Original OTGW). There is no PIC, so there is no PIC firmware to update.
-- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. They have not been seen on real OTGW32 hardware in our tests.
+- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. Ethernet and the OLED display have been proven in use on the OTGW32; they are not part of our own bench tests.
 - **Power:** 5 V over the USB-C socket, from a supply of at least 500 mA (Nodo Shop manual). The OpenTherm wires do not power the board.
 - **Connector:** the 10 way terminal block (J4) is not fitted at the factory; you fit it yourself. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground. Terminals 6 to 10 carry power, ground and the 1-wire line, but we do not know their order yet. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins.
 - **What the unit reports:** `GET /api/v2/device/info` shows `hardware_type` `otgw32` and the hardware mode `OT-Direct`. MQTT publishes the same as `otgw-firmware/hardware_type` and `otgw-firmware/hardware_mode`.
@@ -6030,7 +6039,7 @@ If you choose master mode while a thermostat is connected, the choice is stored 
 
 ### 11.3 First install and updating
 
-- **First install over USB:** use `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS) from the release zip. A factory install erases the unit: its WiFi login and its settings are gone. The tool finds the USB port by itself. (The older flash guide is for the 1.x ESP8266 only.)
+- **First install over USB:** use `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS) from the release zip, choose 4 (Factory reset) in the menu and type `ERASE`. A factory install erases the unit: its WiFi login and its settings are gone. The tool finds the USB port by itself. (The older flash guide is for the 1.x ESP8266 only.)
 - **Updating over WiFi:** open `http://<device-ip>/update` and give it the release zip. Settings are kept; save them first anyway.
 
 > **Before you update:** for 1 to 2 minutes the thermostat is not connected to the boiler, and the boiler runs on its own settings. Pick a time when nobody needs a warm house in the next few minutes.
@@ -6074,7 +6083,7 @@ The core of the gateway does not depend on PSRAM. The list below is what is diff
 
 Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot.
 
-Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet, the OLED display, OTmonitor over port 25238, the USB first install, and long runs. These are what field reports will show.
+Not part of our own tests on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet and the OLED display (both proven in use by others), OTmonitor over port 25238, the USB first install, and long runs. These are what field reports show.
 
 ---
 
@@ -6084,7 +6093,7 @@ Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway 
 
 Firmware 2.0 supports two hardware configurations: the **Original OTGW with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
+> **The OTGW32 is new and still has to prove itself in the field.** The board is well past version 1.0, and its Ethernet and OLED options have been proven in use. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -6099,9 +6108,9 @@ Firmware 2.0 supports two hardware configurations: the **Original OTGW with an E
 | **Operating modes** | The PIC decides (gateway behaviour). You steer it with PIC commands. | Gateway (default), monitor, master, loopback (chapter 11.2). |
 | **Graph history** | Up to 7 days on a module with PSRAM. | 1 hour. |
 | **Bluetooth (BLE) room sensor** | Yes, on a module with PSRAM. | Off on this board (needs PSRAM). |
-| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are supported by the firmware; not seen on real hardware in our tests. |
+| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are options, both proven in use. |
 | **Updating over WiFi** | The PIC keeps passing messages (not measured on a bench). | The thermostat to boiler link is interrupted for 1 to 2 minutes; the boiler runs on its own settings. |
-| **Field experience** | Alpha and beta runs on several units. | New device, version 1.0 is the first production run. |
+| **Field experience** | Alpha and beta runs on several units. | New device, well past version 1.0; used at home by a small number of testers. |
 
 ### 12.1b For the curious
 
