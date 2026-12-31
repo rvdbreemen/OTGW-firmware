@@ -272,6 +272,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .mobile-strip .mchip{flex:0 0 auto;background:var(--panel-2);border:1px solid var(--border);
     border-radius:10px;padding:6px 12px;font-size:.8rem;white-space:nowrap}
   .mobile-strip b{font-size:.95rem}
+  .mobile-strip button.mchip{min-height:44px;display:inline-flex;align-items:center;gap:6px;font-family:inherit;color:inherit;cursor:pointer}
   @media(max-width:719px){.mobile-strip{display:flex}}
 
   /* ================= DESIGN B — at a glance ================= */
@@ -649,11 +650,34 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     color:var(--status-warn-text);border-radius:20px;padding:5px 12px;font-size:.76rem;font-weight:700;cursor:pointer;
     font-family:var(--font-sans);min-height:32px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   .ovr-badge.hidden{display:none}
+  /* TASK-3976: an overridden value on Home: the label (a button, opens the panel) and the own value next to it. .old: last seen, no longer active. */
+  .ovr-badge.old{border-color:var(--border);background:none;color:var(--muted)}
+  .ovr-lbl{display:inline-block;box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--status-warn-text);
+    background:color-mix(in srgb,var(--zone-warn) 16%,var(--panel));color:var(--status-warn-text);border-radius:999px;padding:1px 8px;font:700 .72rem/1.5 var(--font-sans);text-transform:none;letter-spacing:0}
+  button.ovr-lbl{cursor:pointer}
+  .ovr-lbl.old{border-color:transparent;background:none;color:var(--muted);font-weight:400;padding:0;white-space:normal;text-align:left;text-decoration:underline}
+  .ovr-note{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:6px}
+  .ovr-note[hidden]{display:none}
+  .ovr-own{font-size:.74rem;color:var(--muted)}
+  .ovr-own:empty{display:none}
+  .b-ovr{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px}
+  .mc-ovr{margin:0 4px 10px}
+  .schem-wrap{position:relative;container-type:inline-size}
+  .schem-ovr .ovr-note{position:absolute;width:max-content;margin:0;gap:0 6px}
+  /* the setpoint has one free row above the radiator: the label goes beside the setpoint, under the label of the room, and the own value has that row */
+  #aOvrRoomSet .ovr-lbl{margin-left:50.5%;max-width:49.5%} #aOvrRoomSet .ovr-own{flex:1 0 100%;white-space:nowrap}
+  #aOvrRoomSet .ovr-lbl.old{margin:7.1% 0 0;max-width:100%;white-space:nowrap}
+  .ovr-note[data-ovr-named] .ovr-own{flex:1 0 100%;white-space:nowrap} .ovr-note[data-ovr-named] .ovr-lbl.old{white-space:nowrap}
+  .schem-ovr .ovr-lbl,.schem-ovr .ovr-own{font-size:max(11px,1.4cqw);line-height:1.35}
+  @media(max-width:719px){.ovr-note button.ovr-lbl{position:relative;overflow:visible} .ovr-note button.ovr-lbl::after{content:"";position:absolute;inset:-12px -4px}}   /* 44 px to tap */
+  @media(max-width:719px){.schem-ovr{display:none}}   /* the drawing is too small there: the chip strip has the label */
   .ovr-panel{position:fixed;top:128px;right:14px;width:300px;background:var(--panel);
     border:1px solid var(--zone-warn);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);
     padding:13px 15px;z-index:40;display:none}
   .ovr-panel.show{display:block}
   .ovr-panel h3{margin:0 0 4px;font-size:.86rem;display:flex;align-items:center;gap:7px}
+  .ovr-panel h4{margin:10px 0 0;font-size:.74rem;color:var(--muted)}
+  .ovr-none{color:var(--muted)}
   .ovr-panel .sub{font-size:.72rem;color:var(--muted);margin:0 0 8px}
   .ovr-item{font-size:.82rem;padding:8px 0;border-top:1px solid var(--border)}
   .ovr-item:first-of-type{border-top:0}

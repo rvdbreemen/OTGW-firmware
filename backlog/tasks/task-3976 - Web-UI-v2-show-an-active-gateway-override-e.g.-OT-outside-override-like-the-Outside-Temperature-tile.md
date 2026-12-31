@@ -7,22 +7,23 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T20:24:00Z'
+updated_date: '2026-12-31T20:29:05Z'
+field_updated_at:
+  status: '2026-12-30T23:24:49.362Z'
+  assignee: '2026-12-30T23:24:49.362Z'
+  content: '2026-12-31T20:29:05.891Z'
 labels:
   - webui
   - ux
 milestone: 2.0.4
 dependencies: []
 priority: medium
-field_updated_at:
-  status: '2026-12-30T23:24:49.362Z'
-  assignee: '2026-12-30T23:24:49.362Z'
-  content: '2026-12-30T23:24:58.445Z'
 workflow_history:
   - at: '2026-12-30T23:24:49Z'
     from: To Do
     status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -77,4 +78,12 @@ UI work: updateStats() in v2.js reads the value after '>' and must also read '*'
 2026-12-31 19:36 UX approval: design ACCEPTED (5 images, override-home-3976.tap 31/31; A/B solved; 375 dark OK; C aria-label by test 9). AC1 numeric values only Q12=A; switches MsgID 0/non-numeric overrides not included.
 
 2026-12-31 20:23 Chrome block 1 (6a531d989) 20:12:55-21:15:39: TASK-3976 31/31, TASK-3992 13/13, TASK-4006 1/1+5/5; one red home-room-ended-3826 = existing too-tight test (TASK-4011); red runs on old: override-home 31/31 red, override-rule 9/10 red; 3992 before images 375 px 3.
+
+2026-12-31 00:39 Claude-webui: second step under way for 2.0.4, lane/claude-3976-panel on 04370065c, not committed yet: the Override label with the value of the gateway on every overridden value of Home (three views, chip strip on a phone), the own value under it, a badge per view, the panel and Statistics in plain words, texts in all 21 packs.
+
+Cause of the false value found: applyFrame() took the answer of the gateway (A) after the answer of the boiler (B), so the override was shown and drawn in the graph as a measured value. Fixed; the page now follows the rule of the firmware (ADR-096).
+
+Age limit: a row counts as active for 300 s, not the estimated 120 s. Measured in 444 captures: MsgID 27 repeats every 88 s (median), the slowest thermostat every 139 s; one read missed plus the 15 s poll makes 293 s. After that the normal value is back with 'last seen'.
+
+Evidence so far: override-rule-3976.test.mjs 10 of 10 green, 9 of 10 red on the page of 04370065c; language tests green; evaluate --quick 0 failed. Not verified: any browser test, images at 375 and 1280, a build, a real unit. Browser test override-home-3976.test.mjs is written and waits for a slot. AC1 to AC4 stay open until then.
 <!-- SECTION:NOTES:END -->

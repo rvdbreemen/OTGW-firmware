@@ -123,9 +123,10 @@
         <span class="appl-tag" data-appl="hp" hidden>⚡ <span data-i18n="h_home.appl_hp">Heat pump</span></span>
       </span>
       <!-- TASK-984: injected-value badge. Hidden when zero; opens the override panel. -->
-      <button class="ovr-badge hidden" id="aOvrBadge" style="margin-left:auto" title="The gateway is injecting values onto the OT bus. Click for detail" data-i18n-title="h_home.ovr_badge_title">⛓ <span id="aOvrCount">0</span> <span id="aOvrCountSfx" data-i18n-skip>injected</span></button>
+      <button type="button" class="ovr-badge hidden" id="aOvrBadge" data-ovr-open aria-controls="ovrPanel" style="margin-left:auto" title="The gateway is injecting values onto the OT bus. Click for detail" data-i18n-title="h_home.ovr_badge_title"><span id="aOvrCount"></span> <span id="aOvrCountSfx"></span></button>
     </div>
 
+    <div class="schem-wrap">
     <svg class="schematic" id="schem" viewBox="0 0 800 470" role="img"
          aria-label="Live diagram of the heating system" data-i18n-aria-label="h_home.schem_aria">
       <defs>
@@ -274,6 +275,19 @@
            emitter, clear of the return pipe at x=560 -->
       <text class="label-tag" x="638" y="332" text-anchor="middle" data-i18n="h_home.svg_space_heating">SPACE HEATING</text>
     </svg>
+    <!-- TASK-3976: the labels of overridden values: buttons over the drawing, because an svg with role="img" hides its content from a screen reader.
+         left, top and max-width are the svg units of the 800 x 470 drawing in % -->
+    <div class="schem-ovr">
+      <div class="ovr-note" data-ovr="outside" hidden style="left:82.5%;top:15.32%;max-width:17.25%"></div>
+      <div class="ovr-note" data-ovr="flow" hidden style="left:32.25%;top:15.74%;max-width:30%"></div>
+      <div class="ovr-note" data-ovr="ret" hidden style="left:32.25%;top:88.94%;max-width:30%"></div>
+      <div class="ovr-note" data-ovr="dhw" hidden style="left:35.5%;top:4.26%;max-width:25%"></div>
+      <div class="ovr-note" data-ovr="room" hidden style="left:86.25%;top:25.11%;max-width:13.5%"></div>
+      <div class="ovr-note" id="aOvrRoomSet" data-ovr="roomSet" hidden style="left:72.5%;top:33.2%;width:27.25%"></div>
+      <div class="ovr-note" data-ovr="mod" data-ovr-named hidden style="left:7.5%;top:78.72%;max-width:24.5%"></div>
+      <div class="ovr-note" data-ovr="pressure" data-ovr-named hidden style="left:7.5%;top:88.5%;max-width:24.5%"></div>
+    </div>
+    </div>
 
     <div class="mobile-strip hscroll" id="aStrip"></div>
   </div>
@@ -291,7 +305,8 @@
 <section id="design-b" class="design">
   <div class="glance">
 
-    <div class="g-status" id="bStatus"><span class="dot"></span><span id="bStatusTxt">—</span> <button type="button" class="sat-link" id="bStatusLink" hidden data-i18n="home.status_check_conn">Check connection ›</button></div>
+    <div class="g-status" id="bStatus"><span class="dot"></span><span id="bStatusTxt">—</span> <button type="button" class="sat-link" id="bStatusLink" hidden data-i18n="home.status_check_conn">Check connection ›</button>
+      <button type="button" class="ovr-badge hidden" id="bOvrBadge" data-ovr-open aria-controls="ovrPanel" style="margin-left:auto" title="The gateway is injecting values onto the OT bus. Click for detail" data-i18n-title="h_home.ovr_badge_title"><span id="bOvrCount"></span> <span id="bOvrCountSfx"></span></button></div>
 
     <div class="hero">
       <svg viewBox="0 0 240 240" aria-label="Room temperature dial" data-i18n-aria-label="h_home.dial_aria">
@@ -306,6 +321,7 @@
         <button class="stepbtn" id="bDown" aria-label="Lower target" data-i18n-aria-label="h_home.target_down">−</button>
         <button class="stepbtn" id="bUp" aria-label="Raise target" data-i18n-aria-label="h_home.target_up">+</button>
       </div>
+      <div class="b-ovr"><div class="ovr-note" data-ovr="room" hidden></div><div class="ovr-note" data-ovr="roomSet" hidden></div></div>
       <div class="cmdline" id="bCmd"></div>
     </div>
 
@@ -316,11 +332,13 @@
           <span class="flamebadge" id="bFlame">🔥</span></div>
         <div class="big" style="font-size:1.05rem"><span class="coldArrow">↓ <span id="bRet">—</span></span>
           <span style="color:var(--muted);font-size:.8rem" id="bDt">ΔT —</span></div>
+        <div class="ovr-note" data-ovr="flow" hidden></div><div class="ovr-note" data-ovr="ret" hidden></div>
       </div>
       <div class="stat">
         <div class="lbl" data-i18n="h_home.stat_pressure">Pressure</div>
         <div class="big" id="bPress">—</div>
         <div class="zonebar"><div class="zonedot" id="bPressDot" style="left:44%"></div></div>
+        <div class="ovr-note" data-ovr="pressure" hidden></div>
       </div>
       <div class="stat">
         <div class="lbl" data-i18n="h_home.stat_modulation">Modulation</div>
@@ -328,14 +346,17 @@
           <div class="modbar"><div class="modfill" id="bModFill" style="height:45%"></div></div>
           <div class="big" id="bMod">—</div>
         </div>
+        <div class="ovr-note" data-ovr="mod" hidden></div>
       </div>
       <div class="stat">
         <div class="lbl" data-i18n="h_home.stat_dhw">Hot water</div>
         <div class="big" id="bDhw">—</div>
         <div style="font-size:.8rem;color:var(--muted)" id="bDhwState">standby</div>
+        <div class="ovr-note" data-ovr="dhw" hidden></div>
       </div>
     </div>
     <div class="foot" id="bOut">Outside — · OTGW firmware</div>
+    <div class="b-ovr"><div class="ovr-note" data-ovr="outside" hidden></div></div>
   </div>
   <div class="g-sat-note wx-credit" data-wx-credit hidden></div>
 </section>
@@ -345,6 +366,7 @@
 
   <div class="mc">
     <h2>OTGW <b>// MISSION CONTROL</b> · ws ● live</h2>
+    <div class="mc-ovr"><button type="button" class="ovr-badge hidden" id="cOvrBadge" data-ovr-open aria-controls="ovrPanel" title="The gateway is injecting values onto the OT bus. Click for detail" data-i18n-title="h_home.ovr_badge_title"><span id="cOvrCount"></span> <span id="cOvrCountSfx"></span></button></div>
 
     <div class="stripcard">
       <div class="legend">
@@ -780,9 +802,9 @@
         </g>
         <text class="cn-sub" x="600" y="344" text-anchor="end" data-i18n="h_mon.conn_browser">This browser</text>
         <!-- TASK-984: override signal on the OT bus, beside the Thermostat -> OTGW segment (TASK-1893). Hidden when zero. -->
-        <g id="cnOvr" style="cursor:pointer;display:none" role="button" aria-label="Active gateway overrides: click for detail" data-i18n-aria-label="h_mon.conn_ovr_aria">
+        <g id="cnOvr" data-ovr-open tabindex="0" style="cursor:pointer;display:none" role="button" aria-label="Active gateway overrides: click for detail" data-i18n-aria-label="h_mon.conn_ovr_aria">
           <rect x="12" y="92" width="96" height="26" rx="13" fill="color-mix(in srgb,var(--zone-warn) 16%,var(--panel))" stroke="var(--zone-warn)" stroke-width="1.5"/>
-          <text id="cnOvrTxt" x="60" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-warn-text)" font-family="var(--font-sans)">⛓ 0 injected</text>
+          <text id="cnOvrTxt" x="60" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-warn-text)" font-family="var(--font-sans)"></text>
         </g>
       </svg>
     </div>

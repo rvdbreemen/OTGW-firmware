@@ -681,8 +681,8 @@
       "appl_boiler": "Boiler",
       "appl_hp": "Heat pump",
       "ovr_badge_title": "The gateway is injecting values onto the OT bus. Click for detail",
-      "ovr_badge_suffix_one": "injected",
-      "ovr_badge_suffix_other": "injected",
+      "ovr_badge_suffix_one": "override",
+      "ovr_badge_suffix_other": "overrides",
       "schem_aria": "Live diagram of the heating system",
       "svg_dhw": "DHW",
       "svg_outside": "OUTSIDE",
@@ -995,6 +995,11 @@
     },
     "home": {
       "injected_value_tip": "This value is being injected onto the OT bus by the gateway",
+      "ovr_label": "Override",
+      "ovr_old": "Override {{value}}, last seen {{min}} min ago",
+      "ovr_badge_old": "Last seen override",
+      "ovr_measured": "measured {{value}}",
+      "ovr_thermostat_asks": "thermostat asks {{value}}",
       "status_fault": "Fault reported: check the appliance display.",
       "status_dhw_charging": "Hot water demand · charging the tank",
       "status_dhw_running": "Hot water running · tap open",
@@ -1238,10 +1243,7 @@
       "save_picker_text_log": "Text log",
       "overrides_none": "No active gateway overrides",
       "unknown": "Unknown",
-      "override_answer": "answer",
-      "override_substituted": "substituted",
       "msgid_title": "MsgID {{id}} · {{name}}",
-      "override_meta": "{{kind}} = {{value}} · {{age}}s",
       "boiler_unsupported_none": "None: boiler supports all observed messages (or no boiler seen).",
       "mode_read": "read",
       "mode_write": "write",
@@ -1647,11 +1649,10 @@
         "wifistaticip": "Static IP",
         "wifisubnet": "Subnet mask"
       },
-      "ovr_injected": "{{n}} injected",
-      "ovr_kind_answer": "answer",
-      "ovr_kind_substituted": "substituted",
-      "ovr_meta": "{{kind}} = {{value}} · {{age}}s",
       "ovr_none": "No active overrides",
+      "ovr_sees": "Thermostat sees {{value}}",
+      "ovr_gets": "Boiler gets {{value}}",
+      "ovr_last_seen": "Last seen",
       "ovr_response_modifier": "Response modifier",
       "ovr_stored_response": "Stored response",
       "ovr_sub": "Values the gateway is injecting onto the OT bus. The boiler/thermostat see these, not the original.",
@@ -3154,6 +3155,10 @@
     wxValid: false   // TASK-954: weather API drives OUTSIDE when its last fetch is valid
   };
 
+  // TASK-3976: the last own value of the thermostat (T) or the boiler (B) per MsgID, { v, t }. Never a value of the gateway (R, A), so
+  // "measured" on an overridden tile is always a measurement.
+  var busOwn = {}, busLastB = -1;   // busLastB: the MsgID of the last Read-Ack of the boiler, until the next question
+
   function f88(u16) { var v = (u16 > 32767) ? u16 - 65536 : u16; return v / 256; }
 
   // OT message types (data byte 0, bits 6..4): 0=READ-DATA,1=WRITE-DATA,
@@ -3168,7 +3173,11 @@
     var type = (b0 >> 4) & 0x7;
     var u16 = (hb << 8) | lb;
     var isAck = (type === 4 || type === 5);       // boiler answer carries data
-    var changed = false;
+    var changed = false, src = raw.charAt(0).toUpperCase();
+    if (src === 'T' || src === 'B') {
+      if (OVR_HOME[id] && type === (src === 'T' ? 1 : 4)) busOwn[id] = { v: f88(u16), t: Date.now() };
+      busLastB = src === 'B' && type === 4 ? id : -1;
+    } else if (src === 'A' && busLastB === id) return;   // the gateway answers the thermostat after the boiler gave its own value: the boiler's value stays, as in the firmware (ADR-096)
     // TASK-1522: a provisional thermostat TSet (see case 1) counts once 500 ms passed without an R for MsgID 1.
     if (model.tsetPending && Date.now() - model.tsetPending.t >= 500) {
       model.chSet = model.tsetPending.v; model.tsetPending = null; changed = true;
@@ -3858,11 +3867,13 @@
   }
   function renderActive() {
     renderWxCredit();
+    var ovrList = ovrNow(); ovrTiles = ovrHome(ovrList);   // TASK-3976
     var d = document.querySelector('.vp-item.active');
     var which = d ? d.dataset.design : 'a';
     if (which === 'a') renderA();
     else if (which === 'b') renderB();
     else if (which === 'c') renderC();
+    renderOvrNotes(); renderOvrBadges(ovrList);
   }
 
   // SVG arc helper: point on a circle (deg, 0 = 12 o'clock, clockwise).
@@ -3878,20 +3889,71 @@
   }
 
   function txt(id, s) { var el = document.getElementById(id); if (el) el.textContent = s; }
-  // TASK-984: append the ⛓ injected-override mark (+ tooltip) to a readout without
-  // clobbering its formatted value; clears the mark/title when the datapoint is plain.
   // TASK-3608: a schematic text line that is wider than its room (a wider fallback font, a long translation) is squeezed to maxW
   // svg units instead of running over the edge; a line that fits is left alone
   function capSvgText(el, maxW) {
     el.removeAttribute('textLength');
     try { if (el.textContent && el.getComputedTextLength() > maxW) { el.setAttribute('textLength', maxW); el.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }
   }
-  function setMark(id, base, on) {
-    var el = document.getElementById(id); if (!el) return;
-    el.textContent = on ? base + ' ⛓' : base;
-    if (on) el.title = t('home.injected_value_tip');
-    else el.removeAttribute('title');
-    if (id === 'aRoomSet') capSvgText(el, 215);   // same cap as the room line under it (aRoomSub)
+  // TASK-3976: a value on Home that the gateway put in. ovrOn: the row of the override list for this tile, or null when the tile does
+  // not show the value of the bus (the weather value, the room SAT controls on). ovrVal: what the tile shows. An active override with a
+  // known value takes the place of the own value; the note under it (renderOvrNotes) says so and gives the own value.
+  var ovrTiles = {};   // field of model -> row, made once per render
+  function ovrOn(field) {
+    if (field === 'outside' && (outsidePending() || (outsideFromSat() ? sat.outsideWx : model.wxValid))) return null;
+    if (field === 'room' && roomDiffers()) return null;
+    return ovrTiles[field] || null;
+  }
+  function ovrActive(field) { var o = ovrOn(field); return !!o && o.active; }
+  function ovrVal(field, own) { var o = ovrOn(field); return o && o.active && o.value !== null ? o.value : own; }
+  // a value with its unit: the Home style for a value that Home shows, else the unit of the OpenTherm table
+  function ovrFmt(id, v) {
+    var f = OVR_HOME[id], unit = OTMSG[id] && OTMSG[id].unit;
+    if (f) return f === 'mod' ? Math.round(v) + '%' : f === 'pressure' ? fmt(v, 2, ' bar') : fmt(v, 1, '°');
+    return v.toFixed(2) + (unit ? ' ' + unit : '');
+  }
+  // "measured 7.2°" or, for a setpoint, "thermostat asks 20.0°"; empty without a recent own value or when it is the same
+  var OVR_OWN = { chSet: 1, roomSet: 16, mod: 17, pressure: 18, room: 24, flow: 25, dhw: 26, outside: 27, ret: 28 };
+  var OVR_NAME = { chSet: 'home.cell_ch_setpoint', roomSet: 'home.cell_room_set', mod: 'h_home.stat_modulation', pressure: 'h_home.stat_pressure', room: 'home.chip_room',
+    flow: 'home.chip_flow', dhw: 'home.chip_dhw', outside: 'home.chip_outside', ret: 'home.chip_return' };
+  function ovrOwnText(field, o) {
+    var id = OVR_OWN[field], g = busOwn[id];
+    if (!o.active || o.value === null || !g || Date.now() - g.t > 600000) return '';
+    var own = ovrFmt(id, g.v);
+    return own === ovrFmt(id, o.value) ? '' : t(field === 'chSet' || field === 'roomSet' ? 'home.ovr_thermostat_asks' : 'home.ovr_measured', { value: own });
+  }
+  function ovrSetText(el, s) { if (el.textContent !== s) el.textContent = s; }   // an unchanged node keeps the focus and a tap that is under way
+  function renderOvrNotes() {
+    var satLine = sat.active && satFresh() && sat.target !== null && !isNaN(sat.target);   // System view: this line then shows the target of SAT
+    [].forEach.call(document.querySelectorAll('[data-ovr]'), function (host) {
+      var field = host.getAttribute('data-ovr'), o = ovrOn(field);
+      if (host.id === 'aOvrRoomSet' && satLine) o = null;
+      host.hidden = !o;
+      if (!o) return;
+      if (!host.firstChild) {
+        var nb = document.createElement('button'); nb.type = 'button'; nb.setAttribute('data-ovr-open', ''); nb.setAttribute('aria-controls', 'ovrPanel');
+        var ns = document.createElement('span'); ns.className = 'ovr-own';
+        host.appendChild(nb); host.appendChild(ns);
+      }
+      var b = host.firstChild;
+      b.className = o.active ? 'ovr-lbl' : 'ovr-lbl old';
+      b.title = t('home.injected_value_tip');
+      ovrSetText(b, o.active ? t('home.ovr_label') : t('home.ovr_old', { value: ovrFmt(o.id, o.value), min: Math.round(o.age / 60) }));
+      var name = t(OVR_NAME[field]), own = ovrOwnText(field, o);
+      b.setAttribute('aria-label', b.textContent + ', ' + name);   // the same word on every label says nothing in a screen reader
+      if (host.hasAttribute('data-ovr-named')) own = own ? name + ' · ' + own : name;   // under the boiler no tile says which value this is
+      ovrSetText(host.lastChild, own);
+    });
+  }
+  // the badge in each Home view: the number of active overrides, or "Last seen override" when there are only old ones
+  function renderOvrBadges(list) {
+    var no = ovrCount(list), old = !no && list.some(function (o) { return !o.active; });
+    ['a', 'b', 'c'].forEach(function (k) {
+      var b = document.getElementById(k + 'OvrBadge'); if (!b) return;
+      b.classList.toggle('hidden', !no && !old); b.classList.toggle('old', old);
+      txt(k + 'OvrCount', no || '');
+      txt(k + 'OvrCountSfx', old ? t('home.ovr_badge_old') : t('h_home.ovr_badge_suffix', { count: no }));
+    });
   }
   // TASK-2946: while SAT owns the temperature the room readouts show the room temperature SAT controls on (sat/status
   // room_temp: BLE, areas, an external push or MsgID 24, satGetRoomTemp()), as the setpoint beside it and the HA climate
@@ -3911,7 +3973,7 @@
   function outsideShown() { return outsideFromSat() ? sat.outside : outsidePending() ? null : model.outside; }
   function showRoom(id) {
     var el = document.getElementById(id); if (!el) return;
-    el.textContent = fmt(roomShown(), 1, '°');
+    el.textContent = fmt(ovrVal('room', roomShown()), 1, '°');
     var differs = roomDiffers(), tv = roomThermostat();
     if (differs && tv !== null) el.setAttribute('title', t('home.room_sat_tip', { src: satRoomSrcName(), thermostat: fmt(tv, 1, '°') }));
         else el.removeAttribute('title');
@@ -3934,7 +3996,8 @@
   // temperature flagged flow:true so every display place labels it. Until the persisted support map has loaded, or when its GET
   // failed, there is no fallback (the old dash). Display only: model.dhw, the graph and the history are never touched.
   function dhwView() {
-    if (model.dhw !== null) return { v: model.dhw, flow: false };
+    var dv = ovrVal('dhw', model.dhw);
+    if (dv !== null) return { v: dv, flow: false };
     if (model.dhw_on && otSupLoaded && typeof model.flow === 'number' && !isNaN(model.flow) && !supIsSeen(supState(26))) return { v: model.flow, flow: true };
     return { v: null, flow: false };
   }
@@ -3994,32 +4057,22 @@
       svg.style.setProperty('--fy', (0.32 + m * 0.95).toFixed(2));
       svg.style.setProperty('--fx', (0.70 + m * 0.32).toFixed(2));
     }
-    txt('aFlow', fmt(model.flow, 1, '°'));
-    txt('aRet', fmt(model.ret, 1, '°'));
+    txt('aFlow', fmt(ovrVal('flow', model.flow), 1, '°'));
+    txt('aRet', fmt(ovrVal('ret', model.ret), 1, '°'));
     txt('aDhw', dhwText(0));
     dhwChipCaption(dhwView().flow);   // TASK-3489
-    // TASK-984: decorate the outside-temp and room-setpoint readouts with ⛓ when
-    // those specific values are being gateway-injected (MsgID 27, resp. 9/16).
-    var ovrOut = ovrRows.some(function (o) { return ovrMark(o.id) === 'aOut'; });
-    var ovrSet = ovrRows.some(function (o) { return ovrMark(o.id) === 'aRoomSet'; });
-    setMark('aOut', fmt(outsideShown(), 1, '°'), outsideShown() !== null && ovrOut && !(outsideFromSat() && sat.outsideWx));   // a weather value of SAT is not the injected one
+    txt('aOut', fmt(ovrVal('outside', outsideShown()), 1, '°'));
     showRoom('aRoom');
     // TASK-1342: while SAT controls the boiler its target is the setpoint that counts; the
     // thermostat's own setpoint (MsgID 16) is shown second, as the thermostat may refuse a push.
     var satSet = sat.active && satFresh() && sat.target !== null && !isNaN(sat.target);
+    var rs = ovrVal('roomSet', model.roomSet);
     var setBase = satSet ? (model.roomSet === null ? t('home.setpoint_set', { temp: fmt(sat.target, 1, '°') }) : t('home.setpoint_set_thermostat', { target: fmt(sat.target, 1, '°'), thermostat: fmt(model.roomSet, 1, '°') }))
-                         : (model.roomSet === null ? '' : t('home.setpoint_set', { temp: fmt(model.roomSet, 1, '°') }));
-    setMark('aRoomSet', setBase, !!setBase && ovrSet);
-    // injected-override badge — count from the same polled overrides model.
-    var aob = document.getElementById('aOvrBadge');
-    if (aob) {
-      var no = ovrRows.length;
-      aob.classList.toggle('hidden', !no);
-      txt('aOvrCount', no);
-      txt('aOvrCountSfx', t('h_home.ovr_badge_suffix', { count: no }));
-      if (!aob._wired) { aob._wired = true; aob.addEventListener('click', function (e) { e.stopPropagation(); toggleOvrPanel(); }); }
-    }
-    txt('aModBig', model.mod === null ? '—' : Math.round(model.flame ? model.mod : 0) + '%');
+                         : (rs === null ? '' : t('home.setpoint_set', { temp: fmt(rs, 1, '°') }));
+    var setEl = document.getElementById('aRoomSet');
+    if (setEl) { setEl.textContent = setBase; capSvgText(setEl, 215); }   // same cap as the room line under it (aRoomSub)
+    var modShown = ovrVal('mod', model.mod === null ? null : model.flame ? model.mod : 0);
+    txt('aModBig', modShown === null ? '—' : Math.round(modShown) + '%');
     txt('aModTag', isHP ? t('home.tag_compressor') : t('home.tag_modulation'));
     // LCD context line: FAULT / DHW xx° / HP|CH xx% / HP|CH idle
     var lead = t(isHP ? 'home.lcd_lead_hp' : 'home.lcd_lead_ch');
@@ -4029,7 +4082,8 @@
             : (model.ch ? t('home.lcd_idle', { lead: lead }) : t('home.lcd_standby'));
     txt('aLcd', lcd);
     var lcdEl = document.getElementById('aLcd'); if (lcdEl) capSvgText(lcdEl, 116);   // TASK-3489: the screen is 124 wide
-    txt('aPress', fmt(model.pressure, 2, ' bar'));
+    var pressShown = ovrVal('pressure', model.pressure);
+    txt('aPress', fmt(pressShown, 2, ' bar'));
     txt('aDt', 'ΔT ' + (model.flow !== null && model.ret !== null ? fmt(model.flow - model.ret, 1, '°') : '—'));
     // radiator bars tint from the flow temperature (cool track → hot), but only
     // while CH is actually heating — residual boiler heat must not paint them red.
@@ -4046,8 +4100,8 @@
     // west at rotate(0); the arc runs west(low) → north(2 bar OK) → east(high), so
     // the angle is pressure/4*180 (matching the gauge geometry + the mockup).
     var needle = document.getElementById('aPressNeedle');
-    if (needle && model.pressure !== null) {
-      var deg = Math.max(0, Math.min(4, model.pressure)) / 4 * 180;
+    if (needle && pressShown !== null) {
+      var deg = Math.max(0, Math.min(4, pressShown)) / 4 * 180;
       needle.setAttribute('transform', 'rotate(' + deg.toFixed(1) + ',150,322)');
     }
     txt('aStatusTxt', statusSentence(isHP)); renderStatusLink('aStatusLink');
@@ -4062,14 +4116,36 @@
     // mobile chip strip (≤719px) — same six values as the schematic
     var strip = document.getElementById('aStrip');
     if (strip) {
-      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [dhwView().flow ? t('home.dhw_flow_strip') : t('home.chip_dhw'), dhwText(0), '', dhwView().flow ? t('home.dhw_flow_aria', { temp: dhwText(0).replace('°', '') }) : ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(outsideShown(), 1, '°'), '']];
-      strip.textContent = '';
-      chips.forEach(function (c) {
-        var ch = document.createElement('span'); ch.className = 'mchip';
-        var bb = document.createElement('b'); bb.textContent = c[1]; if (c[2]) bb.style.color = c[2];
-        ch.appendChild(document.createTextNode(c[0] + ' ')); ch.appendChild(bb);
-        if (c[3]) { ch.setAttribute('title', t('home.dhw_flow_label')); ch.setAttribute('aria-label', c[3]); }   // TASK-3489: full wording on the derived chip
-        strip.appendChild(ch);
+      var dv = dhwView();
+      var chips = [
+        { f: 'flow', l: t('home.chip_flow'), v: fmt(ovrVal('flow', model.flow), 1, '°'), c: 'var(--hot)' },
+        { f: 'ret', l: t('home.chip_return'), v: fmt(ovrVal('ret', model.ret), 1, '°'), c: 'var(--cold)' },
+        { f: 'dhw', l: dv.flow ? t('home.dhw_flow_strip') : t('home.chip_dhw'), v: dhwText(0), aria: dv.flow ? t('home.dhw_flow_aria', { temp: dhwText(0).replace('°', '') }) : '' },   // TASK-3489: full wording on the derived chip
+        { f: 'pressure', l: t('home.chip_pressure'), v: fmt(ovrVal('pressure', model.pressure), 2, ' bar') },
+        { f: 'room', l: t('home.chip_room'), v: fmt(ovrVal('room', roomShown()), 1, '°') },
+        { f: 'outside', l: t('home.chip_outside'), v: fmt(ovrVal('outside', outsideShown()), 1, '°') }];
+      // TASK-3976: an overridden chip is a button that opens the panel, and it comes first: the last chips are off the screen on a phone
+      var over = chips.filter(function (c) { return ovrActive(c.f); });
+      chips = over.concat(chips.filter(function (c) { return !ovrActive(c.f); }));
+      var sig = chips.map(function (c) { return c.f; }).join() + over.length;
+      if (strip.ovrSig !== sig) {   // other chips or another order: build them; else the nodes stay, so a chip keeps the focus and a tap
+        strip.ovrSig = sig; strip.textContent = '';
+        chips.forEach(function (c, i) {
+          var ch = document.createElement(i < over.length ? 'button' : 'span'); ch.className = 'mchip';
+          ch.appendChild(document.createTextNode('')); ch.appendChild(document.createElement('b'));
+          if (i < over.length) {
+            ch.type = 'button'; ch.setAttribute('data-ovr-open', ''); ch.setAttribute('aria-controls', 'ovrPanel');
+            var tag = document.createElement('span'); tag.className = 'ovr-lbl'; ch.appendChild(tag);
+          }
+          strip.appendChild(ch);
+        });
+      }
+      chips.forEach(function (c, i) {
+        var ch = strip.children[i], bb = ch.querySelector('b');
+        ovrSetText(ch.firstChild, c.l + ' '); ovrSetText(bb, c.v); bb.style.color = c.c || '';
+        if (i < over.length) ovrSetText(ch.lastChild, t('home.ovr_label'));
+        if (c.aria) { ch.setAttribute('title', t('home.dhw_flow_label')); ch.setAttribute('aria-label', c.aria); }
+        else { ch.removeAttribute('title'); ch.removeAttribute('aria-label'); }
       });
     }
   }
@@ -4084,15 +4160,15 @@
     }
     // Mockup semantics: the coloured arc fills to the SETPOINT (the target), the
     // tick marks the measured ROOM temperature.
-    var arc = document.getElementById('bArc');
+    var arc = document.getElementById('bArc'), rs = ovrVal('roomSet', model.roomSet), mod = ovrVal('mod', model.mod), press = ovrVal('pressure', model.pressure);
     if (arc) {
-      if (model.roomSet === null) arc.setAttribute('d', '');
+      if (rs === null) arc.setAttribute('d', '');
       else {
-        var f = Math.max(0, Math.min(1, (model.roomSet - B_MIN) / (B_MAX - B_MIN)));
+        var f = Math.max(0, Math.min(1, (rs - B_MIN) / (B_MAX - B_MIN)));
         arc.setAttribute('d', arcPath(120, 120, 100, B_LO, B_LO + (B_HI - B_LO) * f));
       }
     }
-    var tick = document.getElementById('bTick'), room = roomShown();
+    var tick = document.getElementById('bTick'), room = ovrVal('room', roomShown());
     if (tick) {
       if (room === null) { tick.setAttribute('x1', 0); tick.setAttribute('y1', 0); tick.setAttribute('x2', 0); tick.setAttribute('y2', 0); }
       else {
@@ -4103,20 +4179,20 @@
       }
     }
     showRoom('bRoom');
-    txt('bSet', t('home.target', { temp: model.roomSet === null ? '—' : fmt(model.roomSet, 1, '°') }));
-    txt('bFlow', fmt(model.flow, 1, '°'));
-    txt('bRet', fmt(model.ret, 1, '°'));
+    txt('bSet', t('home.target', { temp: rs === null ? '—' : fmt(rs, 1, '°') }));
+    txt('bFlow', fmt(ovrVal('flow', model.flow), 1, '°'));
+    txt('bRet', fmt(ovrVal('ret', model.ret), 1, '°'));
     txt('bDt', 'ΔT ' + (model.flow !== null && model.ret !== null ? fmt(model.flow - model.ret, 1, '°') : '—'));
-    txt('bPress', fmt(model.pressure, 2, ' bar'));
-    txt('bMod', model.mod === null ? '—' : Math.round(model.mod) + '%');
+    txt('bPress', fmt(press, 2, ' bar'));
+    txt('bMod', mod === null ? '—' : Math.round(mod) + '%');
     txt('bDhw', dhwText(0));
     txt('bDhwState', model.dhw_on ? ((effectiveSource() === 2 || sat.tank) ? t('home.dhw_charging') : t('home.dhw_running')) : t('home.dhw_standby'));
     if (dhwView().flow) txt('bDhwState', document.getElementById('bDhwState').textContent + ' · ' + t('home.dhw_flow_label'));   // TASK-3489
-    txt('bOut', t('home.outside_firmware', { temp: fmt(outsideShown(), 1, '°') }));
+    txt('bOut', t('home.outside_firmware', { temp: fmt(ovrVal('outside', outsideShown()), 1, '°') }));
     var fill = document.getElementById('bModFill');
-    if (fill) fill.style.height = (model.mod === null ? 0 : Math.max(0, Math.min(100, model.mod))) + '%';
+    if (fill) fill.style.height = (mod === null ? 0 : Math.max(0, Math.min(100, mod))) + '%';
     var dot = document.getElementById('bPressDot');
-    if (dot && model.pressure !== null) dot.style.left = Math.max(0, Math.min(100, model.pressure / 4 * 100)) + '%';
+    if (dot && press !== null) dot.style.left = Math.max(0, Math.min(100, press / 4 * 100)) + '%';
     var flame = document.getElementById('bFlame'); if (flame) flame.classList.toggle('on', model.flame);
     var st = document.getElementById('bStatus'); if (st) st.classList.toggle('heating', model.flame);
     // mockup reuses the rich status sentence here (surfaces fault + modulation),
@@ -4153,27 +4229,35 @@
   }
   function renderCGrid() {
     var grid = document.getElementById('cGrid'); if (!grid) return;
+    var mod = ovrVal('mod', model.mod), press = ovrVal('pressure', model.pressure);
     var cells = [
-      [t('home.cell_flow'), fmt(model.flow, 1, '°'), 'hot'],
-      [t('home.cell_return'), fmt(model.ret, 1, '°'), 'cold'],
+      [t('home.cell_flow'), fmt(ovrVal('flow', model.flow), 1, '°'), 'hot', 'flow'],
+      [t('home.cell_return'), fmt(ovrVal('ret', model.ret), 1, '°'), 'cold', 'ret'],
       ['ΔT', (model.flow !== null && model.ret !== null) ? fmt(model.flow - model.ret, 1, '°') : '—', ''],
-      [t('home.cell_room'), fmt(roomShown(), 1, '°'), ''],
-      [t('home.cell_room_set'), fmt(model.roomSet, 1, '°'), ''],
-      [t('home.cell_outside'), fmt(outsideShown(), 1, '°'), ''],
-      [t('home.cell_modulation'), model.mod === null ? '—' : Math.round(model.mod) + '%', model.flame ? 'ok' : ''],
-      [t('home.cell_ch_setpoint'), fmt(model.chSet, 1, '°'), ''],
-      [dhwView().flow ? t('home.cell_dhw') + ': ' + t('home.dhw_flow_label') : t('home.cell_dhw'), dhwText(1), ''],
-      [t('home.cell_pressure'), fmt(model.pressure, 2, ' bar'), pressClass(model.pressure)],
+      [t('home.cell_room'), fmt(ovrVal('room', roomShown()), 1, '°'), '', 'room'],
+      [t('home.cell_room_set'), fmt(ovrVal('roomSet', model.roomSet), 1, '°'), '', 'roomSet'],
+      [t('home.cell_outside'), fmt(ovrVal('outside', outsideShown()), 1, '°'), '', 'outside'],
+      [t('home.cell_modulation'), mod === null ? '—' : Math.round(mod) + '%', model.flame ? 'ok' : '', 'mod'],
+      [t('home.cell_ch_setpoint'), fmt(ovrVal('chSet', model.chSet), 1, '°'), '', 'chSet'],
+      [dhwView().flow ? t('home.cell_dhw') + ': ' + t('home.dhw_flow_label') : t('home.cell_dhw'), dhwText(1), '', 'dhw'],
+      [t('home.cell_pressure'), fmt(press, 2, ' bar'), pressClass(press), 'pressure'],
       [t('home.cell_flame'), model.flame ? t('home.on') : t('home.off'), model.flame ? 'ok' : ''],
       [t('home.cell_status'), model.fault ? t('home.fault') : t('home.ok'), model.fault ? 'alert' : 'ok']
     ];
-    // Build with textContent to avoid HTML injection from values.
-    grid.innerHTML = '';
-    cells.forEach(function (c) {
-      var d = document.createElement('div'); d.className = 'mc-cell';
-      var l = document.createElement('div'); l.className = 'lbl'; l.textContent = c[0];
-      var v = document.createElement('div'); v.className = 'val ' + (c[2] || ''); v.textContent = c[1];
-      d.appendChild(l); d.appendChild(v); grid.appendChild(d);
+    // Build with textContent to avoid HTML injection from values. TASK-3976: the cells are made once, so a label in a cell keeps the focus.
+    if (grid.children.length !== cells.length) {
+      grid.textContent = '';
+      cells.forEach(function (c) {
+        var d = document.createElement('div'); d.className = 'mc-cell';
+        var l = document.createElement('div'); l.className = 'lbl'; d.appendChild(l);
+        d.appendChild(document.createElement('div'));
+        if (c[3]) { var n = document.createElement('div'); n.className = 'ovr-note'; n.setAttribute('data-ovr', c[3]); n.hidden = true; d.appendChild(n); }
+        grid.appendChild(d);
+      });
+    }
+    cells.forEach(function (c, i) {
+      var d = grid.children[i];
+      ovrSetText(d.children[0], c[0]); ovrSetText(d.children[1], c[1]); d.children[1].className = 'val ' + (c[2] || '');
     });
   }
   function renderTicker() {
@@ -5262,45 +5346,63 @@
   }
 
   // ---------- Override-injection visibility (TASK-984) ----------
-  // The gateway can inject values onto the OT bus (ADR-118: PIC recordOTOverride) or,
-  // on OT-Direct hardware, the user's manual stored-response / modifier overrides. We
-  // surface the live count on Home (design A) and the connection map, and list the rows
-  // in a floating read-only panel. Polled on the fetchConn cadence — no new timer.
-  var ovrRows = [];   // normalized [{ id: <OT MsgID>, name, meta }]
-  // MsgID -> which Design-A readout the injection decorates. 9 = remote-override room
-  // setpoint (TrOverride), 16 = room setpoint (TrSet); 27 = outside temperature (Toutside).
-  function ovrMark(id) { return (id === 9 || id === 16) ? 'aRoomSet' : (id === 27 ? 'aOut' : null); }
-  function normPicOvr(j) {
+  // The gateway can put its own values on the OT bus (ADR-118, ADR-438: the list always holds the value of the gateway) or, on
+  // OT-Direct hardware, the user's stored responses and overrides. Home labels the tile, the connection map and Home show the
+  // number, and a floating read-only panel and Statistics list them. Polled on the fetchConn cadence, no timer of its own.
+  // TASK-3976: ovrView() is the only place that decides what counts as an override.
+  var ovrRows = [], ovrIface = null;   // rows as fetched: { id, name, side, value, raw, age, at }
+  // Older than this is "last seen", not active. Measured in 444 captures: a thermostat repeats MsgID 27 every 88 s (median) and at
+  // most every 139 s. One read missed plus the 15 s poll makes 293 s; a shorter limit lets the label flicker. The firmware drops a row at 600 s.
+  var OVR_ACTIVE_S = 300;
+  // MsgID -> the value on Home (field of model) that it overrides. 9 = the remote override of the room setpoint, 16 = the room setpoint.
+  var OVR_HOME = { 1: 'chSet', 9: 'roomSet', 16: 'roomSet', 17: 'mod', 18: 'pressure', 24: 'room', 25: 'flow', 26: 'dhw', 27: 'outside', 28: 'ret' };
+  var OVR_ZERO_IS_NONE = [9, 39, 99, 100];   // 0 on these means that no override is active
+  function normPicOvr(j, at) {
     var rows = (j && Array.isArray(j.overrides)) ? j.overrides : [];
     return rows.map(function (r) {
       var name = (r.friendly && r.friendly.length) ? r.friendly : (r.label || ('MsgID ' + r.id));
-      var isAnswer = (r.kind === 'answer');
-      var val = (typeof r.value === 'number') ? r.value.toFixed(2) : r.value;
-      return { id: r.id, name: name, meta: function () {
-        return t('settings.ovr_meta', { kind: t(isAnswer ? 'settings.ovr_kind_answer' : 'settings.ovr_kind_substituted'), value: val, age: r.age_s });
-      } };
+      return { id: r.id, name: name, side: r.kind === 'answer' ? 'answer' : 'substituted', value: typeof r.value === 'number' ? r.value : null, raw: '', age: r.age_s, at: at };
     });
   }
-  function normOtdOvr(j) {
+  function normOtdOvr(j, at) {
     var ov = (j && j.overrides) ? j.overrides : {};
     var out = [];
-    function push(arr, label) {
+    function push(arr, side, label) {
       (arr || []).forEach(function (e) {
-        var mid = (e && e.msgid !== undefined) ? e.msgid : e;
-        var idn = (typeof mid === 'number') ? mid : parseInt(mid, 10);
-        var v = (e && e.value !== undefined) ? otdHex(e.value) : '';
-        out.push({ id: idn, name: label, meta: 'MsgID ' + mid + (v ? ' · ' + v : '') });
+        var id = parseInt((e && e.msgid !== undefined) ? e.msgid : e, 10), has = !!e && typeof e.value === 'number';
+        // the list gives the 16 data bits: a number only for a message that is f8.8 for certain, else the hex value
+        out.push({ id: id, name: label, side: side, value: has && OTMSG[id] && OTMSG[id].type === 'f8.8' ? f88(e.value) : null, raw: has ? otdHex(e.value) : '', at: at });
       });
     }
     if (ov.remote) {
       var rcmd = (ov.remote.mode === 'constant') ? 'TC=' : 'TT=';
-      out.push({ id: 9, name: function () { return t('settings.ovr_remote', { cmd: rcmd }); },
-        meta: 'MsgID 9 · ' + ov.remote.value + ' °C' });
+      out.push({ id: 9, name: function () { return t('settings.ovr_remote', { cmd: rcmd }); }, side: 'answer', value: ov.remote.value, raw: '', at: at });
     }
-    push(ov.write, function () { return t('settings.ovr_write'); }); push(ov.response, function () { return t('settings.ovr_stored_response'); });
-    push(ov.modify, function () { return t('settings.ovr_response_modifier'); }); push(ov.unknown, function () { return t('settings.ovr_unknown_id'); });
+    push(ov.write, 'substituted', function () { return t('settings.ovr_write'); }); push(ov.response, 'answer', function () { return t('settings.ovr_stored_response'); });
+    push(ov.modify, 'answer', function () { return t('settings.ovr_response_modifier'); }); push(ov.unknown, null, function () { return t('settings.ovr_unknown_id'); });
     return out;
   }
+  // The rows that count, with their age now (null: OT-Direct gives none, such a row is active as long as it is listed), the tile on
+  // Home and whether they are active. While SAT controls the boiler MsgID 1 is the work of SAT itself, so no label on Home.
+  // side null: an id that the gateway reports as unknown, no value is replaced.
+  function ovrView(rows, now, satOwns) {
+    return rows.filter(function (r) { return !(r.value === 0 && OVR_ZERO_IS_NONE.indexOf(r.id) >= 0); }).map(function (r) {
+      var age = typeof r.age === 'number' ? r.age + Math.max(0, now - r.at) / 1000 : null;
+      return { id: r.id, name: r.name, side: r.side, value: r.value, raw: r.raw, age: age, active: age === null || age < OVR_ACTIVE_S,
+        field: (r.side && !(satOwns && r.id === 1) && OVR_HOME[r.id]) || null };
+    });
+  }
+  // One row per tile: active before old, then MsgID 9 (what the user asked for) before 16.
+  function ovrHome(list) {
+    var out = {};
+    list.forEach(function (o) {
+      var p = o.field && out[o.field];
+      if (o.field && (!p || (o.active && !p.active) || (o.active === p.active && o.id === 9))) out[o.field] = o;
+    });
+    return out;
+  }
+  function ovrNow() { return ovrView(ovrRows, Date.now(), sat.owns === true); }
+  function ovrCount(list) { return list.filter(function (o) { return o.active && o.side; }).length; }
   function fetchOverrides(iface) {
     // On OT-Direct the gateway overrides endpoint is meaningless (no PIC); read the
     // OT-Direct store instead. Both normalize into ovrRows; another error answer -> empty, silently, but a
@@ -5310,44 +5412,57 @@
     // Returns the (never-rejecting) promise so callers can chain behind it.
     var otd = (iface === 'OT-Direct');
     var url = APIGW + (otd ? 'v2/otdirect/overrides' : 'v2/otgw/overrides');
-    function apply() { updateCnOvr(); scheduleRender(); }   // map badge + Home A badge/marks
+    ovrIface = iface;
+    function apply() { updateCnOvr(); scheduleRender(); var p = document.getElementById('ovrPanel'); if (p && p.classList.contains('show')) renderOvrPanel(); }
     return fetchWithRetry(url, undefined, 2).then(function (r) { return r.status === 503 ? undefined : (r.ok ? r.json() : null); })
-      .then(function (j) { if (j === undefined) return; ovrRows = otd ? normOtdOvr(j) : normPicOvr(j); apply(); })
+      .then(function (j) { if (j === undefined) return; ovrRows = otd ? normOtdOvr(j, Date.now()) : normPicOvr(j, Date.now()); apply(); })
       .catch(function () { });
   }
   // On-bus badge in the connection-map SVG (#cnOvr sits on the y=180 shared bus segment).
   function updateCnOvr() {
     var g = document.getElementById('cnOvr'); if (!g) return;
-    var n = ovrRows.length;
-    g.style.display = n ? '' : 'none';
-    var tx = document.getElementById('cnOvrTxt'); if (tx) tx.textContent = '⛓ ' + t('settings.ovr_injected', { n: n });
-    g.onclick = function (e) { e.stopPropagation(); toggleOvrPanel(); };
+    var list = ovrNow(), n = ovrCount(list), old = !n && list.some(function (o) { return !o.active; });
+    g.style.display = n || old ? '' : 'none';
+    var tx = document.getElementById('cnOvrTxt');
+    if (tx) { tx.textContent = old ? t('home.ovr_badge_old') : n + ' ' + t('h_home.ovr_badge_suffix', { count: n }); capSvgText(tx, 86); }   // the box is 96 wide
   }
-  // Floating read-only detail panel. The ADR-118 store carries {id,kind,value,age} only,
-  // so no originating-command / pre-override value / Clear affordance is available yet.
+  // One row in plain words, for the panel and Statistics: who sees which value, and when it was last seen.
+  function ovrName(o) { return typeof o.name === 'function' ? o.name() : o.name; }
+  function ovrMeta(o) {
+    var v = o.value !== null ? ovrFmt(o.id, o.value) : o.raw, parts = [];
+    if (o.side && v) parts.push(!o.active ? v : t(o.side === 'answer' ? 'settings.ovr_sees' : 'settings.ovr_gets', { value: v }));   // an old one: who sees it now is not known
+    var own = o.field && ovrOwnText(o.field, o); if (own) parts.push(own);   // the only place for it on a phone
+    if (o.age !== null) parts.push(o.age < 120 ? t('graph.conn_seen_ago', { s: Math.round(o.age) }) : t('tools.pwm_ph_ago', { min: Math.round(o.age / 60) }));
+    return parts.join(' · ');
+  }
+  // Floating read-only detail panel. There is no Clear here: the list does not say which command set the override.
   function renderOvrPanel() {
     var p = document.getElementById('ovrPanel'); if (!p) return;
     p.textContent = '';
-    var h = document.createElement('h3'); h.textContent = '⛓ ' + t('settings.ovr_title'); p.appendChild(h);
-    var sub = document.createElement('p'); sub.className = 'sub';
-    sub.textContent = t('settings.ovr_sub');
-    p.appendChild(sub);
-    if (!ovrRows.length) {
-      var m = document.createElement('div'); m.className = 'ovr-item'; m.style.color = 'var(--muted)';
-      m.textContent = t('settings.ovr_none'); p.appendChild(m); return;
+    function add(tag, cls, text, to) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; (to || p).appendChild(e); return e; }
+    add('h3', '', t('settings.ovr_title'));
+    add('p', 'sub', t('settings.ovr_sub'));
+    var list = ovrNow(), live = list.filter(function (o) { return o.active; }), old = list.filter(function (o) { return !o.active; });
+    function rows(l) {
+      l.forEach(function (o) {
+        var it = add('div', 'ovr-item', ''), meta = ovrMeta(o);
+        add('div', 'r1', ovrName(o), it);
+        add('div', 'r2', 'MsgID ' + o.id + (meta ? ' · ' + meta : ''), it);
+      });
     }
-    ovrRows.forEach(function (o) {
-      var it = document.createElement('div'); it.className = 'ovr-item';
-      var r1 = document.createElement('div'); r1.className = 'r1';
-      var nm = document.createElement('span'); nm.textContent = (typeof o.name === 'function') ? o.name() : o.name; r1.appendChild(nm);
-      it.appendChild(r1);
-      var r2 = document.createElement('div'); r2.className = 'r2'; r2.textContent = (typeof o.meta === 'function') ? o.meta() : o.meta;
-      it.appendChild(r2);
-      p.appendChild(it);
-    });
+    if (!live.length) add('div', 'ovr-item ovr-none', t('settings.ovr_none'));
+    rows(live);
+    if (old.length) { add('h4', '', t('settings.ovr_last_seen')); rows(old); }
   }
-  function toggleOvrPanel() {
+  var ovrOpener = null;   // the badge or label that opened the panel gets the focus back
+  function ovrFocusTarget() {
+    var l = [ovrOpener, document.getElementById(activeDesign() + 'OvrBadge')];
+    for (var i = 0; i < l.length; i++) if (l[i] && l[i].isConnected && l[i].tabIndex >= 0 && l[i].getClientRects().length) return l[i];
+    return null;
+  }
+  function toggleOvrPanel(opener) {
     var p = document.getElementById('ovrPanel'); if (!p) return;
+    ovrOpener = opener;
     if (!p.classList.contains('show')) renderOvrPanel();
     p.classList.toggle('show');
   }
@@ -7832,17 +7947,12 @@
     row.appendChild(nm); return row;
   }
   function fetchStatsPanels() {
-    fetchWithRetry(APIGW + 'v2/otgw/overrides', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchOverrides(ovrIface).then(function () {   // TASK-3976: the same rows as Home and the panel, also on OT-Direct
       var el = document.getElementById('ovStatList'); if (!el) return; el.textContent = '';
-      var rows = (j && Array.isArray(j.overrides)) ? j.overrides : [];
-      if (!rows.length) { el.appendChild(statMuted(t('sensors.overrides_none'))); return; }
-      rows.forEach(function (r) {
-        var name = (r.friendly && r.friendly.length) ? r.friendly : (r.label || t('sensors.unknown'));
-        var kind = (r.kind === 'answer') ? t('sensors.override_answer') : t('sensors.override_substituted');
-        var val = (typeof r.value === 'number') ? r.value.toFixed(2) : r.value;
-        el.appendChild(statRow(t('sensors.msgid_title', { id: r.id, name: name }), t('sensors.override_meta', { kind: kind, value: val, age: r.age_s })));
-      });
-    }).catch(function () { });
+      var list = ovrNow();
+      if (!list.length) { el.appendChild(statMuted(t('sensors.overrides_none'))); return; }
+      list.forEach(function (o) { el.appendChild(statRow(t('sensors.msgid_title', { id: o.id, name: ovrName(o) }), ovrMeta(o))); });
+    });
     fetchWithRetry(APIGW + 'v2/otgw/boiler-support', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var el = document.getElementById('boilerUnsupList'); if (!el) return; el.textContent = '';
       var rd = (j && Array.isArray(j.unsupported_read)) ? j.unsupported_read : [];
@@ -12640,20 +12750,22 @@
     regPlan(REG_START_MS);   // TASK-3835: the report after a firmware change, after the boot burst
     setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
-    // TASK-984: close the floating override panel on an outside click. The two triggers
-    // (#aOvrBadge on Home, #cnOvr on the connection map) stopPropagation on their own
-    // clicks, but whitelist them here too so a bubbled click never self-closes the panel.
+    // TASK-984, TASK-3976: every [data-ovr-open] (the badges, the labels on Home, the number on the connection map) opens the
+    // panel; a click elsewhere closes it, Escape too (TASK-3623), and the focus goes back to what opened it.
     document.addEventListener('click', function (e) {
-      var p = document.getElementById('ovrPanel'); if (!p || !p.classList.contains('show')) return;
-      if (p.contains(e.target) || (e.target.closest && (e.target.closest('#cnOvr') || e.target.closest('#aOvrBadge')))) return;
+      var p = document.getElementById('ovrPanel'); if (!p) return;
+      var op = e.target.closest && e.target.closest('[data-ovr-open]');
+      if (op) { toggleOvrPanel(op); return; }
+      if (!p.classList.contains('show') || p.contains(e.target)) return;
       p.classList.remove('show');
-      var ob = document.getElementById('aOvrBadge'); if (ob && ob.getClientRects().length) focusAfterTapOutside(e, ob);   // TASK-3623
+      var ob = ovrFocusTarget(); if (ob) focusAfterTapOutside(e, ob);
     });
-    // TASK-3623: Escape closes it too and hands the focus back to the Home badge (when that is on screen).
     document.addEventListener('keydown', function (e) {
+      var on = document.activeElement;
+      if ((e.key === 'Enter' || e.key === ' ') && on && on.id === 'cnOvr') { e.preventDefault(); toggleOvrPanel(on); return; }   // an svg group gives no click on a key
       var p = document.getElementById('ovrPanel'); if (e.key !== 'Escape' || !p || !p.classList.contains('show')) return;
       p.classList.remove('show');
-      var b = document.getElementById('aOvrBadge'); if (b && b.getClientRects().length) b.focus();
+      var b = ovrFocusTarget(); if (b) b.focus();
     });
     // TASK-3623: the header chips open their title text on tap.
     ['hdrSim', 'hdrTel'].forEach(function (id) {

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : fsWriter.ino
-**  Version  : v2.0.3-beta.4
+**  Version  : v2.0.4-beta.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
