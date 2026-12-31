@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T18:05:00Z'
+updated_date: '2026-12-31T18:13:00Z'
 labels:
   - sat
 dependencies: []
@@ -111,4 +111,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 17:35 repair 54885d7c3 (beta.12) on lane/claude-3986-code: manual EN/NL 'one may get lost'; satRenderHistEmpty() expired -> 'No control data: SAT is off.' (web test red on d34bfb45f, green now); screenshots after-setting-1200/-390 regenerated; evaluate 0 failed; adr-judge 0. Whole web test (4 cases) on 54885d7c3 still running; nothing to land.
 
 2026-12-31 18:04 Claude-dev-2 interstand: architect agreed steps 1-8 (54885d7c3). Two existing tests red on d34bfb45f from step 6, both in test not firmware (SatState missing bConfirmWait; anchor text twice in SATcontrol.ino) - test repair uncommitted, running with compiler now. Green: sat_loop_integration 31, sat_max_tset 40, outside_fault_handback_3402 6, dhw_fault_quiet_handback_3807 15, flow_resume_3036 11. Web tests 25 run once, all reds Chrome DevTools endpoint never came up, rerunning. Still queued: enabled_once_3340, loop_branches, fault_characterisation_3386. No build.
+
+2026-12-31 18:13 Robert (DM 18:53 local, 1588255586552909988): as soon as TASK-3986 is finished (code, tests, build, bench), the 2.1.0 beta release may be planned. No 2.1.0 before TASK-3986 is done. Priority after 2.0.4 publication: finish test lists + web tests, build/image size + bench (2-min timeout with 30 s confirmations), then 2.1.0 beta planning.
 <!-- SECTION:NOTES:END -->
