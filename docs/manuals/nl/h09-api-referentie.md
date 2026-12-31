@@ -1111,6 +1111,7 @@ Onderwerp: `{TopTopic}/set/{UniqueId}/sat/<commando>`. Commandonamen zijn niet h
 | `sat/valves_open` | `"true"` / `"1"` / `"open"` = open, al het andere = dicht | Doorgeven of de TRV-kleppen open staan |
 | `sat/reset_integral` | (genegeerd) | PID-integraal resetten |
 | `sat/flush` | (genegeerd) | Kortstondige data wissen (PID-integraal en cyclusvenster) |
+| `sat/confirm` | `"1"`, niet retained | De externe regeling beslist nog: de bevestigingsperiode van SAT begint opnieuw (ADR-439). Een retained bericht wordt geweigerd; het zet SAT nooit aan |
 | `sat/area/{0-3}` | `"20.5"` | Gebiedstemperatuur doorgeven (multi-area modus) |
 | `sat/zone/{1-4}/room_temp` | `"20.5"` (-10 tot 50) | Kamertemperatuur van een zone doorgeven |
 | `sat/zone/{1-4}/setpoint` | `"21.0"` (5 tot 30) | Setpoint van een zone instellen |

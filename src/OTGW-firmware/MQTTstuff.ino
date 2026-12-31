@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.3-beta.5
+**  Version  : v2.0.3-beta.6
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -708,6 +708,13 @@ static void _satClimateTargetCmd(const char* v) {
 }
 static bool _mqttMsgRetained = false;   // the message being handled is retained (set in the MQTT callback, before the dispatch)
 static void _satExtTempCmd(const char* v)        { satHandleExternalTemp(v, _mqttMsgRetained); }
+// ADR-439: the outside controller still decides. A retained message comes back at each reconnect, also when the controller is dead.
+static void _satConfirmCmd(const char* v)
+{
+  if (_mqttMsgRetained) { satNarrate_P(PSTR("Confirmation refused: a retained message does not count")); return; }
+  if (!v || strcmp_P(v, PSTR("1")) != 0) { DebugTln(F("MQTT sat/confirm ignored, the payload is not 1")); return; }
+  if (!satConfirmReceived()) DebugTln(F("MQTT sat/confirm ignored, SATenabled is off"));
+}
 static void _satExtOutdoorCmd(const char* v)     { satHandleExternalOutdoor(v); }
 static void _satPvSurplusCmd(const char* v)      { satHandlePvSurplus(v); }                  // TASK-640
 static void _satSunElevationCmd(const char* v)   { satHandleSunElevation(v); }
@@ -784,6 +791,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "valves_open",            nullptr,                _satValvesOpenCmd },
   { "reset_integral",         nullptr,                _satResetIntegralCmd },
   { "flush",                  nullptr,                _satFlushCmd },
+  { "confirm",                nullptr,                _satConfirmCmd },   // ADR-439
 
   // --- Direct setting-key passthrough ---
   { "pwm_switch_margin",      "SATpwmswitchmargin",   nullptr },   // TASK-1888

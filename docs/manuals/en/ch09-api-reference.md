@@ -1318,6 +1318,7 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 | `sat/valves_open` | `"true"` / `"1"` / `"open"` = open, anything else = closed | Report the TRV valves open state |
 | `sat/reset_integral` | (ignored) | Reset the PID integral |
 | `sat/flush` | (ignored) | Flush short-lived data (PID integral and cycle window) |
+| `sat/confirm` | `"1"`, not retained | The outside controller still decides: starts the confirmation period of SAT again (ADR-439). A retained message is refused; it never switches SAT on |
 | `sat/area/{0-3}` | `"20.5"` | Push an area temperature (multi-area mode) |
 | `sat/zone/{1-4}/room_temp` | `"20.5"` (-10 to 50) | Push a zone room temperature |
 | `sat/zone/{1-4}/setpoint` | `"21.0"` (5 to 30) | Set a zone setpoint |

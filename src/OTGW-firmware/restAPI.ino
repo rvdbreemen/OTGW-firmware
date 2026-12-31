@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.3-beta.5
+**  Version  : v2.0.3-beta.6
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1540,6 +1540,17 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
     satFlushShortLivedData();
     webSend(200, F("application/json"), F("{\"result\":\"ok\",\"flushed\":[\"pid\",\"cycles\"]}"));
+  }
+  else if (strcasecmp_P(sub, PSTR("confirm")) == 0) {
+    // POST /api/v2/sat/confirm, no body: the outside controller still decides (ADR-439)
+    if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+    if (!satConfirmReceived()) {
+      sendApiError(409, settings.sat.iStopReason ? F("SAT was switched off because a confirmation was missing; switch SAT on first")
+                                                 : F("SATenabled is off; a confirmation does not switch SAT on"));
+      return;
+    }
+    webSend(200, F("application/json"), settings.sat.iConfirmTimeoutMin ? F("{\"status\":\"ok\",\"confirm_state\":\"ok\"}")
+                                                                        : F("{\"status\":\"ok\",\"confirm_state\":\"off\"}"));
   }
   else if (strcasecmp_P(sub, PSTR("window")) == 0) {
     if (method == HTTP_POST || method == HTTP_PUT) {

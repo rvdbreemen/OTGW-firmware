@@ -1310,6 +1310,21 @@ Flushes short-lived SAT data (PID integral accumulator and cycle statistics wind
 {"result": "ok", "flushed": ["pid", "cycles"]}
 ```
 
+#### `POST /api/v2/sat/confirm`
+
+An outside controller confirms that it still decides (ADR-439). No body. Only this message and the MQTT command `sat/confirm` count; a new target or a repeated `enabled` does not. It starts the confirmation period again and never switches SAT on.
+
+**Authentication**: Required (when password is configured)
+
+**Response** `200 OK`:
+```json
+{"status": "ok", "confirm_state": "ok"}
+```
+
+`confirm_state` is `off` when the setting `satconfirmtimeout` is 0: the confirmation is accepted, but SAT is not guarded.
+
+`409 Conflict` when `SATenabled` is off, also while `SATmqttfallback` has SAT running. The message says whether SAT was switched off because a confirmation was missing.
+
 #### `GET /api/v2/sat/weather/needs-setup`
 
 Reports whether the browser-side weather setup wizard should be shown (TASK-511). Becomes `true` only after a 5-minute startup grace window AND when the canonical outside temperature (`OTcurrentSystemState.Toutside`, populated from OT MsgID 27) is still zero AND no weather reading was ever fetched since the start. An outage of the weather service later on does not make it `true` again (TASK-3856).

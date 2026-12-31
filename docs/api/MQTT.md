@@ -1119,6 +1119,7 @@ The OPV calibration commands (`sat/ovp_start`, `sat/ovp_stop`, `sat/ovp_value`, 
 | ------------ | ------- | ----------- |
 | `sat/reset_integral` | (any) | Reset PID integral accumulator to zero |
 | `sat/flush` | (any) | Flush short-lived data (PID integral + cycle statistics window) |
+| `sat/confirm` | `"1"`, not retained | The outside controller still decides: starts the confirmation period of SAT again (ADR-439). A retained message is refused; it never switches SAT on |
 | `sat/flush_threshold_h` | `"4"` | Configure auto-flush threshold in hours |
 
 **Feature Switches (TASK-284, bound to HA switch entities):**

@@ -130,6 +130,7 @@ void satPostWsEvent_P(char prefix, PGM_P msg_P) {
 }
 
 #include "SATchEnable.h"
+#include "SATconfirm.h"
 
 // --- Heating Curve Constants ---
 static const float SAT_HC_BASE_OFFSET_FLOOR  = 20.0f;   // Underfloor base offset
@@ -4538,6 +4539,19 @@ void satClearSafetyTrip()
   _sat_roomLostActive = false;
   _sat_fireplaceActive = false;
   _sat_picFailCount = 0;
+}
+
+//=== Confirmation timeout of an outside controller (ADR-439) ===
+static SatConfirmTimes _sat_confirm;
+
+// A confirmation from REST or MQTT, on their task: it only writes the time, the loop task decides. False while SATenabled is off, also
+// during the takeover of SATmqttfallback: a confirmation never switches SAT on.
+bool satConfirmReceived()
+{
+  if (!settings.sat.bEnabled) return false;
+  satConfirmNote(_sat_confirm, millis());
+  SATDebugTln(F("SAT: confirmation of the outside controller"));
+  return true;
 }
 
 void satHandleEnabled(const char* value)

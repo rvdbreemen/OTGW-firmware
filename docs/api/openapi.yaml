@@ -3631,6 +3631,45 @@ paths:
         '405':
           $ref: '#/components/responses/MethodNotAllowedJson'
 
+  /v2/sat/confirm:
+    post:
+      security:
+        - basicAuth: []
+      tags:
+        - SAT
+      summary: Confirm that the outside controller still decides
+      description: |
+        Starts the confirmation period of SAT again (ADR-439). No body. Only this
+        call and the MQTT command `sat/confirm` count as a confirmation; a new
+        target or a repeated `enabled` does not. It never switches SAT on.
+      operationId: satConfirm
+      responses:
+        '200':
+          description: Confirmation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  confirm_state:
+                    type: string
+                    enum: [ok, 'off']
+                    description: "`off` when `satconfirmtimeout` is 0: SAT is not guarded"
+              example:
+                status: ok
+                confirm_state: ok
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedJson'
+        '409':
+          description: SATenabled is off, also while SATmqttfallback has SAT running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /v2/sat/window:
     post:
       security:
