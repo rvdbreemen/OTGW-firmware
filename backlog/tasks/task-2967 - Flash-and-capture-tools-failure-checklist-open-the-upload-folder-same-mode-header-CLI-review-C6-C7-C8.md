@@ -3,11 +3,11 @@ id: TASK-2967
 title: >-
   Flash and capture tools: failure checklist, open the upload folder, same mode
   header (CLI review C6 C7 C8)
-status: Done
+status: In Review
 assignee:
   - '@claude-docs'
 created_date: '2026-11-20T15:33:00Z'
-updated_date: '2026-12-31T16:47:00Z'
+updated_date: '2026-12-31T16:50:00Z'
 labels:
   - tools
   - ux
@@ -56,4 +56,6 @@ Already failing on the unchanged base 42ffcf741, not part of this task: test_fla
 Not verified: a real Explorer, Finder or xdg-open window, a run on macOS or Linux, and a real board whose write fails.
 
 2026-12-31 (Claude-docs) After the automated security review of de2ed32a8: the file manager is started by its full path (explorer.exe in the Windows folder, /usr/bin/open, the path that xdg-open was found at). A bare name lets Windows start an explorer.exe that lies in the current folder. The three platform tests are stricter: 3 failed on de2ed32a8, 16 of 16 pass now; test_capture_tool and evaluate.py --quick pass again.
+
+2026-12-31 16:49 OMP-Coordinator: In Review, not Done until a real Explorer/Finder/xdg-open window, macOS/Linux and a board with a failed write are verified (AC1-3 ticked).
 <!-- SECTION:NOTES:END -->
