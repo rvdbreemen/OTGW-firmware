@@ -90,6 +90,21 @@ info()  { printf "%s[INFO]%s  %s\n" "$C_CYAN"   "$C_RESET" "$*"; }
 warn()  { printf "%s[WARN]%s  %s\n" "$C_YELLOW" "$C_RESET" "$*"; }
 err()   { printf "%s[ERROR]%s %s\n" "$C_RED"    "$C_RESET" "$*" >&2; }
 step()  { printf "\n%s[STEP]%s  %s\n" "$C_BOLD$C_CYAN" "$C_RESET" "$*"; }
+# TASK-2967: the usual causes when esptool cannot reach or write the board. flash_otgw.bat prints the same four steps.
+flash_checklist() {
+    {
+        echo "        What to try, in this order:"
+        echo "        1. Close other programs that use the serial port (OTmonitor, Arduino, a serial monitor)."
+        echo "        2. Use a USB data cable, not a charge-only cable."
+        echo "        3. More than one board connected? Add --port /dev/ttyACM0 (macOS: /dev/cu.usbmodem-XXXX)."
+        echo "        4. Still failing? Add --baud 115200."
+    } >&2
+}
+write_failed() {   # $1 = the exit code of esptool, which stays the exit code of this script
+    err "write_flash failed."
+    flash_checklist
+    exit "$1"
+}
 
 # ---- Defaults --------------------------------------------------------------
 ARG_PORT=""
@@ -310,7 +325,7 @@ echo " OTGW Flash Tool ($(uname -s))"
 echo " esptool standalone version: ${ESPTOOL_VERSION}"
 if [ "$ARG_MIGRATE" = "1" ]; then echo " Mode: one-time layout migration (WiFi kept)"
 elif [ "$ARG_UPDATE" = "1" ]; then echo " Mode: update (no erase, WiFi credentials kept)"
-else echo " Mode: factory reset (erase flash, write firmware + filesystem)"; fi
+else echo " Mode: factory reset (erase flash + WiFi credentials)"; fi
 echo "============================================================"
 echo
 
@@ -448,6 +463,7 @@ verify_usb_unit_is_host() {
     out="$("$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" read_mac 2>&1)" || {
         printf '%s\n' "$out" >&2
         err "esptool could not read the MAC of the USB board. Nothing was written."
+        flash_checklist
         exit 1
     }
     nports="$(printf '%s\n' "$out" | sed -n 's/.*Found \([0-9][0-9]*\) serial port.*/\1/p' | head -n 1)"
@@ -541,7 +557,7 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
     # shellcheck disable=SC2086
     "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" \
         --before default_reset --after hard_reset \
-        write_flash -z 0x0 "$first" "$MIGRATE_REST_OFFSET" "$rest"
+        write_flash -z 0x0 "$first" "$MIGRATE_REST_OFFSET" "$rest" || write_failed $?
 
     [ "$ARG_NOBACKUP" = "1" ] && { ok "Migration done. Settings are at defaults."; exit 0; }
 
@@ -702,7 +718,7 @@ update_flow() {
     # shellcheck disable=SC2086
     "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" --before default_reset --after no_reset \
         read_flash 0x8000 0x1000 "$pt" >/dev/null \
-        || { rm -f "$pt"; err "Could not read the partition table from the unit."; exit 1; }
+        || { rm -f "$pt"; err "Could not read the partition table from the unit."; flash_checklist; exit 1; }
     unit_app0="$(partition_app0_size "$pt")"
     layout="legacy"
     if LC_ALL=C grep -aq "safeboot" "$pt"; then layout="$(layout_name_for_size "$unit_app0")"; fi
@@ -725,7 +741,7 @@ update_flow() {
     step "Writing without erase (WiFi credentials kept)"
     # shellcheck disable=SC2086
     "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" --before default_reset --after hard_reset \
-        write_flash -z "${writes[@]}"
+        write_flash -z "${writes[@]}" || write_failed $?
     echo
     echo "============================================================"
     echo " Update done. WiFi credentials kept."
@@ -864,7 +880,7 @@ confirm_erase
 step "Running esptool write_flash..."
 "$ESPTOOL_BIN" --chip "$ESPTOOL_CHIP" $PORT_ARGS --baud "$ARG_BAUD" \
     --before default_reset --after hard_reset \
-    write_flash -z -e 0x0 "$BIN_FILE"
+    write_flash -z -e 0x0 "$BIN_FILE" || write_failed $?
 
 echo
 echo "============================================================"

@@ -303,6 +303,7 @@ if "%ARG_MIGRATE%"=="1" (
 )
 if errorlevel 1 (
     echo [ERROR] write_flash failed.
+    call :flash_checklist
     goto :otgw_fail1
 )
 
@@ -333,6 +334,15 @@ exit /b 1
 
 :otgw_fail2
 exit /b 2
+
+REM TASK-2967: the usual causes when esptool cannot reach or write the board. flash_otgw.sh prints the same four steps.
+:flash_checklist
+echo         What to try, in this order:
+echo         1. Close other programs that use the serial port (OTmonitor, Arduino, a serial monitor).
+echo         2. Use a USB data cable, not a charge-only cable.
+echo         3. More than one board connected? Add --port COMx (Device Manager shows the number).
+echo         4. Still failing? Add --baud 115200.
+exit /b 0
 
 :summary_update
 echo    Mode:     UPDATE  no-erase, WiFi credentials preserved
@@ -605,6 +615,7 @@ echo [STEP] Reading the partition table of the unit...
 "%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% --before default_reset --after no_reset read_flash 0x8000 0x1000 "%PT_FILE%" >nul
 if errorlevel 1 (
     echo [ERROR] Could not read the partition table from the unit.
+    call :flash_checklist
     exit /b 1
 )
 set "DEVICE_LAYOUT=legacy"
@@ -655,6 +666,7 @@ if errorlevel 1 (
     type "!VU_TMP!.out"
     del "!VU_TMP!.out" >nul 2>&1
     echo [ERROR] esptool could not read the MAC of the USB board. Nothing was written.
+    call :flash_checklist
     exit /b 1
 )
 for /f "tokens=2" %%N in ('findstr /c:"Found " "!VU_TMP!.out"') do set "NPORTS=%%N"
