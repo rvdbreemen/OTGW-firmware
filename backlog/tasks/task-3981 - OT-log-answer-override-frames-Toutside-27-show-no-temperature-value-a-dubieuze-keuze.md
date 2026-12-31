@@ -7,17 +7,17 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-31T06:53:18Z'
-field_updated_at:
-  status: '2026-12-30T23:27:33.894Z'
-  assignee: '2026-12-30T23:27:33.894Z'
-  content: '2026-12-31T06:53:18.298Z'
+updated_date: '2026-12-31T10:45:00Z'
 labels:
   - sat
   - logging
 milestone: 2.0.3
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2026-12-30T23:27:33.894Z'
+  assignee: '2026-12-30T23:27:33.894Z'
+  content: '2026-12-31T06:53:18.298Z'
 workflow_history:
   - at: '2026-12-30T23:27:33Z'
     from: To Do
@@ -25,7 +25,6 @@ workflow_history:
   - at: '2026-12-31T06:53:18Z'
     checked: {ac: [1, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -139,4 +138,6 @@ Criterion 3: met. The test exists and is red on the old code and green on the ne
 Not verified: a real thermostat, a real boiler and commands to a real PIC; the OTGW32 on the bench; the heap over a longer time; the release build with its static RAM; the 325 extra test files. The broad Chrome round of Claude-webui of 2026-12-31 06:34 ran on a page that also holds the change for 2.0.4, so it does not count as evidence for 2.0.3.
 
 Found on the way, not part of this task (TASK-3991): docs/api/README.md (vent_setpoint) and docs/api/openapi.yaml say that the ventilation setpoint is in the high byte of MsgID 71. It is in the low byte (OpenTherm 4.2, PIC 6.8, TASK-1831).
+
+2026-12-31 10:44 evidence: code 668b6a48b + extra test + stub + parser 04370065c + TASK-3999 23119548f landed on dev (merge aa3a5c590); 109 mandatory test files green (108 green on baec1ac17, test_cmd_queue_drop 19/19 with stub); release-notes obligations recorded (SW=/SH=, MsgID 9 HA, port 25238); AC1 and AC3 ticked with Q33=A, Q34=A; AC2 split: Statistics + override list in 2.0.3, tile/panel TASK-3976 (2.0.4). 216 + 34 data tests follow.
 <!-- SECTION:NOTES:END -->
