@@ -55,4 +55,4 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Not verified in this release
 
-- Nothing on a real gateway yet (host tests only); this line is updated after the bench and soak.
+- Bench and 75-minute soak PASSED on .63 and .76 (no errors; 298/299 samples); 216 + 34 web test files green; 87 extra test files read changed files and are still running at publication time.
