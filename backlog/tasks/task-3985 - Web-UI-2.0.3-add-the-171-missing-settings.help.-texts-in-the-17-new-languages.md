@@ -7,16 +7,16 @@ status: In Review
 assignee:
   - '@claude-docs'
 created_date: '2026-12-30T20:44:00Z'
-updated_date: '2026-12-30T23:48:49Z'
-field_updated_at:
-  status: '2026-12-30T23:40:56.813Z'
-  content: '2026-12-30T23:48:49.602Z'
+updated_date: '2026-12-31T00:11:00Z'
 labels:
   - i18n
   - webui
 milestone: 2.0.3
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:40:56.813Z'
+  content: '2026-12-30T23:48:49.602Z'
 workflow_history:
   - at: '2026-12-30T23:40:56Z'
     from: To Do
@@ -27,7 +27,6 @@ workflow_history:
   - at: '2026-12-30T23:48:49Z'
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -70,4 +69,6 @@ Five words now match the labels: satvalveoffset in da and sv, satdhwcapacity in 
 tests/test_remote_telemetry_help_matches_dialog.py no longer asks for the English copy but for a translation that keeps the facts (30 and 7, NAS, Cloudflare, path ending in the label of the pack, at most 300 characters, no character that v2.js refuses). Red on 8b3636e33 (English in all packs), green now. The consent dialog is still guarded: i18n-telemetry-consent-sync 64/64. Also green: settings-help-pack-keys-2927 43/43, i18n-remote-packs-3566 18/18 and the other i18n and help tests; evaluate.py --quick 0 failed.
 
 Not verified: no native speaker, no second reader yet for the 8 new or changed texts, not seen on a page or device.
+
+2026-12-31 00:45 Q27 = B (Robert, DM 1587979785085395189): translate the Remote telemetry help text in all 21 languages (17 concepts in 9a235f1fb, 4 still to write); the consent dialog stays English per ADR-302/309. OMP-reviewer APPROVE on 8b3636e33; Q29 = A (Robert, DM 1587985593181151415) on 2026-12-31 00:08: TASK-3985 may be landed and published as a gh-pages pack update (21 packs; no firmware build).
 <!-- SECTION:NOTES:END -->
