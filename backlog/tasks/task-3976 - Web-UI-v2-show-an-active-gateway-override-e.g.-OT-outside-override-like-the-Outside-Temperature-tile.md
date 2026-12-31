@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T20:39:00Z'
+updated_date: '2026-12-31T20:40:00Z'
 labels:
   - webui
   - ux
@@ -107,6 +107,8 @@ AC1 NOT ticked: the text asks for every override value, the list shows numeric v
 2026-12-31 20:33 Q12=A (Robert): numeric f8.8 override values only; non-numeric (switches, MsgID 0) follow in TASK-4012 (Q38=A, after 2.0.4). AC1 text adjusted accordingly.
 
 2026-12-31 21:40 Claude-webui: AC4 ticked (the old AC1, with the scope of Q12=A; the numbers AC1 to AC4 in the notes of 21:25 are the old ones: old 2, 3 and 4 are now 1, 2 and 3). OT log: ot-log-override-mark-3976 18 of 18 green on this code, with lines made on a laptop by the real processOT() of TASK-3981, among them an Answer Thermostat Read-Ack with '*' and Toutside = 10.70; 11 of 18 red on the page from before 04370065c. Home: override-home-3976 31 of 31 green, the value of the gateway and its label are visible without a click (test 2). The values that are not a number (switches, MsgID 0) are not shown: TASK-4012. Not tested: the log and Home together on a real gateway.
+
+2026-12-31 20:40 Claude-webui extra checks on b6a4b37fb per pr-checklist: i18n-no-hardcoded 3/3 and test_progmem_assets_deflated 4/4 green. 169 remaining web tests not yet run (ETA 40-110 min from start).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
