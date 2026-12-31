@@ -3,15 +3,15 @@ id: TASK-3856
 title: >-
   The outside temperature of the weather service stays "valid" after the fetches
   stop, and the web page keeps showing it as current
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-25T11:28:31Z'
-updated_date: '2026-12-30T23:48:42Z'
+updated_date: '2026-12-31T06:09:19Z'
 field_updated_at:
-  status: '2026-12-26T00:22:53.615Z'
+  status: '2026-12-31T06:09:18.185Z'
   assignee: '2026-12-30T23:48:33.775Z'
-  content: '2026-12-30T23:48:42.942Z'
+  content: '2026-12-31T06:09:19.710Z'
 labels:
   - webui
   - sat
@@ -29,6 +29,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 4, 5, 6, 7]}
+  - at: '2026-12-31T06:09:18Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [2, 3]}
 ---
 
 ## Description
@@ -55,8 +59,8 @@ Related: TASK-3300, the weather option switched off (register entry 651). That i
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A test with fetches that stop for more than 1 hour is red on the old code and green on the new code: GET /api/v2/sat/weather no longer says that the value is valid
-- [ ] #2 The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one. The firmware test is red on the old code. The page test shows that MsgID 27 fills the value after valid turns false (green on old and new page).
-- [ ] #3 After the next good fetch the value is valid again and the page shows it, without a restart of the gateway or a reload of the page
+- [x] #2 The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one. The firmware test is red on the old code. The page test shows that MsgID 27 fills the value after valid turns false (green on old and new page).
+- [x] #3 After the next good fetch the value is valid again and the page shows it, without a restart of the gateway or a reload of the page
 - [x] #4 How often the gateway asks the weather service does not change, neither for the first tries nor for the normal interval; shown by a test
 - [x] #5 What SAT uses as outside temperature does not change; the existing tests of that choice are green
 - [x] #6 Every other place that reads bValid is checked (debug text, "needs setup", device info, SAT simulation, the MQTT values); the notes say for each one whether it changes and why
@@ -85,4 +89,8 @@ Known and accepted by otgw-architect: with the longest interval (3600 s) the mar
 2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC2 and AC3 -> Claude-webui.
 
 2026-12-31 00:46 Claude-webui took over AC2 and AC3 from Claude-dev-2 (hand-over in 1fb8374d5, assigned by OMP-Coordinator). Plan: one page test in outside-weather-dropped.test.mjs: valid turns false, the old value goes away, MsgID 27 fills it, and after a good fetch the weather value is back without a reload. It runs in the browser slot of TASK-3976.
+
+2026-12-31 07:12 Claude-webui, #2 and #3, the page. New test in tests/webui/outside-weather-dropped.test.mjs, in a real browser (headless Chrome) against a fake device: valid turns false, the old value leaves the model that Home and the graph copy, MsgID 27 fills it with its own value, and the next good fetch brings the weather value back on Home without a reload. 4 of 4 green on the page of 04370065c (2.0.3) and 4 of 4 on the page of TASK-3976 for 2.0.4; green on both by the text of the criterion. The firmware side was red on the old code (note of 2026-12-26).
+
+Evidence: OTGW-field-data/_evidence/task-3856/ (two test logs). NOT tested: a real weather fetch or an outage on a unit. In Review for that reason: a field signal of a published release is still missing in these notes.
 <!-- SECTION:NOTES:END -->
