@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31 14:33'
-updated_date: '2026-12-31T15:08:00Z'
+updated_date: '2026-12-31T15:40:00Z'
 labels:
   - docs
 dependencies: []
@@ -34,4 +34,6 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 2026-12-31 14:36 hardware input from tjfs via BlueFlame (DM 15:17 local, 1588199534339817537/1588199542124449884/1588199587863199918): OTGW never had and never gets bypass; OTGW32 sales start today with optional bypass relay and PSRAM; firmware still offers no bypass mode (only relay control). Add to README Hardware Support + manual ch11/ch12 together with the earlier points. No public statement about sales date/price/shop without Robert's explicit words.
 
 2026-12-31 15:07 TASK-4007 part 1 ready on lane/claude-4007 @ 312a3bacb (README, ch02, ch11, ch12, EN+NL: OTGW32 well past v1.0, Ethernet and display proven); land after 2.0.3. Part 2 waits on Robert's answer to BlueFlame (1588199695258226829, 1588200885631320119) about PSRAM, bypass relay, 7-day graph, Bluetooth, original OTGW no bypass. Until part 2 the manual still says every OTGW32 has no PSRAM.
+
+2026-12-31 15:40 use lane/claude-4007-v2 @ 1ec248d98 instead of 312a3bacb (conflicted with task notes; texts equal); land after 2.0.3.
 <!-- SECTION:NOTES:END -->
