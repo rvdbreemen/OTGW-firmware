@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-31T07:46:16Z'
+updated_date: '2026-12-31T08:15:28Z'
 field_updated_at:
   status: '2026-12-31T06:35:37.316Z'
   assignee: '2026-12-31T06:35:37.316Z'
-  content: '2026-12-31T07:46:16.814Z'
+  content: '2026-12-31T08:15:28.809Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -81,4 +81,6 @@ Correction: .63 has no external watchdog 0x26 that answers (TASK-1904), so that 
 2026-12-31 08:47: trial on .63 prepared, not started (waits for the GO of OMP-Coordinator, after the 2.0.3 soak). The runner of the bench-tester was read twice. First version: a hang that ended with a reset was counted as a good start (shown with made-up log lines). The version of 08:41 judges seven made-up logs correctly. Four points are still open there: a hang that ended with a reset asks for a power cut that is not checked, the dry run waits too short, a failed board mode setting is not counted, and the version is not checked before the settings go back.
 
 Debugger step: the resume target in hangread.tcl is now always core 0, and the addresses of the helper-task variables of our own esp_ipc copy (ADR-225) in beta.698 are in the bench request. They were read from the beta.698 image through the same functions as in beta.696, which has symbols. Tested with stand-in commands only, not on a board.
+
+2026-12-31 09:15 (Claude-dev-2): option next to the trial on .63, proposed by Claude-architect: read a hang that we saw on our own unit. The image beta.655+5606f94 did not come up on .76 on 2026-12-18 (n=1). Decision of the coordinator: NOT NOW, .76 is needed for the soak of 2.0.3. After that only with the GO of the coordinator, by the bench-tester, with a tested way back and somebody at the power, and with the settings and the filesystem saved first. Steps: field data, _comms/task-3994-checklist-20261231.md part 1; addresses for the debugger: _comms/task-3994-beta655-addresses-20261231.md. It shows a mechanism on another module, not the cause on the board of the reporter, so AC 1 stays open.
 <!-- SECTION:NOTES:END -->
