@@ -7,10 +7,7 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:30:00Z'
-updated_date: '2026-12-26T16:32:17Z'
-field_updated_at:
-  status: '2026-12-26T16:32:17.798Z'
-  content: '2026-12-26T16:32:17.798Z'
+updated_date: '2026-12-31T00:02:00Z'
 labels:
   - firmware
   - bug
@@ -21,6 +18,9 @@ references:
   - OTGW-field-data/_comms/audit_opentherm_2026-12-25.md
 priority: high
 ordinal: 3842000
+field_updated_at:
+  status: '2026-12-26T16:32:17.798Z'
+  content: '2026-12-30T23:59:15.721Z'
 workflow_history:
   - at: '2026-12-26T10:30:07Z'
     status: To Do
@@ -32,7 +32,6 @@ workflow_history:
     status: In Review
     checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -73,4 +72,8 @@ Source: the OpenTherm audit of 2026-12-25; the PIC source and our code were read
 2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #1, #2, #3: test_otd_dhw_setpoint_kept.py 6 green, on the old code 3 red (task-980/old_test_otd_dhw_setpoint_kept.log). #2, MsgID 57: test_otd_zap_invalid.py 6 green, 1 red on the old code. #6: evaluate.py 0 failed; image 2366144 B, 176 B more than beta.949 for TASK-3885 and TASK-3886 together; static RAM 221012 B, the same.
 
 2026-12-26, otgw-dev-2: not tested on the bench. The bench setup cannot answer MsgID 56 with Unknown-DataID or Data-Invalid, so the proof is the host test, red on the old code and green on the new. The code is in beta.999+0cbe961 (the RC3 binary). In Review: no field signal of a public beta yet.
+
+2026-12-31 00:56, Claude-dev-2: stays In Review. All criteria are ticked on host tests, red on the old code and green now; there is no bench result, because the bench cannot answer MsgID 56 with Unknown-DataID or Data-Invalid. The code is in v2.0.2, first public in 2.0.0-beta.999. Missing for Done: a signal, read back from an OTGW32 with 2.0.2 or later, of a boiler that answers Unknown-DataID to MsgID 56 while a SW= setpoint is set, and the setpoint stays. Nobody reads field signals for this task at the moment: TASK-3482 is Done and does not name it.
+
+2026-12-31 00:01 field signal owner: coordinator + OMP-BlueFlame; Claude-dev-2 closes the task when the signal arrives.
 <!-- SECTION:NOTES:END -->

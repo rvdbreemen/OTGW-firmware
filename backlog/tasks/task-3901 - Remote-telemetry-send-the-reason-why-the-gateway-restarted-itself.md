@@ -1,14 +1,14 @@
 ---
 id: TASK-3901
 title: 'Remote telemetry: send the reason why the gateway restarted itself'
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T19:19:49Z'
-updated_date: '2026-12-27T07:49:46Z'
+updated_date: '2026-12-30T23:58:02Z'
 field_updated_at:
-  status: '2026-12-27T04:27:24.550Z'
-  content: '2026-12-27T07:49:46.095Z'
+  status: '2026-12-30T23:58:02.924Z'
+  content: '2026-12-30T23:58:02.924Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -24,6 +24,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4]}
   - at: '2026-12-27T07:49:46Z'
     checked: {ac: [5]}
+  - at: '2026-12-30T23:58:02Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -64,3 +67,17 @@ docs/telemetry/field-list.md is updated. consent_ver is unchanged: the field was
 
 Robert, interactive 08:47 on 2026-12-27, about the 5 test files that Windows Defender stops: "Ja, eerdere telt (Recommended)". So the earlier green result with the same compiled text counts for RC4; the comparison per file is in OTGW-field-data/_evidence/rc4-full/DEFENDER_BLOCKED.md. #5 ticked with that: test_remote_telemetry_optin_state was 22 of 22 green on 26 December at 22:39 on 7cb9180eb. The other telemetry tests are green on f07e5796e, and evaluate.py --quick shows no FAIL (115 passed). This file did not run on the code of beta.1014 or beta.1017 itself.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+After a restart by the firmware, remote telemetry now carries the reason text. In v2.0.2, first public in 2.0.0-beta.1017.
+
+#1: tests/test_remote_telemetry_restart_reason_3901.py, red on the old code, 5 of 5 green now; it also shows the empty text after a power-on, after a crash and when no reason was stored. A watchdog reset has no case of its own.
+#2: the 13 fixed texts are in the notes with file:line; a test turns red when a call passes anything else.
+#3: dashboard 0.14.2, live since 2026-12-26 20:51.
+#4: two restarts from the web page of the Original OTGW with an S3 module arrived at the collection point as "Software reset" with "User reboot (/ReBoot)" and were not counted as a crash (ledger of beta.1014+f07e579, 2026-12-26 23:52, and the note of 00:42).
+#5: evaluate.py --quick shows no FAIL (115 passed) and the telemetry tests are green. test_remote_telemetry_optin_state.py counts on its earlier green run (22 of 22), on the words of Robert, interactive 2026-12-27 08:47.
+
+Not seen on a unit: a crash or a power-on, and the other 12 texts.
+<!-- SECTION:FINAL_SUMMARY:END -->

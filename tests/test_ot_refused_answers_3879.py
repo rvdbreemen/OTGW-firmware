@@ -146,7 +146,7 @@ enum { OT_SUPPORT_LIST_THERMOSTAT = 1, OT_SUPPORT_LIST_BOILER = 2 };
 static uint8_t otSupportListsDirty = 0; static bool boilerUnknown28ThisBoot = false;
 static uint8_t boilerLastMasterWasWrite[32], boilerUnsupportedWrite[32], boilerUnsupportedRead[32], boilerAckedRead[32], boilerAckedWrite[32], thermostatSentWrite[32], thermostatSentRead[32];
 static bool boilerFileDirty, thermostatFileDirty, boilerUnsupportedDirty;
-void recordOTOverride(uint8_t, uint8_t, float) {}
+void recordOTOverride(uint8_t, uint8_t, float) {} static void endOTOverride(uint8_t) {}
 const char* messageTypeToString(OTLibMessageType) { return ""; }
 static char otTopic[200];
 """
@@ -188,7 +188,8 @@ int main(int argc, char** argv) {
 def source():
     h, core, fwh = text("OTGW-Core.h"), text("OTGW-Core.ino"), text("OTGW-firmware.h")
     src_enum = re.search(r"enum : uint8_t \{ OT_VALSRC_NONE[^}]*\};", fwh).group(0)
-    header = (between(h, "typedef struct {\n\tuint16_t \tStatusflags", "#define OT_MSGID_MAX 133", True) + "\n"
+    mark = text("OToverrideMark.h").replace("#pragma once", "") if (SRC / "OToverrideMark.h").exists() else ""   # TASK-3981
+    header = (mark + "\n" + between(h, "typedef struct {\n\tuint16_t \tStatusflags", "#define OT_MSGID_MAX 133", True) + "\n"
               + "extern bool mqttPublishAllowed;\n"
               + between(h, "struct OTPublishGate {", "\n};", True) + "\n"
               + between(h, "enum OTGW_response_type {", "// External declarations for global variables")

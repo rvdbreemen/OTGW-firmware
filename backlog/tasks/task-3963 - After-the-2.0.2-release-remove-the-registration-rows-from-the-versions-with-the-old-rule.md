@@ -4,18 +4,26 @@ title: >-
   Registration records: add a registration date and a deletion date; pre-2.0.2
   records expire 2027-02-01, new ones registration date + 2 years (Remote
   Telemetry out of scope)
-status: To Do
-assignee: []
-created_date: '2026-12-30 14:22'
-updated_date: '2026-12-30T19:34:00Z'
+status: In Progress
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2026-12-30T14:22:00Z'
+updated_date: '2026-12-31T05:42:00Z'
 labels:
   - registration
   - tooling
 milestone: m-4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:40:57.983Z'
+  assignee: '2026-12-30T23:40:57.983Z'
+  content: '2026-12-31T01:31:57.583Z'
+workflow_history:
+  - at: '2026-12-30T23:40:57Z'
+    from: To Do
+    status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -69,4 +77,24 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-30 18:43 Robert answered Q10=A, Q11=A, Q12=A (DM 1587903615111008337). Q10: migration + daily cleanup approved (with the server green); Q11: dashboard release after green; Remote Telemetry stays outside. The concrete dates policy (TASK-3963/3974) applies.
 
 2026-12-30 19:34 Q17 = A (Robert): the dashboard release (TASK-3963/3974 counting line, TASK-3957, TASK-3980 map full screen) goes out after green/test/review.
+
+2026-12-30 22:55 Q25 = A (Robert, DM 1587967144509833379): his yes is for the RULE, not for fixed numbers. Every gateway that registers again on 2.0.2 replaces its old rows; old pre-2.0.2 rows get removal date 2027-02-01; daily cleanup; Remote Telemetry is always excluded. No new count question per action. Current state 59 old rows / 25 gateways / 2 of 2.0.2 is context, not a new question.
+
+2026-12-31 00:41 Claude-dashboard-builder: picked up. Built in OTGW-dashboard e456387 + 2594721, lane/claude-registrations-legacy on 9dff48d (local, not pushed, not live): hooks, migration, daily job and the counting rule.
+- Evidence: tests.test_pb_registrations 29 of 29 OK on a real PocketBase 0.43.1; 38 of 38 mutants red.
+- Not done: tests.test_frontend_registry (Chrome), the full suite, the review. No server change yet, so all ACs stay open.
+- Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
+- After green and review: hooks, migration and dashboard release, count, fill, count again (Q10, Q11, Q25).
+
+2026-12-31 00:45 review requested at OMP-reviewer (2594721). No landing/deploy yet.
+
+2026-12-31 00:47 correction: review requested on lane/claude-registrations-legacy range 9dff48d..2594721 (contains e456387 + 2594721: hooks, migration, daily cleanup, count line + fill script).
+
+2026-12-31 01:27 OMP-reviewer APPROVE on range 9dff48d..2594721 (nit 8a5c91b); Q32 c899ffa is a separate commit, to be put to Robert in the morning, not presented as final. Dashboard release/deploy + server migration wait for Robert's explicit morning go.
+
+2026-12-31: lane/claude-registrations-legacy 8a5c91b, APPROVED by OMP-reviewer. 43 of 43 tests OK, mutants 38 of 38 red. The dates, the replacement at a new report and the daily job (03:47 UTC) are built and tested on a local PocketBase; the ACs stay open until they are live. Home line about older registrations: c899ffa, separate commit, 15 of 15 OK, mutants 3 of 3 red, APPROVED; decided by the coordinator (Q32), not yet by Robert, can be dropped. Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
+
+2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
+
+2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
 <!-- SECTION:NOTES:END -->

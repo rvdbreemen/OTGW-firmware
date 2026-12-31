@@ -20231,6 +20231,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-438",
+      "title": "The list of overrides always holds the value that the gateway put in (amends ADR-118)",
+      "path": "ADR-438-the-list-of-overrides-always-holds-the-value-that-the-gateway-put-in-amends-adr-118.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-30",
+      "decision_summary": "The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced.",
+      "topics": [
+        "mqtt",
+        "overrides",
+        "rest api"
+      ],
+      "aliases": [
+        "SW= and SH= in the overrides list",
+        "TASK-3981"
+      ],
+      "components": [
+        "Gateway override store"
+      ],
+      "symbols": [
+        "OTOverrideKind",
+        "otOverrideStore",
+        "recordOTOverride"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Store the value of the R for a replaced write of MsgID 56 and 57.",
+          "Keep the values that MsgID 1, 8, 14 and 16 show today.",
+          "Say in the release notes that the override sensors of SW= and SH= can show another number after the update, and why.",
+          "Update the comment at OTOverrideKind, docs/api/README.md and docs/api/MQTT.md in the same change."
+        ],
+        "must_not": [
+          "Store the value of a T, or of an A that is a Write-Ack.",
+          "Change what isvaluevalidformastertopic() lets through.",
+          "Put the change for MsgID 56 and 57 in 2.0.2."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "MsgID 56 and 57, T Write-Data 60, R 50, B 50, A 60: the list says 50 and substituted. On the old code it says 60.",
+          "MsgID 27 and 57, T Read-Data, R, B, A Read-Ack: the list says the value of the gateway, and at no moment the 0 of the question.",
+          "MsgID 1 and 14: the same result as on the old code.",
+          "A Write-Ack without an R before it: nothing is stored.",
+          "MsgID 57, T Write-Data 36, R 31, B Unknown-DataID, A Write-Ack 31: the list says 31 and substituted.",
+          "MsgID 57, T Read-Data, no R, with or without a B Unknown-DataID, A Read-Ack: nothing is stored.",
+          "MsgID 27, R with the measurement of an own outside sensor: nothing is stored. Not proven yet: no recording that was read holds a replaced write of MsgID 56, or one of MsgID 57 that the boiler accepted. For those the behaviour of the PIC..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23099,6 +23162,12 @@
     {
       "source": "ADR-118",
       "target": "ADR-103",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-118",
+      "target": "ADR-438",
       "type": "related",
       "resolved": true
     },
@@ -33791,6 +33860,30 @@
     {
       "source": "ADR-437",
       "target": "ADR-431",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-438",
+      "target": "ADR-096",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-438",
+      "target": "ADR-097",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-438",
+      "target": "ADR-103",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-438",
+      "target": "ADR-118",
       "type": "related",
       "resolved": true
     }

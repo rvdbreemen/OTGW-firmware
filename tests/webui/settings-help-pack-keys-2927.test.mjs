@@ -22,7 +22,14 @@ const OLD = new Set(['satboilerratedkw', 'satmanufacturer', 'satsource']);   // 
 const UI_EN = i18nEn(fs.readFileSync(path.join(ROOT, 'src', 'OTGW-firmware', 'data', 'v2.js'), 'utf8')).EN.settings.help;
 const pack = (l) => JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'));
 
-for (const l of ['nl', 'de', 'el', 'it']) {
+const LIST = pack('packs');
+const LANGS = [...LIST.local, ...LIST.remote];
+test('every pack file is in packs.json, so none is skipped here', () => {
+  const files = fs.readdirSync(path.join(ROOT, 'i18n')).filter((f) => f.endsWith('.json') && f !== 'packs.json').map((f) => f.slice(0, -5));
+  assert.deepEqual([...LANGS].sort(), files.sort());
+});
+
+for (const l of LANGS) {
   test(`${l}: every English help key has a translation, no orphans, numbers kept, no dashes, at most 300 characters`, () => {
     const help = pack(l).settings.help;
     const missing = Object.keys(EN).filter((k) => typeof help[k] !== 'string' || !help[k].trim());

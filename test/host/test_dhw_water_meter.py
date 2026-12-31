@@ -362,10 +362,13 @@ def export_meter(core_rev, out_dir):
     write(out_dir, "gen_core.inc", origin, [
         construct(core, r"^float OpenthermData_t::f88\(\)"),
         construct(core, r"^void OpenthermData_t::f88\(float value\)"),
+        construct(core, r"^uint16_t OpenthermData_t::u16\(\)"),
         *[slice_by_anchor(core, a) for a in RESERVED_ANCHORS],
         *[l for l in core if l.startswith("static bool isStatusMsgId(byte id)")],   # TASK-3879, one line; an older revision has none
         construct(core, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
         construct(core, r"^bool is_value_valid_for_master_topic\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
+        *([construct(core, r"^static bool otLineShowsOverride\(\)\s*$")]            # TASK-3981; an older revision has none
+          if any(l.startswith("static bool otLineShowsOverride()") for l in core) else []),
         construct(core, r"^void print_f88\(float& value\)\s*$"),
         construct(core, r"^static void stampThermostatRoomTemp\(\)\s*$"),
         construct(core, r"^static void updatePSSummaryFloatState\(uint8_t msgid, float fval\)\s*$"),

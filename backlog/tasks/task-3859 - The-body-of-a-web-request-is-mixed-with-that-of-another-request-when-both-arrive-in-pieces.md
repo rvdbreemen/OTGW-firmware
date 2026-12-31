@@ -3,15 +3,15 @@ id: TASK-3859
 title: >-
   The body of a web request is mixed with that of another request when both
   arrive in pieces
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T14:18:50Z'
-updated_date: '2026-12-27T08:06:36Z'
+updated_date: '2026-12-30T23:57:46Z'
 field_updated_at:
-  status: '2026-12-27T04:27:23.052Z'
+  status: '2026-12-30T23:57:46.500Z'
   assignee: '2026-12-26T00:23:11.653Z'
-  content: '2026-12-27T08:06:36.526Z'
+  content: '2026-12-30T23:57:46.500Z'
 labels:
   - bug
   - webserver
@@ -32,6 +32,9 @@ workflow_history:
     status: In Review
   - at: '2026-12-27T08:00:35Z'
     checked: {ac: [2]}
+  - at: '2026-12-30T23:57:46Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -89,3 +92,17 @@ Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which c
 
 Correction, 2026-12-27 otgw-docs: the note above says that the stop at the start of processAPI() is checked in the source text only. That is out of date. Since 92aa1ec22, on dev, the test runs the real start of that function: a request that was broken off goes no further (M5), and a request with its whole body or without a body goes on (M6). Without the stop M5 is red; with a stop for every request M6 is red (OTGW-field-data/_evidence/task-3859-room/stop.out). The limit that stays: the breaking off is not shown on a gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every web request keeps its own body, so two saves at the same time no longer mix. A request whose body cannot be kept is broken off and nothing of it is stored. In v2.0.2; the body per request is first public in 2.0.0-beta.934, the memory limit of ADR-411 in 2.0.0-beta.1017.
+
+#1, #3, #4, #5: test/host/test_rest_body_stale.py on the real code; the two cases with mixed bodies are red on the old code, all cases are green now.
+#2 (text approved by Robert, interactive 2026-12-27 08:57): cases M2, M3 and P5 show the breaking off, M5 and M6 that such a request goes no further and that a whole one does.
+#6: the comment above webCaptureBody() in webServerCompat.h.
+#7: evaluate.py --quick 114 pass, 0 fail on ecde73f20; static RAM 221768 B against a baseline of 224248 B.
+#8: beta.895 mixed the values in 5 of 5 rounds on an OTGW32. On beta.1014+f07e579 each save got its own value in 10 of 10 rounds, on the Original OTGW with an S3 module and on the OTGW32, and a normal save on the page works.
+
+Not shown on a gateway: the breaking off itself (host test only).
+<!-- SECTION:FINAL_SUMMARY:END -->

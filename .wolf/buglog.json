@@ -5155,5 +5155,91 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-30T19:54:00+01:00"
+  },
+  {
+    "id": "bug-8726",
+    "timestamp": "2026-12-30T23:39:04+01:00",
+    "error_message": "flash_otgw --migrate ends with 'The settings were NOT restored' although every setting was restored (TASK-3984)",
+    "file": "flash_otgw.sh, flash_otgw.bat",
+    "root_cause": "The tool compares settings.ini key by key after the restore. A one-time migration in readSettings() changes a value on purpose at the first start (SATcoefficient to 2.0), so the comparison fails, the tool restores again and fails again.",
+    "fix": "Both scripts accept 2.0 for SATcoefficient when the saved file has no SATcurvereset202, the same form as the exception of TASK-3771. Two new tests in tests/test_flash_migrate_settings_compare.py, red on the old scripts.",
+    "tags": [
+      "flash",
+      "migrate",
+      "settings.ini",
+      "one-time-reset"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-30T23:39:04+01:00"
+  },
+  {
+    "id": "bug-8727",
+    "timestamp": "2026-12-31T00:27:57+01:00",
+    "error_message": "An answer of the gateway got the '*' of an override after a lost T line (first version of TASK-3981)",
+    "file": "src/OTGW-firmware/OToverrideMark.h",
+    "root_cause": "The mark compares the frames of one exchange. When the T line is lost, the R looks like a question of the gateway itself and the A differs from the B, so the flags of the thermostat itself counted as an override (recording: B40120100 R00000300 B40000302 AC0000202).",
+    "fix": "An R without its T gives no verdict on the A of the same MsgID (otherR, otherRId). Found by running recordings through the old and the new code, not by the unit tests.",
+    "tags": [
+      "ot-log",
+      "override",
+      "lost-frame",
+      "replay"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T00:27:57+01:00"
+  },
+  {
+    "id": "bug-8728",
+    "timestamp": "2026-12-31T04:32:00+01:00",
+    "error_message": "LNK2019: unresolved external symbol OpenthermData_t::u16() in test/host/test_override_modlevel.py and test/host/test_dhw_water_meter.py",
+    "file": "test/host/test_override_modlevel.py",
+    "root_cause": "668b6a48b lets the code that stores an override call u16(). These tests cut that code out of OTGW-Core.ino and did not cut u16() along, so they stopped at the linker and tested nothing.",
+    "fix": "Each test cuts u16() along. Before a commit that adds a function call to OTGW-Core.ino: run every test that cuts that part, also those in test/host.",
+    "tags": [
+      "host-test",
+      "construct",
+      "link",
+      "TASK-3981"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T04:32:00+01:00"
+  },
+  {
+    "id": "bug-8729",
+    "timestamp": "2026-12-31T06:39:26+01:00",
+    "error_message": "Regex didn't match: '^ControlSetpointVH = +45( |$)' not found in 'ControlSetpointVH =   0 % (LB used, HB=45)'",
+    "file": "tests/test_ot_override_mark_3981.py",
+    "root_cause": "The hand-made frame for VS= had the value in the high byte, as an f8.8. MsgID 71 is a u8 in the low byte (OpenTherm 4.2, PIC 6.8 spec). The test was wrong, the firmware right.",
+    "fix": "Frame data 0x002D instead of 0x2D00. A frame made by hand needs its byte layout from the document, not from the message beside it.",
+    "tags": [
+      "host-test",
+      "MsgID-71",
+      "u8",
+      "TASK-3981"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T06:39:26+01:00"
+  },
+  {
+    "id": "bug-8730",
+    "timestamp": "2026-12-31T10:54:49",
+    "error_message": "test/host/test_cmd_queue_drop.py rc=2: cmdq_queue.inc error C3861 'requestGatewayModeReadback': identifier not found",
+    "file": "test/host/test_cmd_queue_drop.cpp",
+    "root_cause": "4c58e0204 (TASK-3919, 2026-12-29) added a call in checkCommandResponse(). This host test cuts that function out of OTGW-Core.ino and had no stub for the new symbol, so it did not compile, also on 2.0.2.",
+    "fix": "Added an empty stub, as tests/test_pic_pm_chain.py and tests/sat_loop_build.py have. Before a call is added to code that a host test cuts: git grep the function name in tests/ and test/.",
+    "tags": [
+      "host-test",
+      "stub",
+      "cmd-queue",
+      "TASK-3919",
+      "TASK-3981"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T10:54:49"
   }
 ]

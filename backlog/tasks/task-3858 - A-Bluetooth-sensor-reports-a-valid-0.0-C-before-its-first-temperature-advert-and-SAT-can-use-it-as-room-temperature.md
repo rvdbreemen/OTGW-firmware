@@ -7,17 +7,17 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-27T08:07:34Z'
-field_updated_at:
-  status: '2026-12-27T08:07:34.278Z'
-  assignee: '2026-12-26T00:22:58.448Z'
-  content: '2026-12-27T08:07:34.278Z'
+updated_date: '2026-12-31T00:02:00Z'
 labels:
   - sat
 milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3814000
+field_updated_at:
+  status: '2026-12-27T08:07:34.278Z'
+  assignee: '2026-12-26T00:22:58.448Z'
+  content: '2026-12-30T23:59:02.398Z'
 workflow_history:
   - at: '2026-12-25T13:14:21Z'
     status: To Do
@@ -33,7 +33,6 @@ workflow_history:
     from: In Progress
     status: In Review
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -97,4 +96,8 @@ Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which c
 2026-12-27 otgw-docs: #4 ticked with the text approved by Robert. The test is on dev in 1ab43d639: a battery level first and a humidity 5 seconds later, without any temperature, both show in the sensor list and on the topics of the sensor itself. Red on five wrong versions (OTGW-field-data/_evidence/task-3858-battery/red.out); run again on 1ab43d639: green (on_dev_1ab43d639.out). That the SAT topics and the SAT status fields wait for a temperature was read in SATble.ino, not tested. Not shown on a unit.
 
 2026-12-27 otgw-docs: In Review on the word of the coordinator (09:09). All criteria are ticked and the code is in RC4 (2.0.0-beta.1017, build 322dde9). Missing for Done: a signal from the field that is read back, for a Bluetooth sensor that sends humidity or battery before its first temperature.
+
+2026-12-31 00:56, Claude-dev-2: stays In Review. All criteria are ticked on host tests; on a unit only the web page part of #3 was seen. The code is in v2.0.2, first public in 2.0.0-beta.934. Missing for Done: a signal, read back from 2.0.2 or later, of a Bluetooth sensor that sends humidity or battery before its first temperature, with no 0.0 C for that sensor in the recording, the sensor list or MQTT. A bench run with such a sensor would do as well. Nobody reads field signals for this task at the moment: TASK-3482 is Done and does not name it.
+
+2026-12-31 00:01 field signal owner: coordinator + OMP-BlueFlame; Claude-dev-2 closes the task when the signal arrives.
 <!-- SECTION:NOTES:END -->

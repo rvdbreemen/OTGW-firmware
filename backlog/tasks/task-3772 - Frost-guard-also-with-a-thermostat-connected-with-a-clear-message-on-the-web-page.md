@@ -3,15 +3,11 @@ id: TASK-3772
 title: >-
   Frost guard: also with a thermostat connected, with a clear message on the web
   page
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-27T04:27:20Z'
-field_updated_at:
-  status: '2026-12-27T04:27:20.124Z'
-  assignee: '2026-12-26T09:17:58.479Z'
-  content: '2026-12-27T04:27:20.124Z'
+updated_date: '2026-12-31T00:05:00Z'
 labels:
   - sat
   - firmware
@@ -21,6 +17,10 @@ dependencies: []
 priority: high
 type: feature
 ordinal: 3731000
+field_updated_at:
+  status: '2026-12-30T23:57:02.171Z'
+  assignee: '2026-12-26T09:17:58.479Z'
+  content: '2026-12-31T00:03:47.069Z'
 workflow_history:
   - at: '2026-12-23T17:44:57Z'
     status: To Do
@@ -33,8 +33,10 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 5, 6, 8, 9, 10]}
+  - at: '2026-12-30T23:57:02Z'
+    from: In Review
+    status: Done
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -87,4 +89,23 @@ Screenshots on beta.1013, sample data, English at 1280 px and Greek at 375 px, d
 After RC4, looks only (otgw-ux-designer): about 8 px of space above #satFrost when it is a banner; only the first sentence bold on the SAT page, as on Home.
 
 2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
+
+Correction, 2026-12-31 01:03, Claude-dev-2: the note above that ADR-379 says nothing about CH after the guard is wrong. ADR-379 names it under Consequences, Negative: "The guard does not put a user's CH=0 back when it stops. That is so today as well." Robert accepted that text on 2026-12-23. So it is a known and accepted drawback, not an open point; another behaviour needs an ADR that amends ADR-379.
+
+2026-12-31 00:04 correction (Claude-dev-2): the CH=1 after the frost guard ends is an accepted known drawback of ADR-379 (Consequences/Negative: 'The guard does not put a user's CH=0 back when it stops. That is so today as well.'), Robert accepted 2026-12-23; no open point and no follow-up task (TASK-3989 closed obsolete). Changing it would be a change of ADR-379.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Frost protection now also works with a thermostat connected that asks for no heat, and the web page says when it is on and why it cannot work. In v2.0.2, first public in 2.0.0-beta.1017.
+
+#1, #2, #3: tests/test_sat_frost_thermostat_3772.py, 16 of 16 red on the old code and green now; tests/test_ot_frost_hook_3772.py, 4 of 7 red on the old code and green now. Host tests only: no bench unit has a thermostat.
+#4, #5: tests/webui frost-protection-3772, 17 of 17 red on the old page and green now, with before and after screenshots; both texts were also seen on the bench.
+#6: PASS on the Original OTGW with an S3 module and on the OTGW32, ledger of beta.1014+f07e579, lines of 2026-12-26 23:46 and 2026-12-27 01:18.
+#7: ADR-379 Accepted by Robert, register entry 699, notice posted before the build.
+#8, #10: tests/test_sat_frost_guard.py, 41 tests green (host tests only); the exception of #8 is TASK-3771 #9.
+#9: host test, and on the OTGW32 every 30.0 to 30.1 s.
+
+Not shown on a unit: a thermostat that asks for heat, and a real boiler. Accepted in ADR-379 (Consequences, Negative): the guard does not put a user's CH=0 back when it stops, so after the guard a user CS= below 8 comes back but CH=1 stays. No follow-up task.
+<!-- SECTION:FINAL_SUMMARY:END -->

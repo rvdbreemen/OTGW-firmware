@@ -1,14 +1,14 @@
 ---
 id: TASK-3788
 title: Stream the otmonitor answer entry by entry instead of building it in memory
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T23:50:27Z'
-updated_date: '2026-12-25T13:29:21Z'
+updated_date: '2026-12-31T00:02:09Z'
 field_updated_at:
-  status: '2026-12-25T13:29:21.759Z'
-  content: '2026-12-25T13:29:21.759Z'
+  status: '2026-12-31T00:02:09.118Z'
+  content: '2026-12-31T00:02:09.118Z'
 labels:
   - firmware
   - web-ui
@@ -30,6 +30,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 6]}
+  - at: '2026-12-31T00:02:09Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -85,4 +88,19 @@ Ledgers of 2.0.0-beta.840+0a6d7da (14:43) and 2.0.0-beta.855+3ede088 (16:59 and 
 #4: test_no_memory (no broken answer that looks complete) and tests/webui/otmonitor-broken-off-3788.test.mjs, 4 of 4.
 #6: test_memory_peak is red on the old code; test_every_piece_size, test_filler_never_ends_early_or_loops and test_values_that_change_halfway, in which S0 and the list of sensors change too.
 All criteria are ticked. To In Review: whether the bench result of #5 is enough for Done is for the coordinator.
+
+2026-12-31 00:56, Claude-dev-2: all criteria are ticked and the bench of #5 is done. In Review only because the note of 2026-12-25 leaves it to the coordinator whether that bench result, of the whole build 855, is enough. Proposal: Done.
+
+2026-12-31 01:01: Done on the word of OMP-Coordinator (2026-12-31 01:01): the criteria are ticked and the bench result exists, so the earlier reason to wait is gone.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The otmonitor answer goes out entry by entry instead of from one buffer that holds all of it. In v2.0.2, first public in 2.0.0-beta.855.
+
+#1, #2, #3, #4, #6: tests/test_rest_otmonitor_stream.py, 5 of 8 red on the old code and 8 of 8 green now (OTGW-field-data/_evidence/task-3788/red.log and green.log); tests/webui/otmonitor-broken-off-3788, 4 of 4. No static RAM is added.
+#5: bench on an OTGW32, limits written before the first run: at least 2432 B less memory per request (limit 1000 B) in 3 of 3 starts; no big loss with the page open. Ledgers of beta.840+0a6d7da and beta.855+3ede088.
+
+Limit: #5 is the gain of the whole build 855, which also holds TASK-3688, 3691, 3485 and 3819. This change alone was not measured.
+<!-- SECTION:FINAL_SUMMARY:END -->

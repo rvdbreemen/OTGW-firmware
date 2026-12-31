@@ -78,6 +78,7 @@ static bool sendPICSerial(const char* cmd, int len) { g_serial.emplace_back(cmd,
 static void sendEventToWebSocket(char, const char*) {}
 static void pmChainTick() {}
 static void triggerPICsettingsReadout() {}
+static void requestGatewayModeReadback() {}   // TASK-3919: PR=M after a GW= echo, tested in tests/test_pr_after_gw_3919.py
 static bool isPICEnabled() { return true; }
 static bool satOwnsControlSetpoint() { return false; }
 static int g_noted = 0;

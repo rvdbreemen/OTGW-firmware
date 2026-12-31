@@ -539,6 +539,6 @@ Machine drafted, not reviewed by a native speaker yet; a reviewer may change any
 - Register in this block: nl je-form, de Sie, el polite plural. The earlier "du" note for de does not apply to the card.
 - nl keeps "Remote telemetry" and "Telemetry" as the English product term (also in toggle and badge_paused); de "Remote-Telemetrie"; el "Απομακρυσμένη τηλεμετρία".
 - Toggle state words for the card use the form that agrees with the noun: el feminine Ενεργή / Ανενεργή (η τηλεμετρία), as the badges do.
-- The consent dialog text (title, dlg_*) stays English in every pack until Robert approves translations (ADR-302 decision 9, ADR-309); a test keeps the dlg_* values equal to the English source.
+- The consent dialog text (title, dlg_*) stays English in every pack until Robert approves translations (ADR-302 decision 9, ADR-309); a test keeps the dlg_* values equal to the English source. The short help text settings.help.remotetelemetry is translated: Robert approved that on 2026-12-30 (Q27 = B, TASK-3985). Write clearly that only "filled in or empty" is sent for texts, never "sent if filled in".
 - "maintainer" in the deletion hint: nl beheerder, de Projektbetreuer, el συντηρητής του έργου, it responsabile del progetto.
 - it: the card uses the formal **Lei** (like de Sie); "Remote telemetry" = "Telemetria remota".

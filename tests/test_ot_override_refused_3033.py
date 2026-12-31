@@ -218,7 +218,8 @@ class Wiring(unittest.TestCase):
         d = drain[drain.index("void otdCmdTextDrain()"):]
         d = d[:d.index(chr(10) + "}" + chr(10))]
         # the drain keeps the handler verdict (c201a5e87 stores it in `accepted`) and notes the command only when it was accepted
-        self.assertRegex(d, r"const bool accepted = handleOTDirectCommand\(c\.text, c\.len, c\.satOwn\);[\s\S]*?if \(accepted\) otOverrideNoteCommand\(c\.text, c\.len\);")
+        self.assertRegex(d, r"const bool accepted = handleOTDirectCommand\(c\.text, c\.len, c\.satOwn\);[\s\S]*?if \(accepted\) \{\s*otOverrideNoteCommand\(c\.text, c\.len\);")
+        self.assertEqual(d.count("otOverrideNoteCommand("), 1, "a refused command (the else of TASK-3904) is not noted")
         # S1 (second review): value, time, flag and sequence are written and read under one spinlock
         blk = extract(core)
         self.assertIn("static portMUX_TYPE otOverrideMux", blk)

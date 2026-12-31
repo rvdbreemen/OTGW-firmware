@@ -66,7 +66,7 @@ enum OTtype_t { ot_f88, ot_s16, ot_s8s8, ot_u16, ot_u8u8, ot_flag8, ot_flag8flag
 struct OTlookup_t { int id; OTmsgcmd_t msgcmd; OTtype_t type; const char* label; const char* friendlyname; const char* unit; bool pubOnChange; };
 struct OpenthermData_t {
   char buf[10]; byte len; uint32_t value; byte masterslave; byte type; byte id; byte valueHB; byte valueLB; byte rsptype;
-  byte skipthis; byte bGatewaySubstituted; byte bAnswerOverride; byte bLocalAnswer; byte bReplayed; time_t time; char logts[16]; float f88() const { return 0; } uint16_t u16() const { return 0; }
+  byte skipthis; byte bGatewaySubstituted; byte bAnswerOverride; byte bLocalAnswer; byte bReplayed; byte overrideMark; time_t time; char logts[16]; float f88() const { return 0; } uint16_t u16() const { return 0; }
 };
 struct OTdataStruct { uint32_t error01 = 0, error02 = 0, error03 = 0, error04 = 0; };
 static OTdataStruct OTcurrentSystemState;
@@ -116,7 +116,10 @@ static unsigned millis() { return g_clock_ms; }
 struct { struct { char sFwversion[24], sDeviceid[24], sType[24]; bool bAvailable = false; } pic;
          struct { bool bPSmode = false; time_t tBoilerLastSeen = 0, tThermostatLastSeen = 0, tRealBoilerLastSeen = 0; uint32_t iBoilerLastSeenMs = 0, iToutsideBoilerMs = 0;
                   float feedTboiler = 0, feedTret = 0; int pm25 = 0; } otBus;
-         struct { uint8_t iShVerdict = 0; uint16_t iId15Boiler = 0; } sat; struct { bool bClassicPro = false; int eMode = 0; } hw; } state;
+         struct { uint8_t iShVerdict = 0; uint16_t iId15Boiler = 0; } sat; struct { bool bClassicPro = false; int eMode = 0; } hw; struct { char sGpio[8] = "", sTempSensor[4] = ""; } picSettings; } state;
+// TASK-3981: the mark of a value of the gateway, tested in test_ot_override_mark_3981.py
+struct OtMarkExchange {}; static byte otOverrideMarkNote(...) { return 0; } static bool otOutsideCanBeSensor(...) { return false; }
+static bool otdRemoteOverrideActive() { return false; } static bool otLineShowsOverride() { return false; }
 enum class SatShVerdict : uint8_t { Unknown = 0 };
 static SatShVerdict satShVerdictForFrame(...) { return SatShVerdict::Unknown; }
 static void satNotifyBoilerFrameSeen() {} static void satPm25NoteFrame(...) {}

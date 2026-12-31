@@ -1089,7 +1089,7 @@
     "help_none": "Geen helptekst voor deze instelling.",
     "help_unavailable": "Help niet beschikbaar.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Standaard uit; je kiest in een venster. Aan: de gateway stuurt een versleutelde diagnostische opname via Cloudflare naar een NAS bij de maker thuis. Van teksten gaat alleen mee of ze zijn ingevuld, niet de inhoud. Gewist na 30 dagen, op verzoek binnen 7. Instellingen / Systeem / Remote telemetry.",
       "satboilerratedkw": "kW nominale belasting (gas). Schakelt de gasschatting in en begrenst die (0 = uit)",
       "satmanufacturer": "Wordt automatisch herkend via de ketel; kies Immergas expliciet om het modulatiecommando TP=11:12 in te schakelen",
       "satsource": "Warmtebron: auto (gasketel), gasketel, warmtepomp of hybride. Bepaalt de cyclustiming; een warmtepomp krijgt nooit modulatie 0. Aan/uit-warmtepomp, cyclus van 3 uur (experimenteel). Alleen voor aan/uit-warmtepompen met veel warmteopslag (vloerverwarming of een buffervat). Lange draaitijden tot 3 uur.",

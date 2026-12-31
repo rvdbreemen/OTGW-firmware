@@ -4,14 +4,14 @@ title: >-
   Filesystem OTA: fill a missing reboot_count.txt and reboot_log.txt from the
   RTC snapshot before it is wiped (heap copy skipped on a unit without PSRAM,
   .76 bootcount 1498 -> 1)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-30T17:48:13Z'
+updated_date: '2026-12-30T22:38:21Z'
 field_updated_at:
-  content: '2026-12-30T17:48:13.846Z'
-  status: '2026-12-30T17:48:13.846Z'
+  status: '2026-12-30T22:38:21.137Z'
+  content: '2026-12-30T22:38:21.137Z'
 labels:
   - firmware
 milestone: m-4
@@ -23,6 +23,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [2, 3, 5, 6]}
+  - at: '2026-12-30T22:38:21Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -36,7 +40,7 @@ Bench finding of 10 Dec 21:0x on beta.593 (test unit .76, no PSRAM): after a fil
 - [ ] #1 AC1 waived by Robert (interactive 2026-12-30 16:24, his words: 'Vraag Task 3385 ac1: A'): the cause is recorded twice (field 10 December and the .63 capture of 21 December, largest block 8180); no .76 capture is required (on .76 the largest block was 63476 B, no low-heap line, counter 660->662, old log lines intact). The proof is AC3 (host test red on old code, green on fix) and AC4 (bench without loss).
 - [x] #2 _restoreRuntimeFiles() fills reboot_count.txt and reboot_log.txt from an armed, valid RTC snapshot when the file is missing or empty after the heap restore, with the same 'missing or empty' rule as fsOtaRtcRestoreAtBoot() (one shared helper, no second copy of the rule), then wipes the snapshot as today
 - [x] #3 Host test that runs the real _restoreRuntimeFiles() and fsOtaRtc* code with a stub LittleFS and platformMaxFreeBlock() forced below 8208 B: the old code ends with no counter and no log (red), the fix restores both byte-identical (green); a heap copy that WAS made is not overwritten; a counter written after the restore is not replaced; and the case where writeSettings() succeeds first, so fsOtaRtcDropSettings() has already moved counter and log down and zeroed len[0]: the fill reads slots 1 and 2 at their shifted offsets
-- [ ] #4 Bench by otgw-bench-tester on .76: app and filesystem via ota_flash.py: the boot count continues (+1 per reboot) and the log keeps its earlier lines including the '[OTA] handover to safeboot' line; .63 unchanged. The heap state at upload start is not deterministic: if the old build does not reproduce the loss on the bench, the host test of AC3 is the red/green proof and the bench shows no regression
+- [x] #4 Bench by otgw-bench-tester on .76: app and filesystem via ota_flash.py: the boot count continues (+1 per reboot) and the log keeps its earlier lines including the '[OTA] handover to safeboot' line; .63 unchanged. The heap state at upload start is not deterministic: if the old build does not reproduce the loss on the bench, the host test of AC3 is the red/green proof and the bench shows no regression
 - [x] #5 python evaluate.py --quick shows no new FAIL
 - [x] #6 A failed settings save keeps the snapshot for the next boot, shown by the host test (taken over from TASK-3699 AC3)
 <!-- AC:END -->
@@ -83,4 +87,24 @@ AC3 and AC6, host test test/host/test_fs_ota_rtc_snapshot.py. It now runs the re
 AC5 and related tests on the same tree: evaluate.py --quick 116 passed, 1 warning, 0 failed; run_tests 11 files that read this header, 11 passed, 0 failed, 1 test skipped by itself. The documented run --old-rev 08f42d625 did not compile since T13 was added; a guard repairs that.
 
 NOT verified: AC4, no build and no bench yet. The loss itself was never reproduced on a unit without PSRAM (AC1, waived by Robert, 'Q2: A'); the red/green proof is the host test. Limit that stays: a log larger than the room in the snapshot comes back shortened to its newest whole lines (ADR-246).
+
+2026-12-30 23:37 Claude-dev-2, AC4. Bench on 2.0.2+6f34810, app and filesystem with scripts/ota_flash.py on both units. .76 (no PSRAM): boot count 675 to 677 (two restarts: app and filesystem), then 678 after one more restart. .63: 371 to 373, then 374. The restart log kept its 15 earlier lines on both units and the line '[OTA] handover to safeboot' is in it. The memory copy ran (2176 B on .76, 2072 B on .63) and no 'not kept: low heap' line came, so the bench shows no regression; it did not run the repaired low-heap path. As this criterion allows, the red/green proof of that path is the host test of AC3.
+The release build 2.0.2+0e8b78d has the same update code (OTGW-ModUpdateServer-esp32.h is identical). Its app and filesystem went on both units too: boot count .63 374 to 376, .76 682 to 684. The lines of the restart log were not compared again on that build. After it a soak of 75 minutes: 299 of 299 samples good per unit, no restart.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A filesystem update no longer loses the restart counter and the restart log when the unit is short of memory. _restoreRuntimeFiles() fills a missing or empty reboot_count.txt and reboot_log.txt from the RTC snapshot before that snapshot is wiped. Released in v2.0.2 (tag on 0e8b78d0b).
+
+AC1, waived:
+Waiver AC1 (Robert, interactive 16:28): "Q2: A" for "option A on the corrected ground: no capture of a unit without PSRAM is required, the proof is the host test of AC3 and the bench of AC4"
+Date of the answer: 2026-12-30, recorded in the notes by the coordinator. Risk that stays: the loss was never reproduced on a real unit without PSRAM. Follow-up task: none.
+AC2: one helper, fsOtaRtcRestoreSlots(), used by the boot path and by the update path.
+AC3 and AC6: test/host/test_fs_ota_rtc_snapshot.py runs the real code. Old code: T15, T17 and T19 fail. With the fix: 20 runtime and 8 static cases pass; 13 deliberate mistakes are each found.
+AC4: bench on 2.0.2+6f34810, .76 and .63: counter continues, 15 of 15 earlier log lines kept, handover line present. On the release build 0e8b78d the counter continued again.
+AC5: evaluate.py --quick 116 passed, 0 failed.
+
+Not verified: the low-heap path on a unit. A log larger than the room in the snapshot comes back shortened to its newest whole lines (ADR-246).
+Evidence: OTGW-field-data/_builds/2.0.2+6f34810.md and 2.0.2+0e8b78d.md, bench-202-final-2.0.2/.
+<!-- SECTION:FINAL_SUMMARY:END -->

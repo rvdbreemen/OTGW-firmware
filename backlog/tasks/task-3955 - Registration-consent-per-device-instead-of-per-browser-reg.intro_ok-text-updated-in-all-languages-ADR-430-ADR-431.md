@@ -3,15 +3,15 @@ id: TASK-3955
 title: >-
   Registration consent per device instead of per browser; reg.intro_ok text
   updated in all languages (ADR-430, ADR-431)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-30T13:25:00Z'
-updated_date: '2026-12-30T18:57:34Z'
+updated_date: '2026-12-30T22:49:10Z'
 field_updated_at:
-  status: '2026-12-30T16:56:33.118Z'
+  status: '2026-12-30T22:39:36.459Z'
   assignee: '2026-12-30T16:56:33.119Z'
-  content: '2026-12-30T18:57:34.421Z'
+  content: '2026-12-30T22:49:10.802Z'
 labels:
   - registration
   - webui
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-30T16:56:33Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T22:39:36Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -35,11 +39,11 @@ Robert accepted ADR-430 and ADR-431 with conditions (DM 1587821360363872328 and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The registration dialog is offered (once per browser session) on that device until the user explicitly chooses green or grey; no click (closing or leaving it) sends nothing and stores nothing.
-- [ ] #2 Only after a click on green ('Akkoord met registratie') is the registration sent; grey ('Nee, geen registratie voor statistieken') stores the opt-out and sends nothing.
-- [ ] #3 The per-device answer is kept in NVS (statisticsasked); no new setting and no C++ change unless that field is missing; every firmware upgrade reads that device answer.
-- [ ] #4 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
-- [ ] #5 The registration step of the setup wizard has the same two buttons as the dialog (green: agree, grey: no), no switch, and nothing chosen beforehand. Without a press nothing is stored or sent, and the dialog comes later. A test shows red on the code of today and green after the change.
+- [x] #1 The registration dialog is offered (once per browser session) on that device until the user explicitly chooses green or grey; no click (closing or leaving it) sends nothing and stores nothing.
+- [x] #2 Only after a click on green ('Akkoord met registratie') is the registration sent; grey ('Nee, geen registratie voor statistieken') stores the opt-out and sends nothing.
+- [x] #3 The per-device answer is kept in NVS (statisticsasked); no new setting and no C++ change unless that field is missing; every firmware upgrade reads that device answer.
+- [x] #4 reg.intro_ok is accurate after TASK-3941 and is updated in all language packs (remote packs; no image growth).
+- [x] #5 The registration step of the setup wizard has the same two buttons as the dialog (green: agree, grey: no), no switch, and nothing chosen beforehand. Without a press nothing is stored or sent, and the dialog comes later. A test shows red on the code of today and green after the change.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -92,4 +96,26 @@ Robert approved interactively (15:25, his words: '4. Akkoord op teksten 1 + 2') 
 - One fake gateway in registration-answer-3955.test.mjs still followed the old rule (statistics true when never asked). It now follows the firmware: true only after a stored yes.
 - For AC5: the new dialog and wizard tests fail on the page of before this task (28 of 43) and pass on this one.
 - Not verified: a real unit, a gateway that really carries an answer from before 2.0.2, a screen reader. The ACs stay open for the bench.
+
+2026-12-30 23:39 Claude-dev-2: the criteria, with the evidence of Claude-webui (raw logs read by Claude-dev-2) and of the bench. Released in v2.0.2 (0e8b78d0b).
+
+What was tested where. The bench ran on 2.0.2+6f34810, not again on the release build 0e8b78d. Between the two the page and restAPI.ino are the same; settingStuff.ino got the one-time reset of the heating curve slope (TASK-3984), which was tested on the units with 0e8b78d. The page tests ran on 52f576367 with one line of the fake gateway changed (committed as 2d4bfb2cd); since then v2.js got one label of another task. They were not run again on the release commit.
+
+Page tests: 322 of 322 pass, 0 skipped. The new test files on the page of before this task: 28 of 43 fail. They use the real page in Chrome with a fake gateway and a fake registration server.
+
+AC1: bench .76: the dialog opens by itself, closing it stores nothing and sends nothing (statistics and statisticsasked stay false, 0 requests to the registration server). Test U1, three kinds of gateway: also after closing, a reload and an upgrade.
+AC2: bench .76: grey stores no and sends nothing. Test U2: nothing before the click on green, after it yes is stored and one report goes out. Test U3: grey, also after an upgrade. Two other ways to register are there on purpose: switching registration on in Settings (test U5) and remote telemetry on (ADR-429).
+AC3: the answer is in NVS and no setting was added. There is a small C++ change: a second NVS key, because the field that existed cannot tell an answer from before 2.0.2 from a new one (Robert, 2026-12-30 15:41, option A). Bench: the answer stays after a restart (.63) and after the upgrade from 6f34810 to 0e8b78d (.63 and .76). An answer changed by beta.11 is asked again (.76).
+AC4: the key is now reg.intro_agree. All 21 language packs have it and none has reg.intro_ok, checked on 0e8b78d by Claude-webui and Claude-dev-2; English is in v2.js. The packs are remote and not in the image.
+AC5: tests W1 and W10 in registration-ui-3835.test.mjs fail on the old page and pass on the new one: two buttons, nothing chosen, no answer stores and sends nothing.
+
+NOT verified: a click on green on a real gateway with a report that arrives at the real server; the wizard step on a real gateway; an upgrade from 2.0.1 itself with an old answer (beta.11 stood in for it); a screen reader; the 20 languages other than English and Dutch by a native speaker.
+In Review until the first registration of a gateway on 2.0.2 has been seen on the server: that proves the click on green.
+Logs: OTGW-field-data/bench-202-final-2.0.2/webui-tests-3955 (final.log, red55.log), unit-63, unit-76, unit-76-d.
+
+2026-12-30 23:48 Claude-dashboard-builder: looked at the registration server at 22:47Z, reading only (counts and versions).
+- There are 2 registrations with version 2.0.2, from 2 gateways, received 21:24Z and 21:25Z. Both gateways had registered before with an older version. A third gateway registered with 2.0.2-beta.7 at 21:24Z.
+- This proves that a report from 2.0.2 arrives at the real server and is stored.
+- It does NOT prove the click on green, and it corrects the line above that says it would. A stored row does not say how the report was sent (green, Settings, or remote telemetry on) nor whose gateway it is.
+- Still open for the click on green: a click on a known gateway, with its time noted, matched to a row on the server. The task stays In Review (OMP-Coordinator, 22:48Z).
 <!-- SECTION:NOTES:END -->

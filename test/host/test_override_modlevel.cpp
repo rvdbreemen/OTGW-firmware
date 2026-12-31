@@ -3,8 +3,10 @@
 // The MaxRelModLevelSetting/override topic through the REAL print_f88(), recordOTOverride() and
 // publishActiveOverrides(), sliced by test_override_modlevel.py. Frames are filled in the way
 // processOT() leaves them after its one-frame delay: the T of a (T,R) pair carries
-// bGatewaySubstituted, the B of a (B,A) pair carries it too, and the A carries bAnswerOverride.
+// bGatewaySubstituted, the B of a (B,A) pair carries it too, and the A carries bAnswerOverride. The mark of TASK-3981 (a value
+// of the gateway) is set by hand here; test_ot_override_mark_3981.py runs the real processOT() that decides it.
 #include "dhw_host_shim.h"
+#include "../../src/OTGW-firmware/OToverrideMark.h"
 
 #define HAS_DIRECT_OT 1
 
@@ -52,13 +54,18 @@ static void fresh() {
 
 // One frame reaching print_f88(); the flags are the ones processOT() sets for the pairing.
 static void frame(const OTlookup_t& lk, OTGW_response_type src, OTLibMessageType type, float value,
-                  bool gatewaySubstituted, bool answerOverride, float& state_field) {
+                  bool gatewaySubstituted, bool answerOverride, float& state_field, uint8_t mark = OT_MARK_NONE) {
   OpenthermData_t d{};
   d.type = (byte)type; d.masterslave = (type & 0x4) ? 1 : 0; d.id = lk.id;
   d.f88(value);
   d.rsptype = (byte)src;
   d.bGatewaySubstituted = gatewaySubstituted ? 1 : 0;
   d.bAnswerOverride = answerOverride ? 1 : 0;
+#if HAS_OVERRIDE_MARK
+  d.overrideMark = mark;
+#else
+  (void)mark;
+#endif
   d.time = (time_t)g_ms;
   OTdata = d;
   OTlookupitem = lk;
@@ -80,7 +87,7 @@ static void caseO1() {
   fresh();
   float& f = OTcurrentSystemState.MaxRelModLevelSetting;
   frame(kMM, OTGW_THERMOSTAT,        OT_WRITE_DATA, 0.0f,   true,  false, f);
-  frame(kMM, OTGW_REQUEST_BOILER,    OT_WRITE_DATA, 100.0f, false, false, f);
+  frame(kMM, OTGW_REQUEST_BOILER,    OT_WRITE_DATA, 100.0f, false, false, f, OT_MARK_REQUEST);
   frame(kMM, OTGW_BOILER,            OT_WRITE_ACK,  0.0f,   true,  false, f);
   frame(kMM, OTGW_ANSWER_THERMOSTAT, OT_WRITE_ACK,  0.0f,   false, true,  f);
   const std::string got = published(kMMTopic);
@@ -102,20 +109,20 @@ static void caseO3() {
   // Control: the headline ADR-118 case. An answer-override Read-Ack for Toutside is the injected value.
   fresh();
   float& f = OTcurrentSystemState.Toutside;
-  frame(kOut, OTGW_ANSWER_THERMOSTAT, OT_READ_ACK, 20.5f, false, true, f);
+  frame(kOut, OTGW_ANSWER_THERMOSTAT, OT_READ_ACK, 20.5f, false, true, f, OT_MARK_ANSWER);
   const std::string got = published("Toutside/override");
   std::snprintf(g_got, sizeof g_got, "Toutside/override = %s", got.c_str());
   verdict("O3", "control: answer-override Read-Ack for Toutside still publishes 20.50", got == "20.50", g_got);
 }
 
 static void caseO4() {
-  // Control: a substituted T with no R after it still records the thermostat's value, as before.
+  // ADR-438: the list holds what the gateway put in. The value of the thermostat that was replaced is never stored.
   fresh();
   float& f = OTcurrentSystemState.MaxRelModLevelSetting;
   frame(kMM, OTGW_THERMOSTAT, OT_WRITE_DATA, 50.0f, true, false, f);
   const std::string got = published(kMMTopic);
   std::snprintf(g_got, sizeof g_got, "%s = %s", kMMTopic, got.c_str());
-  verdict("O4", "control: a substituted T alone still records its value (50.00)", got == "50.00", g_got);
+  verdict("O4", "a substituted T alone records nothing (ADR-438)", got == "(not published)", g_got);
 }
 
 int main() {

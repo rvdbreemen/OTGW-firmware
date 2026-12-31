@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-438"
 ---
 # ADR-118: Surface gateway overrides as distinct override state
 

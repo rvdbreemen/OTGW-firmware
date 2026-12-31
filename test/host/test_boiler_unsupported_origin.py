@@ -87,6 +87,9 @@ CORE_SLICES = [
 ] + [(CORE, a, None) for a in RESERVED_ID_ANCHORS] + [
     (CORE, r"^static bool isStatusMsgId\(byte id\)", r"^static bool isStatusMsgId\(byte id\)", True),   # TASK-3879
     (CORE, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)", None),
+    # TASK-3981: the mark of a value of the gateway, set by processOT(); optional, an older revision has none.
+    (CORE, r"^static bool otLineShowsOverride\(\)", None, True),
+    (CORE, r"^static OtMarkExchange otMarkExchange;", r"^static OtMarkExchange otMarkExchange;", True),
     # TASK-2901 added the idealMs argument; the anchor takes both signatures (an OLD revision has two arguments).
     (CORE, r"^static void dispatchOTGWInputLine\(const char\* buf, size_t len(, uint32_t idealMs)?\)", None),
     (CORE, r"^bool isvalidotmsg\(const char \*buf, int len\)", None),

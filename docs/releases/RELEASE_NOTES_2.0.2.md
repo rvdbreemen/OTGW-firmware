@@ -2,7 +2,9 @@
 
 **OTGW-firmware v2.0.2** is a patch release on top of v2.0.1 (ESP32-S3 only): the rest of the EU web UI languages, fixes and small improvements. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
-**Heating curve slope reset on the first start of 2.0.2.** On the first start of 2.0.2 the heating curve slope goes back to 2.0 (the default) once, for everyone, also when you set it yourself and also when the self-tune is off. Write your own slope down before the update and set it again after it. With the self-tune off nothing corrects the slope for you. The 50 C limit still applies. A settings.ini from before 2.0.2 that you put back later is reset again.
+**Heating curve slope reset on the first start of 2.0.2.** On the first start of 2.0.2 the heating curve slope goes back to 2.0 (the default) once, for everyone, also when you set it yourself and also when the self-tune is off. Write your own slope down before the update and set it again after it. With the self-tune off nothing corrects the slope for you. If the heating system is set to underfloor, its 50 C limit still applies. A settings.ini from before 2.0.2 that you put back later is reset again.
+
+After the reset the water can be warmer than needed, because SAT keeps the integral that it built up with the old slope. It is cleared when the target temperature changes, or with the MQTT command sat/reset_integral.
 
 Fixes and improvements:
 - Web UI: the remaining EU language packs (sv, fi, cs, sk, sl, hr, hu, ro, bg, et, lv, lt, mt, ga) and es, pt, da are available as remote packs from GitHub Pages; nl, de and el move to GitHub Pages too (TASK-3933, TASK-3934, TASK-3969).
@@ -37,6 +39,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - Known limit (follow-up TASK-3979, after 2.0.2): after a frost-guard band pause with option A the next control tick restores the asked setpoint; if the thermostat stops sending MsgID 1 exactly then, the boiler can stay at 10 degrees.
 - TASK-3385: the bench on .76 and .63 confirms the handover and that the old log lines are kept (15/15, RTC snapshot); the low-heap path itself was not reproduced (the memory path ran, no low-heap line).
 - TASK-3799: the text of a crash on the USB port was not tested with this build; ESP-IDF error lines still appear.
+- TASK-3955 and TASK-3385 were tested on a unit with build 6f34810; the heating-curve reset and the flash-script fix were added after that, and the full 75-minute soak ran on 0e8b78d. Not proven on a unit: the USB migration, deleting the two sat_tune files (the host test covers the reset), the reset line in a telnet capture, and the low-heap path of TASK-3385.
 - Of our selection of 212 SAT, OpenTherm and settings test files, 63 were run on the TASK-3945/3948 change before the release build was made. The others were not part of that check. 19 of the 63 also ran with TASK-3948 included.
 
 
