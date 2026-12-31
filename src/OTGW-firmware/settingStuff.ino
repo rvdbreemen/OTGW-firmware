@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.3-beta.6
+**  Version  : v2.0.3-beta.7
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1450,7 +1450,9 @@ void updateSetting(const char *field, const char *newValue)
     bool wasEnabled = settings.sat.bEnabled;
     // TASK-3900: before bEnabled, because the control loop runs on another task and may send at once
     if (!wasEnabled && EVALBOOLEAN(newValue) && state.bSetupComplete) satPushHoldAtSwitchOn();
+    if (!wasEnabled && state.bSetupComplete && EVALBOOLEAN(newValue)) satConfirmStartPeriod();   // ADR-439: before bEnabled too
     settings.sat.bEnabled = EVALBOOLEAN(newValue);
+    if (!wasEnabled && settings.sat.bEnabled && !g_loadingSettingsFile) settings.sat.iStopReason = 0;   // ADR-439: a switch-on ends the stop
     if (wasEnabled != settings.sat.bEnabled) satClimateBridgeForce();   // TASK-1979 / ADR-248: the HA card's target and temperature topics change meaning
     // TASK-1345: a user switch-off also ends and blocks an MQTT-loss takeover, even when the setting was already off
     if (!settings.sat.bEnabled && state.bSetupComplete) state.sat.bFallbackSuppressed = true;
@@ -1565,6 +1567,8 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATfireplace")) == 0)     settings.sat.bFireplaceMode = EVALBOOLEAN(newValue);  // TASK-1374
   else if (strcasecmp_P(field, PSTR("SATmqttfallback")) == 0)  settings.sat.bMqttFallback = EVALBOOLEAN(newValue);  // TASK-1345
   else if (strcasecmp_P(field, PSTR("SATconfirmtimeout")) == 0) {   // ADR-439
+    const uint8_t before = settings.sat.iConfirmTimeoutMin;
+    if (before == 0 && state.bSetupComplete) satConfirmStartPeriod();   // first: the loop task may decide at once
     settings.sat.iConfirmTimeoutMin = satConfirmClampMinutes(atol(newValue));
     if (settings.sat.iConfirmTimeoutMin == 0) settings.sat.iStopReason = 0;   // else the block of SATmqttfallback comes back with the next timeout
   }

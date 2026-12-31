@@ -99,7 +99,7 @@ static bool _sat_bootOutsideLogged = false;
 enum SATPreset : uint8_t { SAT_PRESET_NONE = 0, SAT_PRESET_AWAY, SAT_PRESET_ECO, SAT_PRESET_COMFORT, SAT_PRESET_SLEEP,
                            SAT_PRESET_ACTIVITY, SAT_PRESET_HOME };   // the order of SATtypes.h
 static const float SAT_TARGET_CHANGE_MIN_C = 0.0495f;               // SATtypes.h
-struct SatSettings { bool bEnabled=false, bFollowThermostat=false, bPushSetpoint=false, bEnabledOnce=false; float fTargetTemp=21.0f;
+struct SatSettings { bool bEnabled=false, bFollowThermostat=false, bPushSetpoint=false, bEnabledOnce=false; float fTargetTemp=21.0f; uint8_t iStopReason=0;
                      float fPresetComfort=22.5f, fPresetEco=18.5f, fPresetAway=15.5f, fPresetSleep=17.5f, fPresetActivity=14.5f, fPresetHome=24.5f; };
 struct Settings { SatSettings sat; };
 struct MqttState { bool bConnected=false; };
@@ -127,6 +127,7 @@ static bool g_sawSatFollowKey = false;
 static bool g_loadingSettingsFile = false;
 static void satClimateBridgeForce() {}
 static void satPushHoldAtSwitchOn() { state.sat.bFollowAdoptPending = true; }   // TASK-3900: this part of the real one; the setter decides it anew at its end
+static void satConfirmStartPeriod() {}   // ADR-439: the confirmation timeout is off here
 static void satDisable() {}
 static void satClearSafetyTrip() {}
 static void satResetControlState() {}

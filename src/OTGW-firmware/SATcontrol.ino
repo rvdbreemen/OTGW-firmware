@@ -4554,6 +4554,27 @@ bool satConfirmReceived()
   return true;
 }
 
+// A new full period, for a real switch-on and for a timeout that leaves 0. Call it before the setting changes: the loop task may decide at once.
+void satConfirmStartPeriod()
+{
+  _sat_confirm.startMs = millis();
+  _sat_confirm.confirmedMs = 0;   // an old one can look fresh again after the wrap of the clock
+}
+
+// After a stop SATmqttfallback may not start SAT again, or a dead broker would first stop SAT and then start it. Ends at a switch-on and with timeout 0.
+static bool satConfirmBlocksTakeover() { return settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0; }
+
+// Loop task, once per pass while SAT is on. When the period is over SAT is switched off the way the user does it (satDisable() hands back).
+// True: SAT is off now, the pass must end here, or it goes on to send for a SAT that is off.
+static bool satConfirmStep()
+{
+  if (satConfirmDecide(settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, false, _sat_confirm, millis).state != SAT_CONFIRM_EXPIRED) return false;
+  settings.sat.iStopReason = 1;   // first, so that it is saved together with the switch-off
+  updateSetting("SATenabled", "0");
+  satNarratef_P(PSTR("Switched off: no confirmation of the outside controller for %u minutes"), (unsigned)settings.sat.iConfirmTimeoutMin);
+  return true;
+}
+
 void satHandleEnabled(const char* value)
 {
   if (!value || !*value) return;
@@ -9175,7 +9196,7 @@ bool satMqttFallbackStep()
                         (millis() - state.mqtt.iLastConnectedMs > 300000UL); // 5 min MQTT loss
   // iLastConnectedMs == 0 means never connected (fresh boot or MQTT not configured): not a loss.
   if (state.mqtt.bConnected) state.sat.bFallbackSuppressed = false;   // a user switch-off holds for the rest of the outage only
-  if (settings.sat.bMqttFallback && !settings.sat.bEnabled && !state.sat.bFallbackActive &&
+  if (settings.sat.bMqttFallback && !settings.sat.bEnabled && !state.sat.bFallbackActive && !satConfirmBlocksTakeover() &&
       !state.sat.bFallbackSuppressed && mqttLost) {
     state.sat.bFallbackActive = true;
     state.sat.eFallbackReason = SAT_FB_MQTT_LOST;
@@ -9503,6 +9524,8 @@ static void satControlLoopRun()
     _sat_flameOffSeen = false;             // TASK-1942: a flame already burning when SAT comes back is no CH start
     return;
   }
+
+  if (satConfirmStep()) return;            // ADR-439: before the return of a safety trip, the period runs on during a trip
 
   // TASK-1339: topics the outbox gate skipped go out between control ticks. Publish only
   // (satPublishMQTT() sends nothing to the boiler), so it sits before the trip and OT-loss

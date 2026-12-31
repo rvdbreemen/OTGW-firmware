@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.3-beta.6
+**  Version  : v2.0.3-beta.7
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -687,9 +687,14 @@ static void _satTargetTempCmd(const char* v)     { satHandleTargetTemp(v); }
 // TASK-1979 / ADR-248: the HA thermostat card's target. While SAT owns the control setpoint (ADR-179) the value is
 // SAT's target (satHandleTargetTemp also selects a matching preset); otherwise it is today's TT= command. The card
 // sends a bare number, so the payload is validated here before TT= is built.
+static bool _mqttMsgRetained = false;   // the message being handled is retained (set in the MQTT callback, before the dispatch)
 static void _satClimateTargetCmd(const char* v) {
   if (!v || !*v) return;
   if (satOwnsControlSetpoint()) { satHandleTargetTemp(v); return; }
+  if (_mqttMsgRetained && settings.sat.iConfirmTimeoutMin != 0) {   // ADR-439: an old target of a dead controller is not for the thermostat
+    satNarrate_P(PSTR("Target for the thermostat refused: a retained message does not count while the confirmation timeout is on"));
+    return;
+  }
   char* endp = nullptr;
   const float t = strtof(v, &endp);
   if (endp == v || *endp != '\0' || !isfinite(t)) {
@@ -706,7 +711,16 @@ static void _satClimateTargetCmd(const char* v) {
     DebugTf(PSTR("MQTT sat/climate_target [%s] dropped (refused or queue full)\r\n"), cmd);
   }
 }
-static bool _mqttMsgRetained = false;   // the message being handled is retained (set in the MQTT callback, before the dispatch)
+// ADR-439: with a confirmation timeout a retained message is no new act. It comes back at each reconnect, also when the controller is dead. Not in
+// satHandleEnabled(): REST uses that too, and _mqttMsgRetained keeps the mark of the last MQTT message.
+static void _satEnabledCmd(const char* v)
+{
+  if (_mqttMsgRetained && settings.sat.iConfirmTimeoutMin != 0 && v && EVALBOOLEAN(v)) {
+    satNarrate_P(PSTR("Switch-on refused: a retained message does not count while the confirmation timeout is on"));
+    return;
+  }
+  satHandleEnabled(v);
+}
 static void _satExtTempCmd(const char* v)        { satHandleExternalTemp(v, _mqttMsgRetained); }
 // ADR-439: the outside controller still decides. A retained message comes back at each reconnect, also when the controller is dead.
 static void _satConfirmCmd(const char* v)
@@ -782,7 +796,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   // switches, so it survives a reboot; that branch also clears a running boost on disable (TASK-1459).
   { "pv_surplus_w",           nullptr,                _satPvSurplusCmd },
   { "pv_boost_enabled",       "SATpvboostenabled",    nullptr },
-  { "enabled",                nullptr,                satHandleEnabled },
+  { "enabled",                nullptr,                _satEnabledCmd },   // ADR-439
   { "control_mode",           nullptr,                satHandleControlMode },
   { "preset",                 nullptr,                satHandlePreset },
   { "heating_mode",           nullptr,                satHandleHeatingMode },

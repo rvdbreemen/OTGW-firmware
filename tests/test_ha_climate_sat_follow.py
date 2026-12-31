@@ -244,6 +244,9 @@ class T2ClimateTargetCommand(unittest.TestCase):
         code = COMMON + r"""
 enum class CmdQueueResult : uint8_t { Queued, Replaced, Sent, Dropped };
 static bool g_satOwns = false;
+static bool _mqttMsgRetained = false;   // ADR-439: retained messages are in test_sat_confirm_receive_3986.py
+static struct { struct { uint8_t iConfirmTimeoutMin = 0; } sat; } settings;
+static void satNarrate_P(const char*) {}
 static bool satOwnsControlSetpoint() { return g_satOwns; }
 static bool satHandleTargetTemp(const char* v) { g_out.push_back(std::string("sat_target:") + v); return true; }
 static CmdQueueResult addCommandToQueue(const char* c, int n, const bool = false, const int16_t = 1000, const bool = false) {

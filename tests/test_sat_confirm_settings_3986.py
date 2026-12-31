@@ -26,6 +26,7 @@ CPP = r"""
 #include <string>
 @@TYPES@@
 #include "SATconfirm.h"
+static void satConfirmStartPeriod() {}   // STUB: tests/test_sat_confirm_stop_3986.py
 struct File {};
 static std::string g_file;
 static void writeJsonIntKV(File&, const __FlashStringHelper* key, long v) { g_file += std::string(reinterpret_cast<const char*>(key)) + "=" + std::to_string(v) + "\n"; }
