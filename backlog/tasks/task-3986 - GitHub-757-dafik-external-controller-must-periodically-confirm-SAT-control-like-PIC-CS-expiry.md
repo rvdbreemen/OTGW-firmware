@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T15:10:00Z'
+updated_date: '2026-12-31T15:24:00Z'
 labels:
   - sat
 dependencies: []
@@ -101,4 +101,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 13:47 architect review steps 2-5: AGREED with 1 repair point (timer period after long SAT on; dev-2 fixes); ACs 2,4,8,9,10 still open until tests; lane/claude-3986-code and lane/claude-3023 conflict on merge (restAPI.ino, MQTTstuff.ino) -> resolve later, nothing to land before 2.0.3.
 
 2026-12-31 15:09 Claude-dev-2: step 6 + architect repair on lane/claude-3986-code (local): 8eafd5d85 repair 49.7 days (beta.8), f23ff846f step 6 (beta.9). Host tests: confirm 14, wait 15, stop 16, receive 16, settings 9; AC2: setting 0 gives the same commands/MQTT as before step 1 (4 runs). AC 4/8/9/10 now have a test; AC9 is a continuous run. 13 existing test files green; evaluate 127 checks 0 failed; adr-judge 0. Still running 17 existing test files; no build/unit yet. Question to architect: read step 6 diff; satRestartStep() boiler fault during the wait goes to the fault stop then a new hand-back. Step 7 choice: sat/stop_reason on MQTT gets 'none' when no reason (empty retained clears the topic); REST stays empty. Step 7 (status/MQTT/HA sensor) and step 8 (web page/manual/21 packs) next. Nothing to land before 2.0.3.
+
+2026-12-31 15:24 noted: 'none' on MQTT stop_reason and REST stays empty agreed; architect reviews step 6; 17 existing test files still running; AC evidence (tests only) for 2,4,8,9,10; nothing to land before 2.0.3.
 <!-- SECTION:NOTES:END -->
