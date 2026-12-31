@@ -142,6 +142,11 @@ LOG = re.compile(r"^LOG \S+ (.{18}) ([TBRAE][0-9A-F]{8}) +(\d+) \S+ +(.) (.*)$")
 OUTSIDE, SENSOR = ("G:00", "D:O"), ("G:07", "D:O")      # no sensor on the PIC, and an outside sensor on GPIO B
 
 
+def frame(source, kind, msgid, data):       # a frame made by hand, with the parity bit as on the wire
+    word = (kind << 28) | (msgid << 16) | data
+    return "%s%08X" % (source, word | ((bin(word).count("1") & 1) << 31))
+
+
 class OverrideMark(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -187,9 +192,6 @@ class OverrideMark(unittest.TestCase):
         self.assertEqual(m["A500E6400"], (">", "MaxRelModLevelSetting"))
 
     def test_the_other_setpoint_commands(self):         # no recording holds these: frames made by hand; id 71 is a u8 in the low byte
-        def frame(source, kind, msgid, data):           # with the parity bit, as on the wire
-            word = (kind << 28) | (msgid << 16) | data
-            return "%s%08X" % (source, word | ((bin(word).count("1") & 1) << 31))
         for name, msgid, label, asked, value, text in (
                 ("CL=", 7, "CoolingControl", 0x0000, 0x2D00, "45.00"), ("C2=", 8, "TsetCH2", 0x1E00, 0x2D00, "45.00"),
                 ("SW=", 56, "TdhwSet", 0x3C00, 0x3200, "50.00"), ("BS=", 16, "TrSet", 0x1400, 0x1280, "18.50"),
@@ -200,6 +202,17 @@ class OverrideMark(unittest.TestCase):
                 self.assertEqual(m[r][0], "*")
                 self.assertRegex(m[r][1], r"^%s = +%s( |$)" % (label, re.escape(text)))
                 self.assertEqual([f for f, (mark, _) in m.items() if mark == "*"], [r], "only the line with the value of the gateway")
+
+    def test_other_answers_that_replace_the_boiler(self):       # made by hand: the PIC answers itself, and the boiler answered too
+        for name, msgid, kind, boiler, gateway in (
+                ("SR=25", 25, 4, 0x2800, 0x3200), ("SR=25, unknown to the boiler", 25, 7, 0, 0x3200),
+                ("SC=", 20, 4, 0x2A1E, 0x4C0F), ("SC=, unknown to the boiler", 20, 7, 0, 0x4C0F),
+                ("99", 99, 4, 0x0000, 0x0012), ("100, unknown to the boiler", 100, 7, 0, 0x0101)):
+            with self.subTest(name):
+                ask, a, plain = frame("T", 0, msgid, 0), frame("A", 4, msgid, gateway), frame("B", 4, msgid, gateway)
+                want = self.marks(ask, plain)[plain]        # the same data as a normal answer: the log shows its value
+                self.assertGreater(len(want[1].split()), 1, "the plain answer shows no value: %r" % (want,))
+                self.assertEqual(self.marks(ask, frame("B", kind, msgid, boiler), a)[a], ("*", want[1]))
 
     def test_changed_status_flags(self):            # MsgID 0 with CH=: a read as well, and A still returns the thermostat's flags
         m = self.marks("T80000200", "R00000300", "B40000302", "AC0000202")

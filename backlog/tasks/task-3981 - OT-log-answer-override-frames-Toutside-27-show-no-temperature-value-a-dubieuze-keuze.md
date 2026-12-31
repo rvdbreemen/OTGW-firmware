@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-31T06:10:27Z'
+updated_date: '2026-12-31T06:53:18Z'
 field_updated_at:
   status: '2026-12-30T23:27:33.894Z'
   assignee: '2026-12-30T23:27:33.894Z'
-  content: '2026-12-31T06:10:27.962Z'
+  content: '2026-12-31T06:53:18.298Z'
 labels:
   - sat
   - logging
@@ -22,7 +22,7 @@ workflow_history:
   - at: '2026-12-30T23:27:33Z'
     from: To Do
     status: In Progress
-  - at: '2026-12-31T06:10:27Z'
+  - at: '2026-12-31T06:53:18Z'
     checked: {ac: [1, 3]}
 ---
 
@@ -124,11 +124,13 @@ Difference with 2.0.2 to know: while a program holds port 25238 from the start, 
 
 2026-12-31 Evidence for 668b6a48b (2.0.3-beta.3), all lines are in the ledger OTGW-field-data/_builds/2.0.3-beta.3+668b6a4.md.
 
-Host tests: the core series is green, 15 of 15 files (three did not compile at first; the fault was in the tests). The broad series is green, 129 of 129 files, 1736 tests counted of which 4 skipped. tests/test_ot_override_mark_3981.py: 29 tests green on 668b6a48b, 32 failures on 04370065c (the code before this change; each of CL=, C2=, SW=, BS=, RT= and VS= is among them), 1 failure on f2b43c46f (the code before the review, the mixed-up answer to PR=G). evaluate.py --quick: 0 failed. OMP-reviewer: APPROVE on 668b6a48b for the production commit, with three conditions: (1) the static RAM of the production build is measured, and above the limit Robert decides or the image gets smaller; (2) of the 325 extra test files the 109 that read a changed firmware file, also through a helper module, are green before the production commit, and the other 216 before the public release; a failure caused by the code of 2.0.3 is reported at once and stops the release until it is fixed or reverted; (3) this docs commit lands before or with the release.
+Host tests: the core series is green, 15 of 15 files (three did not compile at first; the fault was in the tests). The broad series is green, 129 of 129 files, 1736 tests counted of which 4 skipped. tests/test_ot_override_mark_3981.py: 30 tests green on 668b6a48b, 38 failures on 04370065c (the code before this change; each of CL=, C2=, SW=, BS=, RT=, VS=, SR=, SC=, 99 and 100 is among them), 1 failure on f2b43c46f (the code before the review, the mixed-up answer to PR=G). evaluate.py --quick: 0 failed. OMP-reviewer: APPROVE on 668b6a48b for the production commit, with three conditions: (1) the static RAM of the production build is measured, and above the limit Robert decides or the image gets smaller; (2) of the 325 extra test files the 109 that read a changed firmware file, also through a helper module, are green before the production commit, and the other 216 before the public release; a failure caused by the code of 2.0.3 is reported at once and stops the release until it is fixed or reverted; (3) this docs commit lands before or with the release.
 
 Early test on .63 (Original OTGW with an ESP32-S3 module) with 2.0.3-beta.3+668b6a4, 04:33 to 04:41, no release evidence: 778 log lines without a replay hold no '*'. With a replay of a recording at its real pace 245 of 245 lines are as expected and no other line has a '*'. The Statistics page in a browser shows 57 MaxTSet 31.00, the value of the gateway, and /api/v2/otgw/overrides holds the four values. Files: OTGW-field-data/bench-smoke-203b3/.
 
-Criterion 1, per command, against docs/pic/pic-firmware-6.8-spec.md (table of the messages that the PIC changes). '*' with the value on R: CH= (0), CS= (1), CL= (7), C2= (8), MM= (14), BS= (16), RT= (24), SW= (56), SH= (57), VS= (71). '*' with the value on A: OT= (27, also on R), TT= and TC= (9), SH= on a read (57, also on R). Frames of CL=, C2=, BS=, RT=, SW= and VS= are made by hand after the PIC document, the others come from recordings. Not marked, on purpose (see "Known limits" above): SW= and SH= when only the A holds the value, because the maximum of the PIC itself looks the same; SR= without an answer of the boiler, except for 9 and 27; SC= (20), 99 and 100 without an answer of the boiler. The criterion says "all"; Robert accepted these exceptions for 2.0.3 on 2026-12-31 at 06:49 (Q33, DM 1588074556818595925, text received through OMP-Coordinator). His answer: "A". The question: "TASK-3981 AC1: mag 2.0.3 de bewust niet-gemarkeerde gevallen uitzonderen", "(1) SW=/SH= als de ketel het bericht niet kent en de waarde alleen in het antwoord aan de thermostaat staat; (2) SR= zonder ketelantwoord behalve 9 en 27; (3) SC=, 99 en 100 zonder ketelantwoord? A (advies): deze uitzonderingen zijn goed voor 2.0.3, AC1 gaat op groen. B: eerst een oplossing zoeken, dan schuift 2.0.3." Risk that stays: in those cases the log shows only the name, as in 2.0.2. Follow-up task: none.
+Criterion 1, per command, against docs/pic/pic-firmware-6.8-spec.md (table of the messages that the PIC changes). '*' with the value on R: CH= (0), CS= (1), CL= (7), C2= (8), MM= (14), BS= (16), RT= (24), SW= (56), SH= (57), VS= (71). '*' with the value on A: OT= (27, also on R), TT= and TC= (9), SH= on a read (57, also on R), and with an answer of the boiler also SR=, SC= (20), 99 and 100. Frames of CL=, C2=, BS=, RT=, SW=, VS=, SR=, SC=, 99 and 100 are made by hand after the PIC document, the others come from recordings. Not marked, on purpose: SW= and SH= when only the A holds the value, because the maximum of the PIC itself looks the same; SR= without an answer of the boiler, except for 9 and 27; SC= (20), 99 and 100 without an answer of the boiler. The criterion says "all"; Robert accepted these exceptions for 2.0.3 on 2026-12-31 at 07:01 local time (Q33, DM 1588074556818595925, text received through OMP-Coordinator). His answer: "A". The question: "TASK-3981 AC1: mag 2.0.3 de bewust niet-gemarkeerde gevallen uitzonderen", "(1) SW=/SH= als de ketel het bericht niet kent en de waarde alleen in het antwoord aan de thermostaat staat; (2) SR= zonder ketelantwoord behalve 9 en 27; (3) SC=, 99 en 100 zonder ketelantwoord? A (advies): deze uitzonderingen zijn goed voor 2.0.3, AC1 gaat op groen. B: eerst een oplossing zoeken, dan schuift 2.0.3." That question left out one case, so it was asked as well (Q34): OT= (27) gets no mark while the gateway has not read PR=G and PR=D, for example with a program on port 25238 from the start, and none when the PIC has its own outside sensor. Without the settings an OT= value and a measurement look the same. Robert answered "Q34. A" at 07:29 local time (DM 1588081604188700734); A was: this case may be without a mark in 2.0.3 too, explained in the release notes. Risk that stays: in all these cases the log shows only the name, as in 2.0.2. Follow-up task: none.
+
+MsgID 1, 8, 14 and 16 that the gateway sends in a turn without a question of the thermostat are no exception to criterion 1. The criterion is about the answer to the thermostat; here the gateway sends its own request, nothing is replaced, and the log shows the value with '>'.
 
 Criterion 2: the value is visible on the Statistics page (04370065c, TASK-3976 part 1; test ot-log-override-mark-3976 18 of 18 green and the browser on .63). Claude-webui also ran a Chrome round on an export of 668b6a48b itself, 06:58 to 07:06: 14 test files, 77 tests green, and a new browser test of the log, Statistics and Home with real '*' lines, green on 668b6a48b and red on the page of 2.0.2 (OTGW-field-data/_evidence/task-3976-panel, ronde203.log). The panel, the indicator and the tile are TASK-3976 for 2.0.4, as OMP-Coordinator decided on 2026-12-31 00:24. The criterion names them, so it stays open until TASK-3976 lands.
 
