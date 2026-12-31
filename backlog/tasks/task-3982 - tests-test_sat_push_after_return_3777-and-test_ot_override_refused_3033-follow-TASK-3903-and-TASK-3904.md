@@ -7,17 +7,17 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T15:31:06Z'
-field_updated_at:
-  status: '2026-12-30T23:17:41.821Z'
-  assignee: '2026-12-30T22:43:02.846Z'
-  content: '2026-12-31T15:31:06.940Z'
+updated_date: '2026-12-31T23:59:00Z'
 labels:
   - tests
   - sat
 milestone: 2.0.3
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2026-12-30T23:17:41.821Z'
+  assignee: '2026-12-30T22:43:02.846Z'
+  content: '2026-12-31T15:31:06.940Z'
 workflow_history:
   - at: '2026-12-30T22:43:02Z'
     from: To Do
@@ -27,7 +27,6 @@ workflow_history:
     status: Done
     checked: {ac: [1, 2]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -79,6 +78,8 @@ Result of the last rounds for 2.0.3 (otgw-dev, 2026-12-31, source 23119548f = sr
 Skipped cases of the 87, run apart with local data: test_sat_cs_delivery with 3 timelines, 0 mismatches; test_migrate_settings_upload_guard with 62 saved settings files, 24 of 24; test_sat_hf_clamp_replay_3362 with the field ticks of 9 Dec, 14 of 14; test_refresh_storm with websocket-client, 39 of 39. The skipped case of test_sat_autotune_removed replays a function that is no longer in src/.
 
 One outdated test found: test_sat_curve_selftune DecisionUnchanged (opt-in, OTGW_TUNE_BASE_REV). Red against 2.0.2 (0e8b78d0b) although SATcurveTune.h and SATcontrol.ino have the same git blob in both: its two runs shared SATTUNE_HIST_FILE since TASK-3508 (d07fd98f3), so the second run read the steps of the first (steps=3 against steps=1). Repaired: each run has its own history file. The equal records against 2.0.2 follow from the equal blobs; the run shows that the red came from the shared file. Left as it is: test_sat_curve_selftune.py (the run helper and the exclusion mutants) and test_sat_tuner_convergence.py set only SATTUNE_FILE too; they are green, and their cases share one history file per process.
+
+2026-12-31 23:59 test repair set: 66ddfebe4 on dev (fixture #if _VERSION_PRERELEASE around webForcedCut, [no src] [no-task]); pre-existing compile failure on release trees 2.0.3/2.0.4; reviewer approved.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
