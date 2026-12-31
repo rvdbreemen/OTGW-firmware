@@ -7,22 +7,21 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-30T23:40:54Z'
-field_updated_at:
-  status: '2026-12-30T23:40:54.542Z'
-  assignee: '2026-12-30T23:40:54.542Z'
-  content: '2026-12-30T23:40:54.542Z'
+updated_date: '2026-12-31T00:46:00Z'
 labels:
   - dashboard
   - tooling
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:40:54.542Z'
+  assignee: '2026-12-30T23:40:54.542Z'
+  content: '2026-12-30T23:40:54.542Z'
 workflow_history:
   - at: '2026-12-30T23:40:54Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -48,4 +47,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 - AC1 is met only for the first round (9dff48d is on origin/master). Both ACs stay open for the second round.
 - Not run yet: the six Chrome modules, test_daily_field_report and 9 mutants. OMP-reviewer approves if these are green.
 - Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
+
+2026-12-31 00:45 review requested at OMP-reviewer (027c5ec). No landing/deploy yet.
 <!-- SECTION:NOTES:END -->

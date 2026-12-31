@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31 00:17'
-updated_date: '2026-12-31T00:18:00Z'
+updated_date: '2026-12-31T00:47:00Z'
 labels:
   - ux
 dependencies: []
@@ -31,4 +31,6 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 00:18 Claude-dashboard-builder asks for the task number: it is TASK-3990 (already assigned). AC proposal: all IDs and values fully in the card at 1280 (two columns), 736, 480 and 360 px, no sideways scroll; the card is no taller than its content; test red before / green after, screenshots before/after in _comms/ux/. Own lane on 498882e.
+
+2026-12-31 00:45 review requested at OMP-reviewer; Q31 to Robert for TASK-3990 in the same dashboard release. No landing/deploy yet.
 <!-- SECTION:NOTES:END -->

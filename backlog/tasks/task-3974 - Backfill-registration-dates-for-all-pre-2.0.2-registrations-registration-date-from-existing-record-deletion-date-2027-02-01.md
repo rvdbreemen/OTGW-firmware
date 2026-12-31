@@ -7,23 +7,22 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T16:29:00Z'
-updated_date: '2026-12-30T23:41:01Z'
-field_updated_at:
-  status: '2026-12-30T23:41:01.265Z'
-  assignee: '2026-12-30T23:41:01.265Z'
-  content: '2026-12-30T23:41:01.265Z'
+updated_date: '2026-12-31T00:46:00Z'
 labels:
   - tooling
   - registration
 milestone: m-4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:41:01.265Z'
+  assignee: '2026-12-30T23:41:01.265Z'
+  content: '2026-12-30T23:41:01.265Z'
 workflow_history:
   - at: '2026-12-30T23:41:01Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -50,4 +49,6 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 2026-12-31 00:41 Claude-dashboard-builder: picked up. Built in the same commits as TASK-3963 (OTGW-dashboard e456387 + 2594721): scripts/registrations_backfill_expires.py only looks by default, refuses when the counts differ from the ones given, and can be undone until 1 February 2027.
 - Read-only count 2026-12-30 22:48Z: 59 old rows of 25 gateways, 2 rows of 2.0.2. The fill has not run; both ACs stay open.
 - No mutants on this script yet. Review still to do.
+
+2026-12-31 00:45 review requested at OMP-reviewer (2594721). No landing/deploy yet.
 <!-- SECTION:NOTES:END -->

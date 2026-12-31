@@ -5,11 +5,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T19:29:00Z'
-updated_date: '2026-12-30T23:41:04Z'
-field_updated_at:
-  status: '2026-12-30T23:41:04.845Z'
-  assignee: '2026-12-30T23:41:04.845Z'
-  content: '2026-12-30T23:41:04.845Z'
+updated_date: '2026-12-31T00:46:00Z'
 labels:
   - dashboard
   - webui
@@ -19,12 +15,15 @@ dependencies: []
 references:
   - TASK-3957
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:41:04.845Z'
+  assignee: '2026-12-30T23:41:04.845Z'
+  content: '2026-12-30T23:41:04.845Z'
 workflow_history:
   - at: '2026-12-30T23:41:04Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -49,4 +48,6 @@ Robert's request 2026-12-30 (screenshot fleet map): the map view in the dashboar
 - Written: 12 tests and 10 mutants. Only the light checks ran: node --test tests/test_mapzoom.js 7 of 7.
 - Not run yet: all Chrome tests and mutants. No screenshots yet. All ACs stay open.
 - Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
+
+2026-12-31 00:45 review requested at OMP-reviewer (e456387, after a repeat). No landing/deploy yet.
 <!-- SECTION:NOTES:END -->
