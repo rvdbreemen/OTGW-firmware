@@ -3,26 +3,25 @@ id: TASK-3948
 title: >-
   SAT curve self-tune: no-demand setback ticks must not count as too warm
   (Sergeant D option A)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T12:12:00Z'
-updated_date: '2026-12-30T19:25:37Z'
-field_updated_at:
-  status: '2026-12-30T19:15:36.297Z'
-  assignee: '2026-12-30T19:15:36.297Z'
-  content: '2026-12-30T19:25:37.834Z'
+updated_date: '2026-12-31T00:31:00Z'
 labels:
   - sat
   - sat-tune
 milestone: m-4
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2026-12-30T19:15:36.297Z'
+  assignee: '2026-12-30T19:15:36.297Z'
+  content: '2026-12-30T19:25:37.834Z'
 workflow_history:
   - at: '2026-12-30T19:23:18Z'
     checked: {ac: [1, 2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -35,7 +34,7 @@ Sergeant D chose A on question Q-SELFTUNESETBACK1 (answer 2026-12-30 09:28:57 UT
 - [x] #2 Host test red on the old code and green on the fix (tests/test_sat_curve_selftune.py or a new test: night setback hours do not lead to a downward step).
 - [x] #3 Cites Sergeant D's entries 714 and 718 with question ids Q-SELFTUNESETBACK1 and Q-SELFTUNESETBACK4 (limit 0.3 C).
 - [x] #4 Tests and evaluate.py --quick are green.
-- [ ] #5 Bench on an Original OTGW (.63) with the new rule (short bench).
+- [x] #5 Bench on an Original OTGW (.63) with the new rule (short bench).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -79,4 +78,12 @@ evaluate.py --quick: exit 0, 125 checks, 0 failed, 1 warning.
 Open: AC5, the bench on an Original OTGW. Not measured: a real house. Known price, in ADR-434: with free heat a curve that starts far too steep can stay too steep. The task stays In Progress.
 
 2026-12-30 Claude-webui (note only, the task stays with Claude-dev): the page shows the reason no_demand as "room above target, no heat demand" (tools.sat_tune_r_no_demand), in English and the 21 language packs, with the texts of Claude-ux-designer. sat-tune-progress.test.mjs has no_demand in its list; it fails on the v2.js without the label and passes with it. Light page and language tests pass. Not verified: on a unit. The packs come from GitHub Pages, so the label must be in the packs that go there.
+
+2026-12-31 00:30 AC5 PASS on .63 (2.0.2+0e8b78d, simulation; OMP-bench-tester): tune_hour 120, satpwmswitchmargin temporarily 0.5, target room+0.5 -> SATMODE 1->2 at 01:15:51, then target 10.0 -> SATTICK room=24.57 target=10.0 cs=10 ch=0 mode=2 pwm=0; 11 tuner hours: target_change x4, dhw x1 invalid, min_mod x2 before PWM, none x1, flame_off x1, no_demand x2; PASS hours 01:27:21 hour=9 counted=0 reason=no_demand and 01:29:21 hour=10 counted=0 reason=no_demand; REST curve_tune.excluded_hours.no_demand=2 during the run; no counted=1 at no_demand. Settings restored (diff 0). Evidence: OTGW-field-data/bench-3945-3948-0e8b78d/ac5c-telnet.log + ac5c-summary.json; ledger note under 2.0.2+0e8b78d. Boundary: this proves the counting on the board, not the behaviour in a real house.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Curve self-tune no longer counts no-demand ticks as too warm when the room is more than 0.3 C above the target (Sergeant D entries 714 and 718, ADR-434/ADR-231). Host tests red on old code and green; evaluate.py --quick 0 failed; bench AC5 PASS on .63 (2.0.2+0e8b78d, simulation): no_demand hours counted=0, REST excluded_hours.no_demand=2, no counted=1 at no_demand. Not proven: behaviour in a real house. Shipped in v2.0.2 (0e8b78d0b).
+<!-- SECTION:FINAL_SUMMARY:END -->
