@@ -4,18 +4,18 @@
 
 #define _VERSION_MAJOR 2
 #define _VERSION_MINOR 0
-#define _VERSION_PATCH 3
-#define _VERSION_BUILD 8524
-#define _VERSION_GITHASH "d298886"
-#define _VERSION_PRERELEASE beta.4
+#define _VERSION_PATCH 4
+#define _VERSION_BUILD 8525
+#define _VERSION_GITHASH "48c1ce9"
+#define _VERSION_PRERELEASE beta.1
 #define _VERSION_DATE "31-12-2026"
-#define _VERSION_TIME "10:08:57"
-#define _SEMVER_CORE "2.0.3"
-#define _SEMVER_BUILD "2.0.3+8524"
-#define _SEMVER_GITHASH "2.0.3+d298886"
-#define _SEMVER_FULL "2.0.3-beta.4+d298886"
-#define _SEMVER_NOBUILD "2.0.3-beta.4 (31-12-2026)"
-#define _VERSION "2.0.3-beta.4+d298886 (31-12-2026)"
+#define _VERSION_TIME "16:39:37"
+#define _SEMVER_CORE "2.0.4"
+#define _SEMVER_BUILD "2.0.4+8525"
+#define _SEMVER_GITHASH "2.0.4+48c1ce9"
+#define _SEMVER_FULL "2.0.4-beta.1+48c1ce9"
+#define _SEMVER_NOBUILD "2.0.4-beta.1 (31-12-2026)"
+#define _VERSION "2.0.4-beta.1+48c1ce9 (31-12-2026)"
 //The version information is created automatically, more information here: https://github.com/rvdbreemen/autoinc-semver
 
 #endif // VERSION_H
