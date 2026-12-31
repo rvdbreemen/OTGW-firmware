@@ -39,6 +39,17 @@ enum SatConfirmState : uint8_t {
   SAT_CONFIRM_EXPIRED = 4     // the period is over: switch SAT off
 };
 
+static inline const char* satConfirmStateName(SatConfirmState s)   // in the REST status and in MQTT
+{
+  switch (s) {
+    case SAT_CONFIRM_INACTIVE: return "inactive";
+    case SAT_CONFIRM_OK:       return "ok";
+    case SAT_CONFIRM_WAITING:  return "waiting";
+    case SAT_CONFIRM_EXPIRED:  return "expired";
+    default:                   return "off";
+  }
+}
+
 struct SatConfirmView {
   SatConfirmState state;
   uint32_t        remainingS;   // whole seconds left, rounded up; 0 without a period

@@ -4567,6 +4567,15 @@ void satConfirmStartPeriod()
 // After a stop SATmqttfallback may not start SAT again, or a dead broker would first stop SAT and then start it. Ends at a switch-on and with timeout 0.
 static bool satConfirmBlocksTakeover() { return settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0; }
 
+// What the REST status, MQTT and Home Assistant show, from any task. The stored reason comes first: after the stop SAT is off, and satConfirmDecide()
+// alone would say "inactive". "expired" stays until somebody switches SAT on or the timeout goes to 0, also after a restart.
+static SatConfirmView satConfirmView()
+{
+  if (settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0) return { SAT_CONFIRM_EXPIRED, 0 };
+  return satConfirmDecide(settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, state.sat.bConfirmWait, _sat_confirm, millis);
+}
+static const char* satStopReasonName() { return settings.sat.iStopReason != 0 ? "confirmation_missing" : ""; }
+
 // Loop task, once per pass while SAT is on. When the period is over SAT is switched off the way the user does it (satDisable() hands back).
 // True: SAT is off now, the pass must end here, or it goes on to send for a SAT that is off.
 static bool satConfirmStep()
@@ -5740,6 +5749,8 @@ struct SatStatusSnap {
   uint8_t  setHeatingMode;
   float    setTargetTemp, setCurveCoeff, setThermalCoeff, setBoilerCapacity, setBoilerMinPower;
   SatPowerRange power;
+  SatConfirmView confirm;            // ADR-439
+  const char* stopReason;
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
@@ -5748,7 +5759,7 @@ static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       
 static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
 
 // TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2800 B, DWARF of the
-// beta.805 image, plus 44 B of settings since; the whole OTGWState copy is 2480 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
+// beta.805 image, plus 56 B since; the whole OTGWState copy is 2480 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
 // about 4.5 KB, not measured on a unit; the floor keeps ~1.5 KB above it and stays above REST_BUSY_MIN_MAXBLOCK (4096), below which the
 // 503 itself cannot be built (sendApiBusy aborts the connection).
 static const uint32_t SAT_STATUS_MIN_BLOCK = 6144;
@@ -5810,6 +5821,8 @@ void satSendStatusJSON()
   snap->setBoilerMinPower = settings.sat.fBoilerMinPower;
   snap->pidCurveOnly      = satPidCurveOnlyActive();
   snap->pm25Unanswered    = _sat_pm25Unanswered;
+  snap->confirm = satConfirmView();
+  snap->stopReason = satStopReasonName();
   snap->power             = satBoilerPowerRange();
   snap->bleFailoverActive = satBLEFailoverActive();
   snap->pwmPhCount    = _pwmPhCount;               // TASK-1880: copy the ring oldest first
@@ -5938,6 +5951,10 @@ void satSendStatusJSON()
     je.field(F("dhw_config_tank"),      (bool)(snap->otSlaveConfigMemberIDcode & 0x0800));
     je.field(F("dhw_enable"),           settings.sat.bDhwEnable);
     je.field(F("control_interval_sec"), (int32_t)settings.sat.iControlInterval);
+    je.field(F("confirm_timeout_min"),  (int32_t)settings.sat.iConfirmTimeoutMin);   // ADR-439
+    je.field(F("confirm_state"),        satConfirmStateName(snap->confirm.state));
+    je.field(F("confirm_remaining_s"),  (int32_t)snap->confirm.remainingS);
+    je.field(F("stop_reason"),          snap->stopReason);
     je.field(F("fallback_active"),      snap->st.sat.bFallbackActive);
     je.field(F("push_refused"),         snap->st.sat.bPushRefused);
     je.field(F("ext_cmd_refused"),      snap->st.sat.iExtCmdRefused);          // TASK-1695
@@ -6189,7 +6206,7 @@ void satSendStatusJSON()
 // reaches the broker on the next loop pass. Shadows are file-scope so satRepublishCoreState()
 // can reset them.
 static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_cs_not_delivered, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_flow_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
-static SATShadowS s_core_mode, s_core_preset, s_core_control_mode;
+static SATShadowS s_core_mode, s_core_preset, s_core_control_mode, s_core_confirm_state, s_core_stop_reason;
 static SATShadowS s_core_room_source;   // TASK-3011: the SATroomsource setting, retained for MQTT clients (entries 452/454)
 // TASK-3736: sat/power. The control tick sends it (satPublishMQTT()), the core state sends the 0 after a stop. Not reset by
 // satRepublishCoreState(): the epoch bump there sends it again, and valid must keep saying that a value went out before.
@@ -6213,6 +6230,8 @@ static void satPublishCoreState()
   publishIfChangedB(F("sat/heating_failure"),  state.sat.bHeatingFailure,   s_core_heating_failure,  true);   // TASK-1882
   publishIfChangedB(F("sat/outside_temp_missing"), state.sat.bOutsideTempMissing, s_core_outside_temp_missing, true);   // TASK-1390
   publishIfChangedB(F("sat/flow_temp_missing"),    state.sat.bFlowTempMissing,    s_core_flow_temp_missing,    true);   // ADR-333
+  publishIfChangedS(F("sat/confirm_state"), satConfirmStateName(satConfirmView().state), s_core_confirm_state, true);   // ADR-439; the seconds are only in REST
+  publishIfChangedS(F("sat/stop_reason"), settings.sat.iStopReason != 0 ? satStopReasonName() : "none", s_core_stop_reason, true);   // an empty retained message removes the topic
   publishIfChangedB(F("sat/external_temp_enable"), settings.sat.bUseExternalTemp, s_core_external_temp_enable, true);
   // TASK-2014 / ADR-255: second availability topic of the HA simulation switch, the rule of the web UI switch (v2.js
   // satRenderSim: disabled while REST sim_available is false and simulation is off). Enabling simulation is refused
@@ -6262,6 +6281,8 @@ void satRepublishCoreState()
   memset(&s_core_mode, 0, sizeof(s_core_mode));
   memset(&s_core_control_mode, 0, sizeof(s_core_control_mode));
   memset(&s_core_preset, 0, sizeof(s_core_preset));
+  memset(&s_core_confirm_state, 0, sizeof(s_core_confirm_state));
+  memset(&s_core_stop_reason, 0, sizeof(s_core_stop_reason));
   // TASK-1603: every other SAT shadow (function-static ones too) re-publishes on its next pass.
   // A uint8_t wrap is harmless: shadows compare with !=, and only a shadow that missed exactly 256 bumps
   // would skip one redundant resend; its normal change and heartbeat publishing is unaffected.

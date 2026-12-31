@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.h
-**  Version  : v2.0.3-beta.9
+**  Version  : v2.0.3-beta.10
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -194,8 +194,8 @@ struct SATShadowS {
   uint8_t  epoch;
 };
 
-static_assert(sizeof(SATShadowS::last) >= 20,
-              "SATShadowS::last must hold the longest published SAT string (19+null)");
+static_assert(sizeof(SATShadowS::last) >= 21,
+              "SATShadowS::last must hold the longest published SAT string (20+null, confirmation_missing)");
 
 // TASK-1603 (ADR-174): a shadow whose epoch differs from g_satShadowEpoch counts as unseen: its
 // helper publishes once, whatever the value, then stores the epoch. satRepublishCoreState()

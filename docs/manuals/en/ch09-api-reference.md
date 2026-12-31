@@ -1232,6 +1232,8 @@ Published every SAT control loop interval (default 30 seconds) when SAT is enabl
 | `sat/outside_src` | yes | Where SAT's outside temperature came from: `sensor` (a value someone or a sensor supplied), `weather` (the Open-Meteo fetch) or `none`; also `outside_src` in `GET /api/v2/sat/status` (TASK-3254) |
 | `sat/outside_temp_missing` | yes | `"true"` while SAT has no outside temperature younger than 1 hour (TASK-1390) |
 | `sat/flow_temp_missing` | yes | `"true"` while the boiler's flow temperature (MsgID 25) is Data-Invalid or older than 60 s (ADR-333) |
+| `sat/confirm_state` | yes | State of the confirmation timeout: `"off"`, `"inactive"`, `"waiting"`, `"ok"` or `"expired"`. At `"expired"` SAT switched itself off because the outside controller no longer confirmed (ADR-439) |
+| `sat/stop_reason` | yes | `"confirmation_missing"` after such a stop, else `"none"` |
 | `sat/pressure` | no | Smoothed system water pressure (bar) |
 | `sat/pressure_alarm` | no | `"true"` when pressure alarm is active |
 | `sat/power` | no | Estimated boiler power (kW) |

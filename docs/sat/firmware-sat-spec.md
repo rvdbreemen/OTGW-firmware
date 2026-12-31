@@ -3267,7 +3267,7 @@ In simulation the simulated flame counts as CH mode and there is no DHW (SATcont
 | `sat/setpoint_sync`, `sat/modulation_sync`, `sat/ch_sync` | "ON" = problem after 60 s | SATcontrol.ino:6427, SATcontrol.ino:6439, SATcontrol.ino:6451 |
 | `sat/device_health`, `sat/cycle_health`, `sat/flame_health` | "ON" = problem | SATcontrol.ino:6327-6336, SATcontrol.ino:6135 |
 | `sat/no_ignition`, `sat/heating_failure` | diagnostic flags; sent by the core state publisher on every loop pass with MQTT connected, also with SAT off | SATcontrol.ino:5787-5800, SATcontrol.ino:8913 |
-| `sat/push_refused`, `sat/sh_rejected`, `sat/pm25_no_slot`, `sat/cs_not_delivered`, `sat/room_temp_lost`, `sat/ot_link_lost`, `sat/outside_temp_missing`, `sat/flow_temp_missing` | further problem flags of the core state publisher; their causes belong to other sections | SATcontrol.ino:5793-5802 |
+| `sat/push_refused`, `sat/sh_rejected`, `sat/pm25_no_slot`, `sat/cs_not_delivered`, `sat/room_temp_lost`, `sat/ot_link_lost`, `sat/outside_temp_missing`, `sat/flow_temp_missing`, `sat/confirm_state`, `sat/stop_reason` | further problem flags of the core state publisher; their causes belong to other sections | SATcontrol.ino:5793-5802 |
 | `sat/summer_threshold`, `sat/window_detection_enable` | setting echoes | SATcontrol.ino:6474, SATcontrol.ino:6495 |
 | `sat/consumption`, `sat/consumption_dhw` | gas consumption | SATcontrol.ino:6408-6409 |
 | `sat/solar_gain_enable`, `sat/summer_simmer_enable`, `sat/solar_freeze_integral` | setting echoes | SATcontrol.ino:6305, SATcontrol.ino:6491-6492 |
