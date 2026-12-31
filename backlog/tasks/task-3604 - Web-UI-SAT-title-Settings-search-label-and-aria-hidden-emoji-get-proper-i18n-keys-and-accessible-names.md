@@ -3,10 +3,11 @@ id: TASK-3604
 title: >-
   Web UI: SAT title, Settings search label and aria-hidden emoji get proper i18n
   keys and accessible names
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-20T10:04:37Z'
-updated_date: '2026-12-22T12:08:07Z'
+updated_date: '2026-12-31T07:00:00Z'
 labels:
   - ux
   - webui
@@ -40,4 +41,6 @@ UX review 2026-12-20 findings 2, 3 and 4. Strings and aria only, no placement ch
 2026-12-21 UX review 3 (OTGW-field-data/_comms/ux/ux_heuristic_review_home_settings_375_2026-12-21.md) finding 4: three more search fields have a placeholder only; AC #5 added. Strings and aria only.
 
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 06:59 assigned to Claude-webui as light web/text work (no heavy tests).
 <!-- SECTION:NOTES:END -->
