@@ -59,7 +59,8 @@ REM  --update refuses when the unit's partition table is not the TOOL_LAYOUT
 REM  below; such a unit needs --migrate first.
 REM
 REM  Usage:
-REM    flash_otgw.bat                         (factory: auto-pick merged-full)
+REM    flash_otgw.bat                         (menu: Enter = update and keep the settings)
+REM    flash_otgw.bat --factory               (factory: auto-pick merged-full)
 REM    flash_otgw.bat --bin <merged-full.bin> (factory: explicit image)
 REM    flash_otgw.bat --update                (update: auto-pick app + fs, keep WiFi, resets settings)
 REM    flash_otgw.bat --update --host <ip>    (update: auto-pick app + fs, keep WiFi and settings)

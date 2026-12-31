@@ -149,15 +149,15 @@ Usage:
   ./flash_otgw.sh [options]
 
 Default:
-  Factory reset: erase flash, then write firmware and filesystem from the
-  merged-full image. WiFi credentials and settings are removed.
+  Shows a menu. Enter chooses 1: update and keep the settings and the WiFi
+  login.
 
 Targeting:
   --port <dev>         Serial port (e.g. /dev/cu.usbmodem-XXXX). The script
                        falls back to the USB VID/PID filter (303A:1001, or
                        303A:4001 on a fresh board with factory firmware) when
                        no --port is given.
-  --bin <file>         Firmware path. Use a merged-full image.
+  --bin <file>         Factory reset with this merged-full image.
   --board esp32        Force board type (Nodoshop OTGW, ESP32-S3).
   --baud N             Override baud rate (default: 921600).
 
@@ -187,6 +187,10 @@ Update without erase (keeps the WiFi credentials, TASK-2028):
   --fs <littlefs.bin>  With --update: this filesystem image only.
                        --update first reads the unit's partition table and
                        refuses when the unit still needs --migrate.
+
+Factory reset (erases everything, WiFi login and settings too):
+  --factory            Erase the flash, then write firmware and filesystem from
+                       the merged-full image. Asks you to type ERASE.
 
 Questions (TASK-2968):
   No mode flag         Shows a menu: 1 update and keep my settings (asks for

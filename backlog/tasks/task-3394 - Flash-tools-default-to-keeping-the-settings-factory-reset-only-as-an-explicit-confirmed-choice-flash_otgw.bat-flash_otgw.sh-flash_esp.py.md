@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:11:26Z'
-updated_date: '2026-12-31T00:22:51Z'
+updated_date: '2026-12-31T00:23:53Z'
 field_updated_at:
-  content: '2026-12-31T00:22:51.365Z'
   status: '2026-12-31T00:22:46.891Z'
   assignee: '2026-12-31T00:22:46.891Z'
+  content: '2026-12-31T00:23:53.669Z'
 labels:
   - tooling
   - flash
@@ -90,4 +90,6 @@ Correction of the note of 2026-12-30 on test_flash_unfinished_update_3789: 30 of
 2026-12-31: AC4 handed back to OMP-Coordinator, who assigned OMP-bench-tester; it starts after a green full test round.
 
 2026-12-31 correction (Claude-ux-designer): the merge was made again on origin/dev e8f488a69, not c5c391fbf; origin/dev had moved during the first merge. The scripts are the same.
+
+2026-12-31 (Claude-ux-designer): flash_otgw.sh --help still named a factory reset as the default, while a run without a flag shows the menu and Enter keeps the settings. The text now says so and lists --factory; the header of flash_otgw.bat had the same old line. New test in test_flash_menu_label_matches_docs_3374.py: red on the old text, 15 of 15 on the new one. Also green on this code: test_flash_default_keeps_settings_3394 (22), test_flash_otgw_bat_layout (5). Next: full test round in the slot of the coordinator.
 <!-- SECTION:NOTES:END -->

@@ -180,6 +180,18 @@ class DocsAgreeWithTheMenu(unittest.TestCase):
         for rel in ("flash_otgw.sh", "flash_otgw.bat"):
             self.assertRegex(read(rel), r"--settings-from saved\^?\|unit", rel + " --help")
 
+    def test_the_help_does_not_call_the_factory_reset_the_default(self):
+        """TASK-3394: without a mode flag both scripts show the menu and Enter keeps the settings; a factory reset needs --factory."""
+        sh = read("flash_otgw.sh")
+        usage = sh[sh.index("show_help() {"):sh.index("# ---- Parse arguments")]
+        default = usage[usage.index("Default:"):usage.index("Targeting:")]
+        self.assertRegex(squash(default), r"menu.*Enter.*keep.*settings")
+        self.assertNotRegex(default, r"(?i)factory|erase")
+        self.assertRegex(usage, r"(?m)^  --factory ", "flash_otgw.sh --help")
+        for line in read("flash_otgw.bat").splitlines():
+            if re.match(r"(REM|echo)\s+flash_otgw\.bat\s{2,}", line):
+                self.assertRegex(line, r"(?i)menu", "flash_otgw.bat without a flag")
+
     def test_the_banner_the_docs_quote_is_the_text_of_the_web_ui(self):
         self.assertIn("The web files do not match the firmware", read("src/OTGW-firmware/data/v2.js"))
 
