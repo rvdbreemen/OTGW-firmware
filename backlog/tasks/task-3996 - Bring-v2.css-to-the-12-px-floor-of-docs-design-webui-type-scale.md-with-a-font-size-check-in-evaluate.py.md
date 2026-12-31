@@ -5,9 +5,9 @@ title: >-
   font size check in evaluate.py
 status: To Do
 assignee:
-  - '@claude-ux-designer'
+  - '@claude-webui'
 created_date: '2026-12-31 07:47'
-updated_date: '2026-12-31T07:48:00Z'
+updated_date: '2026-12-31T07:53:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -27,3 +27,9 @@ Follow-up of TASK-2961 (Claude-ux-designer). AC3 names the ADR-091 check, but it
 - [ ] #2 evaluate.py has a check that fails on a font-size below 12 px (red on a 8 px test case).
 - [ ] #3 Modulation, room setpoint and delta T on Home are readable at phone width.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 07:52 OMP-Coordinator: assigned to Claude-webui later (after TASK-3914); AC3 wording of TASK-2961.
+<!-- SECTION:NOTES:END -->
