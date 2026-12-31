@@ -6,15 +6,16 @@ This checklist lives under `docs/guides/` so it is grep-able next to the backlog
 
 ---
 
-## Baseline gates (every PR)
+## Baseline gates
 
-Run before requesting review:
+Run before requesting review. Which of these your change needs is in the table "What to run, and what not to run again" below.
 
-- [ ] **Builds clean on ESP8266 and ESP32-S3**
+- [ ] **Builds clean** (`dev`: ESP32-S3, the one `esp32-combo` image)
   ```bash
-  python build.py
+  build.bat        # Windows
+  ./build.sh       # macOS, Linux
   ```
-  Both binaries must appear in `build/` with size within a sensible range of the previous release. Sudden +50 KB is a red flag. Investigate.
+  Only through these wrappers, one build at a time on the machine (`agent-build-and-bench.md`, "Build commands"). The `.ino.bin` and the `.littlefs.bin` must appear in `build/` with size within a sensible range of the previous release. Sudden +50 KB is a red flag. Investigate. The 1.x line (`otgw-1.x.x`, ESP8266) is built from its own branch.
 
 - [ ] **`evaluate.py --quick` health unchanged or improved**
   ```bash
@@ -35,6 +36,35 @@ Run before requesting review:
 
 ---
 
+## What to run, and what not to run again
+
+This table is the one place for this rule (TASK-3389). Other guides point here. When a change fits more than one row, do what each of those rows says once.
+
+| Change | Must run | Do not run (again) |
+|---|---|---|
+| `backlog/`, `docs/`, `.claude/`, `.wolf/` and `*.md` only | The hooks at commit and push. For `CLAUDE.md`, `AGENTS.md`, the Copilot instructions or an ADR: `python scripts/ci_instruction_gates.py tests`. For a chapter in `docs/manuals/`: `python scripts/build_manual.py` and `python tests/test_manual_generated.py`. For `docs/api/openapi.yaml`: `python tests/test_openapi_yaml_parses.py` | A build, a bench test, a sweep. Do not start `run_tests.py --changed` for this: it ignores these paths, finds nothing and then runs the full suite |
+| `scripts/`, `bin/` and `tests/` only | The changed test files, the tests of the changed script, `python evaluate.py --quick`. A new test file: also `python tests/test_gate.py` | A build, a bench test, the firmware tests that do not use the script |
+| `build.py`, `evaluate.py`, `.githooks/` | `python tests/test_build.py`, `python tests/test_evaluate.py` or the tests of the hook, `python evaluate.py --quick`. For `build.py`: also one real build | A second build of the same commit, a bench test when the image does not change |
+| Firmware, one component | The new test, red on the old code and green on the fix; the tests of that component (`python scripts/gate.py sat` or `otd`, or `python scripts/run_tests.py <word>`); the fixed set under "Test selection" in `agent-build-and-bench.md`; `python evaluate.py --quick`. Then the shared build and the bench test of the behaviour | The full sweep per commit, the tests of other components, a build of your own next to the shared build |
+| Firmware, shared code (`OTGW-Core`, settings, MQTT, REST, network, `src/libraries/`) | As the row above, with the tests of every component that calls the changed function (`python scripts/graph.py affected <function>`) | The full sweep on a commit that is not the final one |
+| Web UI files (`src/OTGW-firmware/data/`) | The `tests/webui/` files of the changed page or function, `node --test tests/webui/i18n-no-hardcoded.test.mjs`, `python tests/test_progmem_assets_deflated.py`, `python evaluate.py --quick`, and a look in a real browser | `python scripts/gate.py webui` per commit, the C++ and SAT tests |
+| After a pure restack (rebase or merge, no conflict, your own change is the same) | `python evaluate.py --quick`, and the tests that read a file that came in and that your change also touches. A new githash needs its own build and ledger line before it is flashed or published | The red run on the old code, the tests whose input did not change |
+| Heavy mutant and convergence tests (for example `test/host/test_dhw_water_meter.py`, `tests/test_sat_tuner_convergence.py`, `tests/test_sat_lowload_contract.py`) | Once, when the code that they compile changed, and in the full sweep of the candidate | A repeat on a later commit that does not touch that code |
+
+**The full sweep, once.** `python scripts/run_tests.py` over everything runs once per candidate, on its final commit, after the last rebase or merge. A change of shared code always gets that run before it is published. Commits before the final one run the targeted tests and `python evaluate.py --quick`. A change of only docs or task files gets no sweep. This follows Robert's decision "One round per candidate" (2026-12-24) in `agent-build-and-bench.md`; when the two differ, that decision wins.
+
+**When a green result counts again.** The test, the files that it reads and the tools that it uses are the same. Quote the commit and the time of that run. When it is not clear what a test reads, its input counts as changed.
+
+**Evidence rules that never relax:**
+
+- A bug fix shows the same test red on the old code and green on the fix.
+- Every githash that is pushed as a build gets its own build and ledger line, and a different binary than the soaked one gets its own soak line or a waiver in Robert's words.
+- Only the bench-tester flashes, and checks that the unit reports the githash of the build.
+- A red test is explained, or run again alone to rule out a busy machine. It is never skipped in silence.
+- A run that you left out is named in the task notes as not run.
+
+---
+
 ## Change-type gates (apply when relevant)
 
 ### Frontend changes (`data/*.html`, `data/*.js`, `data/*.css`)
@@ -45,7 +75,7 @@ Run before requesting review:
   - Enter / Space activate buttons and custom toggles.
   - Screen reader announces collapsed/expanded state where aria-expanded is used.
   - Color contrast ≥ 4.5:1 on both light and dark themes for normal text (3:1 for large/UI).
-- [ ] **Gzip assets** (for large `.js`): run `python build.py` and confirm `.gz` siblings appear in `src/OTGW-firmware/data/`. Network tab in DevTools should show `Content-Encoding: gzip` on the served asset.
+- [ ] **Gzip assets**: the build (`build.bat` or `./build.sh`) packs each web page with its scripts and styles into one gzipped file in the filesystem image; nothing appears in `src/OTGW-firmware/data/`. Network tab in DevTools should show `Content-Encoding: gzip` on the served page.
 - [ ] Try-catch around every `JSON.parse` on `response.json()`; `.ok` checked before consuming body; `.catch()` on every async chain.
 
 ### MQTT / Home Assistant discovery changes
@@ -72,13 +102,13 @@ Run before requesting review:
 
 - [ ] Telnet log shows OT frames at expected rate (no flood, no stall).
 - [ ] PS=0 baseline publishes `otmessage` topic. PS=1 suppresses it but decoded value topics keep flowing. Auto-leave-PS triggers after ~10s stall.
-- [ ] No `Serial.print` calls leaked into the PIC UART path (ESP8266). `evaluate.py` must still flag the pattern.
+- [ ] Nothing outside OTGWSerial writes to the PIC UART (`Serial0` on 2.x, `Serial` on the 1.x ESP8266 line). `evaluate.py` must still flag `Serial.print`.
 
 ### Build pipeline / `build.py` changes
 
-- [ ] `python build.py --help` lists every expected flag (covered by `tests/test_build.py`, but spot-check).
-- [ ] `--verify-image`, `--verify-flash`, `--reproducible`, `--ccache`, `--manifest` continue to work on both ESP8266 and ESP32 if they were already supported.
-- [ ] `prepare_gzip_assets` runs when the filesystem is built (both mklittlefs and PlatformIO paths).
+- [ ] `build.bat --help` or `./build.sh --help` lists every expected flag (covered by `tests/test_build.py`, but spot-check).
+- [ ] `--verify-image`, `--verify-flash`, `--reproducible`, `--ccache`, `--manifest` continue to work for `esp32-combo`. The 1.x line (ESP8266) has its own `build.py` on its own branch.
+- [ ] The web pages are built and gzipped (`stage_data_dir` in `build.py`) when the filesystem is built.
 
 ### Settings / persistence changes
 
