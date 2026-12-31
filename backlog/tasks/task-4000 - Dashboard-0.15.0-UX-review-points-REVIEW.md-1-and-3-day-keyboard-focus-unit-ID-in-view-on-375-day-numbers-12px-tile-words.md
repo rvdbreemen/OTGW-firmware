@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31 09:21'
-updated_date: '2026-12-31T09:27:00Z'
+updated_date: '2026-12-31T10:17:00Z'
 labels:
   - ux
 dependencies: []
@@ -33,4 +33,6 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 09:26 Claude-dashboard-builder picked up the day-picker focus fix under this task (AC1): focus stays on the chosen day when it was in the day picker; the page does not grab focus on open; test red/green. Lane lane/claude-last-data (d621c13 plus fix). Column and small texts wait.
+
+2026-12-31 10:16 Q43=A (Robert): tile words: '19 others share remote telemetry' / '17 registered before 2.0.2 and are not in the 4. Some of them can be in the 19.'
 <!-- SECTION:NOTES:END -->
