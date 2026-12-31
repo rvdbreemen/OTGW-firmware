@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-31T07:23:09Z'
+updated_date: '2026-12-31T07:46:16Z'
 field_updated_at:
   status: '2026-12-31T06:35:37.316Z'
   assignee: '2026-12-31T06:35:37.316Z'
-  content: '2026-12-31T07:23:09.548Z'
+  content: '2026-12-31T07:46:16.814Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -77,4 +77,8 @@ HYPOTHESIS 2 (H-state, ranked second by the architect and otgw-dev-2, not proven
 In the image of beta.698 that loop is at 0x40376405 to 0x4037640e. Found by its instructions and checked against beta.696, which has symbols: both functions are equal except for the addresses they refer to. So the program counters of a hanging board can prove or refute this lead. The bench instruction for .63 (OTGW-field-data/_comms/bench-request-3719/) now has a debugger step for that, with a read script. The script ran only offline with stand-in commands; whether connecting leaves the board running must first be tried on the healthy unit.
 
 Correction: .63 has no external watchdog 0x26 that answers (TASK-1904), so that watchdog plays no part in the test on .63. The safety net is now TASK-3994.
+
+2026-12-31 08:47: trial on .63 prepared, not started (waits for the GO of OMP-Coordinator, after the 2.0.3 soak). The runner of the bench-tester was read twice. First version: a hang that ended with a reset was counted as a good start (shown with made-up log lines). The version of 08:41 judges seven made-up logs correctly. Four points are still open there: a hang that ended with a reset asks for a power cut that is not checked, the dry run waits too short, a failed board mode setting is not counted, and the version is not checked before the settings go back.
+
+Debugger step: the resume target in hangread.tcl is now always core 0, and the addresses of the helper-task variables of our own esp_ipc copy (ADR-225) in beta.698 are in the bench request. They were read from the beta.698 image through the same functions as in beta.696, which has symbols. Tested with stand-in commands only, not on a board.
 <!-- SECTION:NOTES:END -->
