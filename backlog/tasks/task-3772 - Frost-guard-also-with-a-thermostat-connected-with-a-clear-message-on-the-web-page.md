@@ -7,11 +7,11 @@ status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-30T23:57:02Z'
+updated_date: '2026-12-31T00:03:47Z'
 field_updated_at:
   status: '2026-12-30T23:57:02.171Z'
   assignee: '2026-12-26T09:17:58.479Z'
-  content: '2026-12-30T23:57:02.172Z'
+  content: '2026-12-31T00:03:47.069Z'
 labels:
   - sat
   - firmware
@@ -90,6 +90,8 @@ Screenshots on beta.1013, sample data, English at 1280 px and Greek at 375 px, d
 After RC4, looks only (otgw-ux-designer): about 8 px of space above #satFrost when it is a banner; only the first sentence bold on the SAT page, as on Home.
 
 2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
+
+Correction, 2026-12-31 01:03, Claude-dev-2: the note above that ADR-379 says nothing about CH after the guard is wrong. ADR-379 names it under Consequences, Negative: "The guard does not put a user's CH=0 back when it stops. That is so today as well." Robert accepted that text on 2026-12-23. So it is a known and accepted drawback, not an open point; another behaviour needs an ADR that amends ADR-379.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -104,5 +106,5 @@ Frost protection now also works with a thermostat connected that asks for no hea
 #8, #10: tests/test_sat_frost_guard.py, 41 tests green (host tests only); the exception of #8 is TASK-3771 #9.
 #9: host test, and on the OTGW32 every 30.0 to 30.1 s.
 
-Not shown on a unit: a thermostat that asks for heat, and a real boiler. Known limit without a follow-up task: after the guard ends, a user CS= below 8 comes back, but the CH=1 of the guard stays.
+Not shown on a unit: a thermostat that asks for heat, and a real boiler. Accepted in ADR-379 (Consequences, Negative): the guard does not put a user's CH=0 back when it stops, so after the guard a user CS= below 8 comes back but CH=1 stays. No follow-up task.
 <!-- SECTION:FINAL_SUMMARY:END -->

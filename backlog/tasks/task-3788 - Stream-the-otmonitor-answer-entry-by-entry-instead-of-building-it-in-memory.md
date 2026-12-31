@@ -5,7 +5,10 @@ status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T23:50:27Z'
-updated_date: '2026-12-31T00:01:00Z'
+updated_date: '2026-12-31T00:02:09Z'
+field_updated_at:
+  status: '2026-12-31T00:02:09.118Z'
+  content: '2026-12-31T00:02:09.118Z'
 labels:
   - firmware
   - web-ui
@@ -15,9 +18,6 @@ dependencies:
   - TASK-3710
 priority: high
 ordinal: 3744000
-field_updated_at:
-  status: '2026-12-25T13:29:21.759Z'
-  content: '2026-12-30T23:58:20.103Z'
 workflow_history:
   - at: '2026-12-23T23:50:33Z'
     status: To Do
@@ -30,7 +30,11 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 6]}
+  - at: '2026-12-31T00:02:09Z'
+    from: In Review
+    status: Done
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -86,6 +90,8 @@ Ledgers of 2.0.0-beta.840+0a6d7da (14:43) and 2.0.0-beta.855+3ede088 (16:59 and 
 All criteria are ticked. To In Review: whether the bench result of #5 is enough for Done is for the coordinator.
 
 2026-12-31 00:56, Claude-dev-2: all criteria are ticked and the bench of #5 is done. In Review only because the note of 2026-12-25 leaves it to the coordinator whether that bench result, of the whole build 855, is enough. Proposal: Done.
+
+2026-12-31 01:01: Done on the word of OMP-Coordinator (2026-12-31 01:01): the criteria are ticked and the bench result exists, so the earlier reason to wait is gone.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

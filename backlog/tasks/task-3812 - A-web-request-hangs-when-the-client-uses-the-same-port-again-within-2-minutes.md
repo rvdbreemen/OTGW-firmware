@@ -5,7 +5,10 @@ status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-31T00:01:00Z'
+updated_date: '2026-12-31T00:02:31Z'
+field_updated_at:
+  status: '2026-12-31T00:02:31.358Z'
+  content: '2026-12-31T00:02:31.358Z'
 labels:
   - network
   - rest-api
@@ -18,9 +21,6 @@ references:
   - ADR-394
 priority: high
 ordinal: 3768000
-field_updated_at:
-  status: '2026-12-25T10:35:34.363Z'
-  content: '2026-12-30T23:58:35.104Z'
 workflow_history:
   - at: '2026-12-24T08:18:39Z'
     status: To Do
@@ -32,7 +32,11 @@ workflow_history:
   - at: '2026-12-25T10:35:34Z'
     from: In Progress
     status: In Review
+  - at: '2026-12-31T00:02:31Z'
+    from: In Review
+    status: Done
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -80,6 +84,8 @@ Correction on the .76 note of 2026-12-25: port 25238 was open and stayed up in p
 2026-12-25 otgw-docs: tests/test_tcp_port_reuse_3812.py ran again on dev f1b3f4a09, rc 0. Log: OTGW-field-data/_evidence/task-3812/on_dev_f1b3f4a09.log.
 
 2026-12-31 00:56, Claude-dev-2: all criteria are ticked, with red and green bench runs. In Review only because the coordinator asked on 2026-12-25 to wait for a field signal. The rule in docs/guides/agent-build-and-bench.md asks for a field signal in the place of a missing bench result, and here the bench result exists. Proposal: Done.
+
+2026-12-31 01:01: Done on the word of OMP-Coordinator (2026-12-31 01:01): the criteria are ticked and the bench result exists, so the earlier reason to wait is gone.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

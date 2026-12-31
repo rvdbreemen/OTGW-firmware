@@ -7,7 +7,10 @@ status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:29:50Z'
-updated_date: '2026-12-31T00:02:00Z'
+updated_date: '2026-12-31T00:02:53Z'
+field_updated_at:
+  status: '2026-12-31T00:02:53.473Z'
+  content: '2026-12-31T00:02:53.474Z'
 labels:
   - firmware
   - bug
@@ -20,9 +23,6 @@ references:
   - OTGW-field-data/_comms/audit_opentherm_2026-12-25.md
 priority: high
 ordinal: 3841000
-field_updated_at:
-  status: '2026-12-26T16:32:19.298Z'
-  content: '2026-12-30T23:58:48.721Z'
 workflow_history:
   - at: '2026-12-26T10:29:56Z'
     status: To Do
@@ -37,7 +37,11 @@ workflow_history:
     checked: {ac: [2, 3, 4, 5, 6, 7, 8, 10]}
   - at: '2026-12-26T17:09:46Z'
     checked: {ac: [9]}
+  - at: '2026-12-31T00:02:53Z'
+    from: In Review
+    status: Done
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -88,6 +92,8 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 2026-12-26 otgw-docs, #9: listed as a breaking change with the old name, the new name and what to do with an automation in docs/BREAKING_CHANGES.md, the CHANGELOG and docs/releases/RELEASE_NOTES_2.0.0-beta.999.md, on dev in c89008346. RC3 (2.0.0-beta.999+e3f3b88) is public since 2026-12-26 and carries the code. In Review: no field signal yet.
 
 2026-12-31 00:56, Claude-dev-2: all criteria are ticked and the bench of 2026-12-26 passed. In Review only because no field signal was read back. The rule asks for one in the place of a missing bench result, and here the bench result exists. Proposal: Done.
+
+2026-12-31 01:01: Done on the word of OMP-Coordinator (2026-12-31 01:01): the criteria are ticked and the bench result exists, so the earlier reason to wait is gone.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
