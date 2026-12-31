@@ -418,7 +418,7 @@ class FrostGuardHandBack(unittest.TestCase):
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         j = sat.index("static void satFrostGuardService()")
         body = sat[j:sat.index("\n}\n", j)]
-        self.assertIn("satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped)", body)
+        self.assertIn("satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bConfirmHandedBack || state.sat.bSafetyTripped)", body)
         self.assertIn("satFrostUserCsInForce(", body)
         self.assertEqual(body.count("bOtLinkLost"), 1)   # ADR-334 OQ5: a lost link is not a hand-back; it only takes "on" off the page (TASK-3780)
 

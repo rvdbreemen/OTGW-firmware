@@ -2,7 +2,7 @@
 """TASK-3986 / ADR-439 steps 4 and 5: SAT stops when the confirmation does not come, and nothing but a new act brings it back.
 
 Real code in the host program: SATcontrol.ino, SATcycles.ino and SATpid.ino whole, SATconfirm.h, the PIC command queue, safeTimers.h, and the
-SATenabled, SATconfirmtimeout and SATstopreason branches of updateSetting(), cut out of settingStuff.ino. MODEL: the boiler and the PIC
+SATenabled, SATconfirmtimeout, SATstopreason and SATtargettemp branches of updateSetting(), cut out of settingStuff.ino. MODEL: the boiler and the PIC
 (tests/sat_loop_driver.inc). STUB: a flash is a flag, nothing is saved. NOT here: the wait after a restart
 (tests/test_sat_confirm_wait_3986.py) and the MQTT handlers (tests/test_sat_confirm_receive_3986.py).
 
@@ -29,6 +29,7 @@ WRONG = [
     ("SATcontrol.ino", "settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, false",
      "settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled || (@the_takeover_counts_as_on@ && satIsEnabled()), false"),
     ("SATcontrol.ino", "!satConfirmBlocksTakeover() &&", "(@the_takeover_starts_sat_again@ || !satConfirmBlocksTakeover()) &&"),
+    ("SATcontrol.ino", "bool satHandleTargetTemp(const char* value)\n{\n", "bool satHandleTargetTemp(const char* value)\n{\n  if (@a_target_counts_as_a_confirmation@) satConfirmReceived();\n"),
     ("SATcontrol.ino", "  _sat_confirm.confirmedMs = 0;", "  if (!@an_old_confirmation_stays@) _sat_confirm.confirmedMs = 0;"),
     ("settingStuff.ino", "if (!wasEnabled && state.bSetupComplete && EVALBOOLEAN(newValue)) satConfirmStartPeriod();",
      "if ((!wasEnabled || @a_repeated_on_starts_the_period@) && state.bSetupComplete && EVALBOOLEAN(newValue) && !@no_period_at_a_switch_on@) satConfirmStartPeriod();"),
@@ -44,6 +45,7 @@ def names(wrong):
 
 DRIVER = r"""
 static bool g_loadingSettingsFile = false;
+@CLAMP@
 static void updateSetting(const char* field, const char* newValue) {
   if (!strcmp(field, "SATenabled")) ev("SET", "%s reason=%d", newValue, (int)settings.sat.iStopReason);
   if (false) {}
@@ -65,6 +67,11 @@ COMMANDS = r"""
     else if (!strcmp(cmd, "fault"))    g_fault = atoi(a) != 0;
     else if (!strcmp(cmd, "flash"))    g_flash = atoi(a) != 0;
     else if (!strcmp(cmd, "mqtt"))     { settings.mqtt.bEnable = true; settings.sat.bMqttFallback = true; state.mqtt.bConnected = atoi(a) != 0; state.mqtt.iLastConnectedMs = g_ms; }
+    else if (!strcmp(cmd, "push"))     settings.sat.bPushSetpoint = atoi(a) != 0;
+    else if (!strcmp(cmd, "room_source_external")) settings.sat.bUseExternalTemp = true;
+    else if (!strcmp(cmd, "noout"))    g_noOut = atoi(a) != 0;
+    else if (!strcmp(cmd, "target"))   { const bool took = satHandleTargetTemp(a); ev("TOOK", "target %d now %.1f", (int)took, settings.sat.fTargetTemp); }   // MQTT sat/target and REST
+    else if (!strcmp(cmd, "roomtemp")) ev("TOOK", "roomtemp %d", (int)satHandleExternalTemp(a));             // MQTT sat/indoor_temp and REST
     else if (!strcmp(cmd, "wrong"))    g_wrong = atoi(a);
     else if (!strcmp(cmd, "show"))     ev("SHOW", "%s on=%d reason=%d active=%d takeover=%d", a, (int)settings.sat.bEnabled, (int)settings.sat.iStopReason, (int)state.sat.bActive, (int)state.sat.bFallbackActive);
 """
@@ -82,12 +89,14 @@ def program(wrong=WRONG, driver=()):
         files[name] = once(files[name], right, re.sub(r"@(\w+)@", lambda m: "(g_wrong == %d)" % (names(wrong).index(m[1]) + 1), bad))
     sets = files["settingStuff.ino"]
     branches = "".join(re.search(r'^  else if \(strcasecmp_P\(field, PSTR\("%s"\)\) == 0\)(?: \{[^\n]*\n.*?^  \}\n| [^\n]*\n)' % k, sets, re.M | re.S).group(0)
-                       for k in ("SATenabled", "SATconfirmtimeout", "SATstopreason"))
+                       for k in ("SATenabled", "SATconfirmtimeout", "SATstopreason", "SATtargettemp"))
+    clamp = re.search(r"^(?:static )?float clampSettingFloat\(.*?^\}\n", sets, re.M | re.S).group(0)
     d = B.rd(HERE / "sat_loop_driver.inc")
     d = once(d, "static uint32_t g_t0 = 1000000;", "static bool g_fault = false;\nstatic uint32_t g_t0 = 1000000;")
     d = once(d, "OTcurrentSystemState.SlaveStatus = (bo.flame ? 0x08 : 0)", "OTcurrentSystemState.SlaveStatus = (g_fault ? 0x01 : 0) | (bo.flame ? 0x08 : 0)")
-    d = once(d, "int main() {", DRIVER.replace("@BRANCHES@", branches) + "\nint main() {")
+    d = once(d, "int main() {", DRIVER.replace("@BRANCHES@", branches).replace("@CLAMP@", clamp) + "\nint main() {")
     d = once(d, "    else return 2;", COMMANDS + "    else return 2;")
+    d = once(d, "static void weather() {", "static bool g_noOut = false;   // MODEL: no outside temperature comes in any more\nstatic void weather() {\n  if (g_noOut) return;")
     for old, new in driver:
         d = once(d, old, new)
     src = B.assemble(driver=d, overrides={"SATcontrol.ino": files["SATcontrol.ino"]})
@@ -102,7 +111,7 @@ class Run:
         self.off = [(t, x) for t, k, x in self.ev if k == "SET" and x.startswith("0")]   # the switch-offs, by SAT itself or by the test
 
     def sent(self, since=0.0):
-        return [x for t, k, x in self.ev if k == "TX" and t >= since and x[:3] in ("CS=", "CH=", "MM=", "SW=", "SH=", "TC=")]
+        return [x for t, k, x in self.ev if k == "TX" and t >= since and x[:3] in ("CS=", "CH=", "MM=", "SW=", "SH=", "TC=", "TT=")]
 
     def show(self, tag):
         x = next(x for t, k, x in self.ev if k == "SHOW" and x.split()[0] == tag)
@@ -228,11 +237,36 @@ class Stop(Host):
         r = self.go(*steps, "confirm", "flash 0", "for 1", "show after")
         self.assertEqual(r.show("after")["on"], 1)
 
+    def other_values(self, wrong=None):
+        """A controller that only sends values, and a repeated "on", are no sign that somebody still decides (ADR-439 point 4)."""
+        r = self.go("room_source_external", "for 60", "timeout 2", "for 60", "target 21.5", "roomtemp 19.5", "sat 1", "for 55", "target 21", "roomtemp 19.6", "show before", "for 10", "show after", wrong=wrong)
+        self.assertEqual([x for t, k, x in r.ev if k == "TOOK"], ["target 1 now 21.5", "roomtemp 1", "target 1 now 21.0", "roomtemp 1"])
+        self.assertEqual((r.show("before")["on"], r.show("after")["on"]), (1, 0))
+
+    def test_a_target_a_room_temperature_and_a_repeated_on_start_no_period(self):
+        self.other_values()
+        self.red(self.other_values, "a_repeated_on_starts_the_period")
+        self.red(self.other_values, "a_target_counts_as_a_confirmation")
+
+    def test_after_the_stop_a_target_sends_nothing_to_the_bus(self):
+        r = self.go("push 1", "for 60", "timeout 2", "for 130", "show off", "mark target", "target 22.5", "for 120", "show end")
+        self.assertEqual((r.show("off")["on"], r.show("end")["on"]), (0, 0))
+        self.assertEqual([x for t, k, x in r.ev if k == "TOOK"], ["target 1 now 22.5"], "the target is stored")
+        self.assertEqual(r.sent(r.mark("target")), [])
+
     # --- a stop while SAT has handed back already, or during a fault
-    def test_a_stop_during_an_opentherm_loss_sends_no_second_hand_back(self):
-        r = self.go("for 60", "timeout 2", "for 10", "mark lost", "link 0", "for 200", "show end")
+    def after_a_hand_back(self, timeout, lost, seconds, wrong=None):
+        r = self.go("for 60", "timeout %d" % timeout, "for 10", "mark lost", lost, "for %d" % seconds, "show end", wrong=wrong)
         self.assertEqual(r.show("end"), {"on": 0, "reason": 1, "active": 0, "takeover": 0})
-        self.assertEqual(r.sent(r.mark("lost")).count("CS=0"), 1)
+        back = [t for t, k, x in r.ev if k == "TX" and x == "CS=0" and t >= r.mark("lost")]
+        self.assertEqual(len(back), 1, lost)
+        self.assertGreater(r.off[0][0] - back[0], 20, "the hand-back came first, so the stop is the second reason: " + lost)
+
+    def test_a_stop_after_a_hand_back_sends_no_second_one(self):
+        """OpenTherm lost for 30 s, no flow temperature for 60 s, no outside temperature for an hour."""
+        self.after_a_hand_back(2, "link 0", 200)
+        self.after_a_hand_back(4, "flowper 90000000", 300)
+        self.after_a_hand_back(90, "noout 1", 5500)
 
     def test_a_stop_during_a_boiler_fault_ends_the_fault_stop(self):
         r = self.go("for 60", "timeout 2", "for 30", "fault 1", "for 85", "mark late", "for 300")

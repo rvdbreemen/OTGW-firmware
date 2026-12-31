@@ -277,7 +277,7 @@ class SourceGuards(unittest.TestCase):
     def test_pm25_gate_accepts_the_flow_hand_back(self):
         a = self.src.index("static void satPm25PollStep()")
         gates = self.src[a:self.src.index("satPm25Decide(", a)]
-        self.assertIn("(state.sat.bActive || state.sat.bFlowTempMissing)", gates)
+        self.assertIn("(state.sat.bActive || state.sat.bFlowTempMissing ||", gates)
 
     def test_status_json_and_mqtt_publish_the_flag(self):
         self.assertIn('flow_temp_missing', self.src)
