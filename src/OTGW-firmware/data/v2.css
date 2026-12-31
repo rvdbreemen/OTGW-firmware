@@ -671,7 +671,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .schem-ovr .ovr-lbl,.schem-ovr .ovr-own{font-size:max(11px,1.4cqw);line-height:1.35}
   @media(max-width:719px){.ovr-note button.ovr-lbl{position:relative;overflow:visible} .ovr-note button.ovr-lbl::after{content:"";position:absolute;inset:-12px -4px}}   /* 44 px to tap */
   @media(max-width:719px){.schem-ovr{display:none}}   /* the drawing is too small there: the chip strip has the label */
-  .ovr-panel{position:fixed;top:128px;right:14px;width:300px;background:var(--panel);
+  .ovr-panel{position:absolute;top:0;left:0;width:min(300px,calc(100vw - 16px));overflow-wrap:anywhere;outline:none;background:var(--panel);
     border:1px solid var(--zone-warn);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);
     padding:13px 15px;z-index:40;display:none}
   .ovr-panel.show{display:block}

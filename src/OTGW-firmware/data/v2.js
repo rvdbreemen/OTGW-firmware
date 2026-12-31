@@ -3931,7 +3931,7 @@
       host.hidden = !o;
       if (!o) return;
       if (!host.firstChild) {
-        var nb = document.createElement('button'); nb.type = 'button'; nb.setAttribute('data-ovr-open', ''); nb.setAttribute('aria-controls', 'ovrPanel');
+        var nb = document.createElement('button'); nb.type = 'button'; nb.setAttribute('data-ovr-open', ''); nb.setAttribute('aria-controls', 'ovrPanel'); nb.setAttribute('aria-expanded', 'false');
         var ns = document.createElement('span'); ns.className = 'ovr-own';
         host.appendChild(nb); host.appendChild(ns);
       }
@@ -4134,7 +4134,7 @@
           var ch = document.createElement(i < over.length ? 'button' : 'span'); ch.className = 'mchip';
           ch.appendChild(document.createTextNode('')); ch.appendChild(document.createElement('b'));
           if (i < over.length) {
-            ch.type = 'button'; ch.setAttribute('data-ovr-open', ''); ch.setAttribute('aria-controls', 'ovrPanel');
+            ch.type = 'button'; ch.setAttribute('data-ovr-open', ''); ch.setAttribute('aria-controls', 'ovrPanel'); ch.setAttribute('aria-expanded', 'false');
             var tag = document.createElement('span'); tag.className = 'ovr-lbl'; ch.appendChild(tag);
           }
           strip.appendChild(ch);
@@ -5413,7 +5413,7 @@
     var otd = (iface === 'OT-Direct');
     var url = APIGW + (otd ? 'v2/otdirect/overrides' : 'v2/otgw/overrides');
     ovrIface = iface;
-    function apply() { updateCnOvr(); scheduleRender(); var p = document.getElementById('ovrPanel'); if (p && p.classList.contains('show')) renderOvrPanel(); }
+    function apply() { updateCnOvr(); scheduleRender(); var p = document.getElementById('ovrPanel'); if (p && p.classList.contains('show')) { renderOvrPanel(); ovrKeepPlace(p); } }
     return fetchWithRetry(url, undefined, 2).then(function (r) { return r.status === 503 ? undefined : (r.ok ? r.json() : null); })
       .then(function (j) { if (j === undefined) return; ovrRows = otd ? normOtdOvr(j, Date.now()) : normPicOvr(j, Date.now()); apply(); })
       .catch(function () { });
@@ -5440,7 +5440,7 @@
     var p = document.getElementById('ovrPanel'); if (!p) return;
     p.textContent = '';
     function add(tag, cls, text, to) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; (to || p).appendChild(e); return e; }
-    add('h3', '', t('settings.ovr_title'));
+    add('h3', '', t('settings.ovr_title')).id = 'ovrPanelT';
     add('p', 'sub', t('settings.ovr_sub'));
     var list = ovrNow(), live = list.filter(function (o) { return o.active; }), old = list.filter(function (o) { return !o.active; });
     function rows(l) {
@@ -5460,11 +5460,46 @@
     for (var i = 0; i < l.length; i++) if (l[i] && l[i].isConnected && l[i].tabIndex >= 0 && l[i].getClientRects().length) return l[i];
     return null;
   }
+  // TASK-3992: the panel opens under what opened it and scrolls along with the page. It never covers the value that it is about, so it
+  // stays clear of an anchor: the opener itself, the card around it, or on the System view the label together with its value.
+  // Below when it fits there, else above when it fits there, else below: the page then gets longer.
+  function ovrPlace(a, left, w, h, vw, vh) {
+    var above = h > vh - 8 - (a.bottom + 6) && h <= a.top - 6 - 8;
+    return { above: above, top: above ? a.top - 6 - h : a.bottom + 6, left: Math.max(8, Math.min(left, vw - 8 - w)) };
+  }
+  var OVR_SCHEM = { outside: 'aOut', flow: 'aFlow', ret: 'aRet', dhw: 'aDhw', room: 'aRoom', roomSet: 'aRoomSet', mod: 'aModBig', pressure: 'aPress' };
+  function ovrAnchor(op) {
+    var card = op.closest('.mc-cell,.stat,.hero'), host = op.closest('.schem-ovr [data-ovr]'), els = [card || op];
+    if (host) {
+      var v = document.getElementById(OVR_SCHEM[host.getAttribute('data-ovr')]);
+      els = [host]; if (v) els.push(v.parentNode.querySelector('rect') && v.classList.contains('chip-txt') ? v.parentNode : v);
+    }
+    var r = els.map(function (e) { return e.getBoundingClientRect(); });
+    return { top: Math.min.apply(null, r.map(function (q) { return q.top; })), bottom: Math.max.apply(null, r.map(function (q) { return q.bottom; })) };
+  }
+  var ovrFoot = null;   // the panel is above its anchor: its bottom edge on the page, which stays when a row is added
+  function placeOvrPanel(p) {
+    var op = ovrOpener, de = document.documentElement; if (!op || !op.isConnected || !op.getClientRects().length) return;   // the label is gone: the panel stays where it was
+    p.style.left = p.style.top = '0px';   // measured at 0: near the right edge the box would shrink
+    var w = p.offsetWidth, h = p.offsetHeight, at = ovrPlace(ovrAnchor(op), op.getBoundingClientRect().left, w, h, de.clientWidth, de.clientHeight);
+    p.style.left = at.left + window.scrollX + 'px'; p.style.top = at.top + window.scrollY + 'px';
+    ovrFoot = at.above ? at.top + window.scrollY + h : null;
+  }
+  function ovrKeepPlace(p) { if (ovrFoot !== null) p.style.top = Math.max(0, ovrFoot - p.offsetHeight) + 'px'; }
+  function closeOvrPanel() {
+    var p = document.getElementById('ovrPanel');
+    p.classList.remove('show'); if (ovrOpener) ovrOpener.setAttribute('aria-expanded', 'false');
+  }
   function toggleOvrPanel(opener) {
     var p = document.getElementById('ovrPanel'); if (!p) return;
+    var open = p.classList.contains('show'), same = ovrOpener === opener;
+    if (open) closeOvrPanel();
     ovrOpener = opener;
-    if (!p.classList.contains('show')) renderOvrPanel();
-    p.classList.toggle('show');
+    if (open && same) return;
+    renderOvrPanel(); p.classList.add('show'); opener.setAttribute('aria-expanded', 'true');
+    placeOvrPanel(p);
+    p.focus({ preventScroll: true });
+    if (ovrFoot === null) p.scrollIntoView({ block: 'nearest' });
   }
 
   // ---------- Settings (built from GET /api/v2/settings) ----------
@@ -12757,15 +12792,16 @@
       var op = e.target.closest && e.target.closest('[data-ovr-open]');
       if (op) { toggleOvrPanel(op); return; }
       if (!p.classList.contains('show') || p.contains(e.target)) return;
-      p.classList.remove('show');
+      closeOvrPanel();
       var ob = ovrFocusTarget(); if (ob) focusAfterTapOutside(e, ob);
     });
+    window.addEventListener('resize', function () { var p = document.getElementById('ovrPanel'); if (p && p.classList.contains('show')) placeOvrPanel(p); });
     document.addEventListener('keydown', function (e) {
       var on = document.activeElement;
       if ((e.key === 'Enter' || e.key === ' ') && on && on.id === 'cnOvr') { e.preventDefault(); toggleOvrPanel(on); return; }   // an svg group gives no click on a key
-      var p = document.getElementById('ovrPanel'); if (e.key !== 'Escape' || !p || !p.classList.contains('show')) return;
-      p.classList.remove('show');
-      var b = ovrFocusTarget(); if (b) b.focus();
+      var p = document.getElementById('ovrPanel'); if ((e.key !== 'Escape' && !(e.key === 'Tab' && on === p)) || !p || !p.classList.contains('show')) return;
+      closeOvrPanel();   // Tab goes on from the opener
+      var b = ovrFocusTarget(); if (b) b.focus({ preventScroll: true });
     });
     // TASK-3623: the header chips open their title text on tap.
     ['hdrSim', 'hdrTel'].forEach(function (id) {

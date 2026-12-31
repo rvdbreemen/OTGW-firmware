@@ -8,20 +8,21 @@ assignee:
   - '@claude-webui'
   - '@claude-ux-designer'
 created_date: '2026-12-31T06:11:00Z'
-updated_date: '2026-12-31T19:37:00Z'
+updated_date: '2026-12-31T20:29:08Z'
+field_updated_at:
+  status: '2026-12-31T06:37:14.695Z'
+  content: '2026-12-31T20:29:08.423Z'
 labels:
   - ux
 milestone: 2.0.4
 dependencies: []
 priority: medium
-field_updated_at:
-  status: '2026-12-31T06:37:14.695Z'
-  content: '2026-12-31T06:39:43.560Z'
 workflow_history:
   - at: '2026-12-31T06:37:14Z'
     from: To Do
     status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -47,4 +48,6 @@ Design by Claude-ux-designer (2026-12-31): OTGW-field-data/_comms/ux/task3992-pa
 2026-12-31 19:24 UX review (Claude-ux-designer2): design agreed, 10 images OK, test 13/13; AC3 open (red run on old page + before image 375 px). Not blocking.
 
 2026-12-31 19:36 UX approval: design accepted; red run 13/13; AC3 only misses the before image 375 px.
+
+2026-12-31 Claude-webui: built. The panel opens under what opened it (below when it fits, else above, else below) and scrolls along with the page; it does not cover the value that it is about. New browser test ovr-panel-place-3992, with a red run on the old page prepared. Not run yet: every browser test, the images for the ux-designer. No acceptance criterion ticked.
 <!-- SECTION:NOTES:END -->
