@@ -7,20 +7,19 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T07:29:54Z'
+updated_date: '2026-12-31T07:36:00Z'
+labels:
+  - sat
+dependencies: []
 field_updated_at:
   status: '2026-12-31T06:48:38.343Z'
   assignee: '2026-12-31T06:48:38.343Z'
   content: '2026-12-31T07:29:54.744Z'
-labels:
-  - sat
-dependencies: []
 workflow_history:
   - at: '2026-12-31T06:48:38Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -60,4 +59,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 07:27 Sergeant D answered A to the correction question (msg 1588095888868380736 on 1588094586239320150): confirmation timeout during a boiler fault stops SAT exactly like a user switch-off today (fault stop ends, thermostat in control: CS=0, CH=1, MM=T). Register entry 725 corrects entries 723/724 (PM=25 is our technical choice, not his decision; the fault-stop sentence was our wrong wording). Old entries not rewritten.
 
 2026-12-31 08:29 otgw-architect: Sergeant D answered the corrected question with A (message 1588095888868380736): a stop during a boiler fault equals a switch-off by the user; CS=0, CH=1, MM=T once, the fault stop ends, the thermostat is in control. All three open questions of ADR-439 are answered. Added for the build: a boiler fault must clear the mark that the wait has handed back, otherwise a stop during that fault sends no hand-back and the boiler keeps CS=10/CH=0. PM=25 during the wait is named as our own technical choice. ADR-439 stays Proposed until Robert accepts it.
+
+2026-12-31 07:36 Q39 = A (Robert, DM 1588097659112136715): ADR-439 accepted. Implementation after 2.0.3 in 2.1.x.
 <!-- SECTION:NOTES:END -->
