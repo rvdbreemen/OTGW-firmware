@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.3-beta.1
+**  Version  : v2.0.3-beta.3
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1029,6 +1029,15 @@ inline bool isOTDirectUiExposed() {
   return !isPICEnabled();
 #else
   return true;
+#endif
+}
+
+// TASK-3981: a TT= or TC= is active on OT-Direct, so its answers on MsgID 9 hold that value.
+inline bool otdRemoteOverrideActive() {
+#if HAS_DIRECT_OT
+  return isOTDirectEnabled() && state.otd.eOverrideMode != OT_OVERRIDE_NONE;
+#else
+  return false;
 #endif
 }
 

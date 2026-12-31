@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.3-beta.1
+**  Version  : v2.0.3-beta.3
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -3011,7 +3011,7 @@ void serviceRBPFlagsRepublish()
 
 // Find-or-allocate: refresh an existing entry for `id`, else claim the first free
 // or stalest slot. Linear scan over <=11 entries (cold path). lastSeen is updated
-// ONLY here, so an active override is never cleared by a subsequent valid frame.
+// here and in endOTOverride() only, so an active override is never cleared by a subsequent valid frame.
 void recordOTOverride(uint8_t id, uint8_t kind, float value) {
   const uint32_t now = millis();
   int slot = -1;
@@ -3032,6 +3032,16 @@ void recordOTOverride(uint8_t id, uint8_t kind, float value) {
   otOverrideStore[slot].kind     = kind;
   otOverrideStore[slot].value    = value;
   otOverrideStore[slot].lastSeen = (now == 0) ? 1 : now;  // 0 reserved as "empty" sentinel
+}
+
+// TASK-3981: the gateway says that the override of `id` ended. The entry gets the age of a stale one, not the "empty" mark, so
+// publishActiveOverrides() still clears its retained topic.
+static void endOTOverride(uint8_t id) {
+  for (int i = 0; i < OVERRIDE_STORE_MAX; i++) {
+    if (otOverrideStore[i].lastSeen == 0 || otOverrideStore[i].id != id) continue;
+    const uint32_t stale = millis() - OVERRIDE_ACTIVE_TIMEOUT;
+    otOverrideStore[i].lastSeen = (stale == 0) ? UINT32_MAX : stale;   // 0 reserved as "empty" sentinel
+  }
 }
 
 // Periodic publisher (called from the MQTT periodic path, NOT from the decode hook).
@@ -3103,6 +3113,13 @@ bool staleOverrideClearStep() {
 
 //===================[ OT Message Field Formatters ]=========
 
+// TASK-3981: this line shows a value that the gateway put in: '*' in the OT log, with the value. For the log text only. What goes
+// to MQTT, to the stored values and to SAT stays with is_value_valid_for_master_topic().
+static bool otLineShowsOverride()
+{
+  return OTdata.overrideMark != OT_MARK_NONE && is_value_valid(OTdata, OTlookupitem);
+}
+
 void print_f88(float& value)
 {
   //function to print data
@@ -3115,26 +3132,22 @@ void print_f88(float& value)
   // event stays visible (timestamp/source/msgid/type/indicator are added in processOT);
   // only the per-spec-undefined Write-Ack data byte is suppressed from log + REST state.
   const bool validForMaster = is_value_valid_for_master_topic(OTdata, OTlookupitem);
-  if (validForMaster) {
+  if (validForMaster || otLineShowsOverride()) {
     AddLogf("%s = %s %s", OTlookupitem.label, _msg, OTlookupitem.unit);
   } else {
     AddLogf("%s", OTlookupitem.label);
   }
 
-  // ADR-118: capture gateway-injected override (additive; does NOT affect canonical).
-  // Gated on the explicit suppression flags only, NOT !validForMaster (which is also
-  // false for non-override reasons). Pure RAM write — no MQTT publish, no yield.
-  // TASK-1389: a Write-Ack whose data byte the slave does not echo (bSlaveEchoesValue false,
-  // e.g. MsgID 14 MaxRelModLevelSetting) carries no value, so the A frame of such a write is
-  // no override value (it stored 0.00 over the real one). The value the gateway applies to
-  // such an id is the write it substituted for the boiler: the R frame.
-  const bool ackWithoutValue = (OTdata.type == OT_WRITE_ACK) && !OTlookupitem.bSlaveEchoesValue;
-  if ((OTdata.rsptype == OTGW_ANSWER_THERMOSTAT) && OTdata.bAnswerOverride) {
-    if (!ackWithoutValue) recordOTOverride(OTdata.id, OT_OVERRIDE_ANSWER, _value);
-  } else if ((OTdata.rsptype == OTGW_THERMOSTAT) && OTdata.bGatewaySubstituted) {
-    recordOTOverride(OTdata.id, OT_OVERRIDE_SUBSTITUTED, _value);
+  // ADR-118, ADR-438: the list of overrides holds the value that the gateway put in, never the value that it replaced. Additive:
+  // the main value does not change. Pure RAM write, no MQTT publish, no yield.
+  // An answer (A): overrideMark says whether its value comes from a command. A Write-Ack never does (TASK-1389: MsgID 14 gave 0.00).
+  // A request (R): the write that took the place of the T, and for MsgID 1, 8, 14 and 16 every write (CS= without a thermostat).
+  if (OTdata.rsptype == OTGW_ANSWER_THERMOSTAT) {
+    if (OTdata.overrideMark == OT_MARK_ANSWER) recordOTOverride(OTdata.id, OT_OVERRIDE_ANSWER, _value);
+    else if (otAnswerSaysNoOverride(OTdata.type, OTdata.id, OTdata.u16())) endOTOverride(OTdata.id);
   } else if ((OTdata.rsptype == OTGW_REQUEST_BOILER) && (OTdata.type == OT_WRITE_DATA)
-             && !OTlookupitem.bSlaveEchoesValue) {
+             && (OTdata.overrideMark == OT_MARK_REQUEST || OTdata.id == OT_TSet || OTdata.id == OT_TsetCH2
+                 || OTdata.id == OT_MaxRelModLevelSetting || OTdata.id == OT_TrSet)) {
     recordOTOverride(OTdata.id, OT_OVERRIDE_SUBSTITUTED, _value);
   }
 
@@ -3165,7 +3178,7 @@ void print_s16(int16_t& value)
 
   // ADR-097: gate log decode + state write on master-topic validity (see print_f88).
   const bool validForMaster = is_value_valid_for_master_topic(OTdata, OTlookupitem);
-  if (validForMaster) {
+  if (validForMaster || otLineShowsOverride()) {
     AddLogf("%s = %s %s", OTlookupitem.label, _msg, OTlookupitem.unit);
   } else {
     AddLogf("%s", OTlookupitem.label);
@@ -3184,7 +3197,7 @@ void print_s8s8(uint16_t& value)
 {
   // ADR-097: gate log decode + state write on master-topic validity (see print_f88).
   const bool validForMaster = is_value_valid_for_master_topic(OTdata, OTlookupitem);
-  if (validForMaster) {
+  if (validForMaster || otLineShowsOverride()) {
     AddLogf("%s = %3d / %3d %s", OTlookupitem.label, (int8_t)OTdata.valueHB, (int8_t)OTdata.valueLB, OTlookupitem.unit);
   } else {
     AddLogf("%s", OTlookupitem.label);
@@ -3223,7 +3236,7 @@ void print_u16(uint16_t& value)
 
   // ADR-097: gate log decode + state write on master-topic validity (see print_f88).
   const bool validForMaster = is_value_valid_for_master_topic(OTdata, OTlookupitem);
-  if (validForMaster) {
+  if (validForMaster || otLineShowsOverride()) {
     AddLogf("%s = %s %s", OTlookupitem.label, _msg, OTlookupitem.unit);
   } else {
     AddLogf("%s", OTlookupitem.label);
@@ -6401,6 +6414,7 @@ bool otRealBoilerSeenRecently() {
 static bool bOTframeDelayed = false;   //delayedOTdata holds a frame that has not been printed yet
 
 static void printAndPublishOTframe();
+static OtMarkExchange otMarkExchange;   //the T, R, B, A exchange that is going on (TASK-3981), written by processOT() only
 
 //Print the frame that is still held back (see processOT).
 static void flushDelayedOTframe(){
@@ -6622,9 +6636,10 @@ static void printAndPublishOTframe(){
   //OTDebugf("[%-30s]", messageIDToString(static_cast<OTLibMessageID>(OTdata.id)));
   //OTDebugf("[M=%d]",OTdata.master);
 
-  //Add indicators for parity error, gateway-substituted frame, or valid value (ADR-096)
+  //Add indicators for parity error, gateway-substituted frame, value of the gateway, or valid value (ADR-096)
   if (OTdata.rsptype == OTGW_PARITY_ERROR) AddLog("P");
   else if (OTdata.skipthis || OTdata.bGatewaySubstituted) AddLog("-");
+  else if (otLineShowsOverride()) AddLog("*");   // TASK-3981: the value of the gateway
   else if (is_value_valid(OTdata, OTlookupitem)) AddLog(">");
   else AddLog(" ");  //placeholder for alignment
   
@@ -6920,6 +6935,9 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
     OTdata.bAnswerOverride = false;                   // ADR-103: default proxy A (no preceding B)
     OTdata.bLocalAnswer = localAnswer;                // TASK-1086: made by the gateway itself, not by the boiler
     OTdata.bReplayed = replayed;                      // TASK-1185: injected by the /otgw_simulation.log replay
+    OTdata.overrideMark = otOverrideMarkNote(otMarkExchange, buf[0], OTdata.type, OTdata.id, OTdata.u16(), localAnswer, replayed,
+                                             otOutsideCanBeSensor(!isOTDirectEnabled(), state.picSettings.sGpio, state.picSettings.sTempSensor),
+                                             otdRemoteOverrideActive());   // TASK-3981
 
     if (!bOTframeDelayed) {                  //first message (or the delayed one was flushed): only store it
       // Boot-time one-shot: the very first OT frame has no prior delayed frame to pair

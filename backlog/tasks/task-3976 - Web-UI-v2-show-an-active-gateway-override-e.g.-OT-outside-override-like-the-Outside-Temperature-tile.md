@@ -3,16 +3,25 @@ id: TASK-3976
 title: >-
   Web UI v2: show all active gateway overrides everywhere (panel/overview +
   Override marking)
-status: To Do
-assignee: []
-created_date: '2026-12-30 18:06'
-updated_date: '2026-12-30T19:59:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-30T18:06:00Z'
+updated_date: '2026-12-30T23:24:58Z'
+field_updated_at:
+  status: '2026-12-30T23:24:49.362Z'
+  assignee: '2026-12-30T23:24:49.362Z'
+  content: '2026-12-30T23:24:58.445Z'
 labels:
   - webui
   - ux
 milestone: 2.0.3
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-30T23:24:49Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -41,4 +50,22 @@ Robert's request in #nederlandse-ondersteuning (messages 1587893944539152426 and
 2026-12-30 18:43 Q12=A (Robert, DM 1587903615111008337): show only numeric override values now, but check the PIC documentation for the full list of override values and note which do not go through /api/v2/otgw/overrides; a separate follow-up task for non-numeric types.
 
 2026-12-30 ~21:00 Robert: override values must also be visible in the OT log with a '*' marker (TASK-3981); UI part linked to TASK-3976/3978.
+
+2026-12-30 Robert (relayed by OMP-Coordinator, about 21:00): the override value must be visible in the OT log, marked '*' instead of '>', and in the UI, for every MsgID the PIC can override; the boiler value of such a MsgID may be ignored. Log part: TASK-3981 (Claude-dev); UI part: this task (Claude-webui). Not in 2.0.2 without the answer to Q18.
+
+Findings from code and the PIC 6.8 source (not run on a device), OTGW-field-data/_comms/ux/task3976-overrides-2026-12-30/LOG-MARK-webui.md: an A frame after a changed request (T, R, B, A) carries the thermostat's ORIGINAL value, so '*' belongs on the R frame there. An A frame without a B frame of the same MsgID is not recognised as override and is missing from /api/v2/otgw/overrides. Only f8.8 values are recorded, so MsgID 0, 20, 71, 99 and 100 are not in that list.
+
+UI work: updateStats() in v2.js reads the value after '>' and must also read '*', in the same release as the firmware change. The override is the large value; 'measured' only with a valid Read-Ack of the boiler. MQTT and SAT keep the boiler value (ADR-103, ADR-118) unless Robert decides otherwise himself. Design of label, tile, panel and age: OTGW-field-data/_comms/ux/task3976-overrides-2026-12-30/ANSWER-webui.md.
+
+2026-12-31 Claude-webui: first step done, 2.0.3-beta.2, lane/claude-3976: Monitor > Statistics reads the '*' of TASK-3981. It must land together with the firmware commit of TASK-3981.
+
+- Without this step Statistics loses the value on every line with '*', for example the setpoint that the gateway sends with CS=.
+
+- The page now reads the mark at its own place in the line. Before, a line with '<ignored>  (boiler rejected write)' gave the row that remark as its name.
+
+- Evidence: ot-log-override-mark-3976.test.mjs, with 45 log lines made by the real processOT() of TASK-3981: 11 of 18 tests red on the page of before, 18 of 18 green now; language, log and graph page tests 38 of 38; evaluate --quick 0 failed. Over 4,153,689 log lines of existing captures the old and the new reading differ only on such remarks and on lines that the telnet log broke in two.
+
+- Not verified: all page tests, a browser, a build, a real unit.
+
+- Still to do: the tile of the outside temperature takes the last frame, so it can still jump between the boiler and the override; then the Override label, the panel and AC1 to AC4.
 <!-- SECTION:NOTES:END -->

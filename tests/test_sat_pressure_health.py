@@ -230,7 +230,7 @@ def episodes(alarms):
     return sum(1 for i, a in enumerate(alarms) if a and (i == 0 or not alarms[i - 1]))
 
 
-_FRAME = re.compile(r"^(\d\d):(\d\d):(\d\d\.\d+) .*?processOT.*?\s([TRBA])([0-9A-F]{8})\s+(\d+)\s+\S+\s+([>-])")
+_FRAME = re.compile(r"^(\d\d):(\d\d):(\d\d\.\d+) .*?processOT.*?\s([TRBA])([0-9A-F]{8})\s+(\d+)\s+\S+\s+([>*-])")
 _PUB = re.compile(r"^(\d\d):(\d\d):(\d\d\.\d+) .*?TopicId \[[^\]]*/sat/(active|pressure_alarm)\] --> Message \[(\w+)\]")
 
 

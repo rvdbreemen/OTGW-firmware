@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTBustypes.h
-**  Version  : v2.0.3-beta.1
+**  Version  : v2.0.3-beta.3
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -22,6 +22,7 @@
 #include <time.h>
 #include "SATboilerFeed.h"
 #include "SATpm25Poll.h"
+#include "OToverrideMark.h"
 
 struct OTBusState {          // state.otBus — OpenTherm protocol & bus state (semantic name: OT bus traffic, not the gateway as a whole)
   bool bOnline           = false;  // was bOTGWonline — serial link alive

@@ -19,6 +19,7 @@
 // bGatewaySubstituted / bAnswerOverride block): that pairing is not itself run here.
 
 #include "dhw_host_shim.h"
+#include "../../src/OTGW-firmware/OToverrideMark.h"   // TASK-3981: print_f88() reads the mark
 
 #define HAS_DIRECT_OT 1
 
@@ -39,6 +40,7 @@ OTlookup_t      OTlookupitem;
 static void AddLogf(const char*, ...) {}
 static int  g_overrideCaptures = 0;
 void recordOTOverride(uint8_t, uint8_t, float) { g_overrideCaptures++; }
+static void endOTOverride(uint8_t) {}
 static const char* messageIDToString(OTLibMessageID) { return "DHWFlowRate"; }
 static bool sendMQTTData(const char*, const char*, const bool = false) { return true; }
 static void publishToSourceTopic(const char*, const char*, byte) {}
