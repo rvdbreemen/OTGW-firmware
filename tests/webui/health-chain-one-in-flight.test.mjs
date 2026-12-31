@@ -62,8 +62,8 @@ test('a busy 503 on the overrides list keeps the injected badge', { skip: !CHROM
   } });
   try {
     const shown = await h.until(`(function(){ var g = document.getElementById('cnOvr'), t = document.getElementById('cnOvrTxt');
-      return g && g.style.display !== 'none' && t && /1 injected/.test(t.textContent); })()`, 15000);
-    assert.ok(shown, 'the badge shows 1 injected override');
+      return g && g.style.display !== 'none' && t && /1 override/.test(t.textContent); })()`, 15000);
+    assert.ok(shown, 'the badge shows 1 override');
     busy = true;
     const n0 = h.log.filter((l) => l.includes('/v2/otdirect/overrides')).length;
     // Monitor > Connection asks health (and its chain) and the overrides list at once.
@@ -75,7 +75,7 @@ test('a busy 503 on the overrides list keeps the injected badge', { skip: !CHROM
     assert.ok(asked, 'the overrides list was asked again and answered 503');
     await h.sleep(800);
     const still = await h.evalJs(`(function(){ var g = document.getElementById('cnOvr'), t = document.getElementById('cnOvrTxt');
-      return !!(g && g.style.display !== 'none' && t && /1 injected/.test(t.textContent)); })()`);
-    assert.ok(still, 'after a busy 503 the badge still shows 1 injected override');
+      return !!(g && g.style.display !== 'none' && t && /1 override/.test(t.textContent)); })()`);
+    assert.ok(still, 'after a busy 503 the badge still shows 1 override');
   } finally { await h.close(); }
 });

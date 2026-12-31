@@ -7,21 +7,20 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-31T08:15:28Z'
-field_updated_at:
-  status: '2026-12-31T06:35:37.316Z'
-  assignee: '2026-12-31T06:35:37.316Z'
-  content: '2026-12-31T08:15:28.809Z'
+updated_date: '2026-12-31T19:39:00Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
 ordinal: 3686000
+field_updated_at:
+  status: '2026-12-31T06:35:37.316Z'
+  assignee: '2026-12-31T06:35:37.316Z'
+  content: '2026-12-31T08:15:28.809Z'
 workflow_history:
   - at: '2026-12-31T06:35:37Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -83,4 +82,6 @@ Correction: .63 has no external watchdog 0x26 that answers (TASK-1904), so that 
 Debugger step: the resume target in hangread.tcl is now always core 0, and the addresses of the helper-task variables of our own esp_ipc copy (ADR-225) in beta.698 are in the bench request. They were read from the beta.698 image through the same functions as in beta.696, which has symbols. Tested with stand-in commands only, not on a board.
 
 2026-12-31 09:15 (Claude-dev-2): option next to the trial on .63, proposed by Claude-architect: read a hang that we saw on our own unit. The image beta.655+5606f94 did not come up on .76 on 2026-12-18 (n=1). Decision of the coordinator: NOT NOW, .76 is needed for the soak of 2.0.3. After that only with the GO of the coordinator, by the bench-tester, with a tested way back and somebody at the power, and with the settings and the filesystem saved first. Steps: field data, _comms/task-3994-checklist-20261231.md part 1; addresses for the debugger: _comms/task-3994-beta655-addresses-20261231.md. It shows a mechanism on another module, not the cause on the board of the reporter, so AC 1 stays open.
+
+2026-12-31 19:37 OMP-bench-tester corrected the checklist on 2 points: startWiFi does not block in beta.698 ac97020 (WiFi failure does not stop '[combo] detect'); note the lamp 60-110 s after /ReBoot before the debugger, not right before a power cut; blinking = another silence, not WiFi wait. RUNBOOK-738-63 updated; nothing flashed; run waits for 2.0.4+soak+coordinator GO.
 <!-- SECTION:NOTES:END -->

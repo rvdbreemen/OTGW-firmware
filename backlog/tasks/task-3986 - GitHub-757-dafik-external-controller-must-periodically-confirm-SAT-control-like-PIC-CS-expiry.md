@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T17:13:00Z'
+updated_date: '2026-12-31T18:13:00Z'
 labels:
   - sat
 dependencies: []
@@ -107,4 +107,10 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 16:41 Claude-dev-2: step 7 (1e50e042c, beta.10) and step 8 (d34bfb45f, beta.11) + 57fe48f65 (3 extra tests for step 6) on lane/claude-3986-code. Step 7 red then green (confirm_status 6, health_discovery 6, ha_sat_sim_availability 6, climate_sat_follow 29, sat_mqtt_state 33, ble_discovery 5, entity_counts 4); setting 0 equals 838061462 (8 comparisons) plus only two new topics (off and none); PM=25 wait>360 s in (wait 17); bConfirmWait goes along. Step 8: web test 3/4 red on old, 4 green; screenshots in _evidence/task-3986. Self-found test_ha_binary_device_class fixed in d34bfb45f. 4/17 existing tests green so far; 5/25 web tests done (2 Chrome start failures rerun); translations machine (second agent read, not native). No build/unit. Bench request draft _comms/bench-request-3986/REQUEST.md. Nothing to land before 2.0.3.
 
 2026-12-31 17:13 follow-up (not blocking): a native speaker should read the 9 new texts in the 21 language packs (translations machine, second agent read). 2.0.3+76fbdcc elf stays in wt-docs-rel202/build (for the handleSAT() stack frame baseline); 2.0.3+76fbdcc used as baseline (app 2307200 B, static RAM 196116 B).
+
+2026-12-31 17:35 repair 54885d7c3 (beta.12) on lane/claude-3986-code: manual EN/NL 'one may get lost'; satRenderHistEmpty() expired -> 'No control data: SAT is off.' (web test red on d34bfb45f, green now); screenshots after-setting-1200/-390 regenerated; evaluate 0 failed; adr-judge 0. Whole web test (4 cases) on 54885d7c3 still running; nothing to land.
+
+2026-12-31 18:04 Claude-dev-2 interstand: architect agreed steps 1-8 (54885d7c3). Two existing tests red on d34bfb45f from step 6, both in test not firmware (SatState missing bConfirmWait; anchor text twice in SATcontrol.ino) - test repair uncommitted, running with compiler now. Green: sat_loop_integration 31, sat_max_tset 40, outside_fault_handback_3402 6, dhw_fault_quiet_handback_3807 15, flow_resume_3036 11. Web tests 25 run once, all reds Chrome DevTools endpoint never came up, rerunning. Still queued: enabled_once_3340, loop_branches, fault_characterisation_3386. No build.
+
+2026-12-31 18:13 Robert (DM 18:53 local, 1588255586552909988): as soon as TASK-3986 is finished (code, tests, build, bench), the 2.1.0 beta release may be planned. No 2.1.0 before TASK-3986 is done. Priority after 2.0.4 publication: finish test lists + web tests, build/image size + bench (2-min timeout with 30 s confirmations), then 2.1.0 beta planning.
 <!-- SECTION:NOTES:END -->

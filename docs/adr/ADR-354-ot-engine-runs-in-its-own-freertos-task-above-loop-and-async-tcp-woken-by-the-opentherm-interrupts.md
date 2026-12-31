@@ -17,6 +17,8 @@ related:
   - "ADR-355"
   - "ADR-356"
   - "ADR-378"
+  - "ADR-242"
+  - "ADR-376"
 topics:
   - "opentherm"
   - "ot-direct"
@@ -109,7 +111,7 @@ Proposal (Proposed, not accepted; no release is decided): the bus part of the OT
 
 **What this amends in ADR-242.** The rule "one writer" stays, but the writer becomes the engine task instead of the loop task. A command of SAT then goes through the ring as well and gets `Queued` instead of `Sent` or `Dropped`. How SAT learns that a command was dropped has to be designed first (Open Questions).
 
-**When to build it.** The decision is planned for 2.1.0 and rests on numbers, in this order:
+**When to build it.** Robert chose on 2026-12-31 to measure first (Q45, answer "A"). This ADR comes back to him only when the condition in step 4 is proven. The order is:
 
 1. TASK-3920 AC1 shows what holds up the sending, with the longest loop gap and the longest OpenTherm gap taken in the same run.
 2. The upload test is repeated with a boiler simulator that answers, so that the margin is the real one.
@@ -177,8 +179,8 @@ If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected
 - [ ] Priority of the OT task. Read from the build: the async TCP task runs at 10 (`platformio.ini:86`) and the PIC serial task at 1 (`OTGW-Core.ino:959`). The value for WiFi was not read.
 - [ ] Core of the OT receive interrupt: confirm in the IDF source that it is core 1, then pin the task to the same core.
 - [ ] Per-pass budget (proposal 1 ms) and tick (proposal 5 ms to 10 ms).
-- [ ] Waits for the TASK-3522 histogram baseline: Robert (interactive in the command line session, about 02:20 on 2026-12-18, relayed by the coordinator) chose "Nog niet, eerst histogram (Recommended)". Note of 2026-12-31: the histogram is empty on a line that sends with RMT, so it cannot answer this any more. Proposal, for Robert to confirm: measure the gap, the stalls and the relay time instead. His choice on TASK-3522 AC4 points the same way, but it was about that task and not about this ADR.
-- [ ] Release: 2.1.0 is the target. Robert, 2026-12-20 (TASK-3619): "En route 38: dan voor 2.1.0.", read there as route 3, this ADR. He has not accepted the decision itself.
+- [x] Which measurement replaces the histogram of TASK-3522. On 2026-12-18, about 02:20, Robert chose "Nog niet, eerst histogram (Recommended)" (relayed by the coordinator). That histogram stays empty on a line that sends with RMT. Closed by Robert on 2026-12-31 with "A" (Discord direct message 1588298559621693523, his answer to question Q45, message 1588278089530482720): the longest gap, the number of stalls and the relay time replace it. TASK-3920 finds the cause first. After that comes the measurement with a boiler simulator and a thermostat simulator, and a single call that holds up the sending is fixed first.
+- [x] Release. On 2026-12-20 Robert chose 2.1.0 (TASK-3619: "En route 38: dan voor 2.1.0.", read there as route 3, this ADR). The answer "A" of 2026-12-31 changes that: the task of its own is probably not in the first 2.1.0 beta. No release is set for it. He has not accepted the decision itself.
 
 ## Related Decisions
 

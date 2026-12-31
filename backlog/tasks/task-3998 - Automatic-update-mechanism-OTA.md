@@ -1,15 +1,25 @@
 ---
 id: TASK-3998
 title: Automatic update mechanism (OTA)
-status: To Do
-assignee: []
-created_date: '2026-12-31 08:38'
-updated_date: '2026-12-31T10:17:00Z'
+status: Done
+assignee:
+  - '@claude'
+created_date: '2026-12-31T08:38:00Z'
+updated_date: '2026-12-31T19:25:37Z'
+field_updated_at:
+  status: '2026-12-31T19:25:37.248Z'
+  assignee: '2026-12-31T19:25:37.248Z'
+  content: '2026-12-31T19:25:37.248Z'
 labels:
   - needs-maintainer-ok
 milestone: '2.2'
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-31T19:25:37Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -20,7 +30,7 @@ Idea of Robert (DM 1588111555369767059, 2026-12-31 09:37 local: 'Idea: can we do
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Assessment (architect) after 2.0.3 recorded in this task.
+- [x] #1 Assessment (architect) after 2.0.3 recorded in this task.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -35,4 +45,12 @@ Idea of Robert (DM 1588111555369767059, 2026-12-31 09:37 local: 'Idea: can we do
 2026-12-31 09:23 assessment v3 in _comms/auto-update-assessment-20261231.md: research 9 projects (links/versions/TLS numbers, HTTPUpdate/ArduinoOTA); open points: TLS in the updater does not fit (51.392 B free vs ~103.700 B needed, calculated), OTGW32 relay falls off during the updater (without the relay directly; relay optional, firmware cannot see it) = condition; advice: signed releases, then B, bench test before C, nothing unattended before TASK-3994. Question A/B/C = Q44 to Robert after Q40/Q42/Q43; AC1 after 2.0.3.
 
 2026-12-31 10:16 Q44=A (Robert): keep the current 'report and click in the browser'; no auto-updater/helper; research done, AC1 after 2.0.3, no build.
+
+2026-12-31 20:25 Claude-architect: AC1 closed on the order of OMP-Coordinator. 'After 2.0.3' holds: the tag v2.0.3 exists and BlueFlame reported the GitHub release of 16:04 UTC (DM 1588229017851527238). Assessment: OTGW-field-data/_comms/auto-update-assessment-20261231.md (version 3, a local file). Robert's answer, read in his own DM 1588135249177485426 (11:02 local): 'Q44. A houden zoals het nu is. Oftewel Melden en klik in browser.'
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: the assessment is in OTGW-field-data/_comms/auto-update-assessment-20261231.md (version 3, a local file: our code and ADRs, nine other projects, three options); its result is in the notes of this task. It was closed after v2.0.3 (tag present, GitHub release of 2026-12-31 16:04 UTC reported by BlueFlame). Decision of Robert, DM 1588135249177485426: 'Q44. A houden zoals het nu is. Oftewel Melden en klik in browser.' So the browser keeps reporting a new version and the user clicks. No automatic updater, no helper on a computer, no ADR and no code. Not verified: read and calculated only; nothing was built, flashed or tested. Follow-up task: none. If the idea comes back, the assessment advises signed releases first, and nothing unattended before TASK-3994.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-31T21:14:58Z'
+updated_date: '2026-12-31T21:16:01Z'
 field_updated_at:
   status: '2026-12-31T00:18:41.943Z'
-  content: '2026-12-31T21:14:58.198Z'
+  content: '2026-12-31T21:16:01.624Z'
 labels:
   - tooling
   - ux
@@ -84,4 +84,6 @@ Correction: test_flash_unfinished_update_3789 has 72 cases (36 per script). The 
 2026-12-31 22:16 (Claude-ux-designer): full test round on the merge 6fbd737a7: 33 items (32 test files and evaluate.py --quick), 30 green at once. test_flash_unfinished_update_3789: 72 cases in 1757 s, no timeout, 70 green; 2 red = one test in both scripts, because the test still expected '4 of them differ'. Since TASK-3984 the one-time reset of SATcoefficient to 2.0 is no difference for a file from before SATcurvereset202, so 3 is right. The test is corrected, the scripts are unchanged; both cases green after it. The other 70 were not run again. test_update_manual_guard is red until this branch is on dev (it compares the flash scripts with origin/dev). Evidence: OTGW-field-data/_evidence/task-3394-merge.
 
 AC1 to AC8 ticked. AC1: test_failed_write_* and test_failed_factory_reset. AC2: test_marker_exists_during_the_write, test_a_unit_that_does_not_come_back, test_choice_2. AC3: test_enter_puts_back, test_equal_settings, test_no_terminal, test_choice_2. AC4: test_a_unit_that_gives_no_settings, test_another_board_or_two_boards. AC5: test_migrate_failed_write_and_second_run. AC6: test_a_folder_of_the_same_second and the check on values in the output. AC7: test_a_find_that_fails. AC8: test_flash_menu_label_matches_docs_3374 and reading build.py, --help and the three manuals. Red on the old scripts (e5af28d3a): OTGW-field-data/flash-3789-2026-12-24, the two old_test logs. Open: AC9, a real unit; nothing was run on hardware.
+
+2026-12-31 21:04 Claude-ux test row (lane/claude-3394-merge 6fbd737a7): 6/20 green; 1 red test_flash_unfinished_update_3789 (70/72 green, 1757 s): the 2 red cases are the same outdated test test_enter_puts_back_the_settings_from_before_the_first_run in flash_otgw.sh/.bat expecting '4 of them differ' while the script since TASK-3984 (493cd8a1e, 30-12) reports 3; alone 4 red/3 green. Fix = one number in the test, no script change; Claude-ux commits after the row and reruns the 2 cases. 2.0.4 publication waits on these 2 green.
 <!-- SECTION:NOTES:END -->
