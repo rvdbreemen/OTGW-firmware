@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-31T06:03:00Z'
+updated_date: '2026-12-31T07:17:00Z'
 labels:
   - sat
   - logging
@@ -108,4 +108,6 @@ Known limits, on purpose: SR= without an answer of the boiler gets no mark, exce
 2026-12-31 05:38 OMP-reviewer agrees with the phasing of the 325 extra tests: (1) the 109 files that read a changed firmware file (directly or via a helper module) MUST be green before the production commit; (2) the 216 others (159 source/web searching + 57 rest) run as extra certainty and must be green before the public 2.0.3 release or Done - not after; (3) red caused by the 2.0.3 code: report at once, stop publishing, fix/revert commit before release (no silent waiver); result in task note/ledger. Static RAM measured on the production build; above the limit -> waiver or small saving, measurement in the build ledger. Docs commit (AC ticks + evidence, AC2 split Statistics 2.0.3 / tile TASK-3976 2.0.4, README line, note of the release-notes obligations SW=/SH=, MsgID 9 HA, port 25238) before or with the release.
 
 2026-12-31 06:02 Q33 = A (Robert, DM 1588074556818595925): the deliberately unmarked cases in TASK-3981 AC1 are good for 2.0.3 (SW=/SH= only A; SR= without boiler answer except 9/27; SC=/99/100 without boiler answer). AC1 may go green with these exceptions; AC2 stays open until TASK-3976 (2.0.4); the task stays In Progress.
+
+2026-12-31 07:16 C109: test/host/test_cmd_queue_drop.py is red (C3861 requestGatewayModeReadback missing; came with 4c58e0204 TASK-3919, no stub; also broken in 2.0.2). Not caused by 2.0.3. Claude-dev adds a stub in test/host/test_cmd_queue_drop.cpp after the 109 and re-runs; tip becomes a new sha; 668b6a48b stays.
 <!-- SECTION:NOTES:END -->

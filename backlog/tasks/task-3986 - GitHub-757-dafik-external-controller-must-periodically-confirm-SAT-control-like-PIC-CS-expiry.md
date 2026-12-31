@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T07:15:00Z'
+updated_date: '2026-12-31T07:16:00Z'
 labels:
   - sat
 dependencies: []
@@ -51,4 +51,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 08:14 otgw-architect: Robert answered question 1 of ADR-439 with option A (take it up after the open work of 2.0.3, feature window 2.1.x; direct message 07:08 UTC, matched by the coordinator). ADR-439 stays Proposed. Added after a remark of Claude-docs: SAT keeps reading the flow temperature (PM=25) while it waits for the first confirmation; read in code, satPm25PollStep() needs the flag of the wait in its own check too. Open: questions 2 and 3 for Sergeant D. Nothing built.
 
 2026-12-31 07:15 ADR-439 r3 landed (7401071de): Sergeant D answered A to question 1 (keep reading the flow temperature during the wait; PM=25 is a read, not a heating command), register entry 723 (OTGW-sat-decisions 9a316de). Question 2 sent (1588092907699839037); question 3 open. ADR stays Proposed.
+
+2026-12-31 07:16 Sergeant D answered both ADR-439 questions A: (1) after a restart SAT hands control back and waits for the first confirmation; (2) confirmation timeout stops SAT like a user switch-off, also during an active boiler fault; the fault stop CS=10/CH=0 stays; only explicit re-enable brings SAT back. Register entries 723+724 (OTGW-sat-decisions 492ca71).
 <!-- SECTION:NOTES:END -->
