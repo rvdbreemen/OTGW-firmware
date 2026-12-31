@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-31T06:50:57Z'
+updated_date: '2026-12-31T08:38:18Z'
 field_updated_at:
   status: '2026-12-30T23:40:54.542Z'
   assignee: '2026-12-30T23:40:54.542Z'
-  content: '2026-12-31T06:50:57.967Z'
+  content: '2026-12-31T08:38:18.362Z'
 labels:
   - dashboard
   - tooling
@@ -64,4 +64,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
 
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
+
+Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. AC1 stays open until the push to GitHub; that needs Robert's yes.
 <!-- SECTION:NOTES:END -->

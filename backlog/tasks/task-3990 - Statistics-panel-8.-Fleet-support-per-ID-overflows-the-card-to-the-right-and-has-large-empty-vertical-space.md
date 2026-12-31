@@ -7,17 +7,18 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T00:17:00Z'
-updated_date: '2026-12-31T07:15:00Z'
+updated_date: '2026-12-31T08:38:25Z'
+field_updated_at:
+  content: '2026-12-31T08:38:25.101Z'
 labels:
   - ux
 dependencies: []
 priority: medium
-field_updated_at:
-  content: '2026-12-31T06:51:10.755Z'
 workflow_history:
   - at: '2026-12-31T01:32:05Z'
     checked: {ac: [1, 2, 3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -53,4 +54,6 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 2026-12-31 07:10 Q36 = A and Q37 = yes (Robert; addenda confirmation pending): dashboard migration + deploy + filling dates allowed in a short window with before/after count and no Remote Telemetry, but wait for the confirmation of the Q37 addenda (15 min/retry) before Claude-dashboard-builder starts; back-up first.
 
 2026-12-31 07:10-07:13 Q36 = A, Q37 = ja (incl. max 15 min/timeout 900 and retry; addenda confirmed), Q38 = A (Robert): Robert go for dashboard migration/deploy/filling; dashboard-builder starts after back-up COPY GOOD; short window, before/after count, no Remote Telemetry; rule line on the registered-gateways tile allowed.
+
+Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Statistics looked at live at 1280 and 375 wide: no errors, no sideways scrolling. Status Done after the push.
 <!-- SECTION:NOTES:END -->

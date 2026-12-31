@@ -8,11 +8,11 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2026-12-31T06:51:02Z'
+updated_date: '2026-12-31T08:38:13Z'
 field_updated_at:
   status: '2026-12-30T23:40:57.983Z'
   assignee: '2026-12-30T23:40:57.983Z'
-  content: '2026-12-31T06:51:02.106Z'
+  content: '2026-12-31T08:38:13.982Z'
 labels:
   - registration
   - tooling
@@ -23,6 +23,8 @@ workflow_history:
   - at: '2026-12-30T23:40:57Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T08:38:13Z'
+    checked: {ac: [1, 2, 3, 5]}
 ---
 
 ## Description
@@ -33,11 +35,11 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each registration record in the backend carries a registration date and a deletion date.
-- [ ] #2 All existing registrations from before 2.0.2 get deletion date 2027-02-01; new registrations get deletion date = registration date + 2 years (24 months).
-- [ ] #3 A new clean registration of a gateway updates the record/date to registration date + 2 years.
+- [x] #1 Each registration record in the backend carries a registration date and a deletion date.
+- [x] #2 All existing registrations from before 2.0.2 get deletion date 2027-02-01; new registrations get deletion date = registration date + 2 years (24 months).
+- [x] #3 A new clean registration of a gateway updates the record/date to registration date + 2 years.
 - [ ] #4 A daily automatic check in the registration API/backend deletes expired registrations (deletion date < today) and logs it.
-- [ ] #5 Remote Telemetry is always fully excluded: devices, batches and telemetry rows are never deleted. Tests cover old, new, expired, re-registration and untouched telemetry; migration is prepared and runs only after the 2.0.2 release with coordinator/Robert check on counts.
+- [x] #5 Remote Telemetry is always fully excluded: devices, batches and telemetry rows are never deleted. Tests cover old, new, expired, re-registration and untouched telemetry; migration is prepared and runs only after the 2.0.2 release with coordinator/Robert check on counts.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -100,4 +102,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
 
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
+
+Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Full copy of the database first (COPY GOOD), then the field and the hooks (PocketBase stopped 33 s). Before and after the fill: 66 rows, 25 gateways, 22 telemetry devices, telemetry not changed. 59 rows have 2027-02-01, 7 rows of 2.0.2 and later have 24 months. AC3 is proven by the tests with a real PocketBase; a new report that replaces old rows was not yet seen live. AC4 stays open: the daily job (03:47 UTC) has not run live yet; look for its log line on 1 January.
 <!-- SECTION:NOTES:END -->

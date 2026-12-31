@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-16T09:30:13Z'
-updated_date: '2026-12-31T06:55:00Z'
+updated_date: '2026-12-31T08:38:27Z'
+field_updated_at:
+  content: '2026-12-31T08:38:27.231Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -46,4 +48,6 @@ NOT verified: the exact last_seen value the tester saw (not read at the time; th
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 
 2026-12-31 06:54 assigned to Claude-dashboard-builder as next task (after 0.15.0 preparation; no heavy tests until Q36/go).
+
+Built on OTGW-dashboard lane/claude-last-data d621c13 (not in 0.15.0, not pushed): last data comes from the 75 s pass, the hourly figures keep their own age (marker after 90 minutes). Light tests green, red before. Open for every AC: the tests with a real PocketBase and with Chrome, the frontend mutants, the full suite and the screenshots; they wait for the test slot.
 <!-- SECTION:NOTES:END -->
