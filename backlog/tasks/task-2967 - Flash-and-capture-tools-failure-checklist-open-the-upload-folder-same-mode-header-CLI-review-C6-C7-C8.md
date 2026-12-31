@@ -3,13 +3,11 @@ id: TASK-2967
 title: >-
   Flash and capture tools: failure checklist, open the upload folder, same mode
   header (CLI review C6 C7 C8)
-status: In Progress
+status: Done
 assignee:
   - '@claude-docs'
 created_date: '2026-11-20T15:33:00Z'
-updated_date: '2026-12-31T12:27:33Z'
-field_updated_at:
-  content: '2026-12-31T12:27:33.056Z'
+updated_date: '2026-12-31T12:37:00Z'
 labels:
   - tools
   - ux
@@ -17,11 +15,12 @@ milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1099000
+field_updated_at:
+  content: '2026-12-31T12:27:33.056Z'
 workflow_history:
   - at: '2026-12-31T12:27:33Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -55,4 +54,6 @@ Regression: evaluate.py --quick rc 0, 0 failed, health 98.4 %; test_capture_tool
 Already failing on the unchanged base 42ffcf741, not part of this task: test_flash_esp_download_3866 (test_build) and test_flash_esptool_sha256_2966 (reason comment at USB_ETH_MAC).
 
 Not verified: a real Explorer, Finder or xdg-open window, a run on macOS or Linux, and a real board whose write fails.
+
+2026-12-31 12:36 landed de2ed32a8 -> 27a8f942d on dev; new test 16/16; evaluate quick 0 failed; test_capture_tool 63 (2 skipped). Not verified: real Explorer/Finder/xdg-open window, macOS/Linux, failing board.
 <!-- SECTION:NOTES:END -->
