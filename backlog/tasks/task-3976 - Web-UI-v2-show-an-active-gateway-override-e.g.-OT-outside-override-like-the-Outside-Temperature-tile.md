@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T20:29:20Z'
+updated_date: '2026-12-31T20:29:30Z'
 field_updated_at:
   status: '2026-12-30T23:24:49.362Z'
   assignee: '2026-12-30T23:24:49.362Z'
-  content: '2026-12-31T20:29:20.657Z'
+  content: '2026-12-31T20:29:30.908Z'
 labels:
   - webui
   - ux
@@ -22,6 +22,8 @@ workflow_history:
   - at: '2026-12-30T23:24:49Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T20:29:30Z'
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -33,9 +35,9 @@ Robert's request in #nederlandse-ondersteuning (messages 1587893944539152426 and
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A panel/overview shows all active gateway overrides for every override value the PIC firmware supports (source /api/v2/otgw/overrides, e.g. Toutside/OT= and other override types), each with a clear 'Override' marking.
-- [ ] #2 For an overridden regular value (e.g. Outside Temperature) the regular tile either no longer shows the normal value or explicitly shows 'overridden'; the override value is visible as override.
-- [ ] #3 No false value when no override is active; indication per override type; no regression for the existing tiles; tested locally with what was not tested written down.
-- [ ] #4 v2 only (1.x out of scope unless Robert asks later); no new firmware API.
+- [x] #2 For an overridden regular value (e.g. Outside Temperature) the regular tile either no longer shows the normal value or explicitly shows 'overridden'; the override value is visible as override.
+- [x] #3 No false value when no override is active; indication per override type; no regression for the existing tiles; tested locally with what was not tested written down.
+- [x] #4 v2 only (1.x out of scope unless Robert asks later); no new firmware API.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -94,4 +96,10 @@ Q12, checked in docs/pic/pic-firmware-6.8-spec.md (section b) and in the code of
 In the list, so on Home or in the panel: CS= (MsgID 1), C2= (8), CL= (7), MM= (14), RT= (24), OT= (27), TT= and TC= (9), SW= (56), SH= (57), and an SR= answer on another f8.8 MsgID when the boiler answered that MsgID too.
 
 Not in the list: the switches in MsgID 0 (CH=, H2=, HW=, CE=); VS= (71, a whole number, not f8.8); the operating mode (99) and the function of the override (100); the clock (20 to 22); an SR= answer on a MsgID that the boiler did not answer; SW= and SH= when only the answer to the thermostat carries them, because the PIC can then also send its own maximum; and OT= when the PIC may have its own outside sensor (GPIO function 7). A follow-up task for the values that are not a number is a decision for Robert. Also not in the list, seen with the host test setup of TASK-3981: OT=, SW= and SH= when the thermostat never asks for MsgID 27, 56 or 57; the PIC then writes the value to the boiler in a free turn. So Home shows no label Override for it.
+
+2026-12-31 21:25 Claude-webui: browser round on 6a531d989 (the same web files as in this stack). override-home-3976 31 of 31 green, all 21 languages at 1280 and 768 px; on the page from before this step 31 of 31 red. override-rule-3976 9 of 10 red on that page. The other pages of block 1: no regression. Output: OTGW-field-data/_evidence/task-3992/ronde.log and the .tap files, images in OTGW-field-data/_evidence/task-3992/shots.
+
+AC2, AC3 and AC4 ticked: the tile shows the value of the gateway with the label Override and the measured value next to it; without an override nothing is labelled (test 1); only v2, no new firmware API. Not tested: a real gateway, a native speaker for the translations, 19 languages by eye.
+
+AC1 NOT ticked: the text asks for every override value, the list shows numeric values only. Robert on Q12 (DM 1587903615111008337, 2026-12-30, passed on by OMP-Coordinator): 'Q12: A, let wel het is niet de enige waarde die override kan hebben, check de documentatie van de PIC welke overrides er kunnen zijn.' What the list leaves out is in the notes above. For Done this AC needs a waiver line or a changed text, plus the follow-up task.
 <!-- SECTION:NOTES:END -->

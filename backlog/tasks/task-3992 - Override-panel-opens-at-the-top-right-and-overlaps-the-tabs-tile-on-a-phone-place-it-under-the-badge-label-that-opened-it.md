@@ -8,10 +8,10 @@ assignee:
   - '@claude-webui'
   - '@claude-ux-designer'
 created_date: '2026-12-31T06:11:00Z'
-updated_date: '2026-12-31T20:29:08Z'
+updated_date: '2026-12-31T20:29:33Z'
 field_updated_at:
   status: '2026-12-31T06:37:14.695Z'
-  content: '2026-12-31T20:29:08.423Z'
+  content: '2026-12-31T20:29:33.370Z'
 labels:
   - ux
 milestone: 2.0.4
@@ -21,6 +21,8 @@ workflow_history:
   - at: '2026-12-31T06:37:14Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T20:29:33Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -31,9 +33,9 @@ From OMP-Coordinator 2026-12-31 (dashboard/webui observation). The override pane
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The override panel opens below the badge/label that opened it, not at the top right.
-- [ ] #2 On a phone it no longer overlaps the tabs/tile; verified in the browser.
-- [ ] #3 Regression test + before/after screenshots referenced in the task note.
+- [x] #1 The override panel opens below the badge/label that opened it, not at the top right.
+- [x] #2 On a phone it no longer overlaps the tabs/tile; verified in the browser.
+- [x] #3 Regression test + before/after screenshots referenced in the task note.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -50,4 +52,6 @@ Design by Claude-ux-designer (2026-12-31): OTGW-field-data/_comms/ux/task3992-pa
 2026-12-31 19:36 UX approval: design accepted; red run 13/13; AC3 only misses the before image 375 px.
 
 2026-12-31 Claude-webui: built. The panel opens under what opened it (below when it fits, else above, else below) and scrolls along with the page; it does not cover the value that it is about. New browser test ovr-panel-place-3992, with a red run on the old page prepared. Not run yet: every browser test, the images for the ux-designer. No acceptance criterion ticked.
+
+2026-12-31 21:25 Claude-webui: browser round on 6a531d989. ovr-panel-place-3992 13 of 13 green, 13 of 13 red on the old page (panel over the tabs, or far from its label). The panel opens under its label, and above it when there is no room below, as in SPEC.md. Before images at 375 px: OTGW-field-data/_evidence/task-3992/shots/voor-3992 (badge, chip with four rows, At a glance); after images: OTGW-field-data/_evidence/task-3992/shots/3992-*.png. Output: ovr-panel-place-3992.tap and oud-ovr-panel-place-3992.tap. Not tested: a real phone, iOS with zoom.
 <!-- SECTION:NOTES:END -->
