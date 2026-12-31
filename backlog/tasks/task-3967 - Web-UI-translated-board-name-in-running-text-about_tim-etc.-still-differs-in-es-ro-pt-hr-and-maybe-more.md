@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-30 15:03'
-updated_date: '2026-12-31T07:51:00Z'
+updated_date: '2026-12-31T07:52:00Z'
 labels:
   - i18n
   - bug
@@ -33,4 +33,6 @@ TASK-3953 translated the board name in the language packs (bg/cs/es/fi/hu/lv/mt/
 2026-12-31 07:38 assigned to Claude-webui (after TASK-3914); milestone 2.1.0.
 
 2026-12-31 07:48 verified by Claude-webui: already done in 2.0.2. Closed.
+
+2026-12-31 07:48 verified by Claude-webui: already done in 2.0.2 (TASK-3958 f42941b45; board names 'Original OTGW' in every pack). Closed.
 <!-- SECTION:NOTES:END -->
