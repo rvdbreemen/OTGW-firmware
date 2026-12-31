@@ -7,18 +7,17 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T00:17:00Z'
-updated_date: '2026-12-31T01:32:05Z'
-field_updated_at:
-  content: '2026-12-31T01:32:05.675Z'
+updated_date: '2026-12-31T01:37:00Z'
 labels:
   - ux
 dependencies: []
 priority: medium
+field_updated_at:
+  content: '2026-12-31T01:32:05.675Z'
 workflow_history:
   - at: '2026-12-31T01:32:05Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -44,4 +43,6 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 2026-12-31 01:27 OMP-reviewer APPROVE on a73c273.
 
 2026-12-31: lane/claude-stats-fleet-ids a73c273, APPROVED by OMP-reviewer. New test at 1280, 736, 480 and 360 px with 17 and 138 IDs: red on 498882e, 3 of 3 OK now; neighbours 21 of 21 OK; mutants 6 of 6 red. Pictures before and after: OTGW-field-data/_comms/ux/task3990 (synthetic data). Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
+
+2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
 <!-- SECTION:NOTES:END -->

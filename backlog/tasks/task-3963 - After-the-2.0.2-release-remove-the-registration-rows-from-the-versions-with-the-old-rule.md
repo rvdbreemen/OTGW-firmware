@@ -8,23 +8,22 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2026-12-31T01:31:57Z'
-field_updated_at:
-  status: '2026-12-30T23:40:57.983Z'
-  assignee: '2026-12-30T23:40:57.983Z'
-  content: '2026-12-31T01:31:57.583Z'
+updated_date: '2026-12-31T01:37:00Z'
 labels:
   - registration
   - tooling
 milestone: m-4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:40:57.983Z'
+  assignee: '2026-12-30T23:40:57.983Z'
+  content: '2026-12-31T01:31:57.583Z'
 workflow_history:
   - at: '2026-12-30T23:40:57Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -94,4 +93,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-31 01:27 OMP-reviewer APPROVE on range 9dff48d..2594721 (nit 8a5c91b); Q32 c899ffa is a separate commit, to be put to Robert in the morning, not presented as final. Dashboard release/deploy + server migration wait for Robert's explicit morning go.
 
 2026-12-31: lane/claude-registrations-legacy 8a5c91b, APPROVED by OMP-reviewer. 43 of 43 tests OK, mutants 38 of 38 red. The dates, the replacement at a new report and the daily job (03:47 UTC) are built and tested on a local PocketBase; the ACs stay open until they are live. Home line about older registrations: c899ffa, separate commit, 15 of 15 OK, mutants 3 of 3 red, APPROVED; decided by the coordinator (Q32), not yet by Robert, can be dropped. Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
+
+2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
 <!-- SECTION:NOTES:END -->
