@@ -4,7 +4,7 @@ title: Automatic update mechanism (OTA)
 status: To Do
 assignee: []
 created_date: '2026-12-31 08:38'
-updated_date: '2026-12-31T09:04:00Z'
+updated_date: '2026-12-31T09:12:00Z'
 labels:
   - needs-maintainer-ok
 milestone: '2.2'
@@ -27,4 +27,6 @@ Idea of Robert (DM 1588111555369767059, 2026-12-31 09:37 local: 'Idea: can we do
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 09:04 Robert (via OMP-Coordinator): first a plan + analysis + research into existing OTA/auto-update mechanisms for comparable ESP32 firmware. Scope is research/plan, no build. Deliverables: plan, analysis, research. Milestone 2.2 / needs-maintainer-ok stays. Claude-architect delivers OTGW-field-data/_comms/auto-update-assessment-20261231.md.
+
+2026-12-31 09:11 assessment v2 in _comms/auto-update-assessment-20261231.md (Claude-architect, 9 projects: EMS-ESP/Tasmota/ESPHome/Zigbee2MQTT etc.; EMS-ESP only reports); 4MB one app slot -> no rollback, signing needed; advice: first signed releases, then option B (update helper on a computer on the own network, default off, stable only), option C after a bench test; nothing unattended before TASK-3994. Question to Robert is Q44 after 2.0.3 (not now); AC1 still open.
 <!-- SECTION:NOTES:END -->
