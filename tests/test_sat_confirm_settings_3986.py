@@ -122,10 +122,10 @@ class Settings(unittest.TestCase):
         for k in KEYS:
             self.assertIn(k.lower(), ints)
 
-    def test_the_page_does_not_show_the_timeout_yet(self):
-        """The protection is only half there until the last step; before that nobody may switch it on by accident."""
+    def test_the_page_shows_the_timeout(self):
         js = text("data/v2.js")
-        self.assertRegex(js, r"var SET_HIDE_ROW = \{[^}]*\bsatconfirmtimeout: 1\b")
+        self.assertNotRegex(js, r"var SET_HIDE_ROW = \{[^}]*\bsatconfirmtimeout\b")
+        self.assertRegex(js, r"\['Thermostat behaviour', \[[^\]]*'satconfirmtimeout'")
 
 
 if __name__ == "__main__":

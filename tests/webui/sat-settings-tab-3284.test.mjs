@@ -22,7 +22,7 @@ const CARDS = {
     'Averaged room sensors': ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1', 'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3'],
     'Zones': ['satzonecount', 'satzonetimeout'] },
   'Thermostat & presets': {
-    'Thermostat behaviour': ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback'],
+    'Thermostat behaviour': ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback', 'satconfirmtimeout'],
     'Presets': ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity', 'satpresethome', 'satpresetsync', 'satpresetsynctopic'] },
   'Weather & sun': {
     'Weather': ['satweatherenable', 'satweatherinterval'],
@@ -97,7 +97,7 @@ test('six topics, 14 cards; every setting once; the four dead settings, Latitude
     assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids.join());
     for (const k of LEFT_OUT) assert.ok(!ids.includes(k), k + ' is not a row');
     assert.equal(Object.values(out).reduce((n, b) => n + Object.keys(b).length, 0), 14, '14 cards');
-    assert.equal(ids.length, 76, 'the 72 rows of the old page without the Location row (the Settings Location card since TASK-3346), plus the minimum start setpoint (TASK-3269) the minimum boiler power (TASK-3730) and the behaviour after a heating stop (TASK-3738)');
+    assert.equal(ids.length, 77, 'the 72 rows of the old page without the Location row (the Settings Location card since TASK-3346), plus the minimum start setpoint (TASK-3269) the minimum boiler power (TASK-3730), the behaviour after a heating stop (TASK-3738) and the confirmation timeout (ADR-439)');
     // the old blocks are gone from Control and Technical
     assert.equal(await h.evalJs(`!!document.getElementById('satSetL2') || !!document.getElementById('satSetL3') || !!document.querySelector('.sat-l2 .set-cards, .sat-l3 .set-cards')`), false);
   } finally { await h.close(); }

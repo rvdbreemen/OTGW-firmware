@@ -208,6 +208,20 @@ class Wait(S.Host):
         self.flow()
         self.red(self.flow, "the_flow_is_not_read")
 
+    def long_wait(self, wrong=None):
+        """The thermostat never reads the flow temperature, and the wait is longer than the 360 s in which a new start may be without one."""
+        r = self.boot(60, "flowper 90000000", "slot 1", "for 500", "mark confirm", "confirm", "for 200", "show end", wrong=wrong)
+        self.assertEqual(r.show("end")["active"], 1)
+        cs = [x for x in r.sent() if x.startswith("CS=")]
+        self.assertEqual((cs[0], cs.count("CS=0")), ("CS=0", 1), "only the hand-back of the wait, none for the flow temperature")
+        at = [t for t, k, x in r.ev if k == "TX" and x.startswith("CS=") and x != "CS=0"]
+        self.assertLess(at[0] - r.mark("confirm"), 0.5)
+        self.assertEqual([x for t, k, x in r.ev if k == "TX" and r.mark("confirm") <= t < at[0] and x == "PM=25"], [], "SAT has the flow temperature and does not ask for it first")
+
+    def test_a_wait_of_more_than_360_seconds_with_pm25(self):
+        self.long_wait()
+        self.red(self.long_wait, "the_flow_is_not_read")
+
     def dead_broker(self, wrong=None):
         """The broker dies, SAT stops, the gateway starts again with the settings of that moment, and the broker comes back with a retained "on"."""
         first = self.boot(5, "mqtt 1", "confirm", "for 100", "mqtt 0", "for 700", "show stopped", wrong=wrong).show("stopped")

@@ -28,6 +28,8 @@ import test_ha_discovery_json as H   # noqa: E402
 
 BASE = os.environ.get("OTGW_DISC_BASE", "890b08680")   # the last commit before the change under test; origin/dev carries it since the R1 release
 
+ADDED = "sat_confirm_state"   # new since the base: the sensor of ADR-439
+
 EXPECT = {
     "problem": ["fault", "gas_flame_fault", "air_pressure_fault", "low_water_pressure", "water_over_temperature",
                 "service_request", "vh_fault", "solar_storage_slave_fault_indicator"],
@@ -87,9 +89,14 @@ class HaBinaryDeviceClass(unittest.TestCase):
                     self.assertNotIn("payload_on", lab[name])
 
     def test_topics_uniq_id_and_state_topic_unchanged(self):
-        self.assertEqual(sorted(self.fix), sorted(self.base), "binary_sensor discovery topics changed")
+        added = set(self.fix) - set(self.base)
+        same = {t for t in self.base if t.endswith("sat_sh_rejected/config")}   # an older SAT sensor, to compare with: the new one has the same topics
+        self.assertEqual({t.replace(ADDED, "sat_sh_rejected") for t in added}, same, sorted(added))
+        self.assertEqual(sorted(set(self.fix) - added), sorted(self.base), "binary_sensor discovery topics changed")
         changed = []
         for topic, new in self.fix.items():
+            if topic in added:
+                continue
             old = self.base[topic]
             for key in ("uniq_id", "stat_t", "avty_t", "name"):
                 if new.get(key) != old.get(key):

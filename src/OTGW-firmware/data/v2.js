@@ -1430,6 +1430,7 @@
         "satsource": "Heat source: auto (gas boiler), gas boiler, heat pump or hybrid. Sets cycle timing; heat pumps never get modulation 0. On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours."
       },
       "room_source_off": "This source is not enabled; SAT uses the next source in the auto order.",
+      "confirm_no_thermostat": "The gateway sees no thermostat. After a stop nobody asks for heat; only the frost guard is left.",
       "hint": {
         "remotetelemetry": "Sends diagnostic data to the firmware maker; off by default",
         "c_below_30_off_30_60": "°C (below 30 = off, 30-60)",
@@ -1448,6 +1449,7 @@
         "mdns_name_on_your_network": "mDNS name on your network",
         "milliseconds": "Milliseconds",
         "minutes": "Minutes",
+        "minutes_2_to_240_0_off": "Minutes, 2 to 240 (0 = off)",
         "optional": "Optional",
         "otgwcommands": "Semicolon separated, e.g. PS=0;GW=1",
         "protects_settings_advanced": "Protects Settings / Advanced",
@@ -1579,6 +1581,7 @@
         "satmodsupdelay": "Modulation suppression delay",
         "satmodsupoffset": "Modulation suppression offset",
         "satmqttfallback": "Take over when MQTT is lost",
+        "satconfirmtimeout": "Confirmation timeout",
         "satmultiarea": "Average several room sensors",
         "satmultiareacount": "Number of sensors",
         "satpwmswitchmargin": "PWM switch margin",
@@ -1909,6 +1912,9 @@
       "sat_sub_source_link": "Set up a source",
       "sat_sub_waiting": "SAT waits until it can take over the boiler safely: a boiler reply, the OpenTherm interface and a valid start state.",
       "sat_sub_waiting_boiler": "SAT waits for a reply from the boiler before it takes over.",
+      "sat_sub_waiting_confirm": "SAT waits for the first confirmation of the outside controller. Until then the thermostat is in control.",
+      "sat_sub_expired": "The outside controller no longer confirmed, so SAT switched itself off. The thermostat is in control.",
+      "sat_sub_switch_on": "Switch SAT on",
       "sat_sub_check_conn": "Check connection ›",
       "sat_card_paused": "(paused)",
       "sat_card_waiting": "(waiting)",
@@ -2017,6 +2023,8 @@
       "sat_big_paused_outside": "Paused: no outside temperature",
       "sat_big_waiting": "Waiting to take over",
       "sat_big_waiting_boiler": "Waiting: no boiler connection",
+      "sat_big_waiting_confirm": "Waiting for a confirmation",
+      "sat_big_expired": "SAT is off: no confirmation",
       "sat_big_heating_to": "Heating to {{temp}}",
       "sat_big_off": "SAT is off",
       "sat_big_safety": "SAT stopped: no OpenTherm interface",
@@ -4980,6 +4988,7 @@
       CONN.therm.s = isPic ? otLinkState(thermOk, thermAge) : (iface === 'OT-Direct' ? otdThermState() : st5ok(thermOk));
       CONN.boiler.s = isPic ? otLinkState(boilerOk, boilerAge) : st5ok(boilerOk);
       CONN.therm.seen = thermAge; CONN.boiler.seen = boilerAge;
+      satConfirmHintRefresh();
       // OpenTherm command interface row (PIC link vs OT-Direct)
       CONN.ot.name = isPic ? t('graph.conn_pic_link') : (iface === 'OT-Direct' ? 'OT-Direct' : t('graph.conn_ot_interface'));
       CONN.ot.detail = iface || 'none';
@@ -5047,7 +5056,7 @@
     if (changed) otdRunningRefresh();
     if (CONN.ot.detail === 'OT-Direct' || CONN.mode.value === 'n/a') {
       CONN.mode.value = otdMode;
-      if (CONN.ot.detail === 'OT-Direct') CONN.therm.s = otdThermState();
+      if (CONN.ot.detail === 'OT-Direct') { CONN.therm.s = otdThermState(); satConfirmHintRefresh(); }
       renderConnMap(); renderConnStrip();
     }
   }
@@ -5485,6 +5494,7 @@
     satcurveselftune:    { cat: 'sat', label: 'Heating curve self-tune' },
     satfireplace:        { cat: 'sat', label: 'Fireplace mode' },
     satmqttfallback:     { cat: 'sat', label: 'Take over when MQTT is lost' },
+    satconfirmtimeout:   { cat: 'sat', label: 'Confirmation timeout', hint: 'Minutes, 2 to 240 (0 = off)' },   // ADR-439
     satwindowdetect:     { cat: 'sat', label: 'Window detection' },
     satwindowminsec:     { cat: 'sat', label: 'Window min open time', hint: 'Seconds' },
     satflushtreshold:    { cat: 'sat', label: 'Flush threshold', hint: 'Hours' },
@@ -5599,7 +5609,7 @@
                                  'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3']],
       ['Zones', ['satzonecount', 'satzonetimeout']]]],
     ['thermostat', '🎚', 'h_mon.sat_topic_thermostat', 'h_mon.sat_topic_thermostat_short', 'h_mon.sat_topic_thermostat_desc', [
-      ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
+      ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback', 'satconfirmtimeout']],
       ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
                    'satpresethome', 'satpresetsync', 'satpresetsynctopic']]]],
     ['weather', '☀', 'h_mon.sat_topic_weather', 'h_mon.sat_topic_weather_short', 'h_mon.sat_topic_weather_desc', [
@@ -5661,8 +5671,7 @@
   // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
   // TASK-3121: no row for otdhasbypassrelay: it does nothing in this release, its readers sit inside '#if HAS_BYPASS_RELAY' (docs ch11.2: bypass is not
   // supported). Its label and help stay in the dictionaries. The two ventilation bypass settings have a row since the gateway sends them (TASK-3877).
-  // ADR-439: satconfirmtimeout has no row until the whole confirmation timeout is built (step 8 of its plan).
-  var SET_HIDE_ROW = { satconfirmtimeout: 1, sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
@@ -5694,6 +5703,11 @@
     if (src === 4) return !on('satmultiarea');
     return false;
   }
+  // ADR-439: the warning at the confirmation timeout. A new health answer or a new value changes the text in place: a redraw would take the focus away.
+  function satConfirmHintRefresh() {
+    var el = document.getElementById('shint-satconfirmtimeout'), h = el && hintFor('satconfirmtimeout');
+    if (el && el.textContent !== h) el.textContent = h;
+  }
   function hintFor(k) {
     // TASK-2959 F10 (option B, coordinator 2026-11-21): entry 204 (sergeant-d-corrections.md:5470) says
     // "the experimental type always shows" its warning, so the warning stays inline while that type is
@@ -5702,6 +5716,10 @@
     if (k === 'satroomsource') return satRoomSourceOff() ? t('settings.room_source_off') : '';   // TASK-3011
     if (powerCut && (k === 'boardmode' || k === 'nightlyrestart')) return t('settings.hint.' + k + '_powercut');   // TASK-3709
     var h = SET_META[k] && SET_META[k].hint;
+    if (k === 'satconfirmtimeout') {
+      var noTherm = parseInt(curVal(k), 10) > 0 && (CONN.therm.s === 'st-down' || CONN.therm.s === 'st-off');
+      return setT(hintKey(k, h), h) + (noTherm ? '. ' + t('settings.confirm_no_thermostat') : '');
+    }
     return (h && !HINT_UNIT_RE.test(h)) ? setT(hintKey(k, h), h) : h;
   }
   function subFor(k) { return (SET_META[k] && SET_META[k].sub) || ''; }
@@ -6652,6 +6670,7 @@
     if (row) row.classList.toggle('dirty', fieldDirty(k));
     updateSaveBar();
     if (k === 'satsource' || k === 'satroomsource' || k === 'satexternaltemp' || k === 'satmultiarea') renderSatSettings();   // TASK-1529; TASK-3011 room-source hint
+    if (k === 'satconfirmtimeout') satConfirmHintRefresh();
   }
   function updateSaveBar() {
     var n = Object.keys(setDirty).length;
@@ -8871,11 +8890,12 @@
   // Display only: it reads fields /api/v2/sat/status already sends and changes nothing SAT does.
   function satDisplayState(d, boilerLinkDown) {
     var userEnabled = !!d.enabled, takeover = !userEnabled && !!d.fallback_active;
-    if (!userEnabled && !takeover) return 'off';
+    if (!userEnabled && !takeover) return d.confirm_state === 'expired' ? 'expired' : 'off';   // ADR-439
     if (d.safety_tripped) return 'stopped';
     if (d.ot_link_lost) return 'paused_ot';
     if (d.outside_temp_missing) return 'paused_outside';
     if (takeover) return 'takeover';
+    if (!d.active && d.confirm_state === 'waiting') return 'waiting_confirm';   // ADR-439
     if (!d.active) return boilerLinkDown ? 'waiting_boiler' : 'waiting';
     if (d.window_open) return 'window';
     if (d.summer_active) return 'summer';
@@ -8883,7 +8903,7 @@
     return 'idle';
   }
   // States in which the control loop is not running: the live cards are muted and say why.
-  var SAT_STALE_STATES = { stopped: 'stopped', paused_ot: 'paused', paused_outside: 'paused', waiting: 'waiting', waiting_boiler: 'waiting' };
+  var SAT_STALE_STATES = { stopped: 'stopped', paused_ot: 'paused', paused_outside: 'paused', waiting: 'waiting', waiting_boiler: 'waiting', waiting_confirm: 'waiting', expired: 'stopped' };
   // Spec T2 section 3.1: the IDLE headline uses the tolerance band (stop at target + 0.1,
   // SATchEnable.h) and a display-only 'above target' step at + 1.0.
   function satIdleHeadline(d) {
@@ -8932,8 +8952,10 @@
   function satRenderStateSub(state, takeoverStop) {
     var box = document.getElementById('satStateSub'); if (!box) return;
     var key = { stopped: takeoverStop ? 'sat_sub_stopped_takeover' : 'sat_sub_stopped', paused_ot: 'sat_sub_paused_ot', paused_outside: 'sat_sub_paused_outside',
-      takeover: 'sat_sub_takeover', waiting: 'sat_sub_waiting', waiting_boiler: 'sat_sub_waiting_boiler' }[state];
-    var link = { paused_outside: ['sat_sub_source_link', satOpenWeatherSettings], waiting_boiler: ['sat_sub_check_conn', satOpenConnection] }[state];
+      takeover: 'sat_sub_takeover', waiting: 'sat_sub_waiting', waiting_boiler: 'sat_sub_waiting_boiler',
+      waiting_confirm: 'sat_sub_waiting_confirm', expired: 'sat_sub_expired' }[state];
+    var link = { paused_outside: ['sat_sub_source_link', satOpenWeatherSettings], waiting_boiler: ['sat_sub_check_conn', satOpenConnection],
+      expired: ['sat_sub_switch_on', function () { var en = document.getElementById('satEnable'); if (!en.checked) en.click(); }] }[state];
     var sig = key ? key + '|' + i18nLang : '';   // TASK-3012: the key, not the state: STOPPED has two wordings
     if (box.getAttribute('data-sig') === sig) return;   // rebuild only on a change, so a focused link keeps its focus
     box.setAttribute('data-sig', sig);
@@ -9503,9 +9525,9 @@
     if (pill) {
       var pTxt, pCls;
       if (state === 'off') { pTxt = t('tools.off'); pCls = ' off'; }
-      else if (state === 'stopped') { pTxt = t('tools.sat_pill_stopped'); pCls = ' warn'; }
+      else if (state === 'stopped' || state === 'expired') { pTxt = t('tools.sat_pill_stopped'); pCls = ' warn'; }
       else if (state === 'paused_ot' || state === 'paused_outside') { pTxt = t('tools.sat_pill_paused'); pCls = ' warn'; }
-      else if (state === 'waiting') { pTxt = t('tools.sat_pill_waiting'); pCls = ' idle'; }
+      else if (state === 'waiting' || state === 'waiting_confirm') { pTxt = t('tools.sat_pill_waiting'); pCls = ' idle'; }
       else if (state === 'waiting_boiler') { pTxt = t('tools.sat_pill_waiting'); pCls = ' warn'; }
       else if (state === 'takeover') { pTxt = heating ? t('tools.heating') : t('tools.idle'); pCls = ' warn'; }
       else { pTxt = heating ? t('tools.heating') : t('tools.idle'); pCls = heating ? '' : ' idle'; }
@@ -9520,7 +9542,7 @@
     var big = {
       off: 'tools.sat_big_off', stopped: 'tools.sat_big_safety', paused_ot: 'tools.sat_big_paused_ot',
       paused_outside: 'tools.sat_big_paused_outside', takeover: 'tools.sat_takeover', waiting: 'tools.sat_big_waiting',
-      waiting_boiler: 'tools.sat_big_waiting_boiler', window: 'tools.sat_big_window', summer: 'tools.sat_big_summer'
+      waiting_boiler: 'tools.sat_big_waiting_boiler', waiting_confirm: 'tools.sat_big_waiting_confirm', expired: 'tools.sat_big_expired', window: 'tools.sat_big_window', summer: 'tools.sat_big_summer'
     }[state];
     if (big) big = t(big);
     else if (state === 'heating') big = t('tools.sat_big_heating_to', { temp: satFmt(d.target_temp, 1, '°') });
