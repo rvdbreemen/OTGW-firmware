@@ -5,7 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T06:42:44Z'
-updated_date: '2026-12-30T23:43:00Z'
+updated_date: '2026-12-30T23:59:59Z'
+field_updated_at:
+  status: '2026-12-26T00:22:43.728Z'
+  content: '2026-12-30T23:59:59.737Z'
 labels:
   - memory
 milestone: 2.0.0
@@ -14,9 +17,6 @@ references:
   - TASK-3828
 priority: high
 ordinal: 3804000
-field_updated_at:
-  content: '2026-12-26T00:22:43.728Z'
-  status: '2026-12-26T00:22:43.728Z'
 workflow_history:
   - at: '2026-12-25T06:42:46Z'
     status: To Do
@@ -25,6 +25,7 @@ workflow_history:
     status: In Progress
     checked: {ac: [1, 2, 3, 4]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -65,4 +66,6 @@ Criterion 3: the ELF then holds one symbol, g_rtcRecords, not seven. The address
 #5 stays open: the size was measured for the whole stack only (OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 23:06), not against the build just before. #6 stays open: update of an OTGW32 from beta.895 (same places as beta.883) to beta.923, the reboot log names the cause after the app update and after the filesystem update, 178 settings equal except otdmsginterval, which changes on purpose. The criterion names beta.883 and the restart counts; the counts were not reported separately. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:01.
 
 2026-12-31 00:42 AC handover (Claude-dev-2 -> coordinator): AC6 -> OMP-bench-tester; AC5 stays with Claude-dev-2 (two build slots later).
+
+2026-12-31 00:56, Claude-dev-2, details of the handover of #6. Old version: 2.0.0-beta.883+240132f, in OTGW-field-data/_builds/artifacts-883-240132f1c/, firmware sha256 4470605dc35d8a400ce399181b7357b09296c44059b4bc7a04fb6cd3919dfb77, file system sha256 1d325166778503362226e9b487d65d27a2e26655d22cdf93e9a529f124272967; the flash zip has the digest of the published release. The partition table is the same as in 2.0.2, so 2.0.2+0e8b78d can be the new version and no build is needed. Measure after the app update, after the file system update and after one normal restart: bootcount, lastreset, resetraw, eth_dead_restarts, eth_chip_resets, the new lines of reboot_log.txt and the difference in settings. The boot count is in /reboot_count.txt: an app update leaves that file alone, a file system update erases it and puts it back together with settings.ini. So it counts for #6 only after the file system update; for the restart memory after the app update look at the restart reason and the Ethernet counters. A counter that is 0 before and after proves nothing. Save the settings first: beta.883 does not know the newer ones, SATcurvereset202 included, so the slope goes to 2.0 again on the way back. #5 stays with Claude-dev-2: two builds, after 2.0.3, in a slot of the coordinator.
 <!-- SECTION:NOTES:END -->

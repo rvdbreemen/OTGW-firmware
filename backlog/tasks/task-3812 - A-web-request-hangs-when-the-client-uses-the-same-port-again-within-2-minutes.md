@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-25T13:29:50Z'
+updated_date: '2026-12-30T23:58:35Z'
 field_updated_at:
   status: '2026-12-25T10:35:34.363Z'
-  content: '2026-12-25T13:29:50.168Z'
+  content: '2026-12-30T23:58:35.104Z'
 labels:
   - network
   - rest-api
@@ -79,4 +79,18 @@ Correction on the .76 note of 2026-12-25: port 25238 was open and stayed up in p
 2026-12-25 11:37, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
 
 2026-12-25 otgw-docs: tests/test_tcp_port_reuse_3812.py ran again on dev f1b3f4a09, rc 0. Log: OTGW-field-data/_evidence/task-3812/on_dev_f1b3f4a09.log.
+
+2026-12-31 00:56, Claude-dev-2: all criteria are ticked, with red and green bench runs. In Review only because the coordinator asked on 2026-12-25 to wait for a field signal. The rule in docs/guides/agent-build-and-bench.md asks for a field signal in the place of a missing bench result, and here the bench result exists. Proposal: Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A new connection on a port that was just closed is answered at once instead of not at all. In v2.0.2, first public in 2.0.0-beta.883.
+
+#1: port_memory_test.py on an OTGW32: 16 of 16 without an answer on beta.823, 0 of 16 on beta.883; also 0 of 16 on the Original OTGW with an S3 module.
+#2: 66 of 66 requests on a reused port and 66 of 66 on a new port were answered, on each of the two units.
+#3: host tests on the real lwIP source, tests/test_tcp_port_reuse_3812.py, 9 tests green. No old packet was sent to a real gateway.
+
+Not tested: clients on Linux, macOS, iPhone and Android, several devices behind one address, IPv6 on a unit. This takes away one proven cause of a request without an answer, not every cause.
+<!-- SECTION:FINAL_SUMMARY:END -->

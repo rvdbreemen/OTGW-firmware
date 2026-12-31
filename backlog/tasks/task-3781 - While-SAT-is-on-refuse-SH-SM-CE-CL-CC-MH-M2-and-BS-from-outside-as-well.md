@@ -1,15 +1,15 @@
 ---
 id: TASK-3781
 title: While SAT is on, refuse SH, SM, CE, CL, CC, MH, M2 and BS from outside as well
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T18:32:14Z'
-updated_date: '2026-12-27T04:27:18Z'
+updated_date: '2026-12-30T23:57:19Z'
 field_updated_at:
-  status: '2026-12-27T04:27:18.663Z'
+  status: '2026-12-30T23:57:19.490Z'
   assignee: '2026-12-26T09:17:04.303Z'
-  content: '2026-12-27T04:27:18.663Z'
+  content: '2026-12-30T23:57:19.490Z'
 labels:
   - firmware
   - sat
@@ -30,6 +30,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
+  - at: '2026-12-30T23:57:19Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -74,3 +77,17 @@ Bench, build ledger of beta.1014+f07e579. On the Original OTGW with an S3 module
 
 2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+While SAT is on, the gateway also refuses SH, SM, CE, CL, CC, MH, M2 and BS from outside, and the MQTT room setpoint of the OTGW32. A value from before is cleared when SAT is switched on. In v2.0.2, first public in 2.0.0-beta.1017.
+
+#1, #2, #3: tests/test_sat_command_delivery.py (23), test_bridge25238_sat_filter.py (15) and test_rest_command_sat_refusal.py (5), red on the old code and green now. Bench PASS on the Original OTGW with an S3 module (24 of 24 refused over REST, MQTT and port 25238) and on the OTGW32 (all eight refused over the three channels, all accepted with SAT off), ledger of beta.1014+f07e579.
+#4: ADR-380 Accepted by Robert; register entries 701 and 710.
+#5: docs/api/MQTT.md, chapter 9 of the manual, CHANGELOG and docs/BREAKING_CHANGES.md.
+#6: tests/test_otgw32_room_text_3808.py, red and green; bench on the OTGW32.
+#7: tests/test_sat_on_clears_room_setpoint_3781.py, 3 of 4 red on the old code (the fourth says what must stay the same) and green now; bench on both boards.
+
+Limits: a boiler can keep the last value it received. On the Original OTGW, BS=0 was seen in the command queue, not on the PIC. No thermostat and no boiler on the bench.
+<!-- SECTION:FINAL_SUMMARY:END -->

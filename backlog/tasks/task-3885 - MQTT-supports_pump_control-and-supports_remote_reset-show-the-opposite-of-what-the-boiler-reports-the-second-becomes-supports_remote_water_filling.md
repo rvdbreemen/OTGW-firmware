@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:29:50Z'
-updated_date: '2026-12-26T17:09:46Z'
+updated_date: '2026-12-30T23:58:48Z'
 field_updated_at:
   status: '2026-12-26T16:32:19.298Z'
-  content: '2026-12-26T17:09:46.552Z'
+  content: '2026-12-30T23:58:48.721Z'
 labels:
   - firmware
   - bug
@@ -87,4 +87,21 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 2026-12-26, otgw-bench-63, on an Original OTGW with beta.999+0cbe961 (the RC3 binary) and the test broker: PASS. Boiler configuration 01000001 from the built-in recording. From RC2 (beta.835) to beta.999: supports_pump_control OFF to ON, supports_remote_reset ON to gone, supports_remote_water_filling new and OFF, slave_configuration the same. With the old 1.x topic names on, both values stay the same (OFF and ON). The discovery config of supports_remote_reset that RC2 had left on the broker is gone. Not looked at in Home Assistant itself, not tested with a real boiler.
 
 2026-12-26 otgw-docs, #9: listed as a breaking change with the old name, the new name and what to do with an automation in docs/BREAKING_CHANGES.md, the CHANGELOG and docs/releases/RELEASE_NOTES_2.0.0-beta.999.md, on dev in c89008346. RC3 (2.0.0-beta.999+e3f3b88) is public since 2026-12-26 and carries the code. In Review: no field signal yet.
+
+2026-12-31 00:56, Claude-dev-2: all criteria are ticked and the bench of 2026-12-26 passed. In Review only because no field signal was read back. The rule asks for one in the place of a missing bench result, and here the bench result exists. Proposal: Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+supports_pump_control now says what its name says, and supports_remote_reset is called supports_remote_water_filling. This is a breaking change. In v2.0.2, first public in 2.0.0-beta.999.
+
+#1: ADR-416 Accepted by Robert.
+#2 to #6: tests/test_mqtt_slave_config_flags.py, 5 of 7 red on the old code and 7 green now.
+#7: tests/test_sat_slave_lowload.py, 12 green.
+#8, #9: docs/api/MQTT.md, docs/BREAKING_CHANGES.md, the CHANGELOG and the release notes.
+#10: evaluate.py 0 failed; image 2366144 B (176 B more, together with TASK-3886), static RAM the same.
+Bench on an Original OTGW, from beta.835 to beta.999+0cbe961, with the built-in recording and the bench broker: PASS. Both values turned around, and the old retained discovery config was cleared.
+
+Not looked at in Home Assistant itself; no real boiler.
+<!-- SECTION:FINAL_SUMMARY:END -->
