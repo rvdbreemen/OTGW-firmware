@@ -7,20 +7,19 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T06:48:38Z'
+updated_date: '2026-12-31T06:51:00Z'
+labels:
+  - sat
+dependencies: []
 field_updated_at:
   status: '2026-12-31T06:48:38.343Z'
   assignee: '2026-12-31T06:48:38.343Z'
   content: '2026-12-31T06:48:38.343Z'
-labels:
-  - sat
-dependencies: []
 workflow_history:
   - at: '2026-12-31T06:48:38Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -42,4 +41,6 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 What ADR-439 proposes: setting SATconfirmtimeout in minutes, 0 = off = default; confirmation only through POST /api/v2/sat/confirm or MQTT set/<node>/sat/confirm; a retained message does not count; without a fresh confirmation SAT is switched off like by the user, with a stored reason, and only a new switch-on brings it back.
 
 Open before building: Robert (take it up, which release), Sergeant D (behaviour after a gateway restart; is the stop equal to a switch-off by the user, also in a boiler fault). Evidence for the ADR: strict lint of ADR-439 0 FAIL, adr-index --check rc 0, governance lint 0 fail 0 warn over 409 ADRs, 21 governance tests OK. Nothing built or run on a gateway.
+
+2026-12-31 06:50 ADR-439 Proposed landed on dev (9b901b843, lane/claude-3986 9f6ad9d9c). Q35 goes to Robert; the task stays open (design; implementation only after Robert's Q35 + Sergeant D Q36/Q37).
 <!-- SECTION:NOTES:END -->
