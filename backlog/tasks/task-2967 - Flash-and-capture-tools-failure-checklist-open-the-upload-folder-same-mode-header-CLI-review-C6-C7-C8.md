@@ -3,13 +3,11 @@ id: TASK-2967
 title: >-
   Flash and capture tools: failure checklist, open the upload folder, same mode
   header (CLI review C6 C7 C8)
-status: In Progress
+status: Done
 assignee:
   - '@claude-docs'
 created_date: '2026-11-20T15:33:00Z'
-updated_date: '2026-12-31T12:33:12Z'
-field_updated_at:
-  content: '2026-12-31T12:33:12.838Z'
+updated_date: '2026-12-31T16:47:00Z'
 labels:
   - tools
   - ux
@@ -17,11 +15,12 @@ milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1099000
+field_updated_at:
+  content: '2026-12-31T12:33:12.838Z'
 workflow_history:
   - at: '2026-12-31T12:27:33Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

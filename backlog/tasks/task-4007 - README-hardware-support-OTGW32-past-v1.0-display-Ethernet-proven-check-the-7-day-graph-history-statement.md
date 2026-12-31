@@ -7,15 +7,14 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31T14:33:00Z'
-updated_date: '2026-12-31T16:19:14Z'
-field_updated_at:
-  content: '2026-12-31T16:19:14.590Z'
+updated_date: '2026-12-31T16:47:00Z'
 labels:
   - docs
 dependencies: []
 priority: medium
+field_updated_at:
+  content: '2026-12-31T16:19:14.590Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -40,4 +39,6 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 2026-12-31 15:40 use lane/claude-4007-v2 @ 1ec248d98 instead of 312a3bacb (conflicted with task notes; texts equal); land after 2.0.3.
 
 2026-12-31 Claude-docs: part 1 made again on dev after the publication of 2.0.3; same texts as 1ec248d98, ready to land now. Source: Robert in #english-support, 1588197008966160557, read by myself. AC 1 and 2 stay open until part 2.
+
+2026-12-31 16:47 TASK-4007 part 1 landed via lane/claude-4007-v3 17b1ad698 (replaces 1ec248d98; texts equal); part 2 pending Robert's answer.
 <!-- SECTION:NOTES:END -->
