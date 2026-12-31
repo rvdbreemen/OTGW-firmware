@@ -5,7 +5,11 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T19:29:00Z'
-updated_date: '2026-12-31T05:43:00Z'
+updated_date: '2026-12-31T06:51:13Z'
+field_updated_at:
+  status: '2026-12-30T23:41:04.845Z'
+  assignee: '2026-12-30T23:41:04.845Z'
+  content: '2026-12-31T06:51:13.425Z'
 labels:
   - dashboard
   - webui
@@ -15,17 +19,16 @@ dependencies: []
 references:
   - TASK-3957
 priority: medium
-field_updated_at:
-  status: '2026-12-30T23:41:04.845Z'
-  assignee: '2026-12-30T23:41:04.845Z'
-  content: '2026-12-31T01:32:01.469Z'
 workflow_history:
   - at: '2026-12-30T23:41:04Z'
     from: To Do
     status: In Progress
   - at: '2026-12-31T01:32:01Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-31T06:51:13Z'
+    checked: {ac: [3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -36,7 +39,7 @@ Robert's request 2026-12-30 (screenshot fleet map): the map view in the dashboar
 <!-- AC:BEGIN -->
 - [x] #1 The fleet map opens full screen from the small enlarge button and closes with a clear minimize/back-to-dashboard button and Esc.
 - [x] #2 Zoom, centre, markers, legend and the existing back link are kept; responsive desktop/mobile; no new external services.
-- [ ] #3 Tests and before/after screenshots; same dashboard release as TASK-3957 if that is still open, else separate with Robert's yes.
+- [x] #3 Tests and before/after screenshots; same dashboard release as TASK-3957 if that is still open, else separate with Robert's yes.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -62,4 +65,6 @@ Robert's request 2026-12-30 (screenshot fleet map): the map view in the dashboar
 2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
 
 2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
+
+2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill. AC3: tests and pictures before/after are there (_comms/ux/task3980), same release as TASK-3957.
 <!-- SECTION:NOTES:END -->

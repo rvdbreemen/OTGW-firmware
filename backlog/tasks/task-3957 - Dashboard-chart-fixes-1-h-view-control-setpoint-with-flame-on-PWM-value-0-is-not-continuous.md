@@ -7,16 +7,16 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-31T05:42:00Z'
+updated_date: '2026-12-31T06:50:57Z'
+field_updated_at:
+  status: '2026-12-30T23:40:54.542Z'
+  assignee: '2026-12-30T23:40:54.542Z'
+  content: '2026-12-31T06:50:57.967Z'
 labels:
   - dashboard
   - tooling
 dependencies: []
 priority: medium
-field_updated_at:
-  status: '2026-12-30T23:40:54.542Z'
-  assignee: '2026-12-30T23:40:54.542Z'
-  content: '2026-12-31T01:31:55.426Z'
 workflow_history:
   - at: '2026-12-30T23:40:54Z'
     from: To Do
@@ -24,6 +24,7 @@ workflow_history:
   - at: '2026-12-31T01:31:55Z'
     checked: {ac: [2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -61,4 +62,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
 
 2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
+
+2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
 <!-- SECTION:NOTES:END -->
