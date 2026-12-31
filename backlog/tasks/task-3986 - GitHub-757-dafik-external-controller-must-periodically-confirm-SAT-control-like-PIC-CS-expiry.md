@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T13:22:00Z'
+updated_date: '2026-12-31T13:48:00Z'
 labels:
   - sat
 dependencies: []
@@ -97,4 +97,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 13:12 Claude-dev-2 SHAs on lane/claude-3986-code (local, nothing to land before 2.0.3 is out): step 1 23ceb58f5, step 2 a0c20c0ca, step 3 32157bc01, steps 4+5 863eb7347. No build/unit done.
 
 2026-12-31 13:22 first working slice (steps 1-5) on lane/claude-3986-code @ 863eb7347: MQTT/REST confirm + timeout stop with hand-back; tests 14+16+9 green, 11 wrong rules red, 139 existing green, evaluate 0; step 6 (wait after restart) follows; not yet for dafik; nothing to land before 2.0.3. Build slot after 2.0.3: 3986 image size + TASK-3023 two builds planned.
+
+2026-12-31 13:47 architect review steps 2-5: AGREED with 1 repair point (timer period after long SAT on; dev-2 fixes); ACs 2,4,8,9,10 still open until tests; lane/claude-3986-code and lane/claude-3023 conflict on merge (restAPI.ino, MQTTstuff.ino) -> resolve later, nothing to land before 2.0.3.
 <!-- SECTION:NOTES:END -->

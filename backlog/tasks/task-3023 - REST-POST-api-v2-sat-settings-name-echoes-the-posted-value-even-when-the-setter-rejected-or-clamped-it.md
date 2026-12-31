@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-31T13:13:00Z'
+updated_date: '2026-12-31T13:48:00Z'
 labels:
   - rest
   - sat
@@ -85,4 +85,6 @@ Open before coding, for the architect: is room_source answered as the stored num
 2026-12-31 11:08 Claude-dev-2 fix on lane/claude-3023 @ d7c751825 (fix e7a3ab269; host test 8/8, old 6/8 red; GET /settings equal; 25 existing green; evaluate 0; no build/size -> AC4 open; build slot with two builds after 2.0.3). Not landed before 2.0.3.
 
 2026-12-31 13:12 TASK-3023 @ d7c751825 read and agreed by Claude-architect; land after 2.0.3 and after the two builds for AC4.
+
+2026-12-31 13:47 TASK-3023 lane agreed, lands after 2.0.3 + two builds; merges with lane/claude-3986-code later (restAPI.ino, MQTTstuff.ino conflicts).
 <!-- SECTION:NOTES:END -->
