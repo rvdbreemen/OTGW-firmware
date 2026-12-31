@@ -7,18 +7,17 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T00:17:00Z'
-updated_date: '2026-12-31T06:51:10Z'
-field_updated_at:
-  content: '2026-12-31T06:51:10.755Z'
+updated_date: '2026-12-31T07:13:00Z'
 labels:
   - ux
 dependencies: []
 priority: medium
+field_updated_at:
+  content: '2026-12-31T06:51:10.755Z'
 workflow_history:
   - at: '2026-12-31T01:32:05Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -50,4 +49,6 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
 
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
+
+2026-12-31 07:10 Q36 = A and Q37 = yes (Robert; addenda confirmation pending): dashboard migration + deploy + filling dates allowed in a short window with before/after count and no Remote Telemetry, but wait for the confirmation of the Q37 addenda (15 min/retry) before Claude-dashboard-builder starts; back-up first.
 <!-- SECTION:NOTES:END -->
