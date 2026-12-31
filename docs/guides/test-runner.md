@@ -59,9 +59,9 @@ edits) plus untracked files. Changes under `docs/`, `backlog/`, `.wolf/`, `.clau
 3. its name shares a word of 4+ letters with the changed file (`otgw_capture.py` selects
    `test_capture_*`).
 
-The runner prints which tests were selected and why. When nothing maps, it runs the full
-suite. That also happens for a change of only docs or task files, because those paths are ignored: look with
-`--list` first. The selection is a heuristic for fast feedback. Which change needs which tests, and when the full
+The runner prints which tests were selected and why. When only docs or task files changed, it runs no test and says
+so (TASK-4005); that is not a test result. A script on an ignored path, such as a hook in `.claude/`, does not count
+as docs. When nothing maps for another reason, it runs the full suite: look with `--list` first. The selection is a heuristic for fast feedback. Which change needs which tests, and when the full
 suite runs, is in one table: `pr-checklist.md`, "What to run, and what not to run again".
 
 Two rules for the selection (TASK-3389):
