@@ -8,9 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:29:45Z'
-updated_date: '2026-12-29T19:51:18Z'
-field_updated_at:
-  content: '2026-12-29T19:51:18.830Z'
+updated_date: '2026-12-31T06:34:00Z'
 labels:
   - bug
   - safety
@@ -19,8 +17,9 @@ milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 3629000
+field_updated_at:
+  content: '2026-12-29T19:51:18.830Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -83,4 +82,6 @@ Check of AC2 to AC4 against TASK-3709 (otgw-docs, read in code of 03c9cb576, not
 2026-12-29 otgw-docs: for GitHub #738, the 2.0.1 fix is carried by TASK-3719 (milestone 2.0.1); this task (2.1.0) is the wider follow-up.
 
 2026-12-29 otgw-docs (next safe experiment from the TASK-3719 investigation): before a software restart stop the OT-Direct timer/RMT and drive the OT pins idle (no OT traffic after the shutdown hook) so the duty timer/RMT ISR is no longer active across ESP.restart; compare with the current doRestart() path (helperStuff.ino:1025 -> prepareForReboot() :931 -> platformRestart() :1063) on the DIYLESS rig (boardmode 4). TASK-3719 (moved to 2.0.2) found no root cause and no small fix.
+
+2026-12-31 06:33 Robert (DM 1588082258848387136, 07:37 local): (A) BlueFlame asks Crash-Evans via issue #754/#738 + Discord for a 2.0.2 confirmation (#754) and loginformation (#738); (B) then the team continues; issues are updated with status; TASK-3719 is assigned to Claude-dev-2 for timeboxed research/next safe experiment.
 <!-- SECTION:NOTES:END -->
