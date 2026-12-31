@@ -1,9 +1,11 @@
 ---
 id: TASK-4005
 title: run_tests.py --changed with docs only should pick no tests instead of all 795
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-31 14:00'
+updated_date: '2026-12-31T15:08:00Z'
 labels:
   - tests
 dependencies: []
@@ -20,3 +22,9 @@ From TASK-3389 (2026-12-31): run_tests.py --changed with only docs changed finds
 <!-- AC:BEGIN -->
 - [ ] #1 run_tests.py --changed with only docs changes runs no tests.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 15:07 assigned to Claude-docs (light tests work); she is free.
+<!-- SECTION:NOTES:END -->
