@@ -1,7 +1,7 @@
 ---
 id: "ADR-439"
 title: "SAT stops when an outside controller no longer confirms it, if the user asks for that"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-31"
 binding: false
 gate: null
@@ -36,7 +36,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-31.
+Accepted, 2026-12-31.
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-31
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Accepted by Robert on 2026-12-31: answer A to question Q39 (direct message 1588097659112136715), \"Akkoord\" to the points made more precise (1588107486295105567), \"Akkoord\" to the three additions (1588107659142500395) and \"A\" to question Q39b about the same three additions (1588108104946679930): a confirmation with the setting at 0 is accepted while SAT is on, the block after a stop ends when the setting goes to 0, and the setting has no MQTT command. The full form of the MQTT topic was added after his remark in the same messages."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -75,7 +80,7 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 
 ### The confirmation
 
-3. There are two ways: `POST /api/v2/sat/confirm` without a body, and the MQTT topic `set/<node>/sat/confirm` with the payload `1`.
+3. There are two ways: `POST /api/v2/sat/confirm` without a body, and the MQTT topic `{TopTopic}/set/{UniqueId}/sat/confirm` with the payload `1`. That is the form of every SAT command (`docs/api/MQTT.md`), for example `OTGW/set/otgw-AABBCCDDEEFF/sat/confirm`; this ADR writes it short as `set/<node>/sat/confirm`.
 4. **Only this message counts.** A new target, a repeated `enabled`, a room temperature, a working MQTT connection or an open web page is no confirmation. They can all go on while the controller no longer decides anything.
 5. **Only a fresh message counts.** A retained message is refused and logged. The gateway knows such a message by the mark that the broker puts on it. A message that is sent as retained while the gateway is already connected arrives without that mark, so its first delivery counts as fresh; the repeats after a reconnect do not. The time counts from the moment of arrival, on the clock that starts with the gateway (`millis()`), so a correction of the date and time does not matter.
 6. **Who may confirm:** exactly who may switch SAT on. Over REST the password of ADR-056 applies, over MQTT the rights on the broker. The gateway does not know who the sender is. With two controllers, each of them keeps SAT going.

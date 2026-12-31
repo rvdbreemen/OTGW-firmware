@@ -20300,7 +20300,7 @@
       "title": "SAT stops when an outside controller no longer confirms it, if the user asks for that",
       "path": "ADR-439-sat-stops-when-an-outside-controller-no-longer-confirms-it-if-the-user-asks-for-that.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-31",
       "decision_summary": "SAT gets an optional confirmation timeout, off by default.",
       "topics": [
