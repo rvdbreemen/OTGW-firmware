@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T07:44:00Z'
+updated_date: '2026-12-31T08:24:00Z'
 labels:
   - sat
 dependencies: []
@@ -63,4 +63,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 07:36 Q39 = A (Robert, DM 1588097659112136715): ADR-439 accepted. Implementation after 2.0.3 in 2.1.x.
 
 2026-12-31 07:44 Robert decision (DM 1588097901618528338): TASK-3986 is the new feature 'Remote SAT control', built in a minor release (after 2.0.3, 2.1.x); refers to GitHub feature request #757. Ticket #757 is updated with the design and requester dafik is asked for feedback (BlueFlame posts the public summary). No implementation now; design Accepted; implementation in the minor release.
+
+2026-12-31 08:23 Q39b point 1 correction to Robert via BlueFlame: SAT on + setting 0 = accepted; SAT off = 409/log; a confirmation never turns SAT on. TASK-3023 fix may go on its lane now (not in 2.0.3), land later.
 <!-- SECTION:NOTES:END -->
