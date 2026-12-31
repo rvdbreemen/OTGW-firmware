@@ -7,19 +7,20 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T06:51:00Z'
-labels:
-  - sat
-dependencies: []
+updated_date: '2026-12-31T07:06:26Z'
 field_updated_at:
   status: '2026-12-31T06:48:38.343Z'
   assignee: '2026-12-31T06:48:38.343Z'
-  content: '2026-12-31T06:48:38.343Z'
+  content: '2026-12-31T07:06:26.315Z'
+labels:
+  - sat
+dependencies: []
 workflow_history:
   - at: '2026-12-31T06:48:38Z'
     from: To Do
     status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -43,4 +44,6 @@ What ADR-439 proposes: setting SATconfirmtimeout in minutes, 0 = off = default; 
 Open before building: Robert (take it up, which release), Sergeant D (behaviour after a gateway restart; is the stop equal to a switch-off by the user, also in a boiler fault). Evidence for the ADR: strict lint of ADR-439 0 FAIL, adr-index --check rc 0, governance lint 0 fail 0 warn over 409 ADRs, 21 governance tests OK. Nothing built or run on a gateway.
 
 2026-12-31 06:50 ADR-439 Proposed landed on dev (9b901b843, lane/claude-3986 9f6ad9d9c). Q35 goes to Robert; the task stays open (design; implementation only after Robert's Q35 + Sergeant D Q36/Q37).
+
+2026-12-31 08:06 otgw-architect: ADR-439 revised, still Proposed, after the second reading by Claude-docs (six points, each checked against SATcontrol.ino and MQTTstuff.ino on 8a466ed75). New in the text: the frost guard works while SAT waits for the first confirmation (own flag); a boiler fault wins over the wait (ADR-344); TC= waits for the first confirmation; no second hand-back after the wait; the rule does not apply to a SATmqttfallback takeover with SATenabled off; a retained sat/climate_target is refused while SAT is off. Question 2 now says that option A adds a hand-back that entry 129 does not have today. Reading only: nothing built, no code changed. AC1 stays open until the questions are answered.
 <!-- SECTION:NOTES:END -->

@@ -77,7 +77,7 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 
 3. There are two ways: `POST /api/v2/sat/confirm` without a body, and the MQTT topic `set/<node>/sat/confirm` with the payload `1`.
 4. **Only this message counts.** A new target, a repeated `enabled`, a room temperature, a working MQTT connection or an open web page is no confirmation. They can all go on while the controller no longer decides anything.
-5. **Only a fresh message counts.** A retained message is refused and logged. The time counts from the moment of arrival, on the clock that starts with the gateway (`millis()`), so a correction of the date and time does not matter.
+5. **Only a fresh message counts.** A retained message is refused and logged. The gateway knows such a message by the mark that the broker puts on it. A message that is sent as retained while the gateway is already connected arrives without that mark, so its first delivery counts as fresh; the repeats after a reconnect do not. The time counts from the moment of arrival, on the clock that starts with the gateway (`millis()`), so a correction of the date and time does not matter.
 6. **Who may confirm:** exactly who may switch SAT on. Over REST the password of ADR-056 applies, over MQTT the rights on the broker. The gateway does not know who the sender is. With two controllers, each of them keeps SAT going.
 7. There is no minimum interval. A confirmation that comes early only starts the period again. It writes nothing to flash and publishes nothing, so a controller that confirms often costs little.
 8. A confirmation never switches SAT on. While SAT is off, REST answers 409 with the reason, and MQTT logs one line.
@@ -86,18 +86,25 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 
 9. A full period starts when SAT is switched on, when the setting goes from 0 to another value, and at each confirmation. A change from one value to another keeps the time of the last confirmation.
 10. The period runs on while SAT is on, also while SAT has handed back for another reason (OpenTherm, outside temperature, flow temperature), after a safety trip, and during hot water. A missing measurement says nothing about the controller.
-11. **After a restart of the gateway SAT waits for the first confirmation.** Until then it hands back once and sends nothing of its own. If the confirmation comes, SAT starts with the rules for a restart that exist today. If none comes within one period, point 12 applies. Otherwise a gateway that restarts often would keep SAT going without a controller.
+    The rule does not apply when `SATmqttfallback` has switched SAT on while `SATenabled` is off. The user chose that takeover for the time that MQTT is gone, and a controller on MQTT cannot confirm then. It ends when MQTT comes back. A confirmation over REST gets 409 during it.
+11. **After a restart of the gateway SAT waits for the first confirmation.**
+    - The first 60 seconds stay as they are today: SAT sends nothing (entry 388). A confirmation in that time counts, and then there is no hand-back for this rule.
+    - Without one SAT hands back once after those 60 seconds, also when its stored state is valid. Today it does not hand back in that case (entry 129).
+    - While it waits, SAT sends no heating commands and no room setpoint of its own. With `SATpushsetpoint` on, the `TC=` that goes out at the start today waits for the first confirmation too. Otherwise the backup thermostat would get the old target of SAT.
+    - **The frost guard works during the wait**, as during the other hand-backs. The code of today would hold it back (`SATcontrol.ino:3441-3443`): SAT counts as in control while it is on and none of three flags is set. The wait needs a flag of its own there.
+    - **A boiler fault wins over the wait**, as over the other hand-backs (ADR-344): SAT sends the fault stop, `CS=10` and `CH=0`. When the fault is gone and there is still no confirmation, SAT hands back again. The period runs on during the fault.
+    - When the confirmation comes, SAT starts with the rules for a restart that exist today. If none comes within one period, point 12 applies. Otherwise a gateway that restarts often would keep SAT going without a controller.
 
 ### When the confirmation does not come
 
 12. The loop task switches `SATenabled` off through the normal setting. This is stored, so it is still off after a restart. All rules for a switch-off by the user apply:
     - the hand-back goes out once; `SH=` and `SW=` go back to their old values and a pushed room setpoint is cleared (entry 240);
-    - when SAT had already handed back, it is not sent a second time (`satDisable()`);
+    - when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait of point 11, it is not sent a second time. `satDisable()` knows the first three today; the wait is added. After a safety trip it is sent once more, as at a switch-off by the user today. That does no harm;
     - the PIC gets no more `CS=` from SAT;
     - the frost guard goes on with its rules for SAT switched off (ADR-379).
-13. **No other command goes out.** Commands that SAT refused earlier (ADR-380) were not kept and are not sent now. After the switch-off the gateway accepts commands from outside again, as always with SAT off. A `CS=` then has the expiry of the PIC or of OT-Direct. One message changes its meaning then, as always with SAT off (ADR-248): a target on `set/<node>/sat/climate_target` goes to the thermostat as `TT=`. The gateway cannot see whether a person or the controller sent it, so this does not change. The manual tells controllers to use `set/<node>/sat/target`, which only SAT reads.
+13. **No other command goes out.** Commands that SAT refused earlier (ADR-380) were not kept and are not sent now. After the switch-off the gateway accepts commands from outside again, as always with SAT off. A `CS=` then has the expiry of the PIC or of OT-Direct. One message changes its meaning then, as always with SAT off (ADR-248): a target on `set/<node>/sat/climate_target` goes to the thermostat as `TT=`. The gateway cannot see whether a person or the controller sent it, so for a live message this does not change. A retained message comes back after each reconnect, also when the controller is dead. While the setting is not 0 and SAT is off, a retained message on that topic is therefore refused and logged. The manual tells controllers to use `set/<node>/sat/target`, which only SAT reads.
 14. **`SATmqttfallback` may not switch SAT on again** after this stop, also not after a restart. Otherwise a dead broker would first stop SAT and then start it. This block ends when somebody switches SAT on.
-15. **Switching on must be a new act.** While the setting is not 0, a retained `enabled` message that says "on" is refused and logged. A live message, the web page, the settings and REST work as today. A switch-on starts a new full period and clears the reason.
+15. **Switching on must be a new act.** While the setting is not 0, a retained `enabled` message that says "on" is refused and logged. A live message, the web page, the settings and REST work as today. The first delivery of a message that is sent as retained counts as live, as in point 5. A switch-on starts a new full period and clears the reason.
 
 ### What the user sees
 
@@ -115,7 +122,9 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 - Stop through `updateSetting("SATenabled", ...)`, so that there is one way to switch SAT off.
 - Compare `millis()` values by subtraction, so that the wrap after 49.7 days does no harm.
 - Check a stop against the last confirmation at the moment of the decision. A confirmation that arrived before it wins, one that arrives after it does not bring SAT back.
-- Treat the wait after a restart as a hand-back like the others: the frost guard may act during it (ADR-334, ADR-379), and a stop after it does not send the hand-back again.
+- Give the wait after a restart its own flag. It counts as a hand-back for the frost guard (the owner check at `SATcontrol.ino:3441`) and for `satDisable()` (the check for an earlier hand-back). Without it a house without heat has no frost guard for up to 240 minutes.
+- Let a boiler fault end the wait's hand-back and send the fault stop (ADR-344), and hand back again after the fault while there is no confirmation.
+- Hold back the `TC=` of the start until the first confirmation.
 - Keep every path as it is today while the setting is 0, the handling of a retained `enabled` included.
 - In a SAT simulation: the same period and the same stop, and no command on the bus.
 
@@ -124,7 +133,7 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 - Count anything but the confirmation message as a confirmation.
 - Resume SAT by itself after this stop.
 - Use the safety trip for this stop: a restart forgets it.
-- Send `CS=`, `CH=` or `MM=` for this rule in another way than the normal hand-back.
+- Send `CS=`, `CH=` or `MM=` for this rule in another way than the normal hand-back. The fault stop and the frost guard keep their own commands.
 
 ### Exceptions
 
@@ -142,8 +151,13 @@ On a computer, on the real code:
 - a target, a repeated `enabled`, a room temperature and a retained confirmation do not start the period again;
 - a retained `enabled` after a stop does not switch SAT on; a live one does;
 - after a stop a target on `sat/target` sends nothing to the bus;
-- a stop during a hand-back sends no second hand-back; a stop during a boiler fault equals a switch-off then;
-- `SATmqttfallback` on and the broker gone: SAT stops and stays off, also after a restart;
+- a stop during a hand-back, the wait included, sends no second hand-back; a stop during a boiler fault equals a switch-off then;
+- frost during the wait: room at 5 °C, no thermostat that asks for heat: `CS=30` goes out. Without the new flag this test fails;
+- a boiler fault during the wait: `CS=10` and `CH=0`; after the fault one hand-back, and the period did not start again;
+- `SATpushsetpoint` on: no `TC=` during the wait, one after the first confirmation;
+- a confirmation in the first 60 seconds after a restart: no hand-back for this rule;
+- after a stop a retained `sat/climate_target` sends no `TT=`, a live one does;
+- `SATmqttfallback` on and the broker gone: SAT stops and stays off, also after a restart; with `SATenabled` off from the start the takeover runs without a period;
 - a restart without a confirmation: one hand-back, then the stop after one period;
 - the wrap of `millis()` and a jump of the clock.
 
@@ -175,7 +189,7 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 - With the setting on, each restart of the gateway gives the boiler to the thermostat until the next confirmation, so up to 5 minutes with the advice of point 2.
 - A confirmation proves that something sends it, not that the controller decides well. The manual says: send it from the part that decides, after it has decided.
 - Without a thermostat a stop means no heating. Only the frost guard is left, and that needs a room temperature.
-- A controller that still sends its target to `sat/climate_target` after a stop changes the setpoint of the backup thermostat (point 13).
+- A controller that still sends live targets to `sat/climate_target` after a stop changes the setpoint of the backup thermostat (point 13).
 - One more setting, one REST route, one command topic and two state topics. The cost in memory and image was not measured.
 
 **Risks and mitigations:**
@@ -186,7 +200,7 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 ## Open Questions
 
 - [ ] 1. Robert: do we take this up, and for which release? Until then nothing is built. Advice: yes, after the open work of 2.0.3, because it is off by default and touches only SAT.
-- [ ] 2. Sergeant D: after a restart of the gateway, with the setting on. A: SAT hands back and waits for the first confirmation (point 11). B: SAT goes on as today, and one full period starts at the restart. B leaves entries 121 and 129 as they are; A adds one more thing to wait for. Advice: A, because a gateway that keeps restarting would otherwise keep SAT going without a controller.
+- [ ] 2. Sergeant D: after a restart of the gateway, with the setting on. A: SAT hands back and waits for the first confirmation (point 11). B: SAT goes on as today, and one full period starts at the restart. B leaves entries 121 and 129 as they are. A adds a hand-back that entry 129 does not have today: with a valid stored state SAT now goes on after a restart without one. During the wait of A the frost guard works and a boiler fault gives the fault stop. Advice: A, because a gateway that keeps restarting would otherwise keep SAT going without a controller.
 - [ ] 3. Sergeant D: is a stop by this rule equal to a switch-off by the user, also in a boiler fault (points 10 and 12)? Advice: yes, because SAT does not come back by itself.
 
 ## Related Decisions
@@ -194,13 +208,13 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 - **ADR-056**: followed. The confirmation has the same protection as every other POST.
 - **ADR-111**: followed for the new topics.
 - **ADR-179 and ADR-380**: unchanged. They hold while SAT is on, so also while it waits for a confirmation.
-- **ADR-248**: unchanged. It decides where a target of the Home Assistant card goes (point 13).
+- **ADR-248**: followed for live messages. It decides where a target of the Home Assistant card goes. New is that a retained target is refused while SAT is off and the setting is not 0 (point 13).
 - **ADR-333, ADR-338 and ADR-371**: unchanged. Those are pauses from which SAT comes back by itself; this stop is not.
-- **ADR-344 and ADR-379**: unchanged. The fault stop and the frost guard keep their rules.
+- **ADR-344 and ADR-379**: unchanged. The fault stop and the frost guard keep their rules, and both also apply during the wait of point 11.
 - **SAT register**: entry 240 (what goes back at a switch-off) is followed. Entries 79, 471, 472 and 624 (resume after a pause) are about other causes and do not conflict. Entries 121, 129 and 388 (what SAT does after a restart) are touched by point 11 and open question 2.
 
 ## References
 
 - GH #757; TASK-3986.
-- `SATcontrol.ino:4543` (`satHandleEnabled()`), `:4967` (`satDisable()`), `:5207` (`satRestartStep()`), `:9155` (`satMqttFallbackStep()`), `:9475` (SAT off in the control loop); `settingStuff.ino:1447` (`SATenabled`); `MQTTstuff.ino:709` and `:1763` (retained messages and the clean session), `_satClimateTargetCmd()`; `restAPI.ino:436` (`checkHttpAuth()`).
+- `SATcontrol.ino:4543` (`satHandleEnabled()`), `:4967` (`satDisable()`), `:5207` (`satRestartStep()`), `:9155` (`satMqttFallbackStep()`), `:9475` (SAT off in the control loop), `:3441` (owner check of the frost guard), `:5233` (`TC=` at the start), `:5259` (fault during a hand-back); `settingStuff.ino:1447` (`SATenabled`); `MQTTstuff.ino:709` and `:1763` (retained messages and the clean session), `_satClimateTargetCmd()`; `restAPI.ino:436` (`checkHttpAuth()`).
 - PIC `CS=`: <https://otgw.tclcode.com/firmware.html#cmdcs>.
