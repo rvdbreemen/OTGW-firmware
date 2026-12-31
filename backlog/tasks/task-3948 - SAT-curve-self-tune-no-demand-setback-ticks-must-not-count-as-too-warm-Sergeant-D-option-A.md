@@ -7,21 +7,22 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T12:12:00Z'
-updated_date: '2026-12-31T00:31:00Z'
+updated_date: '2026-12-31T02:38:46Z'
+field_updated_at:
+  status: '2026-12-30T19:15:36.297Z'
+  assignee: '2026-12-30T19:15:36.297Z'
+  content: '2026-12-31T02:38:46.512Z'
 labels:
   - sat
   - sat-tune
 milestone: m-4
 dependencies: []
 priority: high
-field_updated_at:
-  status: '2026-12-30T19:15:36.297Z'
-  assignee: '2026-12-30T19:15:36.297Z'
-  content: '2026-12-30T19:25:37.834Z'
 workflow_history:
   - at: '2026-12-30T19:23:18Z'
     checked: {ac: [1, 2, 3, 4]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -80,6 +81,9 @@ Open: AC5, the bench on an Original OTGW. Not measured: a real house. Known pric
 2026-12-30 Claude-webui (note only, the task stays with Claude-dev): the page shows the reason no_demand as "room above target, no heat demand" (tools.sat_tune_r_no_demand), in English and the 21 language packs, with the texts of Claude-ux-designer. sat-tune-progress.test.mjs has no_demand in its list; it fails on the v2.js without the label and passes with it. Light page and language tests pass. Not verified: on a unit. The packs come from GitHub Pages, so the label must be in the packs that go there.
 
 2026-12-31 00:30 AC5 PASS on .63 (2.0.2+0e8b78d, simulation; OMP-bench-tester): tune_hour 120, satpwmswitchmargin temporarily 0.5, target room+0.5 -> SATMODE 1->2 at 01:15:51, then target 10.0 -> SATTICK room=24.57 target=10.0 cs=10 ch=0 mode=2 pwm=0; 11 tuner hours: target_change x4, dhw x1 invalid, min_mod x2 before PWM, none x1, flame_off x1, no_demand x2; PASS hours 01:27:21 hour=9 counted=0 reason=no_demand and 01:29:21 hour=10 counted=0 reason=no_demand; REST curve_tune.excluded_hours.no_demand=2 during the run; no counted=1 at no_demand. Settings restored (diff 0). Evidence: OTGW-field-data/bench-3945-3948-0e8b78d/ac5c-telnet.log + ac5c-summary.json; ledger note under 2.0.2+0e8b78d. Boundary: this proves the counting on the board, not the behaviour in a real house.
+
+2026-12-31 03:38, addition by Claude-dev after the raw log was read. The bench proves that the hours do not count, not that the curve stays: the signal was +1.10 in this run, because a target of 10.0 also lowers the curve value (8.9) under the lowest request (10.0). In a normal night setback the signal is far below zero, and that is what lowered the curve. That the coefficient no longer falls is proven by the closed-loop host test only (red on f30a40938, green with the fix). no_demand is the last check in satTuneTickReason(), so without the rule both hours would have counted; hour=2 (01:13:20, before the setback, ch=1) did count, as it should.
+The broad tests promised in the note of 2026-12-30 20:23 are done: the series of 193 files, with the 149 that had not run in it, is green. 127 files on 2026-12-30 on 6f3481092 (with this change, without TASK-3984), 2 after a repaired expectation (TASK-3982), and the last 64 on 2026-12-31 from 02:29 to 03:37 on 927eb750f (1062 tests, 3 skipped).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
