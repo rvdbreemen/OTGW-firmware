@@ -2487,7 +2487,7 @@
   function i18nRerender() {
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
          function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
-         locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
+         locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderStatsOvr, renderSupport, renderValues,
          renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
          function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
          syncSatBetaNotice,   // TASK-3861: the SAT beta notice text follows the language
@@ -5350,7 +5350,7 @@
   // OT-Direct hardware, the user's stored responses and overrides. Home labels the tile, the connection map and Home show the
   // number, and a floating read-only panel and Statistics list them. Polled on the fetchConn cadence, no timer of its own.
   // TASK-3976: ovrView() is the only place that decides what counts as an override.
-  var ovrRows = [], ovrIface = null;   // rows as fetched: { id, name, side, value, raw, age, at }
+  var ovrRows = [], ovrIface = null, ovrKnown = false;   // rows as fetched: { id, name, side, value, raw, age, at }; ovrKnown: the gateway gave a list since the page opened
   // Older than this is "last seen", not active. Measured in 444 captures: a thermostat repeats MsgID 27 every 88 s (median) and at
   // most every 139 s. One read missed plus the 15 s poll makes 293 s; a shorter limit lets the label flicker. The firmware drops a row at 600 s.
   var OVR_ACTIVE_S = 300;
@@ -5405,17 +5405,17 @@
   function ovrCount(list) { return list.filter(function (o) { return o.active && o.side; }).length; }
   function fetchOverrides(iface) {
     // On OT-Direct the gateway overrides endpoint is meaningless (no PIC); read the
-    // OT-Direct store instead. Both normalize into ovrRows; another error answer -> empty, silently, but a
-    // busy 503 (the REST in-flight cap) keeps the rows shown (TASK-1747). TASK-2914: on a starved heap the
+    // OT-Direct store instead. Both normalize into ovrRows. An error answer says nothing about the overrides,
+    // so it keeps the rows shown: the busy 503 of the REST in-flight cap (TASK-1747) and every other one (TASK-4006). TASK-2914: on a starved heap the
     // device answers busy by closing the connection without a response (TASK-2910), so a failed request is
     // tried once more after 400 ms and, if it fails again, also keeps the rows; the next poll decides.
     // Returns the (never-rejecting) promise so callers can chain behind it.
     var otd = (iface === 'OT-Direct');
     var url = APIGW + (otd ? 'v2/otdirect/overrides' : 'v2/otgw/overrides');
     ovrIface = iface;
-    function apply() { updateCnOvr(); scheduleRender(); var p = document.getElementById('ovrPanel'); if (p && p.classList.contains('show')) { renderOvrPanel(); ovrKeepPlace(p); } }
-    return fetchWithRetry(url, undefined, 2).then(function (r) { return r.status === 503 ? undefined : (r.ok ? r.json() : null); })
-      .then(function (j) { if (j === undefined) return; ovrRows = otd ? normOtdOvr(j, Date.now()) : normPicOvr(j, Date.now()); apply(); })
+    function apply() { updateCnOvr(); scheduleRender(); if (isMonitorVisible('mstats')) renderStatsOvr(); var p = document.getElementById('ovrPanel'); if (p && p.classList.contains('show')) { renderOvrPanel(); ovrKeepPlace(p); } }
+    return fetchWithRetry(url, undefined, 2).then(function (r) { return r.ok ? r.json() : undefined; })
+      .then(function (j) { if (j === undefined) return; ovrKnown = true; ovrRows = otd ? normOtdOvr(j, Date.now()) : normPicOvr(j, Date.now()); apply(); })
       .catch(function () { });
   }
   // On-bus badge in the connection-map SVG (#cnOvr sits on the y=180 shared bus segment).
@@ -7981,13 +7981,18 @@
     if (meta) { var m = document.createElement('span'); m.className = 'ble-mac'; m.textContent = meta; nm.appendChild(m); }
     row.appendChild(nm); return row;
   }
+  // The same rows as Home and the panel, also on OT-Direct (TASK-3976). fetchOverrides() draws them again after every answer while
+  // this tab is open, so with the 15 s health poll (TASK-4006). Before the first list it is not known whether there are overrides.
+  function renderStatsOvr() {
+    var el = document.getElementById('ovStatList'); if (!el) return; el.textContent = '';
+    if (!ovrKnown) { el.appendChild(statMuted(t('graph.conn_checking'))); return; }
+    var list = ovrNow();
+    if (!list.length) { el.appendChild(statMuted(t('sensors.overrides_none'))); return; }
+    list.forEach(function (o) { el.appendChild(statRow(t('sensors.msgid_title', { id: o.id, name: ovrName(o) }), ovrMeta(o))); });
+  }
   function fetchStatsPanels() {
-    fetchOverrides(ovrIface).then(function () {   // TASK-3976: the same rows as Home and the panel, also on OT-Direct
-      var el = document.getElementById('ovStatList'); if (!el) return; el.textContent = '';
-      var list = ovrNow();
-      if (!list.length) { el.appendChild(statMuted(t('sensors.overrides_none'))); return; }
-      list.forEach(function (o) { el.appendChild(statRow(t('sensors.msgid_title', { id: o.id, name: ovrName(o) }), ovrMeta(o))); });
-    });
+    renderStatsOvr();
+    if (ovrIface !== null) fetchOverrides(ovrIface);   // null: the first health answer names the board and asks for the list (fetchConn)
     fetchWithRetry(APIGW + 'v2/otgw/boiler-support', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var el = document.getElementById('boilerUnsupList'); if (!el) return; el.textContent = '';
       var rd = (j && Array.isArray(j.unsupported_read)) ? j.unsupported_read : [];
