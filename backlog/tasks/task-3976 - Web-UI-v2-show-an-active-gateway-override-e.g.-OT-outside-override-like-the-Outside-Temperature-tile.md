@@ -7,23 +7,22 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-30T23:24:58Z'
+updated_date: '2026-12-31T11:43:00Z'
+labels:
+  - webui
+  - ux
+milestone: 2.0.4
+dependencies: []
+priority: medium
 field_updated_at:
   status: '2026-12-30T23:24:49.362Z'
   assignee: '2026-12-30T23:24:49.362Z'
   content: '2026-12-30T23:24:58.445Z'
-labels:
-  - webui
-  - ux
-milestone: 2.0.3
-dependencies: []
-priority: medium
 workflow_history:
   - at: '2026-12-30T23:24:49Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -68,4 +67,6 @@ UI work: updateStats() in v2.js reads the value after '>' and must also read '*'
 - Not verified: all page tests, a browser, a build, a real unit.
 
 - Still to do: the tile of the outside temperature takes the last frame, so it can still jump between the boiler and the override; then the Override label, the panel and AC1 to AC4.
+
+2026-12-31 11:42 milestone 2.0.4 (was 2.0.3).
 <!-- SECTION:NOTES:END -->
