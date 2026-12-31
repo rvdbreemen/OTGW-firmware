@@ -100,7 +100,7 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 12. The loop task switches `SATenabled` off through the normal setting. This is stored, so it is still off after a restart. All rules for a switch-off by the user apply:
     - the hand-back goes out once; `SH=` and `SW=` go back to their old values and a pushed room setpoint is cleared (entry 240);
     - when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait of point 11, it is not sent a second time. `satDisable()` knows the first three today; the wait is added. After a safety trip it is sent once more, as at a switch-off by the user today. That does no harm;
-    - the PIC gets no more `CS=` from SAT;
+    - the PIC gets no more `CS=` from SAT, so a fault stop that runs at that moment ends too (open question 3);
     - the frost guard goes on with its rules for SAT switched off (ADR-379).
 13. **No other command goes out.** Commands that SAT refused earlier (ADR-380) were not kept and are not sent now. After the switch-off the gateway accepts commands from outside again, as always with SAT off. A `CS=` then has the expiry of the PIC or of OT-Direct. One message changes its meaning then, as always with SAT off (ADR-248): a target on `set/<node>/sat/climate_target` goes to the thermostat as `TT=`. The gateway cannot see whether a person or the controller sent it, so for a live message this does not change. A retained message comes back after each reconnect, also when the controller is dead. While the setting is not 0 and SAT is off, a retained message on that topic is therefore refused and logged. The manual tells controllers to use `set/<node>/sat/target`, which only SAT reads.
 14. **`SATmqttfallback` may not switch SAT on again** after this stop, also not after a restart. Otherwise a dead broker would first stop SAT and then start it. This block ends when somebody switches SAT on.
@@ -173,7 +173,7 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 - **Take the MQTT connection or the last message as proof.** No change for the controller, but the broker can live while the controller is dead, and a sensor can go on sending while nobody decides. The user says this in the request too.
 - **Pause SAT and resume at the next confirmation,** like the hand-back for a missing outside temperature. Less work for the user after a short failure. The request asks for an explicit switch-on, and a controller that comes and goes would start and stop the boiler.
 - **Use the safety trip.** It stops SAT until somebody switches it on and exists already, but it is gone after a restart.
-- **Go on for one period after a restart instead of waiting.** The boiler sees less change after a restart, as entries 121 and 129 want. But each restart then gives a dead controller a new period. This is open question 2.
+- **Go on for one period after a restart instead of waiting.** The boiler sees less change after a restart, as entries 121 and 129 want. But each restart then gives a dead controller a new period. Sergeant D chose the wait (question 2).
 - **A number in the confirmation that the controller must copy from the gateway.** It also stops a message that waited somewhere on its way. Such a message can keep SAT going for one period at most, and the number makes each automation harder. It can be added later.
 - **A timeout in seconds, like the PIC.** One minute is too short for a restart of Home Assistant, and each miss needs a person to switch SAT on again.
 - **A schedule per zone in the firmware.** That takes away the need for the controller, but it is a much larger change and does not answer the request.
@@ -201,9 +201,12 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 
 ## Open Questions
 
-- [x] 1. Robert: do we take this up, and for which release? Answer: yes, after the open work of 2.0.3, in the feature window (2.1.x). Robert chose option A of this question on 2026-12-31 (direct message of 07:08 UTC, "A"; matched to this question by the coordinator). This is a yes to the plan, not the acceptance of this ADR. Nothing is built before questions 2 and 3 are answered.
-- [ ] 2. Sergeant D: after a restart of the gateway, with the setting on. A: SAT hands back and waits for the first confirmation (point 11). B: SAT goes on as today, and one full period starts at the restart. B leaves entries 121 and 129 as they are. A adds a hand-back that entry 129 does not have today: with a valid stored state SAT now goes on after a restart without one. During the wait of A the frost guard works and a boiler fault gives the fault stop. Advice: A, because a gateway that keeps restarting would otherwise keep SAT going without a controller.
-- [ ] 3. Sergeant D: is a stop by this rule equal to a switch-off by the user, also in a boiler fault (points 10 and 12)? Advice: yes, because SAT does not come back by itself.
+- [x] 1. Robert: do we take this up, and for which release? Answer: yes, after the open work of 2.0.3, in the feature window (2.1.x). Robert chose option A of this question on 2026-12-31 (direct message of 07:08 UTC, "A"; matched to this question by the coordinator). This is a yes to the plan, not the acceptance of this ADR. Nothing is built before question 3 is fully answered.
+- [x] 2. Sergeant D: what does SAT do after a restart of the gateway, with the setting on? Answer of 2026-12-31: option A, SAT hands back to the thermostat and waits for the first confirmation (point 11; entry 724 of the SAT register). The rejected option B was to go on as today, with one full period from the restart. For users of this setting this changes entry 129: with a valid stored state SAT now goes on after a restart without a hand-back. The frost guard, the fault stop and the reading of the flow temperature during the wait were not part of the question. They follow the rules that exist for the other hand-backs.
+- [ ] 3. Sergeant D: is a stop by this rule equal to a switch-off by the user, also in a boiler fault (points 10 and 12)? Answered in part on 2026-12-31 (entry 724): yes, the same as a switch-off by the user, and only an explicit switch-on brings SAT back. Still open is what the boiler gets while the fault lasts. The question as it was sent said both that the stop is the same as a switch-off by the user and that the fault stop (`CS=10`, `CH=0`) goes on. The firmware does not do both: at a switch-off by the user during a fault, `satDisable()` sends `CS=0`, `CH=1` and `MM=T`, and the control loop returns before the fault stop (`SATcontrol.ino:9475`).
+    - A: exactly as a switch-off by the user. The fault stop ends and the thermostat is in control, also during the fault. Point 12 is written this way.
+    - B: SAT keeps the fault stop until the fault is gone, and hands back and switches off then. This is a new rule, and points 10 and 12 change.
+    - Advice: A, because it is one rule for every switch-off.
 
 ## Related Decisions
 
@@ -213,7 +216,7 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 - **ADR-248**: followed for live messages. It decides where a target of the Home Assistant card goes. New is that a retained target is refused while SAT is off and the setting is not 0 (point 13).
 - **ADR-333, ADR-338 and ADR-371**: unchanged. Those are pauses from which SAT comes back by itself; this stop is not.
 - **ADR-344 and ADR-379**: unchanged. The fault stop and the frost guard keep their rules, and both also apply during the wait of point 11.
-- **SAT register**: entry 240 (what goes back at a switch-off) is followed. Entries 79, 471, 472 and 624 (resume after a pause) are about other causes and do not conflict. Entries 121, 129 and 388 (what SAT does after a restart) are touched by point 11 and open question 2.
+- **SAT register**: entry 240 (what goes back at a switch-off) is followed. Entries 79, 471, 472 and 624 (resume after a pause) are about other causes and do not conflict. Entries 121, 129 and 388 (what SAT does after a restart) are about the same moment as point 11. Entry 724 decides it for users of this setting; without the setting they stay as they are.
 
 ## References
 
