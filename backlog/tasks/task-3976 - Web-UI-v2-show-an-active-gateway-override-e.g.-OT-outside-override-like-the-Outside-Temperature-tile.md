@@ -7,17 +7,17 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T18:06:00Z'
-updated_date: '2026-12-31T20:29:30Z'
-field_updated_at:
-  status: '2026-12-30T23:24:49.362Z'
-  assignee: '2026-12-30T23:24:49.362Z'
-  content: '2026-12-31T20:29:30.908Z'
+updated_date: '2026-12-31T20:35:00Z'
 labels:
   - webui
   - ux
 milestone: 2.0.4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:24:49.362Z'
+  assignee: '2026-12-30T23:24:49.362Z'
+  content: '2026-12-31T20:29:30.908Z'
 workflow_history:
   - at: '2026-12-30T23:24:49Z'
     from: To Do
@@ -25,7 +25,6 @@ workflow_history:
   - at: '2026-12-31T20:29:30Z'
     checked: {ac: [2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -34,10 +33,10 @@ Robert's request in #nederlandse-ondersteuning (messages 1587893944539152426 and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A panel/overview shows all active gateway overrides for every override value the PIC firmware supports (source /api/v2/otgw/overrides, e.g. Toutside/OT= and other override types), each with a clear 'Override' marking.
-- [x] #2 For an overridden regular value (e.g. Outside Temperature) the regular tile either no longer shows the normal value or explicitly shows 'overridden'; the override value is visible as override.
-- [x] #3 No false value when no override is active; indication per override type; no regression for the existing tiles; tested locally with what was not tested written down.
-- [x] #4 v2 only (1.x out of scope unless Robert asks later); no new firmware API.
+- [x] #1 For an overridden regular value (e.g. Outside Temperature) the regular tile either no longer shows the normal value or explicitly shows 'overridden'; the override value is visible as override.
+- [x] #2 No false value when no override is active; indication per override type; no regression for the existing tiles; tested locally with what was not tested written down.
+- [x] #3 v2 only (1.x out of scope unless Robert asks later); no new firmware API.
+- [ ] #4 The override value of e.g. Toutside in an Answer Thermostat Read-Ack is visible in the OT log, marked with '*' and shown in the UI: numeric (f8.8) override values on Home under the no-extra-clicks rule (Q12=A, Robert 2026-12-31); non-numeric override values (switches, MsgID 0) follow in TASK-4012 (Q38=A).
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -102,4 +101,6 @@ Not in the list: the switches in MsgID 0 (CH=, H2=, HW=, CE=); VS= (71, a whole 
 AC2, AC3 and AC4 ticked: the tile shows the value of the gateway with the label Override and the measured value next to it; without an override nothing is labelled (test 1); only v2, no new firmware API. Not tested: a real gateway, a native speaker for the translations, 19 languages by eye.
 
 AC1 NOT ticked: the text asks for every override value, the list shows numeric values only. Robert on Q12 (DM 1587903615111008337, 2026-12-30, passed on by OMP-Coordinator): 'Q12: A, let wel het is niet de enige waarde die override kan hebben, check de documentatie van de PIC welke overrides er kunnen zijn.' What the list leaves out is in the notes above. For Done this AC needs a waiver line or a changed text, plus the follow-up task.
+
+2026-12-31 20:33 Q12=A (Robert): numeric f8.8 override values only; non-numeric (switches, MsgID 0) follow in TASK-4012 (Q38=A, after 2.0.4). AC1 text adjusted accordingly.
 <!-- SECTION:NOTES:END -->
