@@ -3,17 +3,25 @@ id: TASK-3719
 title: >-
   DIYLESS: find why a software restart leaves the board unresponsive (follow-up
   of TASK-3650 AC1)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-22T18:23:34Z'
-updated_date: '2026-12-31T06:34:00Z'
+updated_date: '2026-12-31T07:07:10Z'
+field_updated_at:
+  status: '2026-12-31T06:35:37.316Z'
+  assignee: '2026-12-31T06:35:37.316Z'
+  content: '2026-12-31T07:07:10.872Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
 ordinal: 3686000
-field_updated_at:
-  content: '2026-12-29T23:26:29.368Z'
+workflow_history:
+  - at: '2026-12-31T06:35:37Z'
+    from: To Do
+    status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -40,5 +48,25 @@ Milestone 2.0.1: Robert, typed at 20:05 on 2026-12-22, relayed by the coordinato
 
 2026-12-29 otgw-dev-4 investigation facts (time-boxed, no root cause): doRestart() helperStuff.ino:1025 -> prepareForReboot() :931 -> delay(2000) -> platformRestart() :1063 = ESP.restart (platform_esp32.h:1081); the path never stops OT-Direct or parks the OT pins; g_rtcBoardHint (OTGW-firmware.ino:279-286) only distinguishes power-on vs soft-reset branch (earlyI2c = bootBoardModeHint()!=4 at :502; a soft reset skips probeProImu/0x26 disarm, :585-596 redoes it for non-DIYLESS only); the duty timer/RMT ISR stays active across reset, there is no shutdown hook. GitHub #738: every software restart hangs after the platformRestart line, cold power-on boots, no crashlog. TASK-3650 records hypotheses H1 early-boot hang and H2 IDF wifi shutdown stall; the reporter's serial-log request is unanswered. (path line numbers as reported by dev-4)
 
-2026-12-31 06:33 Robert (DM 1588082258848387136, 07:37 local): (A) BlueFlame asks Crash-Evans via issue #754/#738 + Discord for a 2.0.2 confirmation (#754) and loginformation (#738); (B) then the team continues; issues are updated with status; TASK-3719 is assigned to Claude-dev-2 for timeboxed research/next safe experiment.
+2026-12-31 07:35 otgw-dev-2: claimed on the order of the coordinator (Robert asked for work on GitHub #738). Time-boxed study, no hardware and no flash: read the evidence, among it the serial log the reporter posted on 2026-12-30, and work out the next safe experiment.
+
+2026-12-31 otgw-dev-2, time-boxed study by reading only (code, logs, ESP-IDF 5.5.1 sources, the reporter's zip and serial log; nothing built, flashed or tested). Full page: OTGW-field-data/_comms/diyless-3719-restart-design-20261231.md. AC1 stays open: the cause is not proven.
+
+FACTS. (1) The software reset completes and the bootloader starts our program: serial log of 2026-12-30 shows rst:0xc and entry 0x403c88b8, then nothing. This refutes a stall in the WiFi stop handler before the reset (H2 of TASK-3650) for that run. (2) The 9 s bootloader watchdog runs until the end of the IDF start-up (bootloader_init.c:79-92, startup_funcs.c:177-186) and gave no second rst line. (3) The board light stays solid green; our program starts the flashing at OTGW-firmware.ino:611. (4) Nothing watches the loop task on core 1 during setup() until initWatchDog() (OTGW-Core.ino:1753, :1887). (5) On DIYLESS a software restart skips the early I2C block, a power-on does not (OTGW-firmware.ino:502-517), so the missing I2C error at 79 ms is expected and says nothing about where it hangs.
+
+INFERENCE. The hang is after the IDF start-up and before OTGW-firmware.ino:611, a task that blocks or spins on core 1. Assumes that both watchdogs work on this board and that USB output is not lost.
+
+HYPOTHESIS, not proven: the skipped early I2C block matters, because the first flash access of setup() then has no I2C before it. TASK-1919 and TASK-3537 were silent hangs with an early flash access. Evidence against: the reporter saw safeboot, a separate program without the hint, stay silent too. Evidence for: beta.694 was running 4 minutes after the web update hand-over of 2026-12-21 13:32 UTC, so safeboot may have run. How that image went in is the first question to the reporter.
+
+PROPOSED EXPERIMENT (stop the OT timer/RMT and park the OT pins before the restart): no evidence for it as a fix of the hang. The reset completes, OT-Direct starts at about 4 s, long after the hang, and .76 restarts normally with the same OT engine. It belongs to the boiler line question of TASK-3650 AC2, where the safe level is not measured.
+
+NEXT. E1: bench .63, no DIYLESS board needed: board mode 1 versus 4, 5 software restarts each, USB serial log, beta.698 first and then dev. E2: marker build for the reporter, only if E1 does not reproduce it. G: safety net that does not need the cause: an RTC watchdog with a full reset around the first part of setup(), provable on the bench with a deliberate loop; needs its own task and a review by the architect.
+
+2026-12-31 otgw-dev-2, addition after a second check. FACT: the 'pw NOT_FOUND' line at 828 ms of the power-on comes from safebootSyncNvs() at the end of readSettings() (beta.698 settingStuff.ino:924) and is missing after the restart, so the hang is before the end of readSettings(). HYPOTHESIS split in two: an early flash access without the I2C block before it hangs (mechanism), and the board hint in RTC memory causes that skip (trigger). A silent safeboot counts against the hint as the only trigger, not against the mechanism.
+
+FIRST EXPERIMENT is now E0, on the board that fails, with settings only on v2.0.1 and the OpenTherm wire unplugged: (1) board DIYLESS, /ReBoot?force=1; (2) board Original OTGW saved, power not removed, /ReBoot?force=1. Step 1 hangs and step 2 comes back = the hint path is the trigger. Both hang = it is not. Read in code (settingStuff.ino:1287, FSexplorer.ino:894-895 in v2.0.1), not tried. E1 on .63 runs next to it; a start is good when '[combo] detect' appears after 'entry', else it is a hang.
+
+2026-12-31 otgw-dev-2: the architect came independently to the same place of the hang, the same first hypothesis and the same bench test (OTGW-field-data/_comms/diyless-restart-early-boot-20261231.md). Agreed order: E1 on .63 first (boiler and thermostat off, someone there to remove the power), then E0 with the reporter, using Auto-detect in step 2.
+
+2026-12-31 otgw-dev-2: bench instruction ready as a draft: OTGW-field-data/_comms/bench-request-3719/REQUEST.md. It waits for the GO of the coordinator (after the 2.0.3 soak, with someone there to remove the power). App image of beta.698 is present, sha256 c11e84dee198 equals the ledger line of 2026-12-21 13:50; nothing needs to be downloaded.
 <!-- SECTION:NOTES:END -->
