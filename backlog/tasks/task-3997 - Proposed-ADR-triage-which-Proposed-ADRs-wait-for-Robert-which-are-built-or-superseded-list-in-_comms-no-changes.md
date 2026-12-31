@@ -7,21 +7,20 @@ status: Done
 assignee:
   - '@claude-architect'
 created_date: '2026-12-31T08:08:00Z'
-updated_date: '2026-12-31T08:14:46Z'
-field_updated_at:
-  status: '2026-12-31T08:14:46.377Z'
-  content: '2026-12-31T08:14:46.377Z'
+updated_date: '2026-12-31T08:27:00Z'
 labels:
   - adr
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2026-12-31T08:14:46.377Z'
+  content: '2026-12-31T08:14:46.377Z'
 workflow_history:
   - at: '2026-12-31T08:14:46Z'
     from: In Progress
     status: Done
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -37,6 +36,8 @@ Light task for Claude-architect (2026-12-31, OMP-Coordinator): list every Propos
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 09:14 otgw-architect: list written in OTGW-field-data/_comms/proposed-adr-triage-20261231.md, on dev c2842b9ef. Four ADRs are Proposed (all ADR files scanned on the status field): ADR-439 waits for Robert's answer to Q39b; ADR-313 is built and is in v2.0.0 to v2.0.2, while its bench (TASK-3215, 0 of 7) was not done and no waiver was found; ADR-354 is not built and waits for the measurements of TASK-3522; ADR-356 is not built apart from the relay at the start (TASK-3450) and depends on ADR-354. None is superseded. No ADR was changed. Read only, nothing built or measured.
+
+2026-12-31 08:26 Q40 (ADR-313 bench/waiver) noted for after 2.0.3; do not ask Robert now.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
