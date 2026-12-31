@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-31T07:46:00Z'
+updated_date: '2026-12-31T07:54:12Z'
+field_updated_at:
+  content: '2026-12-31T07:54:12.794Z'
 labels:
   - rest
   - sat
@@ -15,12 +17,11 @@ milestone: m-4
 dependencies: []
 priority: low
 ordinal: 1137000
-field_updated_at:
-  content: '2026-12-29T20:11:14.561Z'
 workflow_history:
   - at: '2026-12-28T21:30:55Z'
     checked: {ac: [1, 2, 3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -40,7 +41,13 @@ Found on the TASK-3011 bench (otgw-bench-tester, 21 Nov): POST room_source=foo r
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Facts: handleSAT() settings branch (restAPI.ino ~1660-1790) calls updateSetting(<field>, val) per name and then always replies {status:ok,setting,value:<posted val>}; updateSetting() (settingStuff.ino:939) has no return value and clamps (clampSettingFloat/constrain, ~96 SAT setters) or ignores (satRoomSourceParse keeps current) silently. Options: A) per-name read-back table (REST name -> pointer+type, about 70 rows, about 1.5 KB flash, a test that every REST name has a row); reply carries the stored value, 200 stays. B) 4xx on rejection: needs a validator per setter, duplicates updateSetting, larger and a contract change for callers. C) read back only the two named cases: inconsistent, rejected. Recommendation A, 200 with the stored value (existing callers keep working, the web UI sees what was kept), choice recorded in the AC. Verification: host test compiling the real handler slice plus table: room_source=foo -> stored thermostat, cycles_per_hour=9 -> 4, red on old code. Web UI callers (otgw-webui) checked by grep before the change. No build until a slot.
+Revised 2026-12-31 (code research, no code written). It meets condition 3 of the architect: no second table.
+1. Every one of the 58 names that go to updateSetting() in the settings branch of handleSAT() has its value in GET /api/v2/settings, under the setting key in lower case (SATroomsource -> satroomsource). Checked with a script over restAPI.ino. So the writer of that answer can be the reader: take the body of its lambda out into emitDeviceSettings(JsonEmit&, const DeviceSettingsLive&, const char* only). With only set, addStr/addInt/addNum/addBool skip every other name and write just the value, as text.
+2. The reply becomes {status, setting, value} through JsonEmit, with value = the stored value as text, in the form of that GET (99 for flow_offset -> "10.0", foo for room_source -> "1" when 1 is stored). Same keys, same types, status 200. JsonEmit escapes and has no 96 byte limit.
+3. heating_mode reads satheatingmode. preset answers the name of the active preset. control_mode answers the text of the topic sat/control_mode, because the command is ignored since ADR-305. All other refusals (400, 409) stay.
+4. Test on the real code, red on the old: room_source=foo, cycles_per_hour=9, flow_offset=99, a topic of 63 characters and a text with a quotation mark; and every name of the branch gives a value (so a new name without a GET field fails).
+5. Docs: README, openapi (the schema StatusOk does not name setting and value now), CHANGELOG.
+6. Build and size when a slot is free.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -65,4 +72,12 @@ Waiver AC3 (Robert, interactive 22:30): "2 B" for "Web UI callers checked for re
 2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
 
 2026-12-31 07:45 assigned to Claude-dev-2 as light code research (no heavy tests).
+
+2026-12-31 08:53 Claude-dev-2, measured on dev 83a9448ad with the host harness of TASK-3733 (real settings branch): flow_offset 99 is stored as 10.0 and answered as "99"; heating_curve_coeff 77 is stored as 5.0 and answered as "77"; room_source foo keeps 1 and is answered as "foo". Text that is no number is refused with 400 since TASK-3733 and TASK-3782, so what is left is clamping, room_source, preset and control_mode.
+
+Second defect in the same reply, found in this run: it is built in 96 bytes without escaping. A preset_sync_topic of 50 characters gives an answer that is cut off and is no valid JSON. The setting holds up to 63 characters. From reading: a quotation mark in the text breaks the answer too.
+
+Web page callers read (AC 6): ten satPost() calls and one fetch() in v2.js. satPost() looks at r.ok only, and no caller reads value: they fetch the status or the settings again. So a different value in the reply does not touch the page.
+
+Open before coding, for the architect: is room_source answered as the stored number (form of GET /api/v2/settings) or as its name (form of sat/status and of the topic)? Proposal: the name, because that is what a client posts; it is one exception in the reader.
 <!-- SECTION:NOTES:END -->
