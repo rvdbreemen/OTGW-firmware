@@ -1089,7 +1089,7 @@
     "help_none": "Kein Hilfetext für diese Einstellung.",
     "help_unavailable": "Hilfe nicht verfügbar.",
     "help": {
-      "remotetelemetry": "Off by default; you choose in a dialog. On: the gateway sends a diagnostic recording, encrypted, to a NAS at the maker's home, via Cloudflare. Text settings are sent only as set or empty. Deleted after 30 days, or within 7 days when you ask. What is sent: see Settings > System > Remote telemetry.",
+      "remotetelemetry": "Standardmäßig aus; Sie wählen im Dialog. Ein: Das Gateway sendet verschlüsselt eine Diagnoseaufzeichnung über Cloudflare an ein NAS beim Entwickler zu Hause. Von Texten wird nur gesendet, ob sie ausgefüllt sind. Löschung nach 30 Tagen, auf Wunsch binnen 7. Einstellungen / System / Remote-Telemetrie.",
       "satboilerratedkw": "kW Gas-Eingangsleistung. Aktiviert die Gasverbrauchsschätzung und begrenzt sie (0 = aus)",
       "satmanufacturer": "Wird automatisch am Kessel erkannt; Immergas ausdrücklich wählen, um dessen Modulationsbefehl TP=11:12 zu aktivieren",
       "satsource": "Wärmeerzeuger: Auto (Gaskessel), Gaskessel, Wärmepumpe oder Hybrid. Legt das Zyklus-Timing fest; Wärmepumpen bekommen nie Modulation 0. Ein/Aus-Wärmepumpe, 3-h-Takt (experimentell): Experimentell. Nur für Ein/Aus-Wärmepumpen mit großer Speichermasse (Fußbodenheizung oder Pufferspeicher). Lange Laufzeiten von bis zu 3 Stunden.",
