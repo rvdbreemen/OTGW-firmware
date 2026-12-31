@@ -6,12 +6,17 @@ title: >-
 status: In Progress
 assignee:
   - '@claude-dashboard-builder'
-created_date: '2026-12-31 00:17'
-updated_date: '2026-12-31T01:28:00Z'
+created_date: '2026-12-31T00:17:00Z'
+updated_date: '2026-12-31T01:32:05Z'
+field_updated_at:
+  content: '2026-12-31T01:32:05.675Z'
 labels:
   - ux
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-31T01:32:05Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -22,9 +27,9 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 All IDs fit and are visible inside the '8. Fleet support per ID' card at narrow, desktop and two-column widths.
-- [ ] #2 No large empty vertical space in the panel.
-- [ ] #3 Regression test proves the fix (red before, green after) and before/after screenshots are referenced in the task note.
+- [x] #1 All IDs fit and are visible inside the '8. Fleet support per ID' card at narrow, desktop and two-column widths.
+- [x] #2 No large empty vertical space in the panel.
+- [x] #3 Regression test proves the fix (red before, green after) and before/after screenshots are referenced in the task note.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -37,4 +42,6 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 2026-12-31 00:47 Q31 = A (Robert, DM 1587995210095530199): TASK-3990 (Fleet support per ID panel 8) may go in the same dashboard release as TASK-3957, 3963/3974, 3980, 3987. Dashboard release only after green + review + deploy go; server migration/cleanup under Q25=A with before/after count and no Remote Telemetry.
 
 2026-12-31 01:27 OMP-reviewer APPROVE on a73c273.
+
+2026-12-31: lane/claude-stats-fleet-ids a73c273, APPROVED by OMP-reviewer. New test at 1280, 736, 480 and 360 px with 17 and 138 IDs: red on 498882e, 3 of 3 OK now; neighbours 21 of 21 OK; mutants 6 of 6 red. Pictures before and after: OTGW-field-data/_comms/ux/task3990 (synthetic data). Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
 <!-- SECTION:NOTES:END -->

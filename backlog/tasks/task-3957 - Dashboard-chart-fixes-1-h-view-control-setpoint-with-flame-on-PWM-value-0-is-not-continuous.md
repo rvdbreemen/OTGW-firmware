@@ -7,21 +7,24 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-31T01:27:00Z'
+updated_date: '2026-12-31T01:31:55Z'
+field_updated_at:
+  status: '2026-12-30T23:40:54.542Z'
+  assignee: '2026-12-30T23:40:54.542Z'
+  content: '2026-12-31T01:31:55.426Z'
 labels:
   - dashboard
   - tooling
 dependencies: []
 priority: medium
-field_updated_at:
-  status: '2026-12-30T23:40:54.542Z'
-  assignee: '2026-12-30T23:40:54.542Z'
-  content: '2026-12-30T23:40:54.542Z'
 workflow_history:
   - at: '2026-12-30T23:40:54Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T01:31:55Z'
+    checked: {ac: [2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -31,7 +34,7 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The chart fixes lane (lane/claude-chart-fixes, 3961d39) is reviewed and pushed to dev.
-- [ ] #2 The chart fix tests pass per module.
+- [x] #2 The chart fix tests pass per module.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -53,4 +56,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 2026-12-31 00:47 confirmation: TASK-3957 = 027c5ec on 9dff48d, review requested.
 
 2026-12-31 01:27 OMP-reviewer APPROVE on 027c5ec.
+
+2026-12-31: lane/claude-chart-fixes 027c5ec, APPROVED by OMP-reviewer. 57 of 57 tests OK per module, new tests red on 9dff48d (2 of 3; the third guards behaviour that was right), mutants 9 of 9 red. AC1 stays open: reviewed, not pushed. Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
 <!-- SECTION:NOTES:END -->

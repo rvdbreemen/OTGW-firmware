@@ -7,13 +7,13 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T22:58:00Z'
-updated_date: '2026-12-31T00:46:00Z'
+updated_date: '2026-12-31T01:32:03Z'
+field_updated_at:
+  status: '2026-12-30T23:10:50.845Z'
+  content: '2026-12-31T01:32:03.192Z'
 labels:
   - bug
 dependencies: []
-field_updated_at:
-  status: '2026-12-30T23:10:50.845Z'
-  content: '2026-12-30T23:43:18.219Z'
 workflow_history:
   - at: '2026-12-30T23:10:50Z'
     from: To Do
@@ -23,6 +23,7 @@ workflow_history:
   - at: '2026-12-30T23:43:18Z'
     checked: {ac: [2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -52,4 +53,6 @@ From Robert's screenshot (2026-12-30), via OMP-Coordinator. On narrow screens th
 2026-12-31 00:44 Claude-dashboard-builder: AC2 ticked. Screenshots before (9dff48d) and after (498882e) at 1280, 726, 480 and 360 px, all looked at, synthetic data only: OTGW-field-data/_comms/ux/task3987/. The task stays In Progress until the fix is live in the dashboard release.
 
 2026-12-31 00:45 review requested at OMP-reviewer. No landing/deploy yet.
+
+2026-12-31: Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
 <!-- SECTION:NOTES:END -->
