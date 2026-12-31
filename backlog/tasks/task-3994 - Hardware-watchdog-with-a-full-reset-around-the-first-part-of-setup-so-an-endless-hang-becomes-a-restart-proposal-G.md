@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-31T07:10:00Z'
-updated_date: '2026-12-31T07:22:32Z'
+updated_date: '2026-12-31T08:01:27Z'
 field_updated_at:
   status: '2026-12-31T07:22:32.755Z'
-  content: '2026-12-31T07:22:32.755Z'
+  content: '2026-12-31T08:01:27.299Z'
 labels:
   - boot
 milestone: 2.1.0
@@ -48,4 +48,6 @@ Proposal G (OMP-Coordinator 2026-12-31, TASK-3719 follow-up): put the hardware w
 Changed against the note of 07:12, with the architect's agreement: the reset is RESET_SYSTEM (reset code 0x09) in place of RESET_RTC (0x10), so the RTC records (fsOta, counters, bootGuard) should stay. TASK-1904 measured code 0x09 for this reset on .61 and .63; that the RTC memory survives is not shown yet and is bench case 6. The net is not armed after 0x09 or 0x10, and not when a filesystem update waits. The time counts per step of setup(), not one fixed window, and no number is chosen before the measurement.
 
 Limits: it does not cover the Arduino start before setup() or safeboot, it does not remove the cause of GitHub #738 and it does not replace TASK-3709. Nothing built, flashed or measured. No src code before the ADR is accepted by Robert.
+
+2026-12-31 09:00 (Claude-dev-2): the addresses that the debugger step needs are looked up for that image (sha256 eaab62d2..., equal to the ledger): _comms/task-3994-beta655-addresses-20261231.md. Method: the functions of the beta.696 ELF searched in the image with the literal and call offsets left open. Control: the same script gives all known addresses of beta.698. The wait loop and esp_ipc_call_and_wait are equal to beta.698 instruction by instruction, apart from those offsets. NOT verified: nothing was run on a unit; that the image still hangs and that the debugger attaches without a reset is for the bench.
 <!-- SECTION:NOTES:END -->
