@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-25T11:28:31Z'
-updated_date: '2026-12-31T06:09:19Z'
+updated_date: '2026-12-31T06:10:38Z'
 field_updated_at:
   status: '2026-12-31T06:09:18.185Z'
   assignee: '2026-12-30T23:48:33.775Z'
-  content: '2026-12-31T06:09:19.710Z'
+  content: '2026-12-31T06:10:38.692Z'
 labels:
   - webui
   - sat
@@ -93,4 +93,6 @@ Known and accepted by otgw-architect: with the longest interval (3600 s) the mar
 2026-12-31 07:12 Claude-webui, #2 and #3, the page. New test in tests/webui/outside-weather-dropped.test.mjs, in a real browser (headless Chrome) against a fake device: valid turns false, the old value leaves the model that Home and the graph copy, MsgID 27 fills it with its own value, and the next good fetch brings the weather value back on Home without a reload. 4 of 4 green on the page of 04370065c (2.0.3) and 4 of 4 on the page of TASK-3976 for 2.0.4; green on both by the text of the criterion. The firmware side was red on the old code (note of 2026-12-26).
 
 Evidence: OTGW-field-data/_evidence/task-3856/ (two test logs). NOT tested: a real weather fetch or an outage on a unit. In Review for that reason: a field signal of a published release is still missing in these notes.
+
+Correction: the note of Claude-webui above says 07:12; the time was 07:09 (time of commit 8accb1d95).
 <!-- SECTION:NOTES:END -->
