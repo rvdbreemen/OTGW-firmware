@@ -57,7 +57,7 @@ struct SatSettings { bool bEnabled=true, bFollowThermostat=true, bPushSetpoint=f
                      float fPresetComfort=22.5f, fPresetEco=18.5f, fPresetAway=15.5f, fPresetSleep=17.5f, fPresetActivity=14.5f, fPresetHome=24.5f; };
 struct Settings { SatSettings sat; };
 struct MqttState { bool bConnected=false; };
-struct SatState { float fLastSentTC=0.0f, fThermostatTrSet=0.0f, fThermostatTrSetCand=0.0f, fPreCustomTemp=0.0f; uint32_t iTCPushMs=0; bool bPushRefused=false, bTCAccountedValid=false; bool bFollowAdoptPending=false; bool bThermostatTrSetValid=false, bThermostatTrSetCandValid=false;
+struct SatState { float fLastSentTC=0.0f, fThermostatTrSet=0.0f, fThermostatTrSetCand=0.0f, fPreCustomTemp=0.0f; uint32_t iTCPushMs=0; bool bPushRefused=false, bTCAccountedValid=false; bool bConfirmWait=false; /* ADR-439 */ bool bFollowAdoptPending=false; bool bThermostatTrSetValid=false, bThermostatTrSetCandValid=false;
                   SATPreset eActivePreset=SAT_PRESET_NONE;
                   float fPreWindowTarget=0.0f, fPreActivityTemp=0.0f; uint32_t iWindowOpenSinceMs=0; uint8_t iPreWindowPreset=0; };
 struct State { SatState sat; MqttState mqtt; };
