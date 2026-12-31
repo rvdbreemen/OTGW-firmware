@@ -7,11 +7,7 @@ status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-31T00:03:47Z'
-field_updated_at:
-  status: '2026-12-30T23:57:02.171Z'
-  assignee: '2026-12-26T09:17:58.479Z'
-  content: '2026-12-31T00:03:47.069Z'
+updated_date: '2026-12-31T00:05:00Z'
 labels:
   - sat
   - firmware
@@ -21,6 +17,10 @@ dependencies: []
 priority: high
 type: feature
 ordinal: 3731000
+field_updated_at:
+  status: '2026-12-30T23:57:02.171Z'
+  assignee: '2026-12-26T09:17:58.479Z'
+  content: '2026-12-31T00:03:47.069Z'
 workflow_history:
   - at: '2026-12-23T17:44:57Z'
     status: To Do
@@ -37,7 +37,6 @@ workflow_history:
     from: In Review
     status: Done
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -92,6 +91,8 @@ After RC4, looks only (otgw-ux-designer): about 8 px of space above #satFrost wh
 2026-12-27, landed on origin/dev in cb46d74c6 (RC4, beta.1017). The bench ran on beta.1014+f07e579. The firmware of beta.1017 differs from it only in version, date, build number and checksums (build ledger of beta.1017+322dde9). Full test round: OTGW-field-data/_evidence/rc4-full/result.txt and _evidence/rc4-1017/PROOF_RC4.md; five test files were stopped by Windows Defender and count as not run there (rc4-full/DEFENDER_BLOCKED.md).
 
 Correction, 2026-12-31 01:03, Claude-dev-2: the note above that ADR-379 says nothing about CH after the guard is wrong. ADR-379 names it under Consequences, Negative: "The guard does not put a user's CH=0 back when it stops. That is so today as well." Robert accepted that text on 2026-12-23. So it is a known and accepted drawback, not an open point; another behaviour needs an ADR that amends ADR-379.
+
+2026-12-31 00:04 correction (Claude-dev-2): the CH=1 after the frost guard ends is an accepted known drawback of ADR-379 (Consequences/Negative: 'The guard does not put a user's CH=0 back when it stops. That is so today as well.'), Robert accepted 2026-12-23; no open point and no follow-up task (TASK-3989 closed obsolete). Changing it would be a change of ADR-379.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
