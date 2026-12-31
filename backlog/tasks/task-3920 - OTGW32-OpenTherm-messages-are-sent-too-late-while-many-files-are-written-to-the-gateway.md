@@ -7,7 +7,9 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-31T20:52:00Z'
+updated_date: '2026-12-31T20:54:40Z'
+field_updated_at:
+  content: '2026-12-31T20:54:40.722Z'
 labels:
   - ot-direct
   - bug
@@ -15,12 +17,11 @@ milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3876000
-field_updated_at:
-  content: '2026-12-29T23:26:20.615Z'
 workflow_history:
   - at: '2026-12-27T20:24:42Z'
     status: To Do
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -49,4 +50,8 @@ What the figures do not show: that TASK-3906 adds to it (both runs with it are h
 moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 
 2026-12-31 20:52 Robert Q45=A (DM 1588298559621693523, 21:51): measure first - TASK-3920 finds the cause; ADR-354 comes back only if the main loop is the cause and gaps >1.15 s remain. This changes his choice of 20-12 for 2.1.0; this task is probably not in the first 2.1.0 beta. Separate links question ADR-242/376 still open; architect processes.
+
+Correction by otgw-architect to the note of 2026-12-31 20:52 UTC: the work that is probably not in the first 2.1.0 beta is the task of its own for the OpenTherm engine (ADR-354, TASK-3619), not this task. This task comes first. That is what question Q45 said (Discord message 1588278089530482720).
+
+What AC1 has to show for Q45: the longest loop gap and the longest OpenTherm gap in the same run, which shows whether the loop is held up. If it is, also the call that holds it, and whether that call waits for the file system lock or for the flash chip. After that the upload test is repeated with a boiler simulator and a thermostat simulator: longest gap, number of gaps over 1.15 s, relay time.
 <!-- SECTION:NOTES:END -->
