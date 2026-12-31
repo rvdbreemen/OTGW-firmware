@@ -125,6 +125,7 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 - Give the wait after a restart its own flag. It counts as a hand-back for the frost guard (the owner check at `SATcontrol.ino:3441`) and for `satDisable()` (the check for an earlier hand-back). Without it a house without heat has no frost guard for up to 240 minutes.
 - Let a boiler fault end the wait's hand-back and send the fault stop (ADR-344), and hand back again after the fault while there is no confirmation.
 - Hold back the `TC=` of the start until the first confirmation.
+- Keep reading the flow temperature during the wait, as during the hand-back for a missing flow temperature. On a PIC board SAT asks for it itself with `PM=25` when the thermostat does not; that is a read, not a heating command. Without it the flow temperature counts as missing after 360 seconds, and SAT cannot start when the confirmation comes. A call of `satPm25PollStep()` in the wait is not enough: its own check (`SATcontrol.ino:2267`, and `:2246` for OT-Direct) must know the flag of the wait too.
 - Keep every path as it is today while the setting is 0, the handling of a retained `enabled` included.
 - In a SAT simulation: the same period and the same stop, and no command on the bus.
 
@@ -155,6 +156,7 @@ On a computer, on the real code:
 - frost during the wait: room at 5 °C, no thermostat that asks for heat: `CS=30` goes out. Without the new flag this test fails;
 - a boiler fault during the wait: `CS=10` and `CH=0`; after the fault one hand-back, and the period did not start again;
 - `SATpushsetpoint` on: no `TC=` during the wait, one after the first confirmation;
+- a PIC board whose thermostat never reads the flow temperature, a wait of more than 360 seconds: `PM=25` goes out during the wait, and SAT starts at the confirmation without a hand-back for a missing flow temperature;
 - a confirmation in the first 60 seconds after a restart: no hand-back for this rule;
 - after a stop a retained `sat/climate_target` sends no `TT=`, a live one does;
 - `SATmqttfallback` on and the broker gone: SAT stops and stays off, also after a restart; with `SATenabled` off from the start the takeover runs without a period;
@@ -199,7 +201,7 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 
 ## Open Questions
 
-- [ ] 1. Robert: do we take this up, and for which release? Until then nothing is built. Advice: yes, after the open work of 2.0.3, because it is off by default and touches only SAT.
+- [x] 1. Robert: do we take this up, and for which release? Answer: yes, after the open work of 2.0.3, in the feature window (2.1.x). Robert chose option A of this question on 2026-12-31 (direct message of 07:08 UTC, "A"; matched to this question by the coordinator). This is a yes to the plan, not the acceptance of this ADR. Nothing is built before questions 2 and 3 are answered.
 - [ ] 2. Sergeant D: after a restart of the gateway, with the setting on. A: SAT hands back and waits for the first confirmation (point 11). B: SAT goes on as today, and one full period starts at the restart. B leaves entries 121 and 129 as they are. A adds a hand-back that entry 129 does not have today: with a valid stored state SAT now goes on after a restart without one. During the wait of A the frost guard works and a boiler fault gives the fault stop. Advice: A, because a gateway that keeps restarting would otherwise keep SAT going without a controller.
 - [ ] 3. Sergeant D: is a stop by this rule equal to a switch-off by the user, also in a boiler fault (points 10 and 12)? Advice: yes, because SAT does not come back by itself.
 
@@ -216,5 +218,5 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 ## References
 
 - GH #757; TASK-3986.
-- `SATcontrol.ino:4543` (`satHandleEnabled()`), `:4967` (`satDisable()`), `:5207` (`satRestartStep()`), `:9155` (`satMqttFallbackStep()`), `:9475` (SAT off in the control loop), `:3441` (owner check of the frost guard), `:5233` (`TC=` at the start), `:5259` (fault during a hand-back); `settingStuff.ino:1447` (`SATenabled`); `MQTTstuff.ino:709` and `:1763` (retained messages and the clean session), `_satClimateTargetCmd()`; `restAPI.ino:436` (`checkHttpAuth()`).
+- `SATcontrol.ino:4543` (`satHandleEnabled()`), `:4967` (`satDisable()`), `:5207` (`satRestartStep()`), `:9155` (`satMqttFallbackStep()`), `:9475` (SAT off in the control loop), `:3441` (owner check of the frost guard), `:5233` (`TC=` at the start), `:2233` (`satPm25PollStep()`), `:5259` (fault during a hand-back); `settingStuff.ino:1447` (`SATenabled`); `MQTTstuff.ino:709` and `:1763` (retained messages and the clean session), `_satClimateTargetCmd()`; `restAPI.ino:436` (`checkHttpAuth()`).
 - PIC `CS=`: <https://otgw.tclcode.com/firmware.html#cmdcs>.
