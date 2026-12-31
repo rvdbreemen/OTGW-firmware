@@ -5241,5 +5241,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-31T10:54:49"
+  },
+  {
+    "id": "bug-8731",
+    "timestamp": "2027-01-01T00:03:44+01:00",
+    "error_message": "Hold trace (TASK-3920): the longest gap of the logs was counted as unexplained, loop_ready stopped at 255 and async_run was 0",
+    "file": "src/OTGW-firmware/OTHoldTraceHook.cpp",
+    "root_cause": "The ring had 128 places for about 355 flash operations, the counters of the loop state were uint8_t and counted from the last frame on, and the run time of async_tcp was only sampled in the last 100 ms before a frame was due.",
+    "fix": "Rings of 512/256/32, uint16_t counters that start 1000 ms after the last frame, a sample every 10 ms from 100 ms after it. Each has a host test that was red first (test_the_longest_hold_of_the_logs_fits, test_run_time_when_the_loop_stood_still_long_before_due).",
+    "tags": [
+      "ot-direct",
+      "trace",
+      "ring-buffer",
+      "bench"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T00:03:44+01:00"
   }
 ]
