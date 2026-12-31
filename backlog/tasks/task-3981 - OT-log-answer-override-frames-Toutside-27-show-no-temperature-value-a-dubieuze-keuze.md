@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:54:00Z'
-updated_date: '2026-12-30T23:27:33Z'
+updated_date: '2026-12-31T03:32:12Z'
 field_updated_at:
   status: '2026-12-30T23:27:33.894Z'
   assignee: '2026-12-30T23:27:33.894Z'
-  content: '2026-12-30T23:27:33.895Z'
+  content: '2026-12-31T03:32:12.216Z'
 labels:
   - sat
   - logging
@@ -105,4 +105,10 @@ The web page has to read '*' in the same release, or Statistics loses the values
 2026-12-31 00:24 OMP-Coordinator on AC 2: for 2.0.3 the value counts as visible in the UI through Statistics, which reads the '*' lines (Claude-webui, TASK-3976 part 1). The override panel, the indicator and the tile Outside Temperature belong to TASK-3976, planned for 2.0.4. AC 2 stays open when the reviewer finds that this is not enough.
 
 Known limits, on purpose: SR= without an answer of the boiler gets no mark, except for 9 and 27. SW= and SH= get none when only the A holds the value. SC= (20) and 99/100 get none without a B. MsgID 1, 8, 14 and 16 sent by the gateway in a turn without a T of the same MsgID are in the list, with '>' in the log. When the boiler itself answers MsgID 9, the row of TT= stays up to 10 minutes after TT=0, as before. An OT= that is replaced by a measurement of an own sensor of the PIC gets no mark.
+
+2026-12-31 04:32 Two host tests did not link on 668b6a48b: test/host/test_override_modlevel.py and test/host/test_dhw_water_meter.py cut the part of OTGW-Core.ino that now calls u16(), but not u16() itself (LNK2019). A mistake in the tests of this change, not in the firmware. Each test now takes that function along, one line per file. Both pass on 668b6a48b; test_override_modlevel still fails on the code of before TASK-1389 (--old-rev 54099fcf0^) on exactly its three cases O1, O2 and O4.
+
+Replay of 6 recordings, 53940 frames, 6f3481092 against 668b6a48b: the values on MQTT and the stored values are identical; the log differs only in the mark and the value behind it. The list of overrides differs for MsgID 9, 27, 56 and 57 and also for MsgID 1, which the plan did not name. Each sample was traced to its frame: in 28 samples the old list showed the value of the thermostat for MsgID 1 (its T, for a moment, until the R came), the new list shows the value of the R in all of them. MsgID 56 is gone in one recording because it came from a Write-Ack (55.0 with no replaced request). Both follow from ADR-438, points 1 and 2. The list in the plan was incomplete; the code is as decided.
+
+Build 2.0.3-beta.3+668b6a4: rc 0, 04:13:48 to 04:23:36, .ino.bin 2323888 B, sha256 e22f8d586cc0f690b5824ee3a6839acd1ee4ae76920f582337733718c2b0f8d7. check_static_ram.py says 198632 B, 56 B over its limit; the beta before it was 8 B over. This change adds 14 B of static RAM (otMarkExchange). The release build has no measuring code of OTDirect.ino and must be measured on its own. Ledger: OTGW-field-data/_builds/2.0.3-beta.3+668b6a4.md.
 <!-- SECTION:NOTES:END -->

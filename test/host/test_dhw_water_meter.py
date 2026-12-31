@@ -362,6 +362,7 @@ def export_meter(core_rev, out_dir):
     write(out_dir, "gen_core.inc", origin, [
         construct(core, r"^float OpenthermData_t::f88\(\)"),
         construct(core, r"^void OpenthermData_t::f88\(float value\)"),
+        construct(core, r"^uint16_t OpenthermData_t::u16\(\)"),
         *[slice_by_anchor(core, a) for a in RESERVED_ANCHORS],
         *[l for l in core if l.startswith("static bool isStatusMsgId(byte id)")],   # TASK-3879, one line; an older revision has none
         construct(core, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
