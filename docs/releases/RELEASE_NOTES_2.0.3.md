@@ -9,7 +9,7 @@ When the gateway puts its own value in a message, the OT log now marks that line
     Answer Thermostat  A401B0AB3  27 Read-Ack        * Toutside = 10.70 °C
 
 - After `CS=`, `MM=`, `SW=`, `SH=` or `CH=` the mark is on the "Request Boiler" line.
-- After `OT=`, `TT=` or `TC=` it is on the "Answer Thermostat" line. After `OT=` it can be on both.
+- After `OT=`, `TT=` or `TC=` it is on the "Answer Thermostat" line. After `OT=` it can be on both, and also after `SW=` or `SH=` when the thermostat only reads that value.
 
 The Statistics page reads these lines too. Do you read the OT log with your own script? Then let it accept `*` as well as `>`.
 
@@ -38,10 +38,11 @@ The 171 help texts on the Settings page that were still in English in 17 languag
 
 ## Known limits
 
-- Not every override gets a `*`. Examples: `SR=` when the boiler does not answer that message (except for messages 9 and 27), `SW=` or `SH=` when only the answer to the thermostat holds the value, and `SC=`, messages 99/100 when the boiler does not answer.
+- Not every override gets a `*`. Examples: `SR=` when the boiler does not answer that message (except for messages 9 and 27), `SW=` or `SH=` when only the answer to the thermostat holds the value, and `SC=` or messages 99 and 100 when the boiler does not answer them.
 - When the thermostat never asks for MsgID 27, 56 or 57, `OT=`, `SW=` or `SH=` gets no `*` and the value is not in the list. `CS=` without a thermostat gets no `*` but is in the list.
 - `SW=` and `SH=` can leave the list after 10 minutes when the thermostat only reads the value and the boiler does not know the message. After `TT=0` the room setpoint can stay in the list for up to 10 minutes when the boiler answers that message itself.
 - `OT=` gets no `*` and is not in the list when the PIC has its own outside sensor.
+- The panel "Active gateway overrides" under Monitor > Statistics reads the list only when you open the page. Open the page again to refresh it. This was already so in 2.0.2.
 - "Legacy TCP port 25238" is off by default. If you switched it on and a program is connected from the start, the gateway does not read the sensor settings of the PIC. Until it has read them, `OT=` gets no `*` and is not in the list, also when 2.0.2 did show it. To fix this, open Advanced > PIC firmware and wait about a minute.
 - Also in 2.0.2: when frost protection ends during a heating pause of SAT, SAT restores the setpoint at its next control step. If the thermostat stops sending its setpoint (MsgID 1) at exactly that moment, the boiler can stay at 10 °C.
 
@@ -55,4 +56,10 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Not verified in this release
 
-- Bench and 75-minute soak PASSED on .63 and .76 (no errors; 298/299 samples); 216 + 34 web test files green; 87 extra test files read changed files and are still running at publication time.
+Tested: this release ran for about 75 minutes on an Original OTGW with an ESP32-S3 module and on an OTGW32, without an error or a restart. On the Original OTGW a recording of OpenTherm messages was played back: the `*`, the values in the log and the list of overrides were as expected.
+
+Not tested:
+
+- A real thermostat, a real boiler, and commands to a real PIC.
+- The `*` and the list of overrides on the OTGW32.
+- The new bar for a firmware update on a gateway; it was tested in a browser only.

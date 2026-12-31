@@ -7,12 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2.0.3] - 2026-12-31
 
-Patch release on top of 2.0.2 (ESP32-S3 only): the OT log and the override list show the value of an override, with a clearer update notice.
+Patch release on top of 2.0.2 (ESP32-S3 only): the OT log and the override list show the value of an override, with a clearer update notice. See `docs/releases/RELEASE_NOTES_2.0.3.md`.
 
 - OT log: an override value from the gateway is shown with `*` instead of `>` and with its value (TASK-3981).
-- Override list (`/api/v2/otgw/overrides`, `<name>/override` topics): the value the gateway put in (TASK-3981, ADR-438).
+- Override list (`/api/v2/otgw/overrides`, `<name>/override` topics): always the value the gateway put in, so `TdhwSet` (`SW=`) and `MaxTSet` (`SH=`) can show another number than in 2.0.2. `Toutside` (`OT=`) and `TrOverride` (`TT=`, `TC=`) are now also there when the boiler does not answer the message. A temperature measured by a sensor on the PIC is no longer in the list (TASK-3981, ADR-438).
 - Web UI: a clear bar at the top when a newer firmware is available (TASK-3999).
 - Web UI Statistics reads the `*` marked value (TASK-3976 part 1).
+- Web UI language packs: the 171 help texts on the Settings page that were still in English in 17 languages are translated (TASK-3985).
 - Tests repaired: 3777, 3033, test_cmd_queue_drop (TASK-3982).
 
 ## [2.0.2] - 2026-12-30
