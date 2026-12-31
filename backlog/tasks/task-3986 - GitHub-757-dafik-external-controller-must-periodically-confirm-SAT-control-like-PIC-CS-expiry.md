@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T15:24:00Z'
+updated_date: '2026-12-31T16:42:00Z'
 labels:
   - sat
 dependencies: []
@@ -103,4 +103,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 15:09 Claude-dev-2: step 6 + architect repair on lane/claude-3986-code (local): 8eafd5d85 repair 49.7 days (beta.8), f23ff846f step 6 (beta.9). Host tests: confirm 14, wait 15, stop 16, receive 16, settings 9; AC2: setting 0 gives the same commands/MQTT as before step 1 (4 runs). AC 4/8/9/10 now have a test; AC9 is a continuous run. 13 existing test files green; evaluate 127 checks 0 failed; adr-judge 0. Still running 17 existing test files; no build/unit yet. Question to architect: read step 6 diff; satRestartStep() boiler fault during the wait goes to the fault stop then a new hand-back. Step 7 choice: sat/stop_reason on MQTT gets 'none' when no reason (empty retained clears the topic); REST stays empty. Step 7 (status/MQTT/HA sensor) and step 8 (web page/manual/21 packs) next. Nothing to land before 2.0.3.
 
 2026-12-31 15:24 noted: 'none' on MQTT stop_reason and REST stays empty agreed; architect reviews step 6; 17 existing test files still running; AC evidence (tests only) for 2,4,8,9,10; nothing to land before 2.0.3.
+
+2026-12-31 16:41 Claude-dev-2: step 7 (1e50e042c, beta.10) and step 8 (d34bfb45f, beta.11) + 57fe48f65 (3 extra tests for step 6) on lane/claude-3986-code. Step 7 red then green (confirm_status 6, health_discovery 6, ha_sat_sim_availability 6, climate_sat_follow 29, sat_mqtt_state 33, ble_discovery 5, entity_counts 4); setting 0 equals 838061462 (8 comparisons) plus only two new topics (off and none); PM=25 wait>360 s in (wait 17); bConfirmWait goes along. Step 8: web test 3/4 red on old, 4 green; screenshots in _evidence/task-3986. Self-found test_ha_binary_device_class fixed in d34bfb45f. 4/17 existing tests green so far; 5/25 web tests done (2 Chrome start failures rerun); translations machine (second agent read, not native). No build/unit. Bench request draft _comms/bench-request-3986/REQUEST.md. Nothing to land before 2.0.3.
 <!-- SECTION:NOTES:END -->
