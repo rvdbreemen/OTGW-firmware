@@ -3,9 +3,11 @@ id: TASK-3305
 title: >-
   Web UI: 16 tiny-text findings (.7rem 11.2 px captions, legend, axis labels)
   need Robert's waiver words or a size decision
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-ux-designer'
 created_date: '2026-12-07T06:08:26Z'
+updated_date: '2026-12-31T08:19:00Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -23,3 +25,9 @@ TASK-3049 follow-up. impeccable detect on 34aee6371 still reports 16 tiny-text f
 <!-- AC:BEGIN -->
 - [ ] #1 Robert's waiver words are quoted in the Final Summary, or the 16 tiny-text findings are fixed and a new impeccable detect shows 0
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 08:18 assigned to Claude-ux-designer as light UX review (list the 16 tiny-text findings and propose a size decision for Robert).
+<!-- SECTION:NOTES:END -->
