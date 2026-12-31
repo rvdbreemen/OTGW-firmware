@@ -54,8 +54,8 @@ static inline SatConfirmView satConfirmDecide(uint8_t timeoutMin, bool satEnable
   const uint32_t startMs = t.startMs;
   const uint32_t confirmedMs = t.confirmedMs;
   const uint32_t nowMs = (uint32_t)clock();
-  uint32_t ageMs = nowMs - startMs;                                              // unsigned: right across the wrap of the clock
-  if (confirmedMs != 0 && nowMs - confirmedMs < ageMs) ageMs = nowMs - confirmedMs;
+  // The start counts only until the first confirmation. The youngest of the two is wrong: 49.7 days after the start its age begins at 0 again.
+  const uint32_t ageMs = nowMs - (confirmedMs != 0 ? confirmedMs : startMs);     // unsigned: right across the wrap of the clock
   const uint32_t limitMs = timeoutMin * 60000UL;
   if (ageMs >= limitMs) return { SAT_CONFIRM_EXPIRED, 0 };
   return { waits && confirmedMs == 0 ? SAT_CONFIRM_WAITING : SAT_CONFIRM_OK, (limitMs - ageMs + 999) / 1000 };

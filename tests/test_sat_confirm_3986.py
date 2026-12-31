@@ -94,9 +94,14 @@ class Confirm(unittest.TestCase):
         self.assertEqual(self.ask(minutes=2, confirmed=last + 119_999, now=last + 120_000), ("ok", 120))      # the fourth is in time
         self.assertEqual(self.ask(minutes=2, confirmed=last, now=last + 120_000), ("expired", 0))             # or it is not
 
-    def test_the_newest_of_the_start_and_the_confirmation_counts(self):
-        self.assertEqual(self.ask(start=20 * MIN, confirmed=5 * MIN, now=30 * MIN), ("ok", 5 * 60))
+    def test_the_confirmation_counts_and_not_the_start(self):
         self.assertEqual(self.ask(start=5 * MIN, confirmed=20 * MIN, now=30 * MIN), ("ok", 5 * 60))
+
+    def test_the_start_is_not_fresh_again_after_49_7_days(self):
+        """SAT is on for 2^32 ms, and the confirmations end one minute before that. The age of the start begins at 0 again then."""
+        last = 1000 + 2**32 - MIN
+        self.assertEqual(self.ask(minutes=240, start=1000, confirmed=last, now=last + 240 * MIN - 1), ("ok", 1))
+        self.assertEqual(self.ask(minutes=240, start=1000, confirmed=last, now=last + 240 * MIN), ("expired", 0))
 
     def test_the_wait_after_a_restart_lasts_one_period_and_ends_at_a_confirmation(self):
         self.assertEqual(self.ask(waits=1, now=14 * MIN), ("waiting", 60))
