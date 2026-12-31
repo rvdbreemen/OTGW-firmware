@@ -6,23 +6,22 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-30T18:27:00Z'
-updated_date: '2026-12-31T01:40:09Z'
-field_updated_at:
-  status: '2026-12-31T01:40:09.306Z'
-  content: '2026-12-31T01:40:09.306Z'
+updated_date: '2026-12-31T01:44:00Z'
 labels:
   - webui
   - tests
-milestone: 2.1.0
+milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2026-12-31T01:40:09.306Z'
+  content: '2026-12-31T01:40:09.306Z'
 workflow_history:
   - at: '2026-12-31T01:40:09Z'
     from: To Do
     status: Done
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
