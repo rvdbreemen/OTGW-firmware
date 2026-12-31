@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.3-beta.4
+**  Version  : v2.0.3-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -33,6 +33,7 @@ extern AsyncSimpleTelnet<1> debugTelnet;   // defined in networkStuff.ino
 #include "SATtypes.h"
 #include "fsWriter.h"           // TASK-1989: queued state-file writes (the update server drains it too)
 #include "SATmqttPublish.h"     // ADR-111: on-change + jittered heartbeat helpers
+#include "SATconfirm.h"         // ADR-439: the confirmation timeout of an outside controller
 #include <boards.h>             // Board-specific pin maps and feature flags (HAS_PIC, HAS_DIRECT_OT)
 // OTDirecttypes.h must follow boards.h because its contents are gated on HAS_DIRECT_OT (ADR-079).
 #include "OTDirecttypes.h"

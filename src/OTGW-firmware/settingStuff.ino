@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.3-beta.4
+**  Version  : v2.0.3-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -405,6 +405,8 @@ bool writeSettings(bool show)
   // --- SAT settings ---
   writeJsonBoolKV(file, F("SATenabled"), settings.sat.bEnabled);
   writeJsonBoolKV(file, F("SATmqttfallback"), settings.sat.bMqttFallback);  // TASK-1345
+  writeJsonIntKV(file, F("SATconfirmtimeout"), settings.sat.iConfirmTimeoutMin);   // ADR-439
+  writeJsonIntKV(file, F("SATstopreason"), settings.sat.iStopReason);   // ADR-439: internal, not in the settings listing
   writeJsonIntKV(file, F("SATsystem"), settings.sat.iHeatingSystem);
   writeJsonIntKV(file, F("SATsource"), settings.sat.iHeatingSource);
   writeJsonIntKV(file, F("SAThpcycle"), settings.sat.iHpCycleSeconds);
@@ -1067,10 +1069,10 @@ static const char* const PROGMEM intSettings[] = {
   "mqttbrokerport", "mqttinterval", "nightlyrestarthour",
   "otddhwoverride", "otdmode", "otdmsginterval", "otdventsetpoint",
   "s0counterdebouncetime", "s0counterinterval", "s0counterpin", "s0counterpulsekw",
-  "satafterstop", "satbleinterval", "satblerostercount", "satcyclesperhour", "satflushtreshold", "satheatingmode", "sathpcycle",
+  "satafterstop", "satbleinterval", "satblerostercount", "satconfirmtimeout", "satcyclesperhour", "satflushtreshold", "satheatingmode", "sathpcycle",
   "satinterval", "satmanufacturer", "satmaxmodulation", "satmultiareacount", "satpresatdhwset", "satpresatmaxtset",
   "satpvboostholds", "satpvboostmaxdurationmin", "satpvboostthresholdw", "satpvsurplusmaxage", "satsensormaxage", "satsource",
-  "satsummerminhours", "satsystem", "satweatherinterval", "satwindowminsec", "satzonecount", "satzonetimeout",
+  "satstopreason", "satsummerminhours", "satsystem", "satweatherinterval", "satwindowminsec", "satzonecount", "satzonetimeout",
   "webhooktriggerbit",
 };
 
@@ -1562,6 +1564,11 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATenabledonce")) == 0)  settings.sat.bEnabledOnce = EVALBOOLEAN(newValue);   // TASK-3340 AC4: internal marker, only settings.ini sets it
   else if (strcasecmp_P(field, PSTR("SATfireplace")) == 0)     settings.sat.bFireplaceMode = EVALBOOLEAN(newValue);  // TASK-1374
   else if (strcasecmp_P(field, PSTR("SATmqttfallback")) == 0)  settings.sat.bMqttFallback = EVALBOOLEAN(newValue);  // TASK-1345
+  else if (strcasecmp_P(field, PSTR("SATconfirmtimeout")) == 0) {   // ADR-439
+    settings.sat.iConfirmTimeoutMin = satConfirmClampMinutes(atol(newValue));
+    if (settings.sat.iConfirmTimeoutMin == 0) settings.sat.iStopReason = 0;   // else the block of SATmqttfallback comes back with the next timeout
+  }
+  else if (strcasecmp_P(field, PSTR("SATstopreason")) == 0) settings.sat.iStopReason = constrain(atoi(newValue), 0, 1);   // ADR-439: internal, only settings.ini and SAT itself set it
   else if (strcasecmp_P(field, PSTR("SATflameoffset")) == 0)    settings.sat.fFlameOffOffset = clampSettingFloat(newValue, settings.sat.fFlameOffOffset, 0.0f, 30.0f);
   else if (strcasecmp_P(field, PSTR("SATwindowdetect")) == 0)  settings.sat.bWindowDetection = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATwindowminsec")) == 0)  settings.sat.iWindowMinOpenSec = constrain(atoi(newValue), 10, 600);

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.3-beta.4
+**  Version  : v2.0.3-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -5216,6 +5216,7 @@ void sendDeviceSettings()
   addBool(F("satcurveselftune"), settings.sat.bCurveSelfTune, "b");   // TASK-1525
   addBool(F("satfireplace"), settings.sat.bFireplaceMode, "b");
   addBool(F("satmqttfallback"), settings.sat.bMqttFallback, "b");
+  addInt(F("satconfirmtimeout"), settings.sat.iConfirmTimeoutMin, "i", 0, 240);   // ADR-439: 1 is stored as 2
   addBool(F("satwindowdetect"),   settings.sat.bWindowDetection, "b");
   addInt (F("satwindowminsec"),   settings.sat.iWindowMinOpenSec, "i", 10, 600);
   addInt (F("satflushtreshold"),  settings.sat.iSatFlushThresholdH, "i", 1, 720);
@@ -5387,7 +5388,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satareaweight0", "satareaweight1", "satareaweight2", "satareaweight3",
   "satbleenable", "satbleriskack", "satblefailover", "satbleinterval", "satblemac",
   "satblenamefilteringest", "satblenameprefix",  // TASK-895 filter; TASK-1231 made them settable
-  "satboilercapacity", "satboilerminpower", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satcurveselftune",
+  "satboilercapacity", "satboilerminpower", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satconfirmtimeout", "satcurveselftune",
   "satdhwcapacity", "satdhwenable", "satdhwenabled", "satdhwsetpoint", "satenabled", "satexternaltemp",
   "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",

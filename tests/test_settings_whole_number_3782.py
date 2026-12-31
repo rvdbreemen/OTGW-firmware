@@ -204,7 +204,7 @@ class WholeNumber(unittest.TestCase):
         return got
 
     def test_the_scan_finds_the_setters(self):
-        self.assertEqual(len(self.keys), 42, self.keys)   # 42 with satafterstop (TASK-3738)
+        self.assertEqual(len(self.keys), 44, self.keys)   # 44 with satconfirmtimeout and satstopreason (ADR-439)
 
     def test_every_setting_keeps_its_value_when_the_text_is_not_a_whole_number(self):
         rows = [("set", k, 42, t) for k in self.keys for t in BAD]
@@ -231,7 +231,7 @@ class WholeNumber(unittest.TestCase):
     def test_rest_answers_400_and_stores_nothing(self):
         known = no_comments(text(RESTAPI)); known = known[known.index("knownSettings[] = {"):]; known = known[:known.index("};")]
         keys = [k for k in self.keys if '"%s"' % k in known]
-        self.assertEqual(len(keys), 38, keys)   # 38 with satafterstop (TASK-3738)
+        self.assertEqual(len(keys), 39, keys)   # 39 with satconfirmtimeout (ADR-439); satstopreason is internal
         rows = [("post", k, 42, t) for k in keys for t in ('""', '"abc"', '"5abc"', '"5.7"', "5.7", "true")]
         for g in self.check(rows, [lambda g: g[0] == 400 and g[1] == 42 and g[2] == 0] * len(rows)):
             self.assertEqual(g[4], "value must be a whole number, such as 30; 5.7 and 1.000 are refused")

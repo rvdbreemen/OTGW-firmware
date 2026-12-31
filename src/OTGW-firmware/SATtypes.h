@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.3-beta.4
+**  Version  : v2.0.3-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -626,6 +626,8 @@ struct SATSection {
   bool     bCurveSelfTune     = true;   // TASK-1525 (ADR-205, entry 176): the heating curve self-tune may change fHeatingCurveCoeff; it decides after every counted hour (ADR-260, TASK-1889). With a valid clock the step is sized 0.05-0.20 on the day-part balanced offset of the last 12 counted hours (ADR-320, TASK-3237); without a clock it steps 0.05. A change empties the 12-counted-hour window (SATcontrol.ino satTuneCloseDay), so two changes are at least 12 counted hours apart. Default on
   bool     bFireplaceMode     = false;  // TASK-1374 (entry 49): SAT heats on the heating curve only, P/I/D 0, as with a missing room temperature. For a home whose sensor room has its own stove or air conditioner. Default off
   bool     bMqttFallback      = false;  // Opt-in (TASK-1345): SAT takes over (state.sat.bFallbackActive, never settings.sat.bEnabled) once MQTT has been lost for more than 5 minutes. Default off
+  uint8_t  iConfirmTimeoutMin = 0;      // ADR-439: minutes without a confirmation of an outside controller before SAT is switched off, 0 = off, else 2 to 240
+  uint8_t  iStopReason        = 0;      // ADR-439: why SAT is off, 1 = the confirmation was missing, 0 = none; not a user setting
   float    fFlameOffOffset    = 18.0f;  // Flame-off hold offset above return temp during PWM (Python flame_off_setpoint_offset_celsius=18.0): primes the boiler for fast, clean re-ignition
   bool     bWindowDetection   = false;  // Enable window open detection via MQTT
   uint16_t iWindowMinOpenSec  = 60;     // Minimum seconds window must stay open before action

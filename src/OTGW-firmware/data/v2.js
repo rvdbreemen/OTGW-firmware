@@ -5661,7 +5661,8 @@
   // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
   // TASK-3121: no row for otdhasbypassrelay: it does nothing in this release, its readers sit inside '#if HAS_BYPASS_RELAY' (docs ch11.2: bypass is not
   // supported). Its label and help stay in the dictionaries. The two ventilation bypass settings have a row since the gateway sends them (TASK-3877).
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
+  // ADR-439: satconfirmtimeout has no row until the whole confirmation timeout is built (step 8 of its plan).
+  var SET_HIDE_ROW = { satconfirmtimeout: 1, sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
