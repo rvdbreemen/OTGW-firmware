@@ -3,15 +3,22 @@ id: TASK-4000
 title: >-
   Dashboard 0.15.0 UX review points (REVIEW.md 1 and 3): day keyboard focus,
   unit ID in view on 375, day numbers >=12px, tile words
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dashboard-builder'
-created_date: '2026-12-31 09:21'
-updated_date: '2026-12-31T11:07:00Z'
+created_date: '2026-12-31T09:21:00Z'
+updated_date: '2026-12-31T10:58:31Z'
+field_updated_at:
+  status: '2026-12-31T10:58:31.597Z'
+  content: '2026-12-31T10:58:31.597Z'
 labels:
   - ux
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2026-12-31T10:58:31Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -36,5 +43,5 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 
 2026-12-31 10:16 Q43=A (Robert): tile words: '19 others share remote telemetry' / '17 registered before 2.0.2 and are not in the 4. Some of them can be in the 19.'
 
-2026-12-31 11:06 AC4 is limited to the Home tile (Q43 was only about the Home tile); do not change the Statistics sentence without Robert. Next dashboard version = TASK-4000 (tegelwoorden Q43 + 3 UX points + VERSIONS.md) + TASK-3457; one ID each. Dashboard master pushed 7a683f7 (FF on 9dff48d). Chrome slot 45-60 min after Claude-dev's 216+34 and the 2.0.3 publication; deployment needs its own yes from Robert after review+tests.
+2026-12-31 Claude-dashboard-builder: built in OTGW-dashboard f56de77, part of version 0.16.0 (8f1a577, lane/claude-last-data, not pushed, not live). AC4: the Home tile has the words of Q43=A; the Statistics sentence is unchanged, because the question to Robert named only the Home tile. NOT run yet: browser tests, mutants, before/after images (test slot). No AC ticked.
 <!-- SECTION:NOTES:END -->
