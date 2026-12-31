@@ -9684,7 +9684,7 @@
   function satRenderHistEmpty(state) {
     var box = document.getElementById('satHistEmpty'); if (!box) return;
     var n = satHist.set.length, why = SAT_STALE_STATES[state], key = '';
-    if (state === 'off') key = 'sat_loop_empty_off';
+    if (state === 'off' || state === 'expired') key = 'sat_loop_empty_off';
     else if (why === 'waiting') key = 'sat_loop_empty_waiting';
     else if (why) key = 'sat_loop_empty_paused';
     else if (n < 2) key = 'sat_loop_collecting';

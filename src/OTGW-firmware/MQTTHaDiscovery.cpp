@@ -1439,9 +1439,9 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     {239, 0x08, ha_lbl_pic_temperature_reading,    ha_name_pic_temperature_reading,    HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement, HaIcon::thermometer,   HaEntityCat::none, true},
 };
 
-// ========== Binary sensor array (76 indexed entries) ==========
-// ADR-105: first 76 rows are indexed via mqttHaBinSensorIndex[] (per-id contiguous).
-// Rows 76..112 are HA-core aliases, NOT contiguous by OT id and NOT covered by
+// ========== Binary sensor array (77 indexed entries) ==========
+// ADR-105: first 77 rows are indexed via mqttHaBinSensorIndex[] (per-id contiguous).
+// Rows 77..113 are HA-core aliases, NOT contiguous by OT id and NOT covered by
 // the index. The discovery dispatcher walks the alias tail separately when
 // settings.mqtt.bPublishHaCoreAliases is on (see MQTTstuff.ino).
 const uint16_t MQTT_HA_BINSENSOR_COUNT         = 114;

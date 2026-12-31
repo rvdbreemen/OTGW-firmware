@@ -1013,7 +1013,7 @@ In PIC-gatewaymodus wordt alleen `otgw-otdirect/available` gepubliceerd met waar
 | `sat/heating_failure` | ja | `"true"` na 15 min op het maximum met een kamerstijging < 0,5 C (TASK-1882, alleen een melding) |
 | `sat/outside_temp_missing` | ja | `"true"` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur (TASK-1390) |
 | `sat/flow_temp_missing` | ja | `"true"` zolang de aanvoertemperatuur van de ketel (MsgID 25) Data-Invalid of ouder dan 60 s is (ADR-333) |
-| `sat/confirm_state` | ja | Stand van de bevestigingstermijn: `"off"`, `"inactive"`, `"waiting"`, `"ok"` of `"expired"`. Bij `"expired"` heeft SAT zichzelf uitgezet omdat de regelaar van buiten niet meer bevestigde (ADR-439) |
+| `sat/confirm_state` | ja | Stand van de bevestigingstermijn: `"off"`, `"inactive"`, `"waiting"`, `"ok"` of `"expired"`. Bij `"expired"` heeft SAT zichzelf uitgezet omdat de externe regeling niet meer bevestigde (ADR-439) |
 | `sat/stop_reason` | ja | `"confirmation_missing"` na zo'n stop, anders `"none"` |
 | `sat/pressure` | nee | CV-systeemdruk, glad (bar) |
 | `sat/pressure_alarm` | nee | Druk-alarm actief |

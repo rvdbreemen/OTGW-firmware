@@ -39,6 +39,8 @@ test('after the stop the page says why SAT is off, and its button switches SAT o
     assert.match(s.big, /no confirmation/);
     assert.match(s.sub, /thermostat is in control/);
     assert.equal(s.button, 'Switch SAT on');
+    assert.ok(await h.until(`!document.getElementById('satHistEmpty').hidden`, 12000));
+    assert.equal(await h.evalJs(`document.getElementById('satHistEmpty').textContent`), 'No control data: SAT is off.');   // not "paused": SAT does not go on by itself
     await h.evalJs(`(function () { var b = document.querySelector('#satStateSub button'); b.click(); b.click(); })()`);   // a double click may not switch SAT off again
     assert.ok(await h.until(`document.getElementById('satStateSub').hidden`, 12000), 'the reason goes when SAT is on');
     assert.deepEqual(ref.posts, ['1']);
