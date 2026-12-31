@@ -169,13 +169,17 @@ class OpenUploadFolder(TmpCase):
     def test_windows_selects_the_file(self):
         asked, started, _ = self.offer("")
         self.assertEqual(len(asked), 1)
-        self.assertEqual(started, [f'explorer /select,"{self.zip.resolve()}"'])
+        # The full path: a bare name lets Windows start an explorer.exe that lies in the current folder.
+        self.assertEqual(len(started), 1)
+        program, _, rest = started[0].partition(" /select,")
+        self.assertRegex(program, r'(?i)^"[a-z]:\\[^"]*\\explorer\.exe"$')
+        self.assertEqual(rest, f'"{self.zip.resolve()}"')
 
     def test_macos_selects_the_file(self):
-        self.assertEqual(self.offer("y", "darwin")[1], [["open", "-R", str(self.zip.resolve())]])
+        self.assertEqual(self.offer("y", "darwin")[1], [["/usr/bin/open", "-R", str(self.zip.resolve())]])
 
     def test_linux_opens_the_folder(self):
-        self.assertEqual(self.offer("Yes", "linux", env={"DISPLAY": ":0"})[1], [["xdg-open", str(self.zip.resolve().parent)]])
+        self.assertEqual(self.offer("Yes", "linux", env={"DISPLAY": ":0"})[1], [["/usr/bin/xdg-open", str(self.zip.resolve().parent)]])
 
     def test_linux_without_a_desktop_is_not_asked(self):
         self.assertEqual(self.offer("y", "linux")[:2], ([], []))

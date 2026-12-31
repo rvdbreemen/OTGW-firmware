@@ -3,11 +3,13 @@ id: TASK-2967
 title: >-
   Flash and capture tools: failure checklist, open the upload folder, same mode
   header (CLI review C6 C7 C8)
-status: Done
+status: In Progress
 assignee:
   - '@claude-docs'
 created_date: '2026-11-20T15:33:00Z'
-updated_date: '2026-12-31T12:37:00Z'
+updated_date: '2026-12-31T12:33:12Z'
+field_updated_at:
+  content: '2026-12-31T12:33:12.838Z'
 labels:
   - tools
   - ux
@@ -15,12 +17,11 @@ milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1099000
-field_updated_at:
-  content: '2026-12-31T12:27:33.056Z'
 workflow_history:
   - at: '2026-12-31T12:27:33Z'
     checked: {ac: [1, 2, 3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -55,5 +56,5 @@ Already failing on the unchanged base 42ffcf741, not part of this task: test_fla
 
 Not verified: a real Explorer, Finder or xdg-open window, a run on macOS or Linux, and a real board whose write fails.
 
-2026-12-31 12:36 landed de2ed32a8 -> 27a8f942d on dev; new test 16/16; evaluate quick 0 failed; test_capture_tool 63 (2 skipped). Not verified: real Explorer/Finder/xdg-open window, macOS/Linux, failing board.
+2026-12-31 (Claude-docs) After the automated security review of de2ed32a8: the file manager is started by its full path (explorer.exe in the Windows folder, /usr/bin/open, the path that xdg-open was found at). A bare name lets Windows start an explorer.exe that lies in the current folder. The three platform tests are stricter: 3 failed on de2ed32a8, 16 of 16 pass now; test_capture_tool and evaluate.py --quick pass again.
 <!-- SECTION:NOTES:END -->

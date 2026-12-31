@@ -4106,11 +4106,15 @@ def upload_folder_command(upload, platform=None):
     platform = platform or sys.platform
     path = Path(upload).resolve()
     if platform == "win32":
-        return f'explorer /select,"{path}"'   # one string: explorer does not understand the quoting of an argument list
+        # The full path: for a bare name Windows also looks in the current folder, often the one with the downloads.
+        # One string: explorer does not understand the quoting of an argument list.
+        windows = os.environ.get("SystemRoot") or r"C:\Windows"
+        return f'"{windows}\\explorer.exe" /select,"{path}"'
     if platform == "darwin":
-        return ["open", "-R", str(path)]
-    if (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and shutil.which("xdg-open"):
-        return ["xdg-open", str(path.parent)]
+        return ["/usr/bin/open", "-R", str(path)]
+    opener = shutil.which("xdg-open")
+    if opener and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return [opener, str(path.parent)]
     return None
 
 
