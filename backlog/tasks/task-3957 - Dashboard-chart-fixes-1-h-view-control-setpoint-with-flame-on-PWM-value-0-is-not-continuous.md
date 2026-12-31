@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-31T00:46:00Z'
+updated_date: '2026-12-31T00:48:00Z'
 labels:
   - dashboard
   - tooling
@@ -49,4 +49,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 - Waits for free memory: a test may start below 78 % commit charge, it was 84 % at 00:36. Every step runs one at a time.
 
 2026-12-31 00:45 review requested at OMP-reviewer (027c5ec). No landing/deploy yet.
+
+2026-12-31 00:47 confirmation: TASK-3957 = 027c5ec on 9dff48d, review requested.
 <!-- SECTION:NOTES:END -->

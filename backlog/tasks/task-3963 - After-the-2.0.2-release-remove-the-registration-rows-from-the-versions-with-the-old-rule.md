@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2026-12-31T00:46:00Z'
+updated_date: '2026-12-31T00:47:00Z'
 labels:
   - registration
   - tooling
@@ -87,4 +87,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 - After green and review: hooks, migration and dashboard release, count, fill, count again (Q10, Q11, Q25).
 
 2026-12-31 00:45 review requested at OMP-reviewer (2594721). No landing/deploy yet.
+
+2026-12-31 00:47 correction: review requested on lane/claude-registrations-legacy range 9dff48d..2594721 (contains e456387 + 2594721: hooks, migration, daily cleanup, count line + fill script).
 <!-- SECTION:NOTES:END -->
