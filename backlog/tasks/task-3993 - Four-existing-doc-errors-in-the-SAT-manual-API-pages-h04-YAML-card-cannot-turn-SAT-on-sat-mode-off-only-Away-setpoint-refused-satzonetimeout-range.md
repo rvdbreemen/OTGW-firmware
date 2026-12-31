@@ -3,26 +3,25 @@ id: TASK-3993
 title: >-
   Four existing doc errors in the SAT manual/API pages (h04 YAML card cannot
   turn SAT on; sat/mode off-only; Away setpoint refused; satzonetimeout range)
-status: In Review
+status: Done
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31T06:46:00Z'
-updated_date: '2026-12-31T06:56:27Z'
-field_updated_at:
-  status: '2026-12-31T06:56:27.633Z'
-  content: '2026-12-31T06:56:27.633Z'
+updated_date: '2026-12-31T06:59:00Z'
 labels:
   - docs
 milestone: 2.1.0
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-31T06:56:27.633Z'
+  content: '2026-12-31T06:56:27.633Z'
 workflow_history:
   - at: '2026-12-31T06:56:27Z'
     from: To Do
     status: In Review
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -46,6 +45,8 @@ The same errors were also in docs/api/openapi.yaml (sat/mode) and docs/features/
 Found on the way and corrected in h04: the examples used the topics dhw and otgwcmnd, which the firmware does not know (MQTTstuff.ino:457 and :462: command and hotwater). The heading in ch04 4.8 called the room setpoint (TT=) the boiler CH setpoint.
 
 Tests: test_manual_generated, test_manual_sat_commands, test_openapi_yaml_parses, test_docs_no_em_dash, test_flash_menu_label_matches_docs_3374, test_sat_curve_advice_removed and test_sat_handback_wording OK; of test_sat_min_start_setpoint_3269 only the manual test ran (OK), the full file did not finish in 100 s. The two templates of the h04 card were rendered with jinja2: heat/off to true/false and back. Not done: the card was not loaded in a real Home Assistant.
+
+2026-12-31 06:58 landed by Claude-docs (4ecba321e + fac272a7d -> 7feb61d8b + 7384dd0e9): h04 YAML card, sat/mode off-only, Away setpoint, satzonetimeout range + openapi/smart-autotune/h04 topics; 7 docs tests OK; card not loaded in a real Home Assistant.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
