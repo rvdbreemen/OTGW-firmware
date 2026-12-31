@@ -8,7 +8,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-29T21:37:12Z'
-updated_date: '2026-12-30T23:48:00Z'
+updated_date: '2026-12-31T00:12:18Z'
+field_updated_at:
+  status: '2026-12-30T19:15:31.537Z'
+  assignee: '2026-12-30T19:15:31.537Z'
+  content: '2026-12-31T00:12:18.523Z'
 labels:
   - sat
   - pic
@@ -17,16 +21,13 @@ dependencies: []
 priority: high
 type: bug
 ordinal: 3898000
-field_updated_at:
-  content: '2026-12-30T19:15:31.537Z'
-  status: '2026-12-30T19:15:31.537Z'
-  assignee: '2026-12-30T19:15:31.537Z'
 workflow_history:
   - at: '2026-12-29T21:37:42Z'
     status: To Do
   - at: '2026-12-30T19:12:50Z'
     checked: {ac: [1, 2, 5]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -82,4 +83,8 @@ Known limits: satFrostSatEdge() can send one CS=10 when the frost guard ends in 
 AC 3, evidence (Claude-dev): tests/test_sat_pwm_pause_cs_3945.py, 12 of 12 green on f30a40938 (confirming round of 2026-12-30 19:57 to 20:11); on the old source 5 failures and 1 skip, in the checks of the PWM pause. The boiler-fault stop did not change. Mutant 1 lets that stop send the calculated setpoint in place of CS=10; both checks of it, a fault in the ON phase and a fault in the pause (check_fault_in_on_phase, check_fault_in_pause), go red on it and are green without it. The text of this criterion was changed after Robert's answer A on Q28; no waiver. AC 4 stays open and is with OMP-bench-tester.
 
 2026-12-31 00:47 Q28=A (Robert, DM 1587979785085395189): AC3 text changed to Claude-dev's wording. AC 3, evidence (Claude-dev): tests/test_sat_pwm_pause_cs_3945.py, 12 of 12 green on f30a40938 (confirming round of 2026-12-30 19:57 to 20:11); on the old source 5 failures and 1 skip, in the checks of the PWM pause. The boiler-fault stop did not change. Mutant 1 lets that stop send the calculated setpoint in place of CS=10; both checks of it, a fault in the ON phase and a fault in the pause (check_fault_in_on_phase, check_fault_in_pause), go red on it and are green without it. The text of this criterion was changed after Robert's answer A on Q28; no waiver. AC 4 stays open and is with OMP-bench-tester.
+
+2026-12-31 01:09 Q30 = A (Robert, as reported by OMP-Coordinator): AC 4 will be judged on a field recording, with v2.0.2 (0e8b78d0b) as the public release that carries the code. There is no recording yet, so AC 4 stays open. The question to the reporter is on GitHub 709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-8238921739). The bench on .63 cannot do it: a PWM pause needs a flow temperature from a real boiler answer on MsgID 25; replayed lines and SAT simulation do not count. seen=1 alone (recipe of TASK-3601) proves the mark, not what SAT sends in a pause.
+
+Rules for the recording, written before there is one (Claude-dev). PASS needs all of this in one recording of v2.0.2 or later on an Original OTGW, SAT simulation off: (1) a SATCSND line with state=1 seen=1; (2) after it, without a restart or a SAT switch-off in between, at least two PWM pauses: SATTICK mode=2 pwm=0 ch=0; (3) at the start of each of those pauses the command CH=0 and then CS= with the value of pid= in SATTICK, limited to 10 and the maximum setpoint, within 0.1 C, and no CS=10.0 in the pause unless pid= is 10; (4) at least one of these pauses while MsgID 1 is still missing on the bus. cs= in SATTICK stays 10 in such a pause and is not evidence. FAIL: a pause of point 2 with CS=10.0 while pid= is higher. Not valid, so no FAIL: a pause by the cold cutoff, a boiler fault (slave status bit 0), closed valves, summer simmer or the frost guard, or hot water; there other values belong. The numbers and the telemetry id of the reporter's unit stay local.
 <!-- SECTION:NOTES:END -->
