@@ -3,15 +3,15 @@ id: TASK-3974
 title: >-
   Backfill registration dates for all pre-2.0.2 registrations: registration date
   from existing record, deletion date 2027-02-01
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T16:29:00Z'
-updated_date: '2026-12-31T08:38:16Z'
+updated_date: '2026-12-31T10:42:36Z'
 field_updated_at:
-  status: '2026-12-30T23:41:01.265Z'
+  status: '2026-12-31T10:42:36.491Z'
   assignee: '2026-12-30T23:41:01.265Z'
-  content: '2026-12-31T08:38:16.311Z'
+  content: '2026-12-31T10:42:36.491Z'
 labels:
   - tooling
   - registration
@@ -24,6 +24,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-31T08:38:16Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-31T10:42:36Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -68,4 +71,6 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
 
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Fill at 09:36: DONE, 66 rows (59 old of 25 gateways, 7 new), 0 rows without a date afterwards; the script refuses other numbers than the ones just counted. Registration date = the existing created. Telemetry not changed: 22 devices before and after.
+
+Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51.
 <!-- SECTION:NOTES:END -->

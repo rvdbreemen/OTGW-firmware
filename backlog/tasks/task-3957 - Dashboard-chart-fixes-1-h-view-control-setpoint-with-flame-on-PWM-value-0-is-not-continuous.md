@@ -3,15 +3,15 @@ id: TASK-3957
 title: >-
   Dashboard: chart fixes (1 h view control setpoint with flame on; PWM value 0
   is not continuous)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T13:41:00Z'
-updated_date: '2026-12-31T08:38:18Z'
+updated_date: '2026-12-31T10:42:33Z'
 field_updated_at:
-  status: '2026-12-30T23:40:54.542Z'
+  status: '2026-12-31T10:42:33.826Z'
   assignee: '2026-12-30T23:40:54.542Z'
-  content: '2026-12-31T08:38:18.362Z'
+  content: '2026-12-31T10:42:33.827Z'
 labels:
   - dashboard
   - tooling
@@ -23,6 +23,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-31T01:31:55Z'
     checked: {ac: [2]}
+  - at: '2026-12-31T10:42:33Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -33,7 +37,7 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The chart fixes lane (lane/claude-chart-fixes, 3961d39) is reviewed and pushed to dev.
+- [x] #1 The chart fixes lane (lane/claude-chart-fixes, 3961d39) is reviewed and pushed to dev.
 - [x] #2 The chart fix tests pass per module.
 <!-- AC:END -->
 
@@ -66,4 +70,6 @@ Claude-dashboard-builder's lane/claude-chart-fixes (wt-claude-dash-charts, 3961d
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
 
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. AC1 stays open until the push to GitHub; that needs Robert's yes.
+
+Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51. AC1: 3961d39 is an ancestor of that master; the repository has no dev branch, master is its shared branch.
 <!-- SECTION:NOTES:END -->

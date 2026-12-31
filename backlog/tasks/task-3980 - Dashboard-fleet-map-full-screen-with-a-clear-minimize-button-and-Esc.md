@@ -1,15 +1,15 @@
 ---
 id: TASK-3980
 title: 'Dashboard: fleet map full screen with a clear minimize button (and Esc)'
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T19:29:00Z'
-updated_date: '2026-12-31T08:38:20Z'
+updated_date: '2026-12-31T10:42:38Z'
 field_updated_at:
-  status: '2026-12-30T23:41:04.845Z'
+  status: '2026-12-31T10:42:38.817Z'
   assignee: '2026-12-30T23:41:04.845Z'
-  content: '2026-12-31T08:38:20.581Z'
+  content: '2026-12-31T10:42:38.817Z'
 labels:
   - dashboard
   - webui
@@ -27,6 +27,9 @@ workflow_history:
     checked: {ac: [1, 2]}
   - at: '2026-12-31T06:51:13Z'
     checked: {ac: [3]}
+  - at: '2026-12-31T10:42:38Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -69,4 +72,6 @@ Robert's request 2026-12-30 (screenshot fleet map): the map view in the dashboar
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill. AC3: tests and pictures before/after are there (_comms/ux/task3980), same release as TASK-3957.
 
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Looked at live in Chrome at 1280 and 375 wide: full screen, back with the button and with Escape. Not checked: a real phone, Safari, Firefox, a screen reader. Status Done after the push.
+
+Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51.
 <!-- SECTION:NOTES:END -->
