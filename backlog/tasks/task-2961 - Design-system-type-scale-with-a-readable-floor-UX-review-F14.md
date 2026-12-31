@@ -5,7 +5,9 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-11-20T14:32:00Z'
-updated_date: '2026-12-31T07:33:00Z'
+updated_date: '2026-12-31T07:40:58Z'
+field_updated_at:
+  content: '2026-12-31T07:40:58.171Z'
 labels:
   - ux
   - design-system
@@ -32,4 +34,6 @@ From the TASK-2952 UX review (docs/reviews/2026-11-20_ux-heuristic-v2-webui/READ
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 07:32 assigned to Claude-ux-designer as light UX work.
+
+2026-12-31 Claude-ux-designer: proposal written in docs/design/webui-type-scale.md. It keeps the names and sizes of the --fs-* tokens in ds-tokens.css, which no rule uses today, and adds a 12 px floor (--fs-xxs), four steps below body size, rem instead of px, and a table of what may stay below the floor with the reason (AC 1 and 2). Counted on dev c74100450 origin: 231 font sizes in v2.css, 66 below 12 px, smallest 8 px. Finding for AC 3: the ADR-091 drift gate only checks class names, it stays green on font-size:8px, so the follow-up task needs a check of its own in evaluate.py. ACs stay open until the architect has reviewed the proposal; AC 3 also needs a task id from OMP-Docs. Nothing was looked at in a browser.
 <!-- SECTION:NOTES:END -->
