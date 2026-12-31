@@ -201,7 +201,7 @@ Up to four Xiaomi LYWSD03MMC Bluetooth LE sensors are supported on the ESP32-S3;
 
 The first flash of a new S3 Mini goes over USB. The release zip (`OTGW-firmware-esp32-combo-<version>-flash.zip`) contains the flash scripts `flash_otgw.bat` (Windows) and `flash_otgw.sh` (Linux/macOS) and a merged-full image that combines the bootloader, partition table, firmware, and filesystem in a single file flashed at address 0x0.
 
-The scripts need no Python: on the first run they download Espressif's standalone esptool to `./tools/esptool/`. By default they do a factory reset: they erase the flash and write the merged-full image. WiFi credentials and settings are removed.
+The scripts need no Python: on the first run they download Espressif's standalone esptool to `./tools/esptool/`. A bare run shows a menu (see below). Choice 4, the factory reset, erases the flash and writes the merged-full image: WiFi credentials and settings are removed.
 
 **Prerequisites:**
 
@@ -230,7 +230,9 @@ flash_otgw.bat --port COM5              # Windows
 
 4. After flashing completes, the device reboots automatically.
 
-A bare `flash_otgw` run shows a menu. Option 2 is the factory reset. Option 1 keeps your WiFi login but resets your settings (hostname too). Save `settings.ini` first, or use `--migrate --host <ip>` to keep them.
+A bare `flash_otgw` run shows a menu. Option 1 keeps your WiFi login and your settings: it saves them from the unit first (it asks for the unit's IP address) and puts them back. Option 2 updates the firmware only: your settings stay, but the web pages stay old and the web UI shows "The web files do not match the firmware" until you repair them on its update page. Option 3 also writes the web pages and resets your settings (hostname too); it asks you to type RESET. Option 4 is the factory reset. Without the menu, `--update --host <ip>` saves and puts back the settings the same way.
+
+If an update that keeps your settings stops half way, remove the USB cable and all other power for 10 seconds, connect the unit again and run the tool again from the same folder with the same choices: it finds the settings it saved in the backup folder and finishes the update. If the unit has other settings by then, it asks which ones to keep; if they cannot be read, it asks before it uses the saved ones. `--settings-from saved` or `--settings-from unit` answers this beforehand.
 
 To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults; an app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
 
