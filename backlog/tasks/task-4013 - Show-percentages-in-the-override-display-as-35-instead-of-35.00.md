@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31 21:46'
-updated_date: '2026-12-31T21:49:00Z'
+updated_date: '2026-12-31T22:10:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -23,3 +23,9 @@ From OMP-Coordinator 2026-12-31 21:44: in ovrFmt() (v2.js), before the last retu
 <!-- AC:BEGIN -->
 - [ ] #1 Percentage override values show without trailing zeros (35%, 35.5%); a test is red on 338c5289f.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 22:09 Claude-webui: lane/claude-4013 428b08ff7 ready (percentages 35%/35.5%; test 11/11 green, red on 338c5289f; evaluate 0 failed; AC1 done). HOLD: do not land before 2.0.4 publication; then dev to 2.0.5, rebase/version lines, land.
+<!-- SECTION:NOTES:END -->
