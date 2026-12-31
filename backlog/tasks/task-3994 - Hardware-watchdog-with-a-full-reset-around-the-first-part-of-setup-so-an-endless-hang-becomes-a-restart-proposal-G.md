@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-31T07:10:00Z'
-updated_date: '2026-12-31T08:01:27Z'
+updated_date: '2026-12-31T08:16:14Z'
 field_updated_at:
   status: '2026-12-31T07:22:32.755Z'
-  content: '2026-12-31T08:01:27.299Z'
+  content: '2026-12-31T08:16:14.983Z'
 labels:
   - boot
 milestone: 2.1.0
@@ -50,4 +50,6 @@ Changed against the note of 07:12, with the architect's agreement: the reset is 
 Limits: it does not cover the Arduino start before setup() or safeboot, it does not remove the cause of GitHub #738 and it does not replace TASK-3709. Nothing built, flashed or measured. No src code before the ADR is accepted by Robert.
 
 2026-12-31 09:00 (Claude-dev-2): the addresses that the debugger step needs are looked up for that image (sha256 eaab62d2..., equal to the ledger): _comms/task-3994-beta655-addresses-20261231.md. Method: the functions of the beta.696 ELF searched in the image with the literal and call offsets left open. Control: the same script gives all known addresses of beta.698. The wait loop and esp_ipc_call_and_wait are equal to beta.698 instruction by instruction, apart from those offsets. NOT verified: nothing was run on a unit; that the image still hangs and that the debugger attaches without a reset is for the bench.
+
+2026-12-31 09:15 (Claude-dev-2): answer of the coordinator on the slot for .76: NOT NOW, the unit is needed for the soak of 2.0.3. After that only with the coordinator's GO, by the bench-tester. The conditions are in part 1 of the checklist; the option is also noted in TASK-3719.
 <!-- SECTION:NOTES:END -->
