@@ -3,15 +3,18 @@ id: TASK-3789
 title: >-
   Flash scripts help after a write or restore that failed half way: say where
   the settings are and finish the update on the next run
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-30T16:56:00Z'
+updated_date: '2026-12-31T00:22:54Z'
+field_updated_at:
+  status: '2026-12-31T00:18:41.943Z'
+  content: '2026-12-31T00:22:54.818Z'
 labels:
   - tooling
   - ux
-milestone: 2.0.3
+milestone: m-5
 dependencies:
   - TASK-3394
 references:
@@ -21,7 +24,11 @@ ordinal: 3745000
 workflow_history:
   - at: '2026-12-23T23:50:41Z'
     status: To Do
+  - at: '2026-12-31T00:18:41Z'
+    from: To Do
+    status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -52,5 +59,19 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-2026-12-30 16:55: moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
+Commit note (otgw-ux-designer, 2026-12-24): flash_otgw.bat read a negative exit code (a program that crashes or is killed) as success, because batch 'if errorlevel 1' means 1 or higher. After a crash of esptool the factory reset printed 'Flash complete'; after a crash of PowerShell the settings counted as restored without a comparison. Fixed for esptool (3 places), curl (2), tar, fc and the comparison. The checks after own subroutines stay: these return 0 to 3 only. Both faults: whole-script test red on e504b389c, green on the fix.
+
+SHA-256 check of the esptool download: not affected. The script compares the text of certutil with the pinned hash, not an exit code. Measured with the real lines of the script and a certutil that crashes (no output, header only, half a hash): exit code 1, download deleted, nothing extracted.
+
+2026-12-30: a gateway on a network cable gives the MAC address derived from the chip MAC (bit 0x02 set), esptool reads the chip MAC. The check before the restore compared them literally, so the settings were not put back (flash_otgw.sh and .bat), and flash_otgw.bat could not finish an interrupted update of such a gateway. Found by test_flash_usb_host_mac_3258. The chip MAC is now the identity in both scripts and in unfinished.txt; the derived address is accepted. Evidence: 3 new tests for both scripts; on the scripts of 0a99d5802 4 of 6 red (the 2 that refuse another gateway stay green), on the fix 6 of 6 green; the red case of test_flash_usb_host_mac_3258 is green. Next step: full run of test_flash_unfinished_update_3789 (now 37 cases per the shared class and its shells), test_flash_usb_host_mac_3258 and the other tests of the two scripts, after the 2.0.2 release. AC9 (bench) stays open. Moves to 2.0.3 (OMP-Coordinator, 17:55).
+
+Correction: test_flash_unfinished_update_3789 has 72 cases (36 per script). The run that was cut off at 600 s had 30 of the then 66 cases ok, not 30 of 34. Its limit in run_tests.py is now 2700 s; expect about 25 minutes.
+
+2026-12-30 16:55 (from origin/dev): moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
+
+2026-12-31: origin/dev c5c391fbf merged into lane/ux-3394 (Claude-ux-designer). One conflict in the scripts: flash_otgw.bat, the settings compare line, changed by TASK-3984 (SATcoefficient exception) and by TASK-3789 (count only); both changes are kept. The full test round on the merged code is still to do.
+
+2026-12-31: AC1 to AC8 stay open until the full test round on the merged code is green. AC9 handed back to OMP-Coordinator, who assigned OMP-bench-tester (units on WiFi, none on a network cable); it starts after that round.
+
+2026-12-31 correction (Claude-ux-designer): the merge was made again on origin/dev e8f488a69, not c5c391fbf; origin/dev had moved during the first merge. The scripts are the same.
 <!-- SECTION:NOTES:END -->

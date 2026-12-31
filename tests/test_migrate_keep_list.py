@@ -55,7 +55,7 @@ class KeepList(unittest.TestCase):
 
     def test_shell_saves_and_restores_every_file_of_the_list(self):
         self.assertIn('for kf in "${MIGRATE_KEEP_FILES[@]}"; do', SH)
-        self.assertEqual(SH.count('for kf in "${MIGRATE_KEEP_FILES[@]}"; do'), 2, "one loop to save, one to restore")
+        self.assertEqual(SH.count('for kf in "${MIGRATE_KEEP_FILES[@]}"; do'), 3, "one loop to save, one to fill up from an earlier copy (TASK-3789), one to restore")
         self.assertNotIn("dallas_labels.ini;filename=dallas_labels.ini", SH)
         # a file in /sat/ goes back into /sat/ (TASK-3219: through upload_with_retry <file> <dir> <name>)
         self.assertIn('upload_with_retry "$backup/keep$kf" "$kdir" "$(basename "$kf")"', SH)
@@ -63,18 +63,19 @@ class KeepList(unittest.TestCase):
         self.assertIn('filename=$3', SH)
 
     def test_batch_saves_and_restores_every_file_of_the_list(self):
-        self.assertEqual(BAT.count("for %%F in (%MIGRATE_KEEP_FILES%) do ("), 2, "one loop to save, one to restore")
+        self.assertEqual(BAT.count("for %%F in (%MIGRATE_KEEP_FILES%) do ("), 3, "one loop to save, one to fill up from an earlier copy (TASK-3789), one to restore")
         self.assertNotIn('filename=dallas_labels.ini', BAT)
         self.assertIn('upload?path=!UP_DIR!', BAT)
         self.assertIn('set "UP_NAME=%%~nxF"', BAT)
 
     def test_batch_list_is_defined_before_it_is_used_and_reachable(self):
-        # the set sits inside the migrate step (before 'call :migrate_backup'), not between two routines behind an 'exit /b'
+        # the set sits inside the migrate step (before 'call :settings_to_keep', TASK-3789), not between two routines behind an 'exit /b'
         i_set = BAT.index('set "MIGRATE_KEEP_FILES=')
-        self.assertLess(i_set, BAT.index("call :migrate_backup"))
+        self.assertLess(i_set, BAT.index("call :settings_to_keep"))
         self.assertLess(BAT.rindex("\n", 0, i_set), i_set)
         self.assertTrue(BAT[:i_set].rstrip().splitlines()[-2].lstrip().startswith("REM TASK-2980") or "REM TASK-2980" in BAT[i_set - 400:i_set])
-        self.assertLess(BAT.index("call :migrate_backup"), BAT.index(":migrate_backup\n"))
+        self.assertLess(BAT.index("call :settings_to_keep"), BAT.index("\n:settings_to_keep\n"))
+        self.assertIn("goto :migrate_backup\n", BAT)            # the save loop, reached through :settings_to_keep
 
 
 if __name__ == "__main__":

@@ -66,6 +66,8 @@ MIN_TIMEOUT = {
     "test_sat_tuner_convergence.py": 2400,
     # TASK-3870: 21 cases that wait for the timers of the page; 655 s for 22 cases on the laptop (2026-12-26).
     "registration-3835.test.mjs": 1200,
+    # TASK-3789: 72 cases, 36 per script, about 20 s each on the laptop under load (30 of 66 in 600 s, 2026-12-30).
+    "test_flash_unfinished_update_3789.py": 2700,
 }
 
 # Words too generic to link a changed file to a test by name.
