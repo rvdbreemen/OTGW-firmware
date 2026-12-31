@@ -3,10 +3,11 @@ id: TASK-3457
 title: >-
   Dashboard: a failed aggregate run must not leave last_seen or the last batch
   display stale for hours (and an emptied aggregate must say so)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-dashboard-builder'
 created_date: '2026-12-16T09:30:13Z'
-updated_date: '2026-12-22T12:03:39Z'
+updated_date: '2026-12-31T06:55:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -43,4 +44,6 @@ NOT verified: the exact last_seen value the tester saw (not read at the time; th
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 06:54 assigned to Claude-dashboard-builder as next task (after 0.15.0 preparation; no heavy tests until Q36/go).
 <!-- SECTION:NOTES:END -->
