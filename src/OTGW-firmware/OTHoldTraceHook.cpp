@@ -96,6 +96,23 @@ void OT_HOLD_WRAPPER __wrap_spi_flash_enable_interrupts_caches_and_other_cpu(voi
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The run time of async_tcp, to see whether an open handler ran or waited. A sample is of use when it is from shortly before
+// "due": the loop takes one at its passes, and async_tcp takes one at the start of each handler in the first second of a frame,
+// because while files are uploaded the loop can stand still from long before "due".
+struct OtHoldSample { uint32_t us, runUs; };
+static OtHoldSample sPassSample = {0, 0};  // written by the loop
+static OtHoldSample sOpenSample = {0, 0};  // written by async_tcp; the loop reads it with the interrupts masked
+static uint32_t sSendRunUs = 0;            // the loop, just before it sends
+
+static uint32_t taskRunUs(TaskHandle_t task)
+{
+  if (task == nullptr) return 0;
+  TaskStatus_t st;
+  vTaskGetInfo(task, &st, pdFALSE, eRunning);     // no stack scan, and a state that is given is not looked up
+  return (uint32_t)st.ulRunTimeCounter;           // up to the last time that the task gave up the core
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The handlers of async_tcp and the named calls of the loop. The depth is kept outside a window too, so a window that opens
 // halfway a handler knows since when it is open.
 struct OtHoldOpen { volatile uint32_t depth; volatile uint32_t fromUs; volatile uint8_t bits; };
@@ -114,7 +131,11 @@ template <uint32_t N> static void closeOne(OtHoldOpen& o, OtHoldRing<N>& r)
   o.depth = o.depth - 1U;
 }
 
-void otHoldHandlerOpen(uint8_t bit) { openOne(sOpenHandler, bit); }
+void otHoldHandlerOpen(uint8_t bit)
+{
+  if (sArmed && sOpenHandler.depth == 0 && (int32_t)(nowUs() - sKeepFromUs) <= 0) sOpenSample = { nowUs(), taskRunUs(sAsync) };
+  openOne(sOpenHandler, bit);
+}
 void otHoldHandlerClose() { closeOne(sOpenHandler, sHandler); }
 bool otHoldCallOpen(uint8_t bit)
 {
@@ -130,21 +151,11 @@ static volatile uint32_t sPauseMs = 0;
 void otHoldPause() { if (sPauseMs != 0) vTaskDelay(pdMS_TO_TICKS(sPauseMs)); }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The loop: its steps, and the run time of async_tcp at the last pass before "due". A sample every 10 ms, from 100 ms after the start
-// of a frame (it takes 34 ms): when the loop stands still from long before "due", the sample is old, and the record says how old.
+// The loop: its steps, and its samples of the run time. One every 10 ms, from 100 ms after the start of a frame (it takes 34 ms).
 static uint32_t sPrevStartUs = 0, sAnswerUs = 0, sWindowMs = 0;
 static bool sAnswered = false;
 static uint32_t sStepAtUs = 0, sStepUs = 0;
 static uint8_t sStepTag = 0, sStepFrom = 0, sStepTo = 0;
-static uint32_t sPassUs = 0, sPassRunUs = 0;
-
-static uint32_t taskRunUs(TaskHandle_t task)
-{
-  if (task == nullptr) return 0;
-  TaskStatus_t st;
-  vTaskGetInfo(task, &st, pdFALSE, eRunning);     // no stack scan, and a state that is given is not looked up
-  return (uint32_t)st.ulRunTimeCounter;
-}
 
 void otHoldStep(uint8_t tag)
 {
@@ -160,10 +171,16 @@ void otHoldPass(uint32_t prevEndUs)
   if (!sArmed) return;
   const uint32_t t = nowUs();
   if (t - sPrevStartUs < 100000U) return;
-  if (sPassUs != 0 && t - sPassUs < 10000U) return;
+  if (sPassSample.us != 0 && t - sPassSample.us < 10000U) return;
   if ((int32_t)(t - otHoldDueUs(sPrevStartUs, prevEndUs, sAnswered, sAnswerUs)) > 0) return;
-  sPassUs = t;
-  sPassRunUs = taskRunUs(sAsync);
+  sPassSample = { t, taskRunUs(sAsync) };
+}
+
+// Read before the send: async_tcp can come in between the send and the record, and that time is not of this hold.
+uint32_t otHoldSending()
+{
+  if (sArmed) sSendRunUs = taskRunUs(sAsync);
+  return nowUs();
 }
 
 void otHoldAnswer(uint32_t answerUs) { sAnswered = true; sAnswerUs = answerUs; }
@@ -194,7 +211,7 @@ static void nextFrame(uint32_t startUs)
   sKeepFromUs = startUs + OT_HOLD_GAP_US;
   sAnswered = false;
   sStepUs = 0; sStepFrom = 0; sStepTo = 0;
-  sPassUs = 0;
+  sPassSample = { 0, 0 };
   sFrameFreezes = 0; sFrameReady = 0; sFrameBlocked = 0; sFrameShortUs = 0;
 }
 
@@ -246,8 +263,9 @@ static void recordFrame(uint32_t prevEndUs, uint32_t startUs, bool haveStart)
 {
   OtHoldSpan *f = sTaken, *h = f + OT_HOLD_FREEZES, *c = h + OT_HOLD_HANDLERS;
   uint32_t nf = 0, nh = 0, nc = 0;
-  // async_tcp can interrupt this function between any two lines, so its head and its open handler are read as one.
+  // async_tcp can interrupt this function between any two lines, so what it writes is read as one.
   noInterrupts();
+  const OtHoldSample o = sOpenSample;
   const uint32_t headH = sHandler.head;
   const bool handlerOpen = sOpenHandler.depth != 0;
   const OtHoldSpan openH = { sOpenHandler.fromUs, startUs, sOpenHandler.bits };
@@ -257,7 +275,6 @@ static void recordFrame(uint32_t prevEndUs, uint32_t startUs, bool haveStart)
   ok = otHoldRingTake(sCall, sCall.head, c, &nc) && ok;
   if (handlerOpen) { if (nh < OT_HOLD_HANDLERS) h[nh++] = openH; else ok = false; }
   if (sOpenCall.depth != 0) { if (nc < OT_HOLD_CALLS) c[nc++] = { sOpenCall.fromUs, startUs, sOpenCall.bits }; else ok = false; }
-  const uint32_t runNow = taskRunUs(sAsync);
   otHoldStep(sStepTag);                                             // the step that is still open
 
   const uint32_t due = otHoldDueUs(sPrevStartUs, prevEndUs, sAnswered, sAnswerUs);
@@ -272,9 +289,11 @@ static void recordFrame(uint32_t prevEndUs, uint32_t startUs, bool haveStart)
   r.asyncFreezeUs = p.asyncFreezeUs; r.handlerUs = p.handlerUs; r.callFreezeUs = p.callFreezeUs; r.callUs = p.callUs;
   r.sharedUs = p.sharedUs; r.loopFreezeUs = p.loopFreezeUs; r.otherFreezeUs = p.otherFreezeUs;
   r.seq = cap16(sHead.frames);
-  if (sPassUs != 0) {
-    r.asyncRun100us = cap16((runNow - sPassRunUs) / 100U);
-    r.lead100us = cap16((int32_t)(due - sPassUs) > 0 ? (due - sPassUs) / 100U : 0U);
+  OtHoldSample at = sPassSample;                                    // the one closest to "due"; that of a handler can be of an earlier frame
+  if (o.us - sPrevStartUs <= due - sPrevStartUs && (at.us == 0 || (int32_t)(o.us - at.us) > 0)) at = o;
+  if (at.us != 0) {
+    r.asyncRun100us = cap16((sSendRunUs - at.runUs) / 100U);
+    r.lead100us = cap16((int32_t)(due - at.us) > 0 ? (due - at.us) / 100U : 0U);
   }
   r.stepMs = cap16(sStepUs / 1000U); r.stepFrom = sStepFrom; r.stepTo = sStepTo;
   r.shortFreeze10us = cap16(sFrameShortUs / 10U);

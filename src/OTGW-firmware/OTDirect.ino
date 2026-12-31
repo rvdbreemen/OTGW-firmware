@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.4-beta.5
+**  Version  : v2.0.4-beta.6
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -2685,10 +2685,11 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
 #endif
 #if defined(OTGW_HOLD_TRACE)
   const uint32_t holdEndUs = OTDHoldAccess::stampUs(otMaster), holdDone = otMaster.rmtTxFramesDone();   // end of the last frame
+  const uint32_t holdBeforeUs = otHoldSending();
 #endif
   otMasterRequestActive = otMaster.sendRequestAsync(request);
 #if defined(OTGW_HOLD_TRACE)
-  if (otMasterRequestActive) otdHoldSent(holdEndUs, otdSentUs, holdDone);   // before the count below: a new window clears that too
+  if (otMasterRequestActive) otdHoldSent(holdEndUs, holdBeforeUs, holdDone);   // before the count below: a new window clears that too
 #endif
 #if defined(_VERSION_PRERELEASE)
   if (!otMasterRequestActive) otdTimingRelayPending = false;   // nothing was sent: the stamp must not reach a later frame

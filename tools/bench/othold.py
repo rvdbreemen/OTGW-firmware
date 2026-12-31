@@ -22,12 +22,13 @@ REC_NAMES = ("t_ms gap due_off late freeze_left async_freeze handler call_freeze
              "seq async_run_100us lead_100us step_ms short_freeze_10us freezes "
              "loop_ready loop_blocked step_from step_to handlers calls flags cls").split()
 STARTERS = ("loop", "async_tcp", "other")
-CLASSES = ("on time", "upload work only", "loop call only", "either one is enough", "both needed", "neither", "undecided")
-ON_TIME, UPLOAD, CALL, EITHER, BOTH, NEITHER, UNDECIDED = range(7)
+CLASSES = ("on time", "upload work only", "loop call only", "either one is enough", "both needed", "neither", "undecided", "due came too late")
+ON_TIME, UPLOAD, CALL, EITHER, BOTH, NEITHER, UNDECIDED, MOVED = range(8)     # the unit does not give the last one, judge() does
 F_ANSWERED, F_NO_START, F_LOST, F_NO_TASK = 1, 2, 4, 8
 C_SAVE, C_RESTART = 1, 2
 LIMIT_US = 1150000
 ROOM_US = 116000           # 1150 ms minus the 1034 ms at which a frame is due without a boiler
+MIN_LATE = 20              # fewer late frames in a run of arm A: the problem is not reproduced (the old runs had 83 to 149)
 
 
 def parse(data):
@@ -49,14 +50,14 @@ def parse(data):
     return w
 
 
-def classify(r, run_us=None):
-    """The class of a frame from its parts, as otHoldClass() in OTHoldTrace.h. With run_us the upload work is not more than that."""
+def classify(r, work_us=None):
+    """The class of a frame from its parts, as otHoldClass() in OTHoldTrace.h. With work_us that is the upload work."""
     if r["gap"] <= LIMIT_US:
         return ON_TIME
     excess = r["gap"] - LIMIT_US
     work, call = r["async_freeze"] + r["handler"], r["call_freeze"] + r["call"]
-    if run_us is not None:
-        work = min(work, run_us)
+    if work_us is not None:
+        work = work_us
 
     def one(u, c):
         if u >= excess:
@@ -67,12 +68,21 @@ def classify(r, run_us=None):
 
 
 def judge(r):
-    """The class that counts. A handler can be open and only wait for the file system lock that a call of the loop holds; then
-    async_tcp did not run. So a class that rests on more upload work than async_tcp ran (or on a run time that is not known) is undecided."""
-    known = r["lead_100us"] or r["async_run_100us"]
-    if r["cls"] not in (UPLOAD, EITHER, BOTH) or (known and classify(r, r["async_run_100us"] * 100) == r["cls"]):
+    """The class that counts.
+
+    When due itself came after the limit, nothing after due can explain the frame: a class of its own.
+    A handler can be open and only wait for the file system lock that a call of the loop holds; then async_tcp did not run. Its run
+    time is known from a sample before due (lead) to the send. After due it ran at most that long, and at least that minus the lead.
+    A freeze that it started is its work in any case. A class that rests on the upload work must hold at both ends, else it is undecided."""
+    if r["cls"] == ON_TIME:
+        return ON_TIME
+    if r["due_off"] > LIMIT_US:
+        return MOVED
+    if r["cls"] not in (UPLOAD, EITHER, BOTH):
         return r["cls"]
-    return UNDECIDED
+    run, lead, work = r["async_run_100us"] * 100, r["lead_100us"] * 100, r["async_freeze"] + r["handler"]
+    ends = min(work, max(run, r["async_freeze"])), min(work, max(run - lead, r["async_freeze"]))
+    return r["cls"] if (run or lead) and all(classify(r, u) == r["cls"] for u in ends) else UNDECIDED
 
 
 def shares(w):
@@ -84,8 +94,8 @@ def shares(w):
     return n
 
 
-def valid(w):
-    """Why this window does not count, or an empty list."""
+def valid(w, arm=""):
+    """Why this window does not count, or an empty list. In arms A, B and D there must be uploads."""
     bad = []
     if w["records_lost"]:
         bad.append(f"{w['records_lost']} late frames did not fit")
@@ -93,6 +103,8 @@ def valid(w):
         bad.append(f"{w['ring_lost']} frames with spans lost")
     if not w["frames"]:
         bad.append("no frames")
+    if arm in tuple("ABD") and not w["uploads"]:
+        bad.append("no uploads")
     return bad
 
 
@@ -103,17 +115,18 @@ def rest_ok(w):
 
 
 def decide(runs):
-    """The rule of section 7 on the windows by name (A1, A2, B1, ...). Returns lines of text."""
-    out = []
-    arm = {k: [w for n, w in sorted(runs.items()) if n.startswith(k)] for k in "ABCD"}
+    """The rule of section 7 on the windows by name (A1, A2, B1, ...). Returns lines of text. A window that does not count is in no conclusion."""
+    out, arm = [], {k: [] for k in "ABCD"}
     for name, w in sorted(runs.items()):
-        for why in valid(w):
-            out.append(f"{name} DOES NOT COUNT: {why}")
+        bad = valid(w, name[0])
+        out += [f"{name} DOES NOT COUNT: {why}" for why in bad]
         if name.startswith("rest"):
             ok, mean = rest_ok(w)
-            out.append(f"{name}: due formula {'fits' if ok else 'DOES NOT FIT'} (late {mean['late'] / 1000:.1f} ms, due 1000 + {mean['due_over'] / 1000:.1f} ms, "
-                       f"{w['late_frames']} late frames)")
-    ab = arm["A"] + arm["B"]
+            out.append(f"{name}: due formula {'fits' if ok else 'DOES NOT FIT, look at that first'} (late {mean['late'] / 1000:.1f} ms, "
+                       f"due 1000 + {mean['due_over'] / 1000:.1f} ms, {w['late_frames']} late frames)")
+        elif not bad and name[0] in arm:
+            arm[name[0]].append(w)
+    a, ab = arm["A"], arm["A"] + arm["B"]
     if ab:
         n = sum(w["no_task_frames"] for w in ab)
         longest = max(max(w["freeze_max_us"].values()) for w in ab)
@@ -126,23 +139,39 @@ def decide(runs):
         moved = sum(1 for w in ab for r in w["rows"] if r["flags"] & F_NO_TASK and r["due_off"] > LIMIT_US)
         out.append(f"Can a task of its own always be in time? {n} frames of {sum(w['frames'] for w in ab)} where it cannot ({moved} by a due that moved), "
                    f"longest freeze {longest / 1000:.1f} ms: {verdict}")
-    if arm["A"]:
-        part = []
-        for w in arm["A"]:
-            s = shares(w)
-            part.append(100.0 * (s[UPLOAD] + s[EITHER]) / max(1, sum(s)))
-        out.append(f"Is the upload work the cause? {', '.join(f'{p:.0f} %' for p in part)} of the late frames of A: "
-                   + ("shown" if len(part) >= 2 and min(part) >= 80 else "mixed" if len(part) >= 2 else "one run, not enough"))
-        rest = [100.0 * shares(w)[NEITHER] / max(1, sum(shares(w))) for w in arm["A"]]
-        out.append(f"Unexplained: {', '.join(f'{p:.0f} %' for p in rest)} of the late frames of A"
-                   + (": first look at async_tcp outside the handlers (async_run), then at the sender" if max(rest) > 20 else ""))
+    if a:
+        moved = [shares(w)[MOVED] for w in a]
+        count = [sum(shares(w)) - m for w, m in zip(a, moved)]
+        if any(moved):
+            out.append(f"{', '.join(map(str, moved))} late frames of A had a due after 1150 ms. They are in the answer above and not in the shares below.")
+        if min(count) < MIN_LATE:
+            out.append(f"Is the upload work the cause? {', '.join(map(str, count))} other late frames in A, a run needs {MIN_LATE}: not reproduced")
+        else:
+            part = [100.0 * (shares(w)[UPLOAD] + shares(w)[EITHER]) / n for w, n in zip(a, count)]
+            out.append(f"Is the upload work the cause? {', '.join(f'{p:.0f} %' for p in part)} of the late frames of A: "
+                       + ("one run, not enough" if len(part) < 2 else "shown" if min(part) >= 80 else "mixed"))
+            rest = [100.0 * shares(w)[NEITHER] / n for w, n in zip(a, count)]
+            out.append(f"Unexplained: {', '.join(f'{p:.0f} %' for p in rest)} of the late frames of A"
+                       + (": first look at async_tcp outside the handlers (async_run) and at file calls of the loop without a name (loop_freeze, blocked), "
+                          "then at the sender" if max(rest) > 20 else ""))
     if arm["B"]:
         need = [sum(1 for r in w["rows"] if judge(r) in (CALL, BOTH) and r["calls"] & C_SAVE) for w in arm["B"]]
         out.append(f"Is the settings save the second cause? Needed for {', '.join(map(str, need))} late frames of B: "
                    + ("shown" if len(need) >= 2 and min(need) > 0 else "not shown"))
     if arm["D"]:
-        late = [w["late_frames"] for w in arm["D"]]
-        out.append(f"Is a pause enough? {', '.join(map(str, late))} late frames in D: " + ("yes" if len(late) >= 2 and not any(late) else "no"))
+        d, late = arm["D"], [w["late_frames"] for w in arm["D"]]
+        rate = [round(60000 * w["uploads"] / max(1, w["window_ms"]), 2) for w in d]           # uploads per minute
+        of_a = round(sum(60000 * w["uploads"] / max(1, w["window_ms"]) for w in a) / len(a), 2) if a else 0
+        if any(late):
+            verdict = "no"
+        elif not a or min(w["late_frames"] for w in a) < MIN_LATE:
+            verdict = "cannot be said, there is no arm A with late frames to compare with"
+        elif 2 * min(rate) < of_a:
+            verdict = "cannot be said, fewer than half of the uploads of A"
+        else:
+            verdict = "yes" if len(d) >= 2 else "one run, not enough"
+        out.append(f"Is a pause enough? {', '.join(map(str, late))} late frames in D: {verdict} ({', '.join(str(w['uploads']) for w in d)} uploads, "
+                   f"A had {', '.join(str(w['uploads']) for w in a) or 'none'})")
     return out
 
 
@@ -157,14 +186,14 @@ def show(name, w):
     print("  late frames: " + ", ".join(f"{c} {n}" for c, n in zip(CLASSES[1:], s[1:])))
     late = [r for r in w["rows"] if r["cls"] != ON_TIME]
     if late:
-        waited = sum(1 for r in late if judge(r) != r["cls"])
+        waited = sum(1 for r in late if judge(r) == UNDECIDED != r["cls"])
         ready, blocked = sum(r["loop_ready"] for r in late), sum(r["loop_blocked"] for r in late)
         parts = {k: sum(r[k] for r in late) / 1000 for k in ("async_freeze", "handler", "call_freeze", "call", "shared", "loop_freeze", "other_freeze")}
         total = sum(r["late"] for r in late) / 1000
         print(f"  their time from due to sent: {total:.0f} ms = " + ", ".join(f"{k} {v:.0f}" for k, v in parts.items())
               + f", none of these {total - sum(parts.values()):.0f}")
         print(f"  the loop at the freezes of these frames: ready {ready}, blocked {blocked} (it waits, for the file system lock for example); "
-              f"{waited} frames undecided because async_tcp did not run as long as its handler was open")
+              f"{waited} frames undecided because it is not certain that async_tcp ran while its handler was open")
     for k, what in (("late", "due to sent"), ("due_over", "due after the first 1000 ms"), ("left", "freeze left at due"), ("need", "those two together")):
         print(f"  {what}: longest {w[k]['max_us'] / 1000:.1f} ms, bins <1 <5 <20 <50 <100 <150 <500 more: {w[k]['bins']}")
 

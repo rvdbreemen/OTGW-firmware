@@ -257,8 +257,8 @@ struct OtHoldRecord {
   uint32_t freezeLeftUs;                   // otHoldFreezeLeftUs()
   uint32_t asyncFreezeUs, handlerUs, callFreezeUs, callUs, sharedUs, loopFreezeUs, otherFreezeUs;   // the rest is lateUs minus these
   uint16_t seq;                            // number of the frame in the window
-  uint16_t asyncRun100us;                  // run time of async_tcp from the last loop pass before "due" to the send
-  uint16_t lead100us;                      // how long before "due" that pass was
+  uint16_t asyncRun100us;                  // run time of async_tcp from the last sample before "due" to the send
+  uint16_t lead100us;                      // how long before "due" that sample was
   uint16_t stepMs;                         // the longest step of the loop after "due" ...
   uint16_t shortFreeze10us;                // sum of the freezes under 1 ms: the error of the parts
   uint16_t freezes;                        // freezes that started after the first 1000 ms, the short ones too

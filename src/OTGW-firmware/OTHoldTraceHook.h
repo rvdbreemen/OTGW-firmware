@@ -31,7 +31,7 @@ struct OtHoldHead {
   uint32_t freezeN[3], freezeMaxUs[3];   // per task that started it: OT_HOLD_BY_*
   uint64_t freezeSumUs[3];
   uint32_t shortN;                  // of them under 1 ms
-  uint32_t loopReady, loopBlocked;  // state of the loop task at the start of a freeze
+  uint32_t loopReady, loopBlocked;  // state of the loop at the start of them. All freezes of the window, as freezeN; a record has those of its own hold
   uint32_t ipcRunUs[2];             // run time of ipc0 and ipc1, the tasks that hold the other core still: about the frozen time, a check on the clock
   OtHoldSum late, dueOver, left, need;   // us: due to sent / due after the first 1000 ms / freeze left at due / those two together
 };
@@ -45,6 +45,7 @@ void otHoldPause();
 void otHoldStep(uint8_t tag);                                    // loop task: a probe of the loop
 void otHoldPass(uint32_t prevEndUs);                             // loop task: once per pass, before the sender
 void otHoldAnswer(uint32_t answerUs);                            // loop task: the last frame had an answer
+uint32_t otHoldSending();                                        // loop task: right before a send; answers the time
 bool otHoldFrame(uint32_t prevEndUs, uint32_t startUs, bool haveStart);   // loop task: a frame went out; true when it opened a window
 bool otHoldAsk(bool start, uint32_t pauseMs);                    // any task; the loop does it at the next frame. False: no memory
 bool otHoldBusy();                                               // a window is open or asked for

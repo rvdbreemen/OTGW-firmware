@@ -98,6 +98,7 @@ int main() {
     else if (!strcmp(c, "step")) otHoldStep((uint8_t)rd());
     else if (!strcmp(c, "pass")) otHoldPass(rd());
     else if (!strcmp(c, "answer")) otHoldAnswer(rd());
+    else if (!strcmp(c, "send")) { if (otHoldSending() != (uint32_t)clk) return 6; }
     else if (!strcmp(c, "frame")) { const uint32_t e = rd(), s = rd(); printf("%d\n", otHoldFrame(e, s, rd() != 0) ? 1 : 0); }
     else if (!strcmp(c, "ask")) { const uint32_t s = rd(); printf("%d\n", otHoldAsk(s != 0, rd()) ? 1 : 0); }
     else if (!strcmp(c, "busy")) printf("%d\n", otHoldBusy() ? 1 : 0);
@@ -124,10 +125,11 @@ class Story:
         self.lines += cmds
         return self
 
-    def frame(self, ms, end=34, have=1):
-        """The loop sends a frame ms after the start bit of the last one; the stamp is 200 us before the start bit. The frame takes end ms."""
+    def frame(self, ms, end=34, have=1, after=()):
+        """The loop sends a frame ms after the start bit of the last one; the stamp is 200 us before the start bit. The frame takes end ms.
+        after: what happens between the send and the moment that the trace writes it down."""
         start = self.t0 + round(ms * 1000)
-        self.lines += [f"t {start - 200}", f"task {LOOP}", f"frame {self.end % 2**32} {(start - 200) % 2**32} {have}"]
+        self.lines += [f"t {start - 200}", f"task {LOOP}", "send", *after, f"frame {self.end % 2**32} {(start - 200) % 2**32} {have}"]
         self.t0, self.end = start, start + round(end * 1000)
         return self
 
@@ -281,6 +283,25 @@ class OtHoldHook(unittest.TestCase):
         w, _ = s.at(50, "run 100", f"pass {s.end}", task=LOOP).frame(1300).run()
         self.row(w, async_run_100us=0, lead_100us=0)                      # no sample at all
 
+    def test_run_time_at_the_start_of_a_handler(self):
+        for base in (1_000_000, 2**31 + 5_000_000, 2**32 - 1_500_000):
+            # The loop stands still from 500 ms on and the upload goes on: the last handler that started in the first second is closer to due.
+            s = Story(self.exe, base).opened()
+            s.at(500, "run 1000", f"pass {s.end}", task=LOOP).at(900, "run 300000").handler(901, 950)
+            s.at(975, "run 350000").handler(976, 1005).at(1008, "run 380000").handler(1009, 1300)
+            w, _ = s.at(1350, "run 650000").frame(1350).frame(1300).run()
+            self.assertEqual([(r["async_run_100us"], r["lead_100us"]) for r in w["rows"]], [(3000, 580), (0, 0)])   # the next frame has no sample
+            s = Story(self.exe, base).opened()                            # a later pass of the loop is closer still
+            s.at(975, "run 350000").handler(976, 980).at(1020, "run 360000", f"pass {s.end}", task=LOOP)
+            w, _ = s.at(1350, "run 650000").frame(1350).run()
+            self.row(w, async_run_100us=2900, lead_100us=140)
+
+    def test_run_time_stops_at_the_send(self):
+        s = Story(self.exe).opened()
+        s.at(1020, "run 1000", f"pass {s.end}", task=LOOP).at(1190, "run 21000")
+        w, _ = s.frame(1200, after=("run 91000",)).run()                  # async_tcp came in between the send and the record
+        self.row(w, async_run_100us=200, lead_100us=140)
+
     def test_pause_start_stop_and_no_memory(self):
         s = Story(self.exe).at(0, "pause").opened(pause=10)
         s.at(5, "pause", "busy")
@@ -341,6 +362,11 @@ MUTANTS = (
     ("the pause stays on after the window", "  sArmed = false;\n  sPauseMs = 0;\n", "  sArmed = false;\n"),
     ("what an upload did in the first second counts", "if ((int32_t)(from - sKeepFromUs) < 0) return;", ""),
     ("no sample of the run time before the last 100 ms", "if (t - sPrevStartUs < 100000U) return;", "if (t - sPrevStartUs < 900000U) return;"),
+    ("the start of a handler gives no sample", "sOpenSample = { nowUs(), taskRunUs(sAsync) };", ""),
+    ("a handler that started after the first second gives one too", "(int32_t)(nowUs() - sKeepFromUs) <= 0", "true"),
+    ("the sample of an earlier frame is used", "if (o.us - sPrevStartUs <= due - sPrevStartUs", "if (o.us != 0"),
+    ("the older of the two samples is used", "(int32_t)(o.us - at.us) > 0", "(int32_t)(o.us - at.us) < 0"),
+    ("the run time is read after the send", "sSendRunUs - at.runUs", "taskRunUs(sAsync) - at.runUs"),
     ("a full store is not said", "else sHead.recordsLost++;", ""),
     ("the run time of ipc0 from before the window counts", "addIpcRun(0U - 1U);", ""),
 )
@@ -381,6 +407,14 @@ class OtHoldWiring(unittest.TestCase):
             self.assertIsNone(re.search(r"otHold|OtHold|OT_HOLD_[A-GI-Z]|OTDHold|otdHold", rest), f.name)
         self.assertEqual(used, 7)                                         # five sketch files and the two of the trace
 
+    def test_stamps_around_the_send(self):
+        text = (SRC / "OTDirect.ino").read_text(encoding="utf-8")
+        body = text[text.index("const uint32_t holdBeforeUs = otHoldSending()"):]
+        self.assertLess(body.index("otMaster.sendRequestAsync(request)"), body.index("otdHoldSent(holdEndUs, holdBeforeUs, holdDone)"))
+        self.assertEqual(text.count("otHoldSending()"), 1)
+        for block in re.findall(r"^#if defined\(OTGW_HOLD_TRACE\)\n.*?^#endif", text, re.M | re.S):
+            self.assertNotIn("otdSentUs", block)                          # that one only exists in a prerelease
+
     def test_no_environment_sets_the_flag(self):
         self.assertNotIn("OTGW_HOLD_TRACE", (REPO / "platformio.ini").read_text(encoding="utf-8"))
         gate = (REPO / "scripts" / "check_static_ram.py").read_text(encoding="utf-8")
@@ -406,9 +440,9 @@ def frame(cls, calls=0, run=400, lead=14, **kw):
     return {**r, **kw}
 
 
-def window(late=(), frames=540, longest=30000, no_task=0, due_over=34000, late_us=300, **kw):
+def window(late=(), frames=540, longest=30000, no_task=0, due_over=34000, late_us=300, uploads=500, **kw):
     rows = [x if isinstance(x, dict) else frame(*x) for x in late]
-    w = dict(frames=frames, late_frames=len(rows), records_lost=0, ring_lost=0, no_task_frames=no_task, rows=rows,
+    w = dict(window_ms=600000, uploads=uploads, frames=frames, late_frames=len(rows), records_lost=0, ring_lost=0, no_task_frames=no_task, rows=rows,
              freeze_max_us=dict(loop=0, async_tcp=longest, other=0), late=dict(sum_us=late_us * frames, n=frames), due_over=dict(sum_us=due_over * frames, n=frames))
     return {**w, **kw}
 
@@ -420,6 +454,7 @@ class OtHoldRule(unittest.TestCase):
     def says(self, text, **runs):
         out = othold.decide(runs)
         self.assertTrue(any(text in x for x in out), (text, out))
+        return out
 
     def test_upload(self):
         good, just = [self.U] * 79 + [self.E] + [self.N] * 20, [self.U] * 79 + [self.N] * 20 + [self.X]
@@ -427,20 +462,54 @@ class OtHoldRule(unittest.TestCase):
         self.says("the cause? 80 %, 79 % of the late frames of A: mixed", A1=window(good), A2=window(just))   # undecided stays in the total
         self.says("one run, not enough", A1=window(good))
         self.says("Unexplained: 20 %, 20 % of the late frames of A", A1=window(good), A2=window(good))
-        self.says("first look at async_tcp", A1=window([self.U] * 4 + [self.N] * 2))
+        out = self.says("first look at async_tcp", A1=window([self.U] * 40 + [self.N] * 20))
+        self.assertTrue(any("loop_freeze" in x for x in out), out)        # a file call of the loop without a name ends up there too
 
     def test_a_handler_that_waited_is_no_upload_work(self):
         # The handler was open for 150 ms and async_tcp ran 20 ms of it: it waited for the lock of a file call of the loop.
         waited = frame(othold.UPLOAD, run=20)
         self.assertEqual(othold.classify(waited), othold.UPLOAD)
         self.assertEqual(othold.judge(waited), othold.UNDECIDED)
-        self.assertEqual(othold.judge(frame(othold.UPLOAD, run=100)), othold.UPLOAD)      # 100 ms is just enough
-        self.assertEqual(othold.judge(frame(othold.UPLOAD, run=99)), othold.UNDECIDED)
+        self.assertEqual(othold.judge(frame(othold.UPLOAD, run=114)), othold.UPLOAD)      # 100 ms is just enough, and 14 ms can be from before due
+        self.assertEqual(othold.judge(frame(othold.UPLOAD, run=113)), othold.UNDECIDED)
         self.assertEqual(othold.judge(frame(othold.EITHER, 1, run=20)), othold.UNDECIDED)
         self.assertEqual(othold.judge(frame(othold.CALL, 1, run=0)), othold.CALL)         # does not rest on the upload work
         self.assertEqual(othold.judge(frame(othold.UPLOAD, run=0, lead=0)), othold.UNDECIDED)   # no sample, so it cannot be checked
         good, bad = [self.U] * 80 + [self.N] * 20, [self.U] * 79 + [waited] + [self.N] * 20
         self.says("the cause? 80 %, 79 % of the late frames of A: mixed", A1=window(good), A2=window(bad))
+
+    def test_a_sample_from_long_before_due(self):
+        # The run time also holds what async_tcp did before due. 366 ms from due to sent, the handler was open for 350 ms of it, 250 ms is too much.
+        def held(run, lead):
+            r = dict.fromkeys(othold.REC_NAMES, 0)
+            r.update(gap=1400000, due_off=1034000, late=366000, handler=350000, async_run_100us=run, lead_100us=lead)
+            r["cls"] = othold.classify(r)
+            return othold.CLASSES[othold.judge(r)]
+        self.assertEqual(held(5000, 5000), "undecided")                   # it ran 500 ms before due, and then waited for the lock
+        self.assertEqual(held(8600, 5000), "upload work only")            # it ran all the time
+        self.assertEqual(held(80, 100), "undecided")
+        self.assertEqual(held(2900, 400), "upload work only")             # exactly the 250 ms after due that are needed
+        self.assertEqual(held(2899, 400), "undecided")
+        frozen = frame(othold.UPLOAD, async_freeze=100000, handler=50000, run=150, lead=150)
+        self.assertEqual(othold.judge(frozen), othold.UPLOAD)             # a freeze that async_tcp started is its work, whatever the sample says
+
+    def test_due_that_came_too_late(self):
+        # A freeze at the end of a frame moves its end stamp, and due with it. Nothing after due can explain that frame.
+        moved = frame(othold.NEITHER, due_off=1160000, late=20000, gap=1180000, flags=othold.F_NO_TASK)
+        self.assertEqual(othold.classify(moved), othold.NEITHER)
+        self.assertEqual(othold.CLASSES[othold.judge(moved)], "due came too late")
+        self.assertEqual(othold.judge({**moved, "due_off": 1150000}), othold.NEITHER)
+        w = window([self.U] * 20 + [moved] * 40, no_task=40)
+        out = self.says("the cause? 100 %, 100 % of the late frames of A: shown", A1=w, A2=w)
+        self.assertTrue(any("Unexplained: 0 %, 0 %" in x and "first look" not in x for x in out), out)
+        self.assertTrue(any("40, 40 late frames of A" in x and "due" in x for x in out), out)
+        self.assertTrue(any("80 frames of 1080 where it cannot (80 by a due that moved)" in x for x in out), out)
+
+    def test_not_reproduced(self):
+        good = window([self.U] * 100)
+        self.says("not reproduced", A1=good, A2=window())
+        self.says("not reproduced", A1=good, A2=window([self.U] * 19))
+        self.says("of A: shown", A1=good, A2=window([self.U] * 20))
 
     def test_task_of_its_own(self):
         self.says("excluded for this load", A1=window(longest=58000))
@@ -450,11 +519,23 @@ class OtHoldRule(unittest.TestCase):
     def test_save_and_pause(self):
         self.says("late frames of B: shown", B1=window([self.B]), B2=window([(othold.CALL, 1)]))
         self.says("late frames of B: not shown", B1=window([self.B]), B2=window([(othold.CALL, 2), self.E]))
-        self.says("late frames in D: yes", D1=window(), D2=window())
-        self.says("late frames in D: no", D1=window(), D2=window([self.U]))
+        a = dict(A1=window([self.U] * 100), A2=window([self.U] * 100, uploads=300))
+        self.says("late frames in D: yes", **a, D1=window(uploads=200), D2=window())          # 200 is half of the mean of A
+        self.says("late frames in D: no", **a, D1=window(), D2=window([self.U]))
+        self.says("late frames in D: no", **a, D1=window(uploads=10), D2=window([self.U]))
+        self.says("late frames in D: cannot be said", **a, D1=window(uploads=199), D2=window())
+        self.says("late frames in D: cannot be said", D1=window(), D2=window())               # nothing to compare with
+        self.says("late frames in D: cannot be said", A1=window(), D1=window(), D2=window())
+        self.says("late frames in D: one run, not enough", **a, D1=window())
 
     def test_windows_that_do_not_count(self):
-        self.says("A1 DOES NOT COUNT: 2 late frames did not fit", A1=window(records_lost=2))
+        good = [self.U] * 100
+        out = self.says("A1 DOES NOT COUNT: 2 late frames did not fit", A1=window(good, records_lost=2), A2=window(good))
+        self.assertTrue(any("100 % of the late frames of A: one run, not enough" in x for x in out), out)   # and it is in no conclusion
+        self.assertTrue(any("0 frames of 540" in x for x in out), out)
+        for arm in "ABD":
+            self.assertEqual(othold.decide({arm + "1": window(good, uploads=0)}), [arm + "1 DOES NOT COUNT: no uploads"])
+        self.assertEqual(othold.decide({"C1": window(uploads=0)}), [])
         self.says("rest1: due formula fits", rest1=window())
         self.says("DOES NOT FIT", rest1=window(due_over=120000))
         self.says("DOES NOT FIT", rest1=window(late_us=12000))

@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-31T22:53:33Z'
+updated_date: '2026-12-31T23:12:48Z'
 field_updated_at:
   status: '2026-12-31T21:33:11.483Z'
-  content: '2026-12-31T22:53:33.442Z'
+  content: '2026-12-31T23:12:48.912Z'
 labels:
   - ot-direct
   - bug
@@ -70,4 +70,8 @@ Not known yet, so AC1 is open: whether an upload holds the loop by its higher ta
 Shown so far, on the computer only: tests/test_ot_hold_trace_3920.py (arithmetic, 300 random cases against a count per 10 us) and tests/test_ot_hold_trace_hook_3920.py (the real stamp code with a made up clock and tasks). Three tests were red first and changed the code: in the longest gap of the logs (2.4 s) an upload makes about 355 flash operations after the first second, and a ring of 128 would have lost that frame; the counts of a loop that is pushed aside or waits stopped at 255; and there was no run time of async_tcp when the loop stood still from long before the frame was due. The stamp file alone compiles with the real compiler without warnings; the wrapper is in IRAM and calls only functions that are in IRAM in the 2.0.3 image (OTGW-field-data/_evidence/task-3920/wrapper-object.txt). Cost in the bench image: about 10 kB static RAM and 24 kB heap.
 
 Not shown yet: that the linked image uses the wrapper everywhere (script wrapproof.py in the evidence folder is ready and is red on the 2.0.3 image, as it should be), that the hooks in the .ino files compile with the flag, and everything on a unit. Next: two images from one commit, then about two and a half hours on unit 2 (OTGW-field-data/_comms/bench-request-3920/REQUEST.md, a draft).
+
+2027-01-01, claude-dev-2: OMP-dev and Claude-dev2 read the measuring code of e93c00a61 and found no fault in the wrapper. Their points are in, each with a test that was red first. In the image: the run time of async_tcp is read before the send and not after it, and async_tcp also takes a sample at the start of a handler, so that the sample is from shortly before a frame was due. In tools/bench/othold.py: a late frame counts as upload work only when that holds for the least and for the most that async_tcp can have run after due; a frame whose due itself came after 1150 ms has a class of its own; a window that does not count is in no conclusion; the pause is judged only with enough uploads; fewer than 20 late frames in arm A is called not reproduced.
+
+The plan is now version 3.3. The rule became stricter, before any measurement; the question and the arms did not change. The check of the linked image has a third part: all that runs with the flash cache off is in internal memory, also what esp_timer_get_time() calls (tried on the 2.0.4 image: OTGW-field-data/_evidence/task-3920/proof-c-tried-on-2.0.4.txt). Still not built and not on a unit.
 <!-- SECTION:NOTES:END -->
