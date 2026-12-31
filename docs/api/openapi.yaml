@@ -2819,7 +2819,7 @@ paths:
                         description: Free ventilation mode (OT MsgID 70 HB bit 3)
                       vent_setpoint:
                         type: integer
-                        description: Ventilation setpoint 0-100 % (OT MsgID 71 HB)
+                        description: Ventilation setpoint 0-100 % (OT MsgID 71 LB)
               example:
                 otdirect_settings:
                   mode: 1

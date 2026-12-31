@@ -3,10 +3,11 @@ id: TASK-3606
 title: >-
   Web UI: replace the SAT inline styles in v2.html with classes (no visual
   change)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-20T10:06:08Z'
-updated_date: '2026-12-22T12:08:19Z'
+updated_date: '2026-12-31T08:12:00Z'
 labels:
   - ux
   - webui
@@ -36,4 +37,6 @@ UX review 2026-12-20 finding 5. v2.html has 77 style attributes; start with the 
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 08:11 assigned to Claude-webui as light web work; milestone 2.1.0.
 <!-- SECTION:NOTES:END -->

@@ -20329,10 +20329,13 @@
         "must": [
           "Judge the period in one place, on the loop task. The REST and MQTT handlers only note that a confirmation arrived, because they run on other tasks.",
           "Stop through updateSetting(\"SATenabled\", ...), so that there is one way to switch SAT off.",
-          "Compare millis() values by subtraction, so that the wrap after 49.7 days does no harm.",
+          "Compare millis() values by subtraction, so that the wrap after 49.7 days does no harm. Read the time of the last confirmation first and millis() after it. In the other order a confirmation that lands between the two reads lies after \"now...",
           "Check a stop against the last confirmation at the moment of the decision. A confirmation that arrived before it wins, one that arrives after it does not bring SAT back.",
-          "Give the wait after a restart its own flag. It counts as a hand-back for the frost guard (the owner check at SATcontrol.ino:3441) and for satDisable() (the check for an earlier hand-back). Without it a house without heat has no frost gua...",
-          "Let a boiler fault end the wait's hand-back and send the fault stop (ADR-344), and hand back again after the fault while there is no confirmation. The fault clears the mark that the wait has handed back, as it does for the other hand-bac...",
+          "Keep two states for the wait after a restart: \"SAT waits\" and \"the wait has handed back\".",
+          "Only four things end \"SAT waits\": a confirmation, the end of the period, SATenabled going off, and the setting going to 0. An OpenTherm loss, a flash and a boiler fault do not end it. satDisable() also runs at an OpenTherm loss and at th...",
+          "\"The wait has handed back\" counts as a hand-back for the frost guard (the owner check at SATcontrol.ino:3441) and for satDisable() (the check for an earlier hand-back). Without it a house without heat has no frost guard for up to 240 min...",
+          "Let a boiler fault end the wait's hand-back and send the fault stop (ADR-344), and hand back again after the fault while there is no confirmation. The fault clears \"the wait has handed back\", as it does for the other hand-backs (SATcontr...",
+          "Send the first hand-back of the wait as the boot decision does today, with satSendRelease(false) (SATcontrol.ino:5222-5225), and not through satDisable(). That one sets the PID (proportional-integral-derivative) controller to zero (:5011...",
           "Hold back the TC= of the start until the first confirmation.",
           "Keep reading the flow temperature during the wait, as during the hand-back for a missing flow temperature. On a PIC board SAT asks for it itself with PM=25 when the thermostat does not; that is a read, not a heating command. Without it t...",
           "Keep every path as it is today while the setting is 0, the handling of a retained enabled included.",
@@ -20345,7 +20348,7 @@
           "Send CS=, CH= or MM= for this rule in another way than the normal hand-back. The fault stop and the frost guard keep their own commands."
         ],
         "exceptions": [
-          "During a flash the control loop stands still, so no stop is decided. The gateway restarts after it and point 11 applies.",
+          "During a flash the control loop stands still, so no stop is decided. After an update of the gateway itself it restarts, and point 11 applies. After an upgrade of the PIC or a broken upload it goes on without a restart: the period has run...",
           "A boiler fault does not delay the stop. It works like a switch-off by the user during a fault. This differs from the hand-backs of ADR-333 and ADR-344, where SAT stays on."
         ],
         "verification": [
@@ -20355,16 +20358,20 @@
           "a retained enabled after a stop does not switch SAT on; a live one does;",
           "after a stop a target on sat/target sends nothing to the bus;",
           "a stop during a hand-back, the wait included, sends no second hand-back; a stop during a boiler fault equals a switch-off then: CS=0, CH=1 and MM=T once, and no CS=10 after it;",
-          "a boiler fault during the wait, and the period ends during that fault: the same three commands go out. With the mark of the wait still set this test fails;",
-          "frost during the wait: room at 5 °C, no thermostat that asks for heat: CS=30 goes out. Without the new flag this test fails;",
-          "a boiler fault during the wait: CS=10 and CH=0; after the fault one hand-back, and the period did not start again;",
+          "a boiler fault during the wait, and the period ends during that fault: the same three commands go out. With \"the wait has handed back\" still set this test fails;",
+          "a boiler fault during the wait with the room at 5 °C and no thermostat that asks for heat: no CS=30;",
+          "a restart with a valid stored state, then the first confirmation: SAT starts with the restored PID state;",
+          "a setting of 2 minutes and a restart without a confirmation: the stop comes 2 minutes after the start of the gateway;",
+          "OpenTherm lost for more than 30 seconds and back during the wait: SAT sends no CS= of its own and waits on, and the frost guard works again;",
+          "SAT off when the gateway starts and switched on later: a full period and no wait;",
+          "a confirmation that lands between the two reads of the time: SAT stays on;",
+          "an upgrade of the PIC longer than the period, with a confirmation during it: SAT stays on; without one it stops at the first pass after it;",
+          "a confirmation while the setting is 0: accepted, and the answer says that the timeout is off;",
+          "frost during the wait: room at 5 °C, no thermostat that asks for heat: CS=30 goes out. Without the new state this test fails;",
+          "a boiler fault during the wait: CS=10 and CH=0, with the other commands of the fault stop today (MM= with the configured maximum, ADR-347; a hot-water draw goes first); after the fault one hand-back, and the period did not start again;",
           "SATpushsetpoint on: no TC= during the wait, one after the first confirmation;",
           "a PIC board whose thermostat never reads the flow temperature, a wait of more than 360 seconds: PM=25 goes out during the wait, and SAT starts at the confirmation without a hand-back for a missing flow temperature;",
-          "a confirmation in the first 60 seconds after a restart: no hand-back for this rule;",
-          "after a stop a retained sat/climatetarget sends no TT=, a live one does;",
-          "SATmqttfallback on and the broker gone: SAT stops and stays off, also after a restart; with SATenabled off from the start the takeover runs without a period;",
-          "a restart without a confirmation: one hand-back, then the stop after one period;",
-          "the wrap of millis() and a jump of the clock. On a gateway, one of each board: the frame log shows the hand-back once, and after it the thermostat's own values reach the boiler. REST with a password: 401 without it. In the field: the rep..."
+          "a confirmation in the first 60 seconds after a restart: no hand-back for this rule;"
         ]
       },
       "scope": {
@@ -34010,6 +34017,12 @@
     {
       "source": "ADR-439",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-347",
       "type": "related",
       "resolved": true
     },

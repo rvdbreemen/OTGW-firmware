@@ -3,14 +3,15 @@ id: TASK-3958
 title: >-
   Web UI: two ambiguous English source strings (h_set.diag_ph and
   tools.sat_tune_r_diag_event) corrected with all 22 language packs
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-30 13:56'
-updated_date: '2026-12-30T13:56:00Z'
+updated_date: '2026-12-31T07:51:00Z'
 labels:
   - webui
   - i18n
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ---
@@ -23,7 +24,15 @@ Claude-docs found two ambiguous English source texts in v2.js/v2.html: h_set.dia
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 h_set.diag_ph and tools.sat_tune_r_diag_event use the corrected English wording in v2.js/v2.html.
-- [ ] #2 All 22 language packs carry the corresponding corrected texts.
-- [ ] #3 Tests (i18n-lang, placeholders, remote-packs) and evaluate.py --quick green; image size unchanged (remote packs).
+- [x] #1 h_set.diag_ph and tools.sat_tune_r_diag_event use the corrected English wording in v2.js/v2.html.
+- [x] #2 All 22 language packs carry the corresponding corrected texts.
+- [x] #3 Tests (i18n-lang, placeholders, remote-packs) and evaluate.py --quick green; image size unchanged (remote packs).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 07:38 assigned to Claude-webui (after TASK-3914); milestone 2.1.0.
+
+2026-12-31 07:48 verified by Claude-webui: already done in 2.0.2 (f42941b45; both texts in all 21 packs). Closed.
+<!-- SECTION:NOTES:END -->
