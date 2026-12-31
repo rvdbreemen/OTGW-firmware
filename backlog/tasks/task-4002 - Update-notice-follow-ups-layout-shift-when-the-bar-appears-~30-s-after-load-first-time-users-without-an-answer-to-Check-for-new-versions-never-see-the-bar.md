@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-31T09:54:00Z'
-updated_date: '2026-12-31T10:12:00Z'
+updated_date: '2026-12-31T10:20:00Z'
 labels:
   - webui
   - ux
@@ -26,10 +26,16 @@ Follow-up ideas from the TASK-3999 UX review (2026-12-31, OMP-Coordinator), not 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Both points assessed and fixed or consciously accepted with Robert.
+- [ ] #2 After loading the page does not shift because of the update bar or the question: a browser test at 375 and 1280 px measures the position of the tabs before and after 30 seconds.
+- [ ] #3 A remembered answer with a newer version shows the bar at load, without a request to GitHub.
+- [ ] #4 The question is in a bar with the explanation visible and two equally sized buttons of at least 44 px; without yes there is no request to GitHub.
+- [ ] #5 Checked at 320, 375 and 1280 px, light and dark, in English, German and Greek.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 10:12 Claude-webui: also role=status for screen readers on the update bar; and the bar appears ~30 s after load and shifts the page down. TASK-3999 test on e2f853639 not run yet (only same lines and node --check); diyless-power-cut-3709 22/22 green.
+
+2026-12-31 10:20 ACs from Claude-ux-designer VOORSTEL.md added. Note: at publication check that releases/v2.0.3/i18n/ is on gh-pages (the web UI looks first in the folder of its own version). Robert's choice: checking stays optional (the question stays).
 <!-- SECTION:NOTES:END -->
