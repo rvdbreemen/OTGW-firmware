@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31 14:33'
-updated_date: '2026-12-31T14:34:00Z'
+updated_date: '2026-12-31T14:36:00Z'
 labels:
   - docs
 dependencies: []
@@ -30,4 +30,6 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 14:33 assigned to Claude-docs (light docs; after TASK-4004); first ask BlueFlame/Robert for the graph-history clarification.
+
+2026-12-31 14:36 hardware input from tjfs via BlueFlame (DM 15:17 local, 1588199534339817537/1588199542124449884/1588199587863199918): OTGW never had and never gets bypass; OTGW32 sales start today with optional bypass relay and PSRAM; firmware still offers no bypass mode (only relay control). Add to README Hardware Support + manual ch11/ch12 together with the earlier points. No public statement about sales date/price/shop without Robert's explicit words.
 <!-- SECTION:NOTES:END -->
