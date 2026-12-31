@@ -1,11 +1,11 @@
 ---
 id: TASK-4010
 title: Small UI polish from 2.0.4 UX review (3976/3992)
-status: To Do
+status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:32'
-updated_date: '2026-12-31T22:19:00Z'
+updated_date: '2026-12-31T22:24:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -35,4 +35,6 @@ Scope split by OMP-Coordinator 2026-12-31: AC1 first asked for all three review 
 2026-12-31 22:14 UX SPEC: OTGW-field-data/_comms/ux/task4009-4010-2026-12-31/SPEC.md. Scope after split: TASK-4010 = CSS At a glance 375 px (status dot flex:none, badge own line) + °C formatting (60.00 °C -> 60.0°, except MsgID 58; build Claude-webui); TASK-4013 = percentages 35%/35.5% (ready); TASK-4014 = German names via Monitor > Values (ready, MsgID 25 = Flow/Vorlauf); TASK-4009 = delta-T 'measured' (2.1.0, labels on drawing from 720 px).
 
 2026-12-31 22:19 Claude-webui 2.0.5 stack lane/claude-4010-temp 1a52eb7c6 on dev 679fa4753: 428b08ff7 (TASK-4013 percent), 865cc074e (TASK-4014 names; MsgID 25 Flow/Vorlauf), 1a52eb7c6 (TASK-4010 AC2 temperature 60.0 deg, MsgID 58 two decimals). Not pushed; lands after 2.0.4 publication: this stack first, then UX2's AC1 (CSS) in lane/claude-4010; task file 4010 and version lines will conflict, keep both notes. Tests red on old -> 12/12 green; 4006 5/5, OT-log 18/18, evaluate 0 failed; Chrome/images not yet.
+
+AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex-wrap, the text stays beside the dot. Layout test for German at 375 and 320 px in tests/webui/override-home-3976.test.mjs. Not run yet: no red run, no green run, no screenshots; evaluate not run. Lands after Claude-webui's 2.0.5 stack; task file (not in her commit) and version lines go together.
 <!-- SECTION:NOTES:END -->
