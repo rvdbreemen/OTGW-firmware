@@ -32,6 +32,7 @@ WRONG = [
      "      if (settings.sat.bPushSetpoint && !satPushWaits() && !@the_target_waits_for_the_first_tick@) satEnqueueIfChangedTC(settings.sat.fTargetTemp);"),
     ("SATcontrol.ino", "!satConfirmBlocksTakeover() &&", "(@the_takeover_starts_sat_again@ || !satConfirmBlocksTakeover()) &&"),
     ("SATcontrol.ino", "  if (satBoilerFaultNow()) {             // ADR-439", "  if (satBoilerFaultNow() && !@the_wait_wins_over_a_fault@) {             // ADR-439"),
+    ("SATcontrol.ino", "      state.sat.bConfirmHandedBack = false;\n      return false;", "      if (!@the_fault_keeps_the_hand_back@) state.sat.bConfirmHandedBack = false;\n      return false;"),
     ("SATcontrol.ino", "  state.sat.bConfirmWait = false;   // ADR-439", "  if (!@a_switch_on_keeps_the_wait@) state.sat.bConfirmWait = @a_switch_on_starts_a_wait@;   // ADR-439"),
 ]
 DRIVER = [
@@ -74,8 +75,12 @@ class Wait(S.Host):
         self.red(self.one_wait, "no_wait")
 
     def integral(self, wrong=None):
-        r = self.boot(5, "integral 3.5", "for 100", "integral show", wrong=wrong)
-        self.assertEqual((r.sent(), [x for t, k, x in r.ev if k == "PID"]), (HANDBACK, ["3.50"]))
+        r = self.boot(5, "integral 3.5", "for 100", "integral show", "mark confirm", "confirm", "for 1", "integral show", wrong=wrong)
+        self.assertEqual([x for t, k, x in r.ev if k == "TX" and t < r.mark("confirm") and x[:3] in ("CS=", "CH=", "MM=", "TC=")], HANDBACK)
+        held, started = [float(x) for t, k, x in r.ev if k == "PID"]
+        self.assertEqual(held, 3.5)
+        self.assertAlmostEqual(started, 3.5, delta=0.2, msg="SAT starts with the restored PID state")
+        self.assertTrue([x for x in r.sent(r.mark("confirm")) if x.startswith("CS=") and x != "CS=0"])
 
     def test_the_hand_back_keeps_the_restored_integral(self):
         """satSendRelease() at the boot decision, not satDisable(): that one resets the PID controller."""
@@ -153,6 +158,18 @@ class Wait(S.Host):
         for wrong in ("the_wait_wins_over_a_fault", "the_frost_guard_looks_at_the_wait"):
             self.red(self.fault, wrong)
 
+    def stop_in_a_fault(self, wrong=None):
+        """The fault stop has taken the boiler back, so the stop at the end of the period hands it back again."""
+        r = self.boot(4, "for 100", "fault 1", "for 180", "show end", wrong=wrong)
+        self.assertEqual((r.show("end")["on"], r.show("end")["reason"]), (0, 1))
+        self.assertAlmostEqual(r.off[0][0], 235, delta=0.1)
+        self.assertEqual([x for t, k, x in r.ev if k == "TX" and x.startswith("CS=") and t < r.off[0][0]][-1], "CS=10.0")
+        self.assertEqual(r.sent(r.off[0][0]), HANDBACK)
+
+    def test_the_period_ends_during_a_fault_in_the_wait(self):
+        self.stop_in_a_fault()
+        self.red(self.stop_in_a_fault, "the_fault_keeps_the_hand_back")
+
     def thermostat_back(self, wrong=None):
         """The target may not go out at the boot decision, with a fault neither."""
         r = self.boot(20, "for 100", "fault 1", "for 100", "fault 0", "for 60", wrong=wrong)
@@ -166,6 +183,8 @@ class Wait(S.Host):
         r = self.boot(20, "for 100", "link 0", "for 60", "link 1", "for 60", "mark confirm", "confirm", "for 1", "show end")
         self.assertEqual(r.sent().count("CS=0"), 1)
         self.assertEqual(r.show("end")["active"], 1)
+        r = self.boot(20, "for 100", "link 0", "for 60", "link 1", "for 60", "room 4", "for 120", "show end")
+        self.assertEqual(([x for x in r.sent() if x[:3] == "CS="][:2], r.show("end")["active"]), (["CS=0", "CS=30.0"], 0), "the frost guard works again, SAT waits on")
         r = self.boot(4, "for 100", "link 0", "for 200", "show end")
         self.assertEqual((r.sent().count("CS=0"), r.show("end")["on"]), (1, 0))
 
