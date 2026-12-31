@@ -3,11 +3,11 @@ id: TASK-2967
 title: >-
   Flash and capture tools: failure checklist, open the upload folder, same mode
   header (CLI review C6 C7 C8)
-status: To Do
+status: In Progress
 assignee:
-  - '@otgw-dev'
+  - '@claude-docs'
 created_date: '2026-11-20T15:33:00Z'
-updated_date: '2026-12-22T11:57:32Z'
+updated_date: '2026-12-31T07:56:00Z'
 labels:
   - tools
   - ux
@@ -34,4 +34,6 @@ From the TASK-2963 CLI review (docs/reviews/2026-11-20_ux-cli-tools/README.md, C
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 07:56 assigned to Claude-docs as light docs/text work.
 <!-- SECTION:NOTES:END -->
