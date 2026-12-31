@@ -5223,5 +5223,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-31T06:39:26+01:00"
+  },
+  {
+    "id": "bug-8730",
+    "timestamp": "2026-12-31T10:54:49",
+    "error_message": "test/host/test_cmd_queue_drop.py rc=2: cmdq_queue.inc error C3861 'requestGatewayModeReadback': identifier not found",
+    "file": "test/host/test_cmd_queue_drop.cpp",
+    "root_cause": "4c58e0204 (TASK-3919, 2026-12-29) added a call in checkCommandResponse(). This host test cuts that function out of OTGW-Core.ino and had no stub for the new symbol, so it did not compile, also on 2.0.2.",
+    "fix": "Added an empty stub, as tests/test_pic_pm_chain.py and tests/sat_loop_build.py have. Before a call is added to code that a host test cuts: git grep the function name in tests/ and test/.",
+    "tags": [
+      "host-test",
+      "stub",
+      "cmd-queue",
+      "TASK-3919",
+      "TASK-3981"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T10:54:49"
   }
 ]
