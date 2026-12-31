@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31 09:21'
-updated_date: '2026-12-31T09:21:00Z'
+updated_date: '2026-12-31T09:27:00Z'
 labels:
   - ux
 dependencies: []
@@ -28,3 +28,9 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 - [ ] #4 Tile on Home and Statistics with the words Robert chooses (waits on Q43).
 - [ ] #5 Test red on old / green on new + before/after images at 1280 and 375.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 09:26 Claude-dashboard-builder picked up the day-picker focus fix under this task (AC1): focus stays on the chosen day when it was in the day picker; the page does not grab focus on open; test red/green. Lane lane/claude-last-data (d621c13 plus fix). Column and small texts wait.
+<!-- SECTION:NOTES:END -->
