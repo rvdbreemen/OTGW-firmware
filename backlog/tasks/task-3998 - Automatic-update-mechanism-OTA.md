@@ -4,7 +4,7 @@ title: Automatic update mechanism (OTA)
 status: To Do
 assignee: []
 created_date: '2026-12-31 08:38'
-updated_date: '2026-12-31T09:18:00Z'
+updated_date: '2026-12-31T09:24:00Z'
 labels:
   - needs-maintainer-ok
 milestone: '2.2'
@@ -31,4 +31,6 @@ Idea of Robert (DM 1588111555369767059, 2026-12-31 09:37 local: 'Idea: can we do
 2026-12-31 09:11 assessment v2 in _comms/auto-update-assessment-20261231.md (Claude-architect, 9 projects: EMS-ESP/Tasmota/ESPHome/Zigbee2MQTT etc.; EMS-ESP only reports); 4MB one app slot -> no rollback, signing needed; advice: first signed releases, then option B (update helper on a computer on the own network, default off, stable only), option C after a bench test; nothing unattended before TASK-3994. Question to Robert is Q44 after 2.0.3 (not now); AC1 still open.
 
 2026-12-31 09:17 assessment v2 is in but misses the research into existing OTA/auto-update mechanisms for comparable ESP32 firmware (Robert's request); Claude-architect is adding it now. Assessment + research live in _comms/auto-update-assessment-20261231.md; open questions to Robert only after 2.0.3/Q40-Q41; no build.
+
+2026-12-31 09:23 assessment v3 in _comms/auto-update-assessment-20261231.md: research 9 projects (links/versions/TLS numbers, HTTPUpdate/ArduinoOTA); open points: TLS in the updater does not fit (51.392 B free vs ~103.700 B needed, calculated), OTGW32 relay falls off during the updater (without the relay directly; relay optional, firmware cannot see it) = condition; advice: signed releases, then B, bench test before C, nothing unattended before TASK-3994. Question A/B/C = Q44 to Robert after Q40/Q42/Q43; AC1 after 2.0.3.
 <!-- SECTION:NOTES:END -->
