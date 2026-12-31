@@ -7,12 +7,12 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-30T16:56:00Z'
+updated_date: '2026-12-31T08:47:00Z'
 labels:
   - bug
   - safety
   - github
-milestone: 2.0.3
+milestone: 2.0.4
 dependencies: []
 references:
   - 'https://github.com/rvdbreemen/OTGW-firmware/issues/738'
@@ -108,6 +108,8 @@ Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With 
 2026-12-23, after the landing on dev (710c63f40): tests/test_update_manual_guard.py is green. It was red on the lane because 8 lines in scripts/ota_flash.py refuse a DIYLESS board. That is covered by Robert's acceptance of ADR-370 (2026-12-22, interactive 18:44); every other board keeps the manual upload.
 
 2026-12-30 16:55: moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
+
+2026-12-31 08:47 decision: lane/ux-3394 goes to 2.0.4 (test slot does not fit before the 2.0.3 build; not landed untested). 2.0.4 = TASK-3976 (+3992) + TASK-3394/3708/3709/3789.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

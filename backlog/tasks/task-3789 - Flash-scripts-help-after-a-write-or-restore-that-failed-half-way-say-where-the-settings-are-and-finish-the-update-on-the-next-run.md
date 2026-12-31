@@ -7,11 +7,11 @@ status: To Do
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-30T16:56:00Z'
+updated_date: '2026-12-31T08:47:00Z'
 labels:
   - tooling
   - ux
-milestone: 2.0.3
+milestone: 2.0.4
 dependencies:
   - TASK-3394
 references:
@@ -53,4 +53,6 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 16:55: moved from 2.0.2 to 2.0.3 - a real fault in the new MAC check (cable MAC vs chip MAC); Claude-ux-designer fixes the scripts and test now, test round after the 2.0.2 release. Task stays open.
+
+2026-12-31 08:47 decision: lane/ux-3394 goes to 2.0.4 (test slot does not fit before the 2.0.3 build; not landed untested). 2.0.4 = TASK-3976 (+3992) + TASK-3394/3708/3709/3789.
 <!-- SECTION:NOTES:END -->
