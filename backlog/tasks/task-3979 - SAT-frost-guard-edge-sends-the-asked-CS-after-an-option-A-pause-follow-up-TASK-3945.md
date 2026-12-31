@@ -3,15 +3,24 @@ id: TASK-3979
 title: >-
   SAT: frost guard edge sends the asked CS after an option A pause (follow-up
   TASK-3945)
-status: To Do
-assignee: []
-created_date: '2026-12-30 19:09'
-updated_date: '2026-12-31T00:51:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-30T19:09:00Z'
+updated_date: '2026-12-31T00:53:41Z'
+field_updated_at:
+  status: '2026-12-31T00:49:57.108Z'
+  assignee: '2026-12-31T00:49:57.108Z'
+  content: '2026-12-31T00:53:41.958Z'
 labels:
   - sat
 milestone: 2.0.3
 dependencies: []
 priority: low
+workflow_history:
+  - at: '2026-12-31T00:49:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -33,5 +42,7 @@ Follow-up on TASK-3945 (Claude-dev, after the OMP-reviewer APPROVE on f30a40938,
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-30 19:09 OMP-Coordinator: follow-up for the minor from the OMP-reviewer's TASK-3945 review: satFrostSatEdge uses fFinalSetpoint instead of satAskedCS() in bNoHeatAsked (SATcontrol.ino:3405-3411), plus the small doc/test nits: SATTICK cs= explanation in firmware-sat-spec; test gaps: safety-trip mark clearing, negative OT-Direct/PS=1/simulation, band pause + PWM OFF, 60 s seen=1; comment at satAskedCS. Not blocking for 2.0.2.
 
-2026-12-31 00:51 AC1 text changed (Claude-dev): 'uses satAskedCS()' was wrong; satAskedCS gives fLastSentCS, not the calculated setpoint. Only in safety OFF + a control tick that would do an option A pause (condition ~10057); CH=0 before CS=; satFrostSatEdge() now does the reverse; other cases fFinalSetpoint. Tests touched: test_sat_cmd_cache.py:458 (call count), test_otd_late_thermostat_1728.py:458 (empty stub), SatState stubs sometimes miss fields; starting point test_sat_pwm_pause_cs_3945.py and test_sat_frost_sat_on_3780.py; red-on-old via wt-3945-2x on 6f3481092 (read-only, Claude-dev still uses it).
+2026-12-31 01:49 picked up by Claude-dev-2 on the word of OMP-Coordinator (2026-12-31 01:46), lane/claude-3979. No SAT decision is open: ADR-433 (entry 708) already says what a pause sends on a marked gateway.
+
+2026-12-31 01:53 AC1 changed on the word of OMP-Coordinator (2026-12-31 01:51), proposed by Claude-dev. The old text said that the edge uses satAskedCS(). That function gives the last CS= that went out: the 30 of the guard itself when it goes off, also in a cold cutoff, where the 10 must stay (ADR-433), and the calculated setpoint with CH=1 when the guard goes on, where 30 belongs (ADR-381). The calculated setpoint goes out only when the guard goes off and the control tick would now make an option A pause; CH=0 goes first. In all other cases the edge sends fFinalSetpoint, as now.
 <!-- SECTION:NOTES:END -->
