@@ -100,7 +100,7 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 12. The loop task switches `SATenabled` off through the normal setting. This is stored, so it is still off after a restart. All rules for a switch-off by the user apply:
     - the hand-back goes out once; `SH=` and `SW=` go back to their old values and a pushed room setpoint is cleared (entry 240);
     - when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait of point 11, it is not sent a second time. `satDisable()` knows the first three today; the wait is added. After a safety trip it is sent once more, as at a switch-off by the user today. That does no harm;
-    - the PIC gets no more `CS=` from SAT, so a fault stop that runs at that moment ends too (open question 3);
+    - the PIC gets no more `CS=` from SAT, so a fault stop that runs at that moment ends too, and the thermostat is in control while the fault lasts (question 3);
     - the frost guard goes on with its rules for SAT switched off (ADR-379).
 13. **No other command goes out.** Commands that SAT refused earlier (ADR-380) were not kept and are not sent now. After the switch-off the gateway accepts commands from outside again, as always with SAT off. A `CS=` then has the expiry of the PIC or of OT-Direct. One message changes its meaning then, as always with SAT off (ADR-248): a target on `set/<node>/sat/climate_target` goes to the thermostat as `TT=`. The gateway cannot see whether a person or the controller sent it, so for a live message this does not change. A retained message comes back after each reconnect, also when the controller is dead. While the setting is not 0 and SAT is off, a retained message on that topic is therefore refused and logged. The manual tells controllers to use `set/<node>/sat/target`, which only SAT reads.
 14. **`SATmqttfallback` may not switch SAT on again** after this stop, also not after a restart. Otherwise a dead broker would first stop SAT and then start it. This block ends when somebody switches SAT on.
@@ -123,9 +123,9 @@ SAT gets an optional confirmation timeout, off by default. When it is on and no 
 - Compare `millis()` values by subtraction, so that the wrap after 49.7 days does no harm.
 - Check a stop against the last confirmation at the moment of the decision. A confirmation that arrived before it wins, one that arrives after it does not bring SAT back.
 - Give the wait after a restart its own flag. It counts as a hand-back for the frost guard (the owner check at `SATcontrol.ino:3441`) and for `satDisable()` (the check for an earlier hand-back). Without it a house without heat has no frost guard for up to 240 minutes.
-- Let a boiler fault end the wait's hand-back and send the fault stop (ADR-344), and hand back again after the fault while there is no confirmation.
+- Let a boiler fault end the wait's hand-back and send the fault stop (ADR-344), and hand back again after the fault while there is no confirmation. The fault clears the mark that the wait has handed back, as it does for the other hand-backs (`SATcontrol.ino:5259-5261`). If the mark stays, a stop during the fault sends no `CS=0`, `CH=1` and `MM=T`, and the boiler keeps `CS=10` and `CH=0` with SAT off.
 - Hold back the `TC=` of the start until the first confirmation.
-- Keep reading the flow temperature during the wait, as during the hand-back for a missing flow temperature. On a PIC board SAT asks for it itself with `PM=25` when the thermostat does not; that is a read, not a heating command. Without it the flow temperature counts as missing after 360 seconds, and SAT cannot start when the confirmation comes. A call of `satPm25PollStep()` in the wait is not enough: its own check (`SATcontrol.ino:2267`, and `:2246` for OT-Direct) must know the flag of the wait too.
+- Keep reading the flow temperature during the wait, as during the hand-back for a missing flow temperature. On a PIC board SAT asks for it itself with `PM=25` when the thermostat does not; that is a read, not a heating command. Without it the flow temperature counts as missing after 360 seconds, and SAT cannot start when the confirmation comes. A call of `satPm25PollStep()` in the wait is not enough: its own check (`SATcontrol.ino:2267`, and `:2246` for OT-Direct) must know the flag of the wait too. This is a technical choice of ours; it was not put to Sergeant D.
 - Keep every path as it is today while the setting is 0, the handling of a retained `enabled` included.
 - In a SAT simulation: the same period and the same stop, and no command on the bus.
 
@@ -152,7 +152,8 @@ On a computer, on the real code:
 - a target, a repeated `enabled`, a room temperature and a retained confirmation do not start the period again;
 - a retained `enabled` after a stop does not switch SAT on; a live one does;
 - after a stop a target on `sat/target` sends nothing to the bus;
-- a stop during a hand-back, the wait included, sends no second hand-back; a stop during a boiler fault equals a switch-off then;
+- a stop during a hand-back, the wait included, sends no second hand-back; a stop during a boiler fault equals a switch-off then: `CS=0`, `CH=1` and `MM=T` once, and no `CS=10` after it;
+- a boiler fault during the wait, and the period ends during that fault: the same three commands go out. With the mark of the wait still set this test fails;
 - frost during the wait: room at 5 °C, no thermostat that asks for heat: `CS=30` goes out. Without the new flag this test fails;
 - a boiler fault during the wait: `CS=10` and `CH=0`; after the fault one hand-back, and the period did not start again;
 - `SATpushsetpoint` on: no `TC=` during the wait, one after the first confirmation;
@@ -201,12 +202,9 @@ In the field: the reporter of GH #757, or another tester with a wired thermostat
 
 ## Open Questions
 
-- [x] 1. Robert: do we take this up, and for which release? Answer: yes, after the open work of 2.0.3, in the feature window (2.1.x). Robert chose option A of this question on 2026-12-31 (direct message of 07:08 UTC, "A"; matched to this question by the coordinator). This is a yes to the plan, not the acceptance of this ADR. Nothing is built before question 3 is fully answered.
+- [x] 1. Robert: do we take this up, and for which release? Answer: yes, after the open work of 2.0.3, in the feature window (2.1.x). Robert chose option A of this question on 2026-12-31 (direct message of 07:08 UTC, "A"; matched to this question by the coordinator). This is a yes to the plan, not the acceptance of this ADR.
 - [x] 2. Sergeant D: what does SAT do after a restart of the gateway, with the setting on? Answer of 2026-12-31: option A, SAT hands back to the thermostat and waits for the first confirmation (point 11; entry 724 of the SAT register). The rejected option B was to go on as today, with one full period from the restart. For users of this setting this changes entry 129: with a valid stored state SAT now goes on after a restart without a hand-back. The frost guard, the fault stop and the reading of the flow temperature during the wait were not part of the question. They follow the rules that exist for the other hand-backs.
-- [ ] 3. Sergeant D: is a stop by this rule equal to a switch-off by the user, also in a boiler fault (points 10 and 12)? Answered in part on 2026-12-31 (entry 724): yes, the same as a switch-off by the user, and only an explicit switch-on brings SAT back. Still open is what the boiler gets while the fault lasts. The question as it was sent said both that the stop is the same as a switch-off by the user and that the fault stop (`CS=10`, `CH=0`) goes on. The firmware does not do both: at a switch-off by the user during a fault, `satDisable()` sends `CS=0`, `CH=1` and `MM=T`, and the control loop returns before the fault stop (`SATcontrol.ino:9475`).
-    - A: exactly as a switch-off by the user. The fault stop ends and the thermostat is in control, also during the fault. Point 12 is written this way.
-    - B: SAT keeps the fault stop until the fault is gone, and hands back and switches off then. This is a new rule, and points 10 and 12 change.
-    - Advice: A, because it is one rule for every switch-off.
+- [x] 3. Sergeant D: is a stop by this rule equal to a switch-off by the user, also in a boiler fault (points 10 and 12)? Answer of 2026-12-31: option A, exactly the same. SAT sends `CS=0`, `CH=1` and `MM=T` once, the fault stop ends, and the thermostat is in control, also while the fault lasts. Only an explicit switch-on brings SAT back. The rejected option B was to keep the fault stop until the fault is gone and to hand back then. The first version of this question (entry 724) said by mistake that the fault stop goes on after the stop. This answer is to the corrected question and replaces that part (entry 725).
 
 ## Related Decisions
 
