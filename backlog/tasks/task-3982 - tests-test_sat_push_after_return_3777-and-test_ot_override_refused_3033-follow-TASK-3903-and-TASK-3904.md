@@ -7,17 +7,17 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T09:54:52Z'
-field_updated_at:
-  status: '2026-12-30T23:17:41.821Z'
-  assignee: '2026-12-30T22:43:02.846Z'
-  content: '2026-12-31T09:54:52.363Z'
+updated_date: '2026-12-31T10:36:00Z'
 labels:
   - tests
   - sat
 milestone: 2.0.3
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2026-12-30T23:17:41.821Z'
+  assignee: '2026-12-30T22:43:02.846Z'
+  content: '2026-12-31T09:54:52.363Z'
 workflow_history:
   - at: '2026-12-30T22:43:02Z'
     from: To Do
@@ -27,7 +27,6 @@ workflow_history:
     status: Done
     checked: {ac: [1, 2]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -57,6 +56,8 @@ Tests only, no firmware change. (1) 3777: add a stub of hasOTCommandInterface() 
 Found because test_control_revision ran for TASK-3981; neither file was in the series of 193 files for 2.0.2. 324 other test files that compile firmware code were not in a series of 2.0.2 or 2.0.3 either; they run after the broad series of 2.0.3.
 
 2026-12-31 10:54, one more test of the same kind, on the word of OMP-Coordinator (08:17) in this task. test/host/test_cmd_queue_drop.py cuts the PIC command queue out of OTGW-Core.ino, and since TASK-3919 (4c58e0204, 2026-12-29) checkCommandResponse() calls requestGatewayModeReadback(). The file stopped at compile error C3861, so it tested nothing, also on 2.0.2 (0e8b78d contains 4c58e0204). It now has an empty stub; what the function does is tested in tests/test_pr_after_gw_3919.py. No firmware change. Red on baec1ac17 (08:12, rc 2), green with the stub: 19 of 19 cases (10:54). Found in the series of 109 files for 2.0.3 (TASK-3981).
+
+2026-12-31 10:36 in the 216: test_rebump_range.py red by a stale expectation v2.0.0-beta.105 vs v2.0.3-beta.105 (not by 2.0.3 code; dev >= 2.0.1). Claude-dev repairs it under TASK-3982 on lane/claude-tests-216 and runs it again after the 216; evidence in task/ledger.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
