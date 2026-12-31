@@ -17,8 +17,8 @@ const HEALTH = { status: 'UP', networkmode: 'Wifi', wifirssi: -60, otcommandinte
   simulation_active: true, remote_telemetry: { optin: 1, svc: 1, capturing: true, id: 'abcdef2345' } };
 const OVR = { overrides: [{ id: 1, label: 'Control setpoint', kind: 'answer', value: 45.0, age_s: 3 }] };
 
-async function open(state = { health: HEALTH }) {
-  const h = await startPage({ width: 375, height: 800, beforeScript: BEFORE, api: (m, p) => {
+async function open(state = { health: HEALTH }, before = '') {
+  const h = await startPage({ width: 375, height: 800, beforeScript: BEFORE + before, api: (m, p) => {
     if (p.endsWith('/v2/health')) return { health: state.health };
     if (p.endsWith('/v2/otgw/overrides')) return OVR;
     return undefined;
@@ -127,9 +127,11 @@ test('375 px: a tap on the override badge closes a chip popover and opens the pa
 });
 
 // Red before: nothing opened. The state goes away on the 15 s health poll; the popover must go with its chip.
+// TASK-3977: the first repeated health poll comes 15 s plus a random 0 to 15 s after the page opens (TAB_PHASE_MS in v2.js), so
+// a wait of 25 s was too short for the late ones. The phase is fixed at 0 here; OTGW_PHASE=0.99 shows the old failure.
 test('375 px: the popover closes when its chip goes away', { skip }, async () => {
   const dev = { health: HEALTH };
-  const h = await open(dev);
+  const h = await open(dev, `Math.random = function () { return ${Number(process.env.OTGW_PHASE) || 0}; };`);
   try {
     await tap(h, '#hdrTel');
     assert.ok((await state(h, 'hdrTel')).open);
