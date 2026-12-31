@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-31T09:54:00Z'
-updated_date: '2026-12-31T09:55:00Z'
+updated_date: '2026-12-31T10:12:00Z'
 labels:
   - webui
   - ux
@@ -27,3 +27,9 @@ Follow-up ideas from the TASK-3999 UX review (2026-12-31, OMP-Coordinator), not 
 <!-- AC:BEGIN -->
 - [ ] #1 Both points assessed and fixed or consciously accepted with Robert.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 10:12 Claude-webui: also role=status for screen readers on the update bar; and the bar appears ~30 s after load and shifts the page down. TASK-3999 test on e2f853639 not run yet (only same lines and node --check); diyless-power-cut-3709 22/22 green.
+<!-- SECTION:NOTES:END -->
