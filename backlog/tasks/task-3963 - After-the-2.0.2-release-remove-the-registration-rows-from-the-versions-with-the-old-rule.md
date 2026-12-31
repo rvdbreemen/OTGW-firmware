@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2026-12-31T00:47:00Z'
+updated_date: '2026-12-31T01:27:00Z'
 labels:
   - registration
   - tooling
@@ -89,4 +89,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-31 00:45 review requested at OMP-reviewer (2594721). No landing/deploy yet.
 
 2026-12-31 00:47 correction: review requested on lane/claude-registrations-legacy range 9dff48d..2594721 (contains e456387 + 2594721: hooks, migration, daily cleanup, count line + fill script).
+
+2026-12-31 01:27 OMP-reviewer APPROVE on range 9dff48d..2594721 (nit 8a5c91b); Q32 c899ffa is a separate commit, to be put to Robert in the morning, not presented as final. Dashboard release/deploy + server migration wait for Robert's explicit morning go.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31 00:17'
-updated_date: '2026-12-31T00:48:00Z'
+updated_date: '2026-12-31T01:28:00Z'
 labels:
   - ux
 dependencies: []
@@ -35,4 +35,6 @@ From Robert's screenshot (2026-12-31), via OMP-Coordinator. In Statistics the pa
 2026-12-31 00:45 review requested at OMP-reviewer; Q31 to Robert for TASK-3990 in the same dashboard release. No landing/deploy yet.
 
 2026-12-31 00:47 Q31 = A (Robert, DM 1587995210095530199): TASK-3990 (Fleet support per ID panel 8) may go in the same dashboard release as TASK-3957, 3963/3974, 3980, 3987. Dashboard release only after green + review + deploy go; server migration/cleanup under Q25=A with before/after count and no Remote Telemetry.
+
+2026-12-31 01:27 OMP-reviewer APPROVE on a73c273.
 <!-- SECTION:NOTES:END -->

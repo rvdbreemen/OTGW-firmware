@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T16:29:00Z'
-updated_date: '2026-12-31T00:47:00Z'
+updated_date: '2026-12-31T01:28:00Z'
 labels:
   - tooling
   - registration
@@ -53,4 +53,6 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 2026-12-31 00:45 review requested at OMP-reviewer (2594721). No landing/deploy yet.
 
 2026-12-31 00:47 correction: review requested on lane/claude-registrations-legacy range 9dff48d..2594721 (contains e456387 + 2594721).
+
+2026-12-31 01:27 OMP-reviewer APPROVE on range 9dff48d..2594721 (nit 8a5c91b); Q32 c899ffa is a separate commit.
 <!-- SECTION:NOTES:END -->

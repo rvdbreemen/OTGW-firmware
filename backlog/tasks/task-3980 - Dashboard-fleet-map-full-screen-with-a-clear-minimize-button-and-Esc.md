@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T19:29:00Z'
-updated_date: '2026-12-31T00:48:00Z'
+updated_date: '2026-12-31T01:28:00Z'
 labels:
   - dashboard
   - webui
@@ -52,4 +52,6 @@ Robert's request 2026-12-30 (screenshot fleet map): the map view in the dashboar
 2026-12-31 00:45 review requested at OMP-reviewer (e456387, after a repeat). No landing/deploy yet.
 
 2026-12-31 00:47 correction: e456387 belongs to TASK-3963/3974, not 3980. TASK-3980 has NO SHA yet; it follows after the running repeat + mutant proof.
+
+2026-12-31 01:27 OMP-reviewer APPROVE on fb03146 (minor fix -> new SHA; wait for the new SHA).
 <!-- SECTION:NOTES:END -->
