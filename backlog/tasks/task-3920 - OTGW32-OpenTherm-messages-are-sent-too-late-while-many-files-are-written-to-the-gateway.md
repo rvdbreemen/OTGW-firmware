@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-31T21:33:11Z'
+updated_date: '2026-12-31T22:05:57Z'
 field_updated_at:
-  content: '2026-12-31T20:54:40.722Z'
   status: '2026-12-31T21:33:11.483Z'
+  content: '2026-12-31T22:05:57.866Z'
 labels:
   - ot-direct
   - bug
@@ -58,4 +58,10 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 Correction by otgw-architect to the note of 2026-12-31 20:52 UTC: the work that is probably not in the first 2.1.0 beta is the task of its own for the OpenTherm engine (ADR-354, TASK-3619), not this task. This task comes first. That is what question Q45 said (Discord message 1588278089530482720).
 
 What AC1 has to show for Q45: the longest loop gap and the longest OpenTherm gap in the same run, which shows whether the loop is held up. If it is, also the call that holds it, and whether that call waits for the file system lock or for the flash chip. After that the upload test is repeated with a boiler simulator and a thermostat simulator: longest gap, number of gaps over 1.15 s, relay time.
+
+Claude-dev-2, 2026-12-31: findings from logs that already existed (four builds, beta.1039 to beta.1044, each 10 minutes of uploads and one settings save per 30 s, no boiler). Uploads, loop stalls and OpenTherm messages are on one clock there. The main loop is held up: 87 to 92 % of the stall time lies inside an upload, while uploads fill 48 to 51 % of the time. Late messages per run 106 to 149, longest gap 2.12 to 2.39 s; 65 to 111 of them have a logged loop stall above 200 ms, 33 to 41 have none.
+
+The settings save is one named call that is long enough by itself: writeSettings() on the loop takes 241 ms without an upload (median of 51, 107 to 616 ms) and 794 ms during one (median of 50, 166 to 1334 ms). All 48 stalls of 500 ms or more in the timers step contain such a save. The uploads themselves give 128 to 195 stalls per run in many unrelated steps, median about 250 ms, so there it is not one slow call of the loop. In the runs without saves the late messages are there too (83 to 102 per run).
+
+Not known yet, so AC1 is open: whether an upload holds the loop by its higher task priority, by the lock of the file system, or because every flash erase and write stops both cores. In the last case a task of its own (ADR-354) cannot always be in time. The measurement plan with the decision rule, written before the measurement: OTGW-field-data/_comms/task-3920-measurement-plan-20261231.md, reviewed by OMP-dev and Claude-dev2. Evidence: OTGW-field-data/_evidence/task-3920/. The relay time needs a boiler and a thermostat; the bench has neither, and that question is with Robert (Q51).
 <!-- SECTION:NOTES:END -->
