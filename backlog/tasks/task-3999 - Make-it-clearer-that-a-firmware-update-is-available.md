@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-31T08:40:00Z'
-updated_date: '2026-12-31T10:45:00Z'
+updated_date: '2026-12-31T11:15:00Z'
 labels:
   - ux
 milestone: m-5
@@ -45,4 +45,6 @@ Evidence (OTGW-field-data/_evidence/task-3999): update-notice-clear-3999 3 of 3 
 Full run of diyless-power-cut-3709 on the new page: 22 passed, 0 failed. The first run was cut off by a time limit of 240 s of my own. Design review by Claude-ux-designer: agreed for 2.0.3. For later: the bar comes about 30 s after loading and moves the page down; who has not answered the question 'Check for new versions?' only sees the small chip.
 
 2026-12-31 10:44 landed 23119548f on dev (merge aa3a5c590); review APPROVE, UX design agreed, diyless-power-cut-3709 22/22; new tests 3/3 + update tests green on bcaa0a5e7; public notes text in 2.0.3 draft.
+
+2026-12-31 11:15 OMP-reviewer: APPROVE for the definitive TASK-3999 commit 23119548f (TASK-3999 hunks identical to approved bcaa0a5e7; test equal; 3 nits: role=status, header growth, numbering on landing).
 <!-- SECTION:NOTES:END -->
