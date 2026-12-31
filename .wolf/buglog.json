@@ -5241,5 +5241,42 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-31T10:54:49"
+  },
+  {
+    "id": "bug-8731",
+    "timestamp": "2026-12-31T22:25:00",
+    "error_message": "build.bat stops before compiling: 'import esptool' takes longer than 5 s, uv reinstall times out after 60 s, three times",
+    "file": "(laptop load, pioarduino penv_setup.py install_esptool)",
+    "root_cause": "penv_setup.py gives 'import esptool' 5 s. On a laptop at 100 % CPU an empty python already needs 4 to 5 s, so the check fails and the package is reinstalled by force.",
+    "fix": "Waited until three 'import esptool' runs in a row were fast and started the build in a quiet window. No change in the repository.",
+    "tags": [
+      "build",
+      "esptool",
+      "penv",
+      "load"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T22:25:00"
+  },
+  {
+    "id": "bug-8732",
+    "timestamp": "2027-01-01T00:48:44",
+    "error_message": "tests/test_web_file_scheduling.py on production commit 57321a2a5: error C2084: function 'bool webForcedCut(size_t)' already has a body",
+    "file": "tests/fixtures/web_file_scheduling.cpp",
+    "root_cause": "A stable commit has no _VERSION_PRERELEASE. webServerCompat.h then defines webForcedCut() itself (inline, returns false), while the fixture always defined it too (ffa2d21c6, TASK-3710, 2026-12-23). On dev the header only declares it, so the test was green there. The firmware is not affected.",
+    "fix": "The fixture defines webForcedCut() only when _VERSION_PRERELEASE is defined, as the header does. Red on 57321a2a5 before, 0 failures after; dev green before and after; all six mutants still killed on the stable source.",
+    "tags": [
+      "host-test",
+      "fixture",
+      "stable-build",
+      "_VERSION_PRERELEASE",
+      "TASK-3710"
+    ],
+    "related_bugs": [
+      "bug-8730"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T00:48:44"
   }
 ]
