@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T16:29:00Z'
-updated_date: '2026-12-31T01:37:00Z'
+updated_date: '2026-12-31T05:42:00Z'
 labels:
   - tooling
   - registration
@@ -59,4 +59,6 @@ One-time backfill related to TASK-3963 (Robert 2026-12-30 16:29): for every pre-
 2026-12-31: the one-time fill is scripts/registrations_backfill_expires.py (look, fill, undo; refuses other numbers than the ones given), header note on undo in 8a5c91b, APPROVED by OMP-reviewer; no mutants on this script. Not run on the server. Count of 30 December: 59 older rows of 25 gateways; it is counted again right before the fill (Q25). Release 0.15.0 prepared locally: release commit d0e9609 (merge of all approved lanes), deploy sheet and scripts 7b8eea2, lane/claude-release-next. NOT live. Open: full suite on d0e9609, deploy tests, Robert's morning go.
 
 2026-12-31 01:36 OMP-reviewer verdict dashboard-release 0.15.0 (d0e9609 + 7b8eea2 + e49b155): APPROVE on the merge, deploy docs and scripts. Nit in deploy0150.sh: masking sed -E 's/[0-9A-Fa-f]{8,}/<id>/g' does not mask gateway ids (10 chars a-z2-7); mask [a-z0-9]{10} too or print the count only; grep 'error' matches innocent text (false-positive CHECK NOT CLEAN) - not a blocker, to be taken in the same edit. test_step1.py needs OTGW_PB_BIN/MemAvailable and could not finish at the reviewer -> run in the test slot with the PocketBase binary; test_deploy0150.py OK. Full suite on the merge + test_step1 in the test slot. No deploy/migration/fill without Robert's morning go (Q32 + go).
+
+2026-12-31 05:42 Q32 = A (Robert his own answer, DM 1588069364924686421, 06:40 local, reply to 1587996237582438400): the line 'X more registered before 2.0.2 and are not counted' on the registered-gateways tile may go into the dashboard release. Rule commit c899ffa stays; review was APPROVE.
 <!-- SECTION:NOTES:END -->
