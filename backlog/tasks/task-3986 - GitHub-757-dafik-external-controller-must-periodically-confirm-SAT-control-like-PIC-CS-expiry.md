@@ -3,13 +3,22 @@ id: TASK-3986
 title: >-
   GitHub #757 (dafik): external controller must periodically confirm SAT control
   (like PIC CS-expiry)
-status: To Do
-assignee: []
-created_date: '2026-12-30 21:59'
-updated_date: '2026-12-31T06:45:00Z'
+status: In Progress
+assignee:
+  - '@claude-architect'
+created_date: '2026-12-30T21:59:00Z'
+updated_date: '2026-12-31T06:48:38Z'
+field_updated_at:
+  status: '2026-12-31T06:48:38.343Z'
+  assignee: '2026-12-31T06:48:38.343Z'
+  content: '2026-12-31T06:48:38.343Z'
 labels:
   - sat
 dependencies: []
+workflow_history:
+  - at: '2026-12-31T06:48:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -27,4 +36,10 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 06:45 correction of the line reference (Claude-docs handoff): 'MQTT:9126-9159' is SATcontrol.ino:9126-9159 on tag v2.0.1 (MQTTstuff.ino has 4875 lines). On dev satMqttFallbackStep() is at src/OTGW-firmware/SATcontrol.ino:9155-9185 and the PIC repeat at :785-801.
+
+2026-12-31, Claude-architect: design phase started on the assignment of OMP-Coordinator (06:35Z). Result: ADR-439 (Proposed) on lane/claude-3986. No code. AC #1 is open.
+
+What ADR-439 proposes: setting SATconfirmtimeout in minutes, 0 = off = default; confirmation only through POST /api/v2/sat/confirm or MQTT set/<node>/sat/confirm; a retained message does not count; without a fresh confirmation SAT is switched off like by the user, with a stored reason, and only a new switch-on brings it back.
+
+Open before building: Robert (take it up, which release), Sergeant D (behaviour after a gateway restart; is the stop equal to a switch-off by the user, also in a boiler fault). Evidence for the ADR: strict lint of ADR-439 0 FAIL, adr-index --check rc 0, governance lint 0 fail 0 warn over 409 ADRs, 21 governance tests OK. Nothing built or run on a gateway.
 <!-- SECTION:NOTES:END -->

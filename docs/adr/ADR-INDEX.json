@@ -20294,6 +20294,80 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-439",
+      "title": "SAT stops when an outside controller no longer confirms it, if the user asks for that",
+      "path": "ADR-439-sat-stops-when-an-outside-controller-no-longer-confirms-it-if-the-user-asks-for-that.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-31",
+      "decision_summary": "SAT gets an optional confirmation timeout, off by default.",
+      "topics": [
+        "external controller",
+        "fail-safe",
+        "mqtt",
+        "rest api",
+        "sat"
+      ],
+      "aliases": [
+        "GH #757",
+        "SAT confirmation timeout",
+        "TASK-3986"
+      ],
+      "components": [
+        "SAT outside confirmation"
+      ],
+      "symbols": [
+        "satDisable",
+        "satHandleEnabled",
+        "satMqttFallbackStep",
+        "satRestartStep"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge the period in one place, on the loop task. The REST and MQTT handlers only note that a confirmation arrived, because they run on other tasks.",
+          "Stop through updateSetting(\"SATenabled\", ...), so that there is one way to switch SAT off.",
+          "Compare millis() values by subtraction, so that the wrap after 49.7 days does no harm.",
+          "Check a stop against the last confirmation at the moment of the decision. A confirmation that arrived before it wins, one that arrives after it does not bring SAT back.",
+          "Treat the wait after a restart as a hand-back like the others: the frost guard may act during it (ADR-334, ADR-379), and a stop after it does not send the hand-back again.",
+          "Keep every path as it is today while the setting is 0, the handling of a retained enabled included.",
+          "In a SAT simulation: the same period and the same stop, and no command on the bus."
+        ],
+        "must_not": [
+          "Count anything but the confirmation message as a confirmation.",
+          "Resume SAT by itself after this stop.",
+          "Use the safety trip for this stop: a restart forgets it.",
+          "Send CS=, CH= or MM= for this rule in another way than the normal hand-back."
+        ],
+        "exceptions": [
+          "During a flash the control loop stands still, so no stop is decided. The gateway restarts after it and point 11 applies.",
+          "A boiler fault does not delay the stop. It works like a switch-off by the user during a fault. This differs from the hand-backs of ADR-333 and ADR-344, where SAT stays on."
+        ],
+        "verification": [
+          "setting 0: the commands and topics are the same as before, with and without confirmations;",
+          "a confirmation just before the end keeps SAT on; none gives one hand-back, SATenabled off and the reason;",
+          "a target, a repeated enabled, a room temperature and a retained confirmation do not start the period again;",
+          "a retained enabled after a stop does not switch SAT on; a live one does;",
+          "after a stop a target on sat/target sends nothing to the bus;",
+          "a stop during a hand-back sends no second hand-back; a stop during a boiler fault equals a switch-off then;",
+          "SATmqttfallback on and the broker gone: SAT stops and stays off, also after a restart;",
+          "a restart without a confirmation: one hand-back, then the stop after one period;",
+          "the wrap of millis() and a jump of the clock. On a gateway, one of each board: the frame log shows the hand-back once, and after it the thermostat's own values reach the boiler. REST with a password: 401 without it. In the field: the rep..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33884,6 +33958,66 @@
     {
       "source": "ADR-438",
       "target": "ADR-118",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-056",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-111",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-439",
+      "target": "ADR-380",
       "type": "related",
       "resolved": true
     }
