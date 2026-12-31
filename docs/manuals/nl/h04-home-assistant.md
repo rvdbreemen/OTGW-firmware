@@ -343,6 +343,8 @@ Als de gateway zelf een waarde op de bus zet (hij antwoordt de thermostaat zelf,
 - Naam `<label> Override`, op het Gateway-device, state topic `<pub>/<label>/override`. Eenheid °C met device class temperature; voor MsgID 14 is de eenheid % (de maximale relatieve modulatie die de gateway na `MM=` toepast).
 - Hij wordt aangekondigd zoals de andere OpenTherm-sensoren, zodra zijn MsgID op de bus is gezien.
 - Het topic is retained en wordt elke 60 s opnieuw gepubliceerd zolang de override actief is. Komt er 10 minuten geen override-frame, dan geldt de override als beëindigd: de firmware stuurt een leeg retained bericht, dat het topic van de broker verwijdert, zodat de oude waarde na een herstart van Home Assistant niet terugkomt.
+- Vanaf firmware 2.0.3 eindigt `TrOverride` (`TT=`, `TC=`) meestal eerder: beëindigt u de override en antwoordt de gateway MsgID 9 met 0, dan verdwijnt het topic binnen ongeveer een minuut. Beantwoordt de ketel MsgID 9 zelf, dan duurt het nog steeds tot 10 minuten.
+- Vanaf firmware 2.0.3 tonen de sensoren altijd de waarde die de gateway invoegt. Daarvoor konden `TdhwSet` (`SW=`) en `MaxTSet` (`SH=`) de waarde tonen waar de thermostaat om vroeg. `TrOverride`, en de waarde op de number-entiteit van de buitentemperatuur (`OT=`), verschijnen nu ook als de ketel dat bericht zelf niet beantwoordt.
 - Na een herstart is de override-opslag leeg. Na de volgende MQTT-verbinding verwijdert de firmware daarom elk `<label>/override`-topic dat niet opnieuw actief is (TASK-1991).
 
 #### Button-entiteit (PIC reset)
