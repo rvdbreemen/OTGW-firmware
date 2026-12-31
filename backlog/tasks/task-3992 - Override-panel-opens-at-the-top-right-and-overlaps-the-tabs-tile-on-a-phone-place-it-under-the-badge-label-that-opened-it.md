@@ -8,7 +8,7 @@ assignee:
   - '@claude-webui'
   - '@claude-ux-designer'
 created_date: '2026-12-31T06:11:00Z'
-updated_date: '2026-12-31T19:25:00Z'
+updated_date: '2026-12-31T19:37:00Z'
 labels:
   - ux
 milestone: 2.0.4
@@ -45,4 +45,6 @@ Design by Claude-ux-designer (2026-12-31): OTGW-field-data/_comms/ux/task3992-pa
 2026-12-31 19:20 landing notes: commit 7e6573633 (beta.3) in stack 6a531d989; AC3 before/after images in the task note, send images to Claude-ux-designer; ACs still open on dev until block 1 green.
 
 2026-12-31 19:24 UX review (Claude-ux-designer2): design agreed, 10 images OK, test 13/13; AC3 open (red run on old page + before image 375 px). Not blocking.
+
+2026-12-31 19:36 UX approval: design accepted; red run 13/13; AC3 only misses the before image 375 px.
 <!-- SECTION:NOTES:END -->
