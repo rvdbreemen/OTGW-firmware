@@ -15285,13 +15285,15 @@
         "must_not": [
           "Run the engine on a PIC board (the combo build with a PIC keeps its path unchanged).",
           "Raise the task above the priority that the WiFi supervisor and the async TCP task need to answer (ADR-300, ADR-330): the priority value is an open parameter to be read from the build, not guessed.",
-          "Claim a latency gain without the measured histogram of TASK-3522 before and after."
+          "Claim a gain without the longest gap, the stalls and the longest relay time of TASK-3522 before and after, on the same bench set-up.",
+          "Compare a run without a boiler with a run with a boiler that answers: the gap at rest differs."
         ],
         "exceptions": [
           "None."
         ],
         "verification": [
-          "TASK-3522 counters: relay latency (thermostat stop bit to boiler start bit) p99 below 7 ms under the b642 poller load; falsified if p99 stays above 7 ms in a loaded run.",
+          "The gap: 10 minutes of uploads one after another, with a boiler simulator that answers, give no gap above 1.15 s; the old build gives them. Falsified if a gap above 1.15 s remains.",
+          "The relay time (thermostat stop bit to boiler start bit), with a thermostat simulator and a boiler simulator: the longest time stays below 7 ms under the same load. A percentile needs a change in the counter first. Falsified if the longe...",
           "A forced loop stall of 10 s (a prerelease debug command that blocks loop()): the longest gap between master frames stays at or below 1150 ms; red on the old build.",
           "Host test of the notification and command-ring logic (pure functions), red on a lost wake-up, green on the fix.",
           "Stack and heap: stack high-water mark and free internal RAM before and after, in the build ledger."
@@ -31358,6 +31360,12 @@
     },
     {
       "source": "ADR-354",
+      "target": "ADR-242",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
       "target": "ADR-300",
       "type": "related",
       "resolved": true
@@ -31377,6 +31385,12 @@
     {
       "source": "ADR-354",
       "target": "ADR-356",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
