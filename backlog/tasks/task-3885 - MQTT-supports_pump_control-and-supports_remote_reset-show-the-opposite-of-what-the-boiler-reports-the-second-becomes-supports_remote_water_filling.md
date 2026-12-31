@@ -3,14 +3,11 @@ id: TASK-3885
 title: >-
   MQTT: supports_pump_control and supports_remote_reset show the opposite of
   what the boiler reports; the second becomes supports_remote_water_filling
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:29:50Z'
-updated_date: '2026-12-30T23:58:48Z'
-field_updated_at:
-  status: '2026-12-26T16:32:19.298Z'
-  content: '2026-12-30T23:58:48.721Z'
+updated_date: '2026-12-31T00:02:00Z'
 labels:
   - firmware
   - bug
@@ -23,6 +20,9 @@ references:
   - OTGW-field-data/_comms/audit_opentherm_2026-12-25.md
 priority: high
 ordinal: 3841000
+field_updated_at:
+  status: '2026-12-26T16:32:19.298Z'
+  content: '2026-12-30T23:58:48.721Z'
 workflow_history:
   - at: '2026-12-26T10:29:56Z'
     status: To Do
@@ -38,7 +38,6 @@ workflow_history:
   - at: '2026-12-26T17:09:46Z'
     checked: {ac: [9]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

@@ -1,14 +1,11 @@
 ---
 id: TASK-3812
 title: A web request hangs when the client uses the same port again within 2 minutes
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-30T23:58:35Z'
-field_updated_at:
-  status: '2026-12-25T10:35:34.363Z'
-  content: '2026-12-30T23:58:35.104Z'
+updated_date: '2026-12-31T00:01:00Z'
 labels:
   - network
   - rest-api
@@ -21,6 +18,9 @@ references:
   - ADR-394
 priority: high
 ordinal: 3768000
+field_updated_at:
+  status: '2026-12-25T10:35:34.363Z'
+  content: '2026-12-30T23:58:35.104Z'
 workflow_history:
   - at: '2026-12-24T08:18:39Z'
     status: To Do
@@ -33,7 +33,6 @@ workflow_history:
     from: In Progress
     status: In Review
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->

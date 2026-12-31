@@ -1,14 +1,11 @@
 ---
 id: TASK-3788
 title: Stream the otmonitor answer entry by entry instead of building it in memory
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T23:50:27Z'
-updated_date: '2026-12-30T23:58:20Z'
-field_updated_at:
-  status: '2026-12-25T13:29:21.759Z'
-  content: '2026-12-30T23:58:20.103Z'
+updated_date: '2026-12-31T00:01:00Z'
 labels:
   - firmware
   - web-ui
@@ -18,6 +15,9 @@ dependencies:
   - TASK-3710
 priority: high
 ordinal: 3744000
+field_updated_at:
+  status: '2026-12-25T13:29:21.759Z'
+  content: '2026-12-30T23:58:20.103Z'
 workflow_history:
   - at: '2026-12-23T23:50:33Z'
     status: To Do
@@ -31,7 +31,6 @@ workflow_history:
     status: In Review
     checked: {ac: [1, 2, 3, 4, 6]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
