@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = Path(os.environ.get("REBUMP_SCRIPT") or ROOT / "bin" / "rebump-range.sh")
 VERSION_H = "src/OTGW-firmware/version.h"
 HASH = "src/OTGW-firmware/data/version.hash"
+# The fixture copies the real version.h, so the banners it expects carry the real MAJOR.MINOR.PATCH, not a fixed one.
+SEMVER = ".".join(re.search(rf"^#define _VERSION_{k} (\d+)", (ROOT / VERSION_H).read_text(encoding="utf-8"), re.M)[1]
+                  for k in ("MAJOR", "MINOR", "PATCH"))
 A, B, C = "src/OTGW-firmware/a.ino", "src/OTGW-firmware/b.h", "src/OTGW-firmware/c.cpp"
 LIB = "src/libraries/Lib/Lib.h"
 DOCS = "docs/notes.md"
@@ -101,7 +104,7 @@ def body(name, first=10, last=40):
 
 def banner_file(name, n):
     return ("/* \n***************************************************************************  \n"
-            f"**  Program  : {name}\n**  Version  : v2.0.0-beta.{n}\n**\n**  Copyright (c) test\n"
+            f"**  Program  : {name}\n**  Version  : v{SEMVER}-beta.{n}\n**\n**  Copyright (c) test\n"
             "***************************************************************************      \n*/\n\n" + body(name.replace(".", "_")))
 
 
@@ -116,7 +119,9 @@ def init_repo(path):
         Path(path, rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, Path(path, rel))
     real_version_h = (ROOT / VERSION_H).read_text(encoding="utf-8")
-    r.write(VERSION_H, re.sub(r"beta\.\d+", f"beta.{BASE_N}", real_version_h))
+    # A production version.h has the prerelease line commented out: the fixture always starts from a beta.
+    beta_h = re.sub(r"^(//)?#define _VERSION_PRERELEASE .*$", f"#define _VERSION_PRERELEASE beta.{BASE_N}", real_version_h, flags=re.M)
+    r.write(VERSION_H, re.sub(r"beta\.\d+", f"beta.{BASE_N}", beta_h))
     r.write(HASH, "0000000\n")
     for name, f in (("a.ino", A), ("b.h", B), ("c.cpp", C)):
         r.write(f, banner_file(name, BASE_N))
@@ -247,7 +252,7 @@ class RebumpRange(unittest.TestCase):
         # banners in every firmware file equal the tip number
         tip_n = got[-1]
         for f in (A, B, C):
-            self.assertIn(f"Version  : v2.0.0-beta.{tip_n}", r.read(f), f)
+            self.assertIn(f"Version  : v{SEMVER}-beta.{tip_n}", r.read(f), f)
         # real content: every replayed commit has the same changed lines as its original
         for o, n in zip(old, new):
             self.assertEqual(norm_patch(r, o), norm_patch(r, n), f"{o[:9]} -> {n[:9]}")
@@ -257,7 +262,7 @@ class RebumpRange(unittest.TestCase):
             n = r.prerelease_at(c)
             self.assertGreaterEqual(n, prev, c)
             for f in (A, B, C):
-                self.assertIn(f"Version  : v2.0.0-beta.{n}\n", r.git("show", f"{c}:{f}") + "\n", f"{f} at {c[:9]}")
+                self.assertIn(f"Version  : v{SEMVER}-beta.{n}\n", r.git("show", f"{c}:{f}") + "\n", f"{f} at {c[:9]}")
             prev = n
         # the old tip stays reachable through the backup ref
         refs = r.git("for-each-ref", "--format=%(refname) %(objectname)", "refs/rebump/backup")

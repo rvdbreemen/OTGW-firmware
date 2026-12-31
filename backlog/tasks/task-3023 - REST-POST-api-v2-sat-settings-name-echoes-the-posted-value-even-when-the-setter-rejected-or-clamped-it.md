@@ -7,9 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-31T08:09:51Z'
-field_updated_at:
-  content: '2026-12-31T08:09:51.426Z'
+updated_date: '2026-12-31T13:48:00Z'
 labels:
   - rest
   - sat
@@ -17,11 +15,12 @@ milestone: m-4
 dependencies: []
 priority: low
 ordinal: 1137000
+field_updated_at:
+  content: '2026-12-31T08:09:51.426Z'
 workflow_history:
   - at: '2026-12-28T21:30:55Z'
     checked: {ac: [1, 2, 3]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -82,4 +81,10 @@ Web page callers read (AC 6): ten satPost() calls and one fetch() in v2.js. satP
 Open before coding, for the architect: is room_source answered as the stored number (form of GET /api/v2/settings) or as its name (form of sat/status and of the topic)? Proposal: the name, because that is what a client posts; it is one exception in the reader.
 
 2026-12-31 09:10 (Claude-dev-2): Claude-architect agreed with the settings answer as the reader and set the conditions that are now in the plan (one plain function with a filter, no copy of the list in flash, the GET unchanged, value stays text, no silent echo). room_source answers the name. No ADR needed. Checked in the code: the status and the topic give the name (SATcontrol.ino:5905, :6164), the GET the number (restAPI.ino:5070), and the MQTT table has the setting key of every name except bleriskack. Waiting for the coordinator: may the fix start now, or after 2.0.3.
+
+2026-12-31 11:08 Claude-dev-2 fix on lane/claude-3023 @ d7c751825 (fix e7a3ab269; host test 8/8, old 6/8 red; GET /settings equal; 25 existing green; evaluate 0; no build/size -> AC4 open; build slot with two builds after 2.0.3). Not landed before 2.0.3.
+
+2026-12-31 13:12 TASK-3023 @ d7c751825 read and agreed by Claude-architect; land after 2.0.3 and after the two builds for AC4.
+
+2026-12-31 13:47 TASK-3023 lane agreed, lands after 2.0.3 + two builds; merges with lane/claude-3986-code later (restAPI.ino, MQTTstuff.ino conflicts).
 <!-- SECTION:NOTES:END -->

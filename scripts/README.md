@@ -181,7 +181,8 @@ Everything except the two frame files is merged into
 `logs/mqtt-diagnostics/<yyyyMMdd-HHmmss>/`. Secrets (password/token/key values,
 `-P` arguments) are redacted. After a successful merge, the intermediate files
 are removed. At the end the tool also writes ONE upload file next to the run folder, `<run folder>-upload.zip`, and prints
-its path as the last line (`Upload this one file: ...`). It holds the merged transcript, the two frame files, the CSV files
+its path as the last line (`Upload this one file: ...`). In an interactive run it then offers to open the folder with that file
+selected (Linux: the folder only, and only on a desktop); `--no-prompt` skips the question. The upload file holds the merged transcript, the two frame files, the CSV files
 converted from the logs (`csv/sattick.csv` and the other SAT record types from the telnet log, `csv/otframes.csv`), and the
 `device-state-*`, `graph-history-*`, `diag-recording-*` and `coredump-*` files, plus `summary.txt` and `crashlog.log`, so nothing
 has to be exported by hand. Upload that one file; keep `otframes.log` and `otgw_simulation.log` in the run folder for replays.

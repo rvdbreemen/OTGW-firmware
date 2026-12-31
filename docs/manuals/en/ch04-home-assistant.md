@@ -329,6 +329,8 @@ When the gateway injects a value on the bus (it answers the thermostat itself, o
 - Name `<label> Override`, on the Gateway device, state topic `<pub>/<label>/override`. Unit °C with device class temperature; for MsgID 14 the unit is % (the maximum relative modulation the gateway applies after `MM=`).
 - It is announced like the other OpenTherm sensors, once its MsgID has been seen on the bus.
 - The topic is retained and published again every 60 s while the override is active. After 10 minutes without an override frame the override counts as ended: the firmware sends an empty retained message, which removes the topic from the broker, so the old value is not replayed after a restart of HA.
+- From firmware 2.0.3 `TrOverride` (`TT=`, `TC=`) usually ends sooner: when you end the override and the gateway answers MsgID 9 with 0, the topic goes away within about a minute. When the boiler answers MsgID 9 itself, it still takes up to 10 minutes.
+- From firmware 2.0.3 the sensors always show the value that the gateway put in. Before, `TdhwSet` (`SW=`) and `MaxTSet` (`SH=`) could show the value that the thermostat asked for. `TrOverride`, and the value on the number entity of the outside temperature (`OT=`), now also appear when the boiler does not answer that message itself.
 - After a reboot the override store is empty, so after the next MQTT connect the firmware removes every `<label>/override` topic that is not active again (TASK-1991).
 
 #### Button Entity (PIC reset)

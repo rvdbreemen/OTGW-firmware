@@ -74,6 +74,8 @@ GENERIC_WORDS = {"test", "tests", "src", "firmware", "otgw", "main", "index",
 # Changed paths that never influence host tests.
 IGNORED_PREFIXES = ("backlog/", ".wolf/", ".claude/", "docs/", "graphify-out/")
 IGNORED_SUFFIXES = (".md",)
+# TASK-4005: a script on an ignored path (a hook in .claude/, a script in docs/evidence/) is not a document.
+CODE_SUFFIXES = (".py", ".sh", ".js", ".mjs", ".cjs", ".ps1", ".bat", ".cmd")
 
 
 def kill_tree(proc):
@@ -180,7 +182,8 @@ def detail_py(out):
 
 
 def git_lines(*args):
-    r = subprocess.run(["git", *args], cwd=str(ROOT), capture_output=True,
+    # quotepath off: otherwise a name with an accent comes back in quotes and matches no prefix or suffix.
+    r = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=str(ROOT), capture_output=True,
                        text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise SystemExit(f"git {' '.join(args)} failed: {r.stderr.strip()}")
@@ -192,11 +195,22 @@ def words(name):
             if len(w) >= 4 and w not in GENERIC_WORDS and not w.isdigit()}
 
 
+def is_ignored(path):
+    return path.startswith(IGNORED_PREFIXES) or path.endswith(IGNORED_SUFFIXES)
+
+
+def is_doc(path):
+    if path.endswith(IGNORED_SUFFIXES):
+        return True
+    return is_ignored(path) and not path.startswith(".claude/") and not path.endswith(CODE_SUFFIXES)
+
+
 def select_changed(ref, py_tests, mjs_tests):
+    """Return (changed files that count, {test: reasons}, number of files when only docs changed, else 0)."""
     changed = set(git_lines("diff", "--name-only", ref))
     changed |= set(git_lines("ls-files", "--others", "--exclude-standard"))
-    changed = {c for c in changed
-               if not c.startswith(IGNORED_PREFIXES) and not c.endswith(IGNORED_SUFFIXES)}
+    docs_only = len(changed) if all(is_doc(c) for c in changed) else 0
+    changed = {c for c in changed if not is_ignored(c)}
     why = {}
     texts = {}
     for t in list(py_tests) + list(mjs_tests):
@@ -222,7 +236,7 @@ def select_changed(ref, py_tests, mjs_tests):
                     reasons.append(f"name shares '{sorted(shared)[0]}' with {base}")
         if reasons:
             why[t] = reasons
-    return changed, why
+    return changed, why, docs_only
 
 
 def main():
@@ -275,13 +289,17 @@ def main():
         mjs_tests = [t for t in mjs_tests if any(p in t.name for p in a.pattern)]
 
     if a.changed:
-        changed, why = select_changed(a.changed, py_tests, mjs_tests)
+        changed, why, docs_only = select_changed(a.changed, py_tests, mjs_tests)
         print(f"changed files vs {a.changed} (+untracked, docs/backlog ignored): {len(changed)}")
         if why:
             for t, rs in why.items():
                 print(f"  select {t.name}: {'; '.join(rs[:3])}")
             py_tests = [t for t in py_tests if t in why]
             mjs_tests = [t for t in mjs_tests if t in why]
+        elif docs_only:
+            py_tests, mjs_tests = [], []
+            print(f"  only docs changed ({docs_only} files): no tests run. The checks for docs are in "
+                  "docs/guides/pr-checklist.md, \"What to run, and what not to run again\"")
         else:
             print("  nothing maps to a test: running the full suite")
 

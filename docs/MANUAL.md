@@ -187,7 +187,7 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 #### The OpenTherm Gateway OTGW32
 
-The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
+The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (the board is well past version 1.0) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
 
 #### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
 
@@ -583,6 +583,7 @@ When the gateway is injecting values onto the OT bus (active gateway overrides),
 The Monitor page has five sub-tabs:
 
 - **Log**: a live console fed by the WebSocket stream, one OpenTherm frame per line (dense rendering). A toolbar carries Pause, **Clear**, **Download**, a frame filter, and toggle chips for Auto-scroll, Timestamps, **SAT only** (show only SAT narration lines), **Auto-download** (save the log every 15 minutes), and **Stream to file** (append frames straight to a local file in Chrome/Edge). Below the toolbar a command bar sends a raw OTGW command (for example `PS=1`, `TT=20.5`, `GW=1`); the command echoes into the log and the prompt label reflects the live command interface (a `PIC ›` prompt on PIC hardware, `OT ›` on OT-Direct).
+  A mark after the message type tells what kind of value the line holds: `>` is an ordinary value, and `*` (from firmware 2.0.3) is a value that the gateway itself put in the message. After `CS=`, `MM=`, `SW=`, `SH=` or `CH=` the `*` is on the "Request Boiler" line; after `OT=`, `TT=` or `TC=` it is on the "Answer Thermostat" line. After `OT=`, and after `SW=` or `SH=` when the thermostat only reads that value, it can be on both. Not every override gets a `*`: when the gateway cannot tell its own value from another one, the line shows only the name. A script that reads this log must accept both marks.
 - **Statistics**: a per-message-ID table (msgID, description, direction, interval, count, value) with a search box, followed by an **Active gateway overrides** panel and a **Boiler unsupported messages** panel.
 - **OT Support**: a matrix of all 128 OpenTherm message IDs colour-coded by where each ID was seen (thermostat + boiler, thermostat only, boiler only, or never seen). Click a cell to pin a detail panel with the decoded message.
 - **Graph**: a flow / return / setpoint / modulation chart that opens with the history the gateway has kept (the last hour at 30-second resolution on a board without PSRAM, or the last 7 days at 2-minute resolution on a board with PSRAM; it is held in the gateway's RAM, so it starts empty after a reboot) and then continues live at 5 seconds; Dallas sensor lines start at page load. A line is drawn with a break where more than 2.5 minutes of data are missing. While the room temperature is not valid (SAT on: SAT reports it lost; otherwise the thermostat has not reported it for 4.5 minutes) the room line stops and a dotted line in another colour (pink) runs along the bottom of the plot, and the CSV export has an empty room value for those samples; the history the gateway itself kept does not show this. It has window chips (10 min, 1 hour, 4 h, 24 h, and on a board with PSRAM also 7 days; the 7-day window is fetched from the gateway thinned to one point per 10 minutes, while the live part keeps 5 seconds for up to 24 hours), a time axis on round clock times, one-off **PNG** (with the legend of the visible series, axis labels and time axis, in the current theme) and **CSV** export buttons, and **Auto-PNG** / **Auto-CSV** chips for periodic auto-save. The control setpoint, the thermostat setpoint and the SAT target are drawn as dashed lines; from beta.396 their legend entries show the same dash, on screen and in the PNG. The SAT target is its own series (and its own CSV column) only while SAT is enabled; the gateway history carries it only for a window in which it held a SAT value. Click a legend entry to hide or show that series; the choice is remembered in your browser.
@@ -688,14 +689,14 @@ The nightly restart causes a brief service interruption of approximately 30 seco
 
 #### Check GitHub for new versions
 
-From firmware 2.0.0-beta.387. The web UI can tell you when a newer firmware is on GitHub. A notice then appears in the header next to the firmware version, with a link to the release page. From beta.393 the notice also shows on a phone (a window of 480 px or less).
+From firmware 2.0.0-beta.387. The web UI can tell you when a newer firmware is on GitHub. From firmware 2.0.3 this is a clear bar over the full width of the header, with the new version (a link to the release page) and an **Install** button that opens the update page. Nothing installs by itself. On a gateway in DIYLESS board mode the bar has no Install button, because that board is updated over USB. Before 2.0.3 the notice was a small label in the header. The bar comes about 30 seconds after the page loads, also on a phone.
 
 - Who contacts GitHub: your browser, not the gateway. The gateway stays on your local network and sends nothing to the internet for this.
 - What is sent: your browser asks api.github.com for the list of OTGW-firmware releases, at most every 6 hours. As with any website, GitHub sees your internet IP address. The gateway's address is not sent: the request carries no referrer and no cookies.
 - First use: the check is off until you say yes. The web UI asks once, about 30 seconds after the page loads, and not while the setup wizard or the simulation prompt is open. From beta.393 the question is a chip "Check for new versions?" in the header, next to the identity chips; a click on it shows the explanation with No and "Yes, check", and closing it without an answer means not now (the chip stays). Before beta.393 the question opened as a dialog over the page. Your answer is stored on the gateway and applies to every browser.
 - Switch it off: Settings > Behavior > "Check GitHub for new versions". When it is off, the browser makes no request to GitHub at all.
 - Betas: a beta firmware is told about newer betas and stable releases. A stable firmware is only told about stable releases, unless you also switch on "Show beta releases".
-- Hide a notice: the × next to it hides that version until a newer one appears.
+- Hide a notice: the × in the bar hides that version until a newer one appears.
 
 #### Device
 
@@ -1189,6 +1190,8 @@ When the gateway injects a value on the bus (it answers the thermostat itself, o
 - Name `<label> Override`, on the Gateway device, state topic `<pub>/<label>/override`. Unit °C with device class temperature; for MsgID 14 the unit is % (the maximum relative modulation the gateway applies after `MM=`).
 - It is announced like the other OpenTherm sensors, once its MsgID has been seen on the bus.
 - The topic is retained and published again every 60 s while the override is active. After 10 minutes without an override frame the override counts as ended: the firmware sends an empty retained message, which removes the topic from the broker, so the old value is not replayed after a restart of HA.
+- From firmware 2.0.3 `TrOverride` (`TT=`, `TC=`) usually ends sooner: when you end the override and the gateway answers MsgID 9 with 0, the topic goes away within about a minute. When the boiler answers MsgID 9 itself, it still takes up to 10 minutes.
+- From firmware 2.0.3 the sensors always show the value that the gateway put in. Before, `TdhwSet` (`SW=`) and `MaxTSet` (`SH=`) could show the value that the thermostat asked for. `TrOverride`, and the value on the number entity of the outside temperature (`OT=`), now also appear when the boiler does not answer that message itself.
 - After a reboot the override store is empty, so after the next MQTT connect the firmware removes every `<label>/override` topic that is not active again (TASK-1991).
 
 #### Button Entity (PIC reset)
@@ -6013,7 +6016,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 **Also not on the OTGW32:** a working bypass mode (bypass needs a relay on the board, and that relay is optional: board version 1.0 has no option for it, on 1.1 it is a modification afterwards, newer boards support it, still as an option. Also with the relay fitted, this release does not offer bypass: the firmware only drives GPIO47 for normal pass-through), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
-> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
+> **The OTGW32 is new and still has to prove itself in the field.** The board is well past version 1.0, and its Ethernet and OLED options have been proven in use. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -6021,7 +6024,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 - **Processor and memory:** an ESP32-S3 with 4 MB of flash and no PSRAM (extra working memory; the LOLIN S3 Mini module has it). The firmware checks for PSRAM while it runs.
 - **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Original OTGW). There is no PIC, so there is no PIC firmware to update.
-- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. They have not been seen on real OTGW32 hardware in our tests.
+- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. Ethernet and the OLED display have been proven in use on the OTGW32; they are not part of our own bench tests.
 - **Power:** 5 V over the USB-C socket, from a supply of at least 500 mA (Nodo Shop manual). The OpenTherm wires do not power the board.
 - **Connector:** the 10 way terminal block (J4) is not fitted at the factory; you fit it yourself. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground. Terminals 6 to 10 carry power, ground and the 1-wire line, but we do not know their order yet. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins.
 - **What the unit reports:** `GET /api/v2/device/info` shows `hardware_type` `otgw32` and the hardware mode `OT-Direct`. MQTT publishes the same as `otgw-firmware/hardware_type` and `otgw-firmware/hardware_mode`.
@@ -6095,7 +6098,7 @@ The core of the gateway does not depend on PSRAM. The list below is what is diff
 
 Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot.
 
-Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet, the OLED display, OTmonitor over port 25238, the USB first install, and long runs. These are what field reports will show.
+Not part of our own tests on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet and the OLED display (both proven in use by others), OTmonitor over port 25238, the USB first install, and long runs. These are what field reports show.
 
 ---
 
@@ -6105,7 +6108,7 @@ Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway 
 
 Firmware 2.0 supports two hardware configurations: the **Original OTGW with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
+> **The OTGW32 is new and still has to prove itself in the field.** The board is well past version 1.0, and its Ethernet and OLED options have been proven in use. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-original` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -6120,9 +6123,9 @@ Firmware 2.0 supports two hardware configurations: the **Original OTGW with an E
 | **Operating modes** | The PIC decides (gateway behaviour). You steer it with PIC commands. | Gateway (default), monitor, master, loopback (chapter 11.2). |
 | **Graph history** | Up to 7 days on a module with PSRAM. | 1 hour. |
 | **Bluetooth (BLE) room sensor** | Yes, on a module with PSRAM. | Off on this board (needs PSRAM). |
-| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are supported by the firmware; not seen on real hardware in our tests. |
+| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are options, both proven in use. |
 | **Updating over WiFi** | The PIC keeps passing messages (not measured on a bench). | The thermostat to boiler link is interrupted for 1 to 2 minutes; the boiler runs on its own settings. |
-| **Field experience** | Alpha and beta runs on several units. | New device, version 1.0 is the first production run. |
+| **Field experience** | Alpha and beta runs on several units. | New device, well past version 1.0; used at home by a small number of testers. |
 
 ### 12.1b For the curious
 

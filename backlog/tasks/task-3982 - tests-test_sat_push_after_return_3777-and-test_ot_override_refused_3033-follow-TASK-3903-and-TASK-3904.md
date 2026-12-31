@@ -7,17 +7,17 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:57:00Z'
-updated_date: '2026-12-31T10:36:00Z'
+updated_date: '2026-12-31T15:31:06Z'
+field_updated_at:
+  status: '2026-12-30T23:17:41.821Z'
+  assignee: '2026-12-30T22:43:02.846Z'
+  content: '2026-12-31T15:31:06.940Z'
 labels:
   - tests
   - sat
 milestone: 2.0.3
 dependencies: []
 priority: low
-field_updated_at:
-  status: '2026-12-30T23:17:41.821Z'
-  assignee: '2026-12-30T22:43:02.846Z'
-  content: '2026-12-31T09:54:52.363Z'
 workflow_history:
   - at: '2026-12-30T22:43:02Z'
     from: To Do
@@ -27,6 +27,7 @@ workflow_history:
     status: Done
     checked: {ac: [1, 2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -58,6 +59,26 @@ Found because test_control_revision ran for TASK-3981; neither file was in the s
 2026-12-31 10:54, one more test of the same kind, on the word of OMP-Coordinator (08:17) in this task. test/host/test_cmd_queue_drop.py cuts the PIC command queue out of OTGW-Core.ino, and since TASK-3919 (4c58e0204, 2026-12-29) checkCommandResponse() calls requestGatewayModeReadback(). The file stopped at compile error C3861, so it tested nothing, also on 2.0.2 (0e8b78d contains 4c58e0204). It now has an empty stub; what the function does is tested in tests/test_pr_after_gw_3919.py. No firmware change. Red on baec1ac17 (08:12, rc 2), green with the stub: 19 of 19 cases (10:54). Found in the series of 109 files for 2.0.3 (TASK-3981).
 
 2026-12-31 10:36 in the 216: test_rebump_range.py red by a stale expectation v2.0.0-beta.105 vs v2.0.3-beta.105 (not by 2.0.3 code; dev >= 2.0.1). Claude-dev repairs it under TASK-3982 on lane/claude-tests-216 and runs it again after the 216; evidence in task/ledger.
+
+2026-12-31 10:45 two repairs for TASK-3982: test_rebump_range (expects v2.0.0-beta.105) and test_gate (test_safeboot_upload_gap_3379 not classified in scripts/gate.py; add 'safeboot'); no src change; Claude-dev commits locally on lane/claude-tests-216 after the 216 and re-runs whole files; these repairs must go into the 2.0.3 lane/release so the files are green on the built version (Q41=B).
+
+2026-12-31 11:19 OMP-reviewer confirms condition 5: repaired files green again on the repaired tip; other results on d2988862c stay valid; no full 3-hour repeat. Additions: (1) after the scripts/gate.py repair run test_gate.py and mention it in the ledger (test_gate.py is the only real reader of gate.py; no test demands that every test_*.py is in a gate area); (2) ledger per file: the sha + a line that the green set stands on two shas (d2988862c for untouched files, repaired tip for the two repaired) with reason (test/gate-list only, no src); the two repaired tests must be green on the repaired tip before the stable release (Q41=B).
+
+2026-12-31 11:29 two extra files skipped cases because built libraries were missing in the test tree: test_espasyncws_mutex_patch (2) and test_platform_tcp_abort_where (1 of 13); run again after the series with libraries. Claude-dev corrects the reviewer: test_gate.py does contain test_every_tracked_test_file_belongs_to_an_area_or_a_listed_family (it was red); gate fix adds safeboot. Record in ledger/notes; wait for direct reviewer confirmation for the ledger agreement.
+
+2026-12-31 14:15, two more test repairs, found in the series of 216 files for 2.0.3 (TASK-3981), agreed by OMP-Coordinator (11:26, 11:41, 12:06) and OMP-reviewer (11:40, 12:11). Both files were red because of the test or its bookkeeping, not because of the code of 2.0.3. No firmware change.
+- tests/test_rebump_range.py (5cbcf6309): 2 of 13 red on d2988862c (11:02). The fixture copies the real version.h (2.0.3) but expected "Version  : v2.0.0-beta.105" and got "v2.0.3-beta.105"; the number 105 is right. dev is at 2.0.1 or higher since 6a6576605 (2026-12-29). The expected version now comes from version.h; the checks still compare the whole banner. The fixture also starts from a beta when version.h is a production one, where the prerelease line is commented out. After the repair 13 of 13 green (14:09, 335 s).
+- tests/test_gate.py (repair in scripts/gate.py, 91d6388e2): 1 of 16 red on d2988862c (11:20). tests/test_safeboot_upload_gap_3379.py (9e119d04a, TASK-3379) belonged to no area. The family safeboot is listed now. After the repair 16 of 16 green (14:10).
+- The files were tested before the commit; the git blobs of the tested files equal those in the commits (45e57bdb8 and e5645291a).
+- The series of 216 on d2988862c: 214 green, these 2 red, 1823 cases, end 14:03. Two shas on purpose: the 214 results stay valid because the repairs touch no src/ and no file that another test reads.
+- Six files skipped cases in that tree, which was never built. Each skipped case ran apart: test_platform_tcp_abort_where 13 of 13, test_reboot_listener_and_reason 6 of 6 and test_ws_no_nagle_3849 3 of 3 with the built libraries; test_espasyncws_mutex_patch 8 of 8 with OTGW_ESPASYNCWS_H on an unpatched ESPAsyncWebServer 3.11.2; test_pad_capture_gate_3651 7 of 7 with the .elf of 2.0.3+76fbdcc in OTGW_STATIC_RAM_ELF; the old-code case of test_release_assets_3116 against the version before 3cce3612d.
+Both red files were outside the test series of 2.0.2, so they were red without anyone seeing it. Evidence: OTGW-field-data/_builds/2.0.3-beta.3+668b6a4/hosttests/ (c216-*).
+
+Result of the last rounds for 2.0.3 (otgw-dev, 2026-12-31, source 23119548f = src/ of 76fbdcc19 except version lines). Selection gap: the rule "reads a file changed in 2.0.3" had been applied to 325 test files, not to all 794. Applied to all of them: 87 files, 87 green, 1063 counted cases, 14:53 to 16:04; 4 more that had been left out by mistake, 51 of 51 green; 6 that read a changed document or version.h, 54 of 54 green. evaluate.py --quick: 126 checks, 0 failed, 1 warning. Not run: 21 test files that use only tools or rebuilt repos, equal to v2.0.2 (names in the ledger 2.0.3+76fbdcc19), and the files that read nothing that changed.
+
+Skipped cases of the 87, run apart with local data: test_sat_cs_delivery with 3 timelines, 0 mismatches; test_migrate_settings_upload_guard with 62 saved settings files, 24 of 24; test_sat_hf_clamp_replay_3362 with the field ticks of 9 Dec, 14 of 14; test_refresh_storm with websocket-client, 39 of 39. The skipped case of test_sat_autotune_removed replays a function that is no longer in src/.
+
+One outdated test found: test_sat_curve_selftune DecisionUnchanged (opt-in, OTGW_TUNE_BASE_REV). Red against 2.0.2 (0e8b78d0b) although SATcurveTune.h and SATcontrol.ino have the same git blob in both: its two runs shared SATTUNE_HIST_FILE since TASK-3508 (d07fd98f3), so the second run read the steps of the first (steps=3 against steps=1). Repaired: each run has its own history file. The equal records against 2.0.2 follow from the equal blobs; the run shows that the red came from the shared file. Left as it is: test_sat_curve_selftune.py (the run helper and the exclusion mutants) and test_sat_tuner_convergence.py set only SATTUNE_FILE too; they are green, and their cases share one history file per process.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

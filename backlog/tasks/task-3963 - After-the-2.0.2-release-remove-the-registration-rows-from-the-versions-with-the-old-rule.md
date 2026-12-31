@@ -8,11 +8,11 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2026-12-31T08:38:13Z'
+updated_date: '2026-12-31T10:42:46Z'
 field_updated_at:
   status: '2026-12-30T23:40:57.983Z'
   assignee: '2026-12-30T23:40:57.983Z'
-  content: '2026-12-31T08:38:13.982Z'
+  content: '2026-12-31T10:42:46.153Z'
 labels:
   - registration
   - tooling
@@ -104,4 +104,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 2026-12-31 07:48 release tests of dashboard 0.15.0 all green on lane/claude-release-next f93ae0a (image commit d0e9609): full suite 739 tests OK, 3 skipped (two screenshot tests without OTGW_SHOTS, one test of file rights that cannot run on Windows); deploy/0150/test_step1.py with PocketBase 0.43.1 21 checks ok; test_deploy0150.py 13 checks ok. Numbers in docs/DEPLOY-0.15.0.md, commit 5826d3b. Nothing pushed, nothing live. Not checked: the NAS itself, a real phone, Safari, Firefox, screen reader. Open: Robert's go for the PocketBase step, the dashboard image and the fill.
 
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Full copy of the database first (COPY GOOD), then the field and the hooks (PocketBase stopped 33 s). Before and after the fill: 66 rows, 25 gateways, 22 telemetry devices, telemetry not changed. 59 rows have 2027-02-01, 7 rows of 2.0.2 and later have 24 months. AC3 is proven by the tests with a real PocketBase; a new report that replaces old rows was not yet seen live. AC4 stays open: the daily job (03:47 UTC) has not run live yet; look for its log line on 1 January.
+
+Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51. AC4 stays open: the daily job has not run live yet; first check on 1 January 2027.
 <!-- SECTION:NOTES:END -->

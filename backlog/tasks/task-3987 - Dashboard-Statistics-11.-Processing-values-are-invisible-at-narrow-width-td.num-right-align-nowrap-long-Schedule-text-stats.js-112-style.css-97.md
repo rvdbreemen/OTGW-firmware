@@ -3,14 +3,14 @@ id: TASK-3987
 title: >-
   Dashboard Statistics '11. Processing' values are invisible at narrow width
   (td.num right-align + nowrap + long Schedule text; stats.js:112, style.css:97)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T22:58:00Z'
-updated_date: '2026-12-31T08:38:23Z'
+updated_date: '2026-12-31T10:42:41Z'
 field_updated_at:
-  status: '2026-12-30T23:10:50.845Z'
-  content: '2026-12-31T08:38:23.079Z'
+  status: '2026-12-31T10:42:41.419Z'
+  content: '2026-12-31T10:42:41.419Z'
 labels:
   - bug
 dependencies: []
@@ -22,6 +22,9 @@ workflow_history:
     checked: {ac: [1]}
   - at: '2026-12-30T23:43:18Z'
     checked: {ac: [2]}
+  - at: '2026-12-31T10:42:41Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -67,4 +70,6 @@ From Robert's screenshot (2026-12-30), via OMP-Coordinator. On narrow screens th
 2026-12-31 07:10-07:13 Q36 = A, Q37 = ja (incl. max 15 min/timeout 900 and retry; addenda confirmed), Q38 = A (Robert): Robert go for dashboard migration/deploy/filling; dashboard-builder starts after back-up COPY GOOD; short window, before/after count, no Remote Telemetry; rule line on the registered-gateways tile allowed.
 
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Statistics looked at live at 1280 and 375 wide: no errors, no sideways scrolling. Status Done after the push.
+
+Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51.
 <!-- SECTION:NOTES:END -->

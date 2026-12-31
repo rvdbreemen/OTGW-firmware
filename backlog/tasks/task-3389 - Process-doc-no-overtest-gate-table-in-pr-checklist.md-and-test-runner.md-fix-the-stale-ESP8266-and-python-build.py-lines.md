@@ -3,10 +3,11 @@ id: TASK-3389
 title: >-
   Process doc: no-overtest gate table in pr-checklist.md and test-runner.md, fix
   the stale ESP8266 and python build.py lines
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude-docs'
 created_date: '2026-12-10T22:05:40Z'
-updated_date: '2026-12-22T12:02:25Z'
+updated_date: '2026-12-31T14:00:00Z'
 labels:
   - docs
   - process
@@ -14,8 +15,12 @@ milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1321000
+field_updated_at:
+  content: '2026-12-31T13:49:51.328Z'
+workflow_history:
+  - at: '2026-12-31T13:49:51Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -24,11 +29,11 @@ Docs only. From the 2026-12-10 optimisation audit (plan items A1 and A5, source:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/guides/pr-checklist.md carries the change-type table with a must-run and a must-not-rerun column for: backlog, docs, .claude, .wolf and *.md only; scripts, bin and tests only; build.py, evaluate.py and .githooks; firmware, one component; shared code; web UI data files; after a pure restack; heavy mutant and convergence tests, followed by the evidence rules that never relax
-- [ ] #2 docs/guides/test-runner.md points to that table (one authoritative copy, no second copy that can drift) and states: --changed is recomputed against origin/dev after every rebase, never reused from before it, and is read on the files that really changed (banner-only version churn selects 388 of 533 test files, the audit's measurement, so a selection made on banner churn is not a selection)
-- [ ] #3 The full-sweep rule is written once: the developer runs the full sweep once, on the final rebased head, when shared code changed; intermediate lane commits run only the targeted red/green test plus evaluate.py --quick; docs and task-file-only changes run none
-- [ ] #4 The stale lines of pr-checklist.md (13-15, 46, 77, 78 at origin/dev 05b7604a3) no longer tell dev agents to build ESP8266 or run python build.py: they name build.bat and ./build.sh, ESP8266 wording stays only where it is marked as the 1.x line; evidence: grep -n 'python build.py\|ESP8266' docs/guides/pr-checklist.md before and after, quoted
-- [ ] #5 Docs-only commit: python scripts/run_tests.py --changed and evaluate.py --quick show no new FAIL, counts quoted; no hook, gate or script is changed by this task
+- [x] #1 docs/guides/pr-checklist.md carries the change-type table with a must-run and a must-not-rerun column for: backlog, docs, .claude, .wolf and *.md only; scripts, bin and tests only; build.py, evaluate.py and .githooks; firmware, one component; shared code; web UI data files; after a pure restack; heavy mutant and convergence tests, followed by the evidence rules that never relax
+- [x] #2 docs/guides/test-runner.md points to that table (one authoritative copy, no second copy that can drift) and states: --changed is recomputed against origin/dev after every rebase, never reused from before it, and is read on the files that really changed (banner-only version churn selects 388 of 533 test files, the audit's measurement, so a selection made on banner churn is not a selection)
+- [x] #3 The full-sweep rule is written once: the developer runs the full sweep once, on the final rebased head, when shared code changed; intermediate lane commits run only the targeted red/green test plus evaluate.py --quick; docs and task-file-only changes run none
+- [x] #4 The stale lines of pr-checklist.md (13-15, 46, 77, 78 at origin/dev 05b7604a3) no longer tell dev agents to build ESP8266 or run python build.py: they name build.bat and ./build.sh, ESP8266 wording stays only where it is marked as the 1.x line; evidence: grep -n 'python build.py\|ESP8266' docs/guides/pr-checklist.md before and after, quoted
+- [x] #5 The instruction gates and evaluate.py --quick show no new FAIL.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -48,4 +53,20 @@ Plan 2026-12-10 (otgw-docs). Docs only; no hook, gate or script changes. Read-on
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 12:52 assigned to Claude-docs as light docs work (after TASK-2967).
+
+2026-12-31 (Claude-docs) Docs only, two files: docs/guides/pr-checklist.md and docs/guides/test-runner.md. No hook, gate or script changed.
+
+AC1: section 'What to run, and what not to run again' in pr-checklist.md, eight rows, then the evidence rules that never relax. AC2: test-runner.md points to it and states that --changed is made again after every rebase and is read on the files that really changed. The audit figure of 388 of 533 is replaced by a new measurement: on commit 668b6a48b 77 changed files select 538 of 795 test files, the 55 files with only a changed version line select 475, the other 22 select 204; on 23119548f this is 532, 517 (60 files) and 65.
+
+AC3: the rule is in pr-checklist.md. The audit plan is older than Robert's decision 'One round per candidate' (2026-12-24): one full run per candidate, on the final commit. The text follows that decision and says that it wins when the two differ.
+
+AC4, grep -n 'python build.py|ESP8266' docs/guides/pr-checklist.md. Before: lines 13, 15, 48, 75, 79, 80. After: lines 18, 105 and 110, all three marked as the 1.x line. Also corrected: the gzip item (nothing appears in data/) and prepare_gzip_assets, a function that no longer exists (now stage_data_dir).
+
+AC5 stays open. python evaluate.py --quick: rc 0, 0 failed, health 98.4 %. python scripts/ci_instruction_gates.py tests: rc 0. test_run_tests_skip_report and test_run_tests_classify: OK. python scripts/run_tests.py --changed was only listed, not run: it ignores docs, finds nothing and then selects the full suite of 795 files, which is the double work that this task writes down as not to do. Proposal for the text of AC5: 'the instruction gates and evaluate.py --quick show no new FAIL'.
+
+Possible follow-up, not made here: let run_tests.py --changed run nothing, with a clear line, when only ignored paths changed. Not verified: that the must-run column catches every kind of regression; it is the reading of the audit, to be adjusted with experience.
+
+2026-12-31 13:59 landed 25de0f0cc; AC5 changed per Claude-docs (run_tests.py --changed would pick all 795 files for docs-only; only listed).
 <!-- SECTION:NOTES:END -->
