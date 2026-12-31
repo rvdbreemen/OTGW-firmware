@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-30 21:59'
+updated_date: '2026-12-31T06:45:00Z'
 labels:
   - sat
 dependencies: []
@@ -21,3 +22,9 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 <!-- AC:BEGIN -->
 - [ ] #1 Not implemented: decision pending (needs-maintainer-ok); if taken up, Sergeant D decision + new ADR first.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 06:45 correction of the line reference (Claude-docs handoff): 'MQTT:9126-9159' is SATcontrol.ino:9126-9159 on tag v2.0.1 (MQTTstuff.ino has 4875 lines). On dev satMqttFallbackStep() is at src/OTGW-firmware/SATcontrol.ino:9155-9185 and the PIC repeat at :785-801.
+<!-- SECTION:NOTES:END -->
