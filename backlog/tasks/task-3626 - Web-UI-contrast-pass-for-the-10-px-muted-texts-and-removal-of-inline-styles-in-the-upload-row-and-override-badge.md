@@ -3,10 +3,11 @@ id: TASK-3626
 title: >-
   Web UI: contrast pass for the 10 px muted texts and removal of inline styles
   in the upload row and override badge
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-21T05:06:18Z'
-updated_date: '2026-12-22T12:08:54Z'
+updated_date: '2026-12-31T07:33:00Z'
 labels:
   - ux
   - webui
@@ -36,4 +37,6 @@ UX review 2026-12-21 findings 5 and 6. Selectors .hdr-id small, .ble-tag, .mc-ce
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-31 07:32 assigned to Claude-webui as light web work.
 <!-- SECTION:NOTES:END -->

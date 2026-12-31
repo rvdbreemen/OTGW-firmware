@@ -1,9 +1,11 @@
 ---
 id: TASK-2961
 title: Design-system type scale with a readable floor (UX review F14)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude-ux-designer'
 created_date: '2026-11-20T14:32:00Z'
+updated_date: '2026-12-31T07:33:00Z'
 labels:
   - ux
   - design-system
@@ -25,3 +27,9 @@ From the TASK-2952 UX review (docs/reviews/2026-11-20_ux-heuristic-v2-webui/READ
 - [ ] #2 The decision records which elements may stay below the floor (decorative tags) and why
 - [ ] #3 A follow-up otgw-webui task exists to bring v2.css onto the scale, with the ADR-091 drift gate as its check
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-31 07:32 assigned to Claude-ux-designer as light UX work.
+<!-- SECTION:NOTES:END -->
