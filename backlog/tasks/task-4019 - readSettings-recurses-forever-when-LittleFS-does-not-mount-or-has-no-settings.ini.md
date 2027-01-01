@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T18:25:00Z'
+updated_date: '2027-01-01T18:27:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -26,6 +26,7 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 - [ ] #1 readSettings() returns on a failed writeSettings() (same guard as 1.x); a host test is red on the old code and green on the fix.
 - [ ] #2 When settings.ini cannot be made, the MQTT unique id is filled if it is empty, and an id already in RAM stays; a host test is red on the old code and green on the fix.
 - [ ] #3 When settings.ini was not read at start-up and the filesystem mounts later in the same boot, settings.ini is not overwritten, not sent to anyone and not lost in a filesystem upload until the next start, and a settings change gets a 409. Without a settings.ini, saving works as before. The host test is red on the first version of the fix and green on the final one.
+- [ ] #4 On a DIYLESS board in this state the firmware refuses a web restart too, since two messages say to restart and the board would otherwise hang until the power is removed; a test is red on the old code.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -42,4 +43,6 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 2027-01-01 18:20 TASK-4019 v2 (Claude-dev): host test 10/10 on fix, red on old and v1; 5 mutants red; 45 core + 45 neighbour tests; reviewers Claude-dev22/architect2/dev2 read again; not committed; larger than the 1.x guard: no overwrite, no serving, 409 on change, fs upload refused while not read. No separate build slot; joint 2.0.5 build after landings.
 
 2027-01-01 18:22 UX2 read _evidence/task-4019/docs-voorstel.md: corrections for the release notes and ch07/h07 (do not change settings; installing the zip does replace settings, say so; 'or enter your settings again'; DIYLESS via USB see ch02) and one consistent instruction in the three messages (503/409/upload: 'remove the power for 10 seconds, then try again'). Take over when the TASK-4019 fix lands.
+
+2027-01-01 18:26 second reading complete (Claude-dev2): two points before landing: (1) FSexplorer refuse delete/replace while settings.ini is not read (AC4); (2) on a DIYLESS board the firmware refuses a web restart in this state (AC5) because two messages say to restart and the board would hang until power off (TASK-3709 comment), boiler could burn in between. Other checks (image, flash_otgw, safeboot, serving) OK.
 <!-- SECTION:NOTES:END -->
