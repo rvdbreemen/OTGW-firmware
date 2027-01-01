@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T15:29:00Z'
+updated_date: '2027-01-01T15:31:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -49,4 +49,6 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 2027-01-01 14:32 code ready: lane/claude-4029 8c3784d38 (2.0.5-beta.10; code b8a991740; on top of lane/claude-3792 fa9e13511) - do not land before 3792 nor before bench. Tests: new host test 17 OK, old 12 red; 40/41 + 11 files green; evaluate 0; AC6/7 ticked. Bonus fix: last chunk on full disk said 'success', now error. Build-GO given (2 images: normal + measuring image; measuring image outside _builds). Criterion 5: 'before'=2.0.4, decrease vs 21b9378 with number. Limit update + reason after build. Bench request draft _comms/bench-request-4029/REQUEST.md.
 
 2027-01-01 15:28 AC5 baseline corrected -> 2.0.5-beta.7+b6d2736 (not published 2.0.4; it lacks 2516 B beta diagnostics in static RAM, making N look ~1.8 kB less heap; outside this task). Lane tip 4db6b6649 (limit 197744 + reason, flash_allowances TASK-4029.json 720 B ADR-390); bench request ~3h, slot 17:15-~20:15 mind the 21:00 snapshot.
+
+2027-01-01 15:30 bench: start 17:15, expected end ~19:20 (at latest 20:15). Criterion 5 rule: PASS only if the difference N-B is larger than the spread between 2 starts of the same image; otherwise undecided (+ an extra start fits).
 <!-- SECTION:NOTES:END -->
