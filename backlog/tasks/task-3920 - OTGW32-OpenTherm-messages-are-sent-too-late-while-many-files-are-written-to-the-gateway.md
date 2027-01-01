@@ -7,10 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2027-01-01T08:51:07Z'
-field_updated_at:
-  status: '2026-12-31T21:33:11.483Z'
-  content: '2027-01-01T08:51:07.994Z'
+updated_date: '2027-01-01T08:58:00Z'
 labels:
   - ot-direct
   - bug
@@ -18,6 +15,9 @@ milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3876000
+field_updated_at:
+  status: '2026-12-31T21:33:11.483Z'
+  content: '2027-01-01T08:51:07.994Z'
 workflow_history:
   - at: '2026-12-27T20:24:42Z'
     status: To Do
@@ -25,7 +25,6 @@ workflow_history:
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -88,4 +87,6 @@ The load script for the bench run (window3920.py, in the field data repo) stoppe
 What this changes here: the acceptance criteria stay as they are, none of them needs phase 2. The relay time, and answers damaged during an upload, stay unmeasured; that is a risk to name in the Final Summary. AC2 is shown without a boiler. For the time limit that is the harder case (about 116 ms of room, against 150 ms with a boiler that answers; computed), but it does not include the work of handling the answers. ADR-354 (Proposed) asks for both simulators in step 2 and in its confirmation; that is for the architect. Plan 3.4 has this in section 8.
 
 Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), but not in full. One test was skipped: test_saved_files_of_real_units needs settings files of real units, and those stay local.
+
+2027-01-01 08:57 OMP-Coordinator decision: leave the accidental lane-tip merge c135cc322 on dev (code reviewers OK; without -DOTGW_HOLD_TRACE only an empty include + version texts; v2.0.4 tag untouched). Code is on dev but NOT built yet (dormant behind #ifdef). First dev build without the flag counts as control build for TASK-3920; 3920 test files stay on the list (11 green, ~80 to run). Task notes from a lane: git checkout <sha> -- <task file>, NEVER merge the lane tip.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:09:00Z'
-updated_date: '2026-12-31T01:42:00Z'
+updated_date: '2027-01-01T08:59:00Z'
 labels:
   - sat
 milestone: 2.0.5
@@ -44,4 +44,6 @@ Follow-up on TASK-3945 (Claude-dev, after the OMP-reviewer APPROVE on f30a40938,
 2026-12-31 01:49 picked up by Claude-dev-2 on the word of OMP-Coordinator (2026-12-31 01:46), lane/claude-3979. No SAT decision is open: ADR-433 (entry 708) already says what a pause sends on a marked gateway.
 
 2026-12-31 01:53 AC1 changed on the word of OMP-Coordinator (2026-12-31 01:51), proposed by Claude-dev. The old text said that the edge uses satAskedCS(). That function gives the last CS= that went out: the 30 of the guard itself when it goes off, also in a cold cutoff, where the 10 must stay (ADR-433), and the calculated setpoint with CH=1 when the guard goes on, where 30 belongs (ADR-381). The calculated setpoint goes out only when the guard goes off and the control tick would now make an option A pause; CH=0 goes first. In all other cases the edge sends fFinalSetpoint, as now.
+
+2027-01-01 08:58 NOT in the 2.0.5 stack: 13 test files not run, 14 cases missing, lane far behind.
 <!-- SECTION:NOTES:END -->
