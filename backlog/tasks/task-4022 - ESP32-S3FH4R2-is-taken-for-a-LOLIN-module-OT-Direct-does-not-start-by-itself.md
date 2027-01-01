@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:39'
-updated_date: '2027-01-01T16:12:00Z'
+updated_date: '2027-01-01T16:20:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -28,4 +28,6 @@ From Q53 (OMP-Coordinator 2027-01-01 01:30/33): an ESP32-S3FH4R2 has flash and P
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-01 16:12 assigned to Claude-dev after TASK-4019.
+
+2027-01-01 16:20 post-bench order Claude-dev: TASK-4019 then TASK-4022, then the 3920 row; then landings.
 <!-- SECTION:NOTES:END -->

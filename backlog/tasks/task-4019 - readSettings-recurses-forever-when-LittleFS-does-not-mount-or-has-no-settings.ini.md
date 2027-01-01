@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T16:15:00Z'
+updated_date: '2027-01-01T16:20:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -30,4 +30,6 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-01 16:14 claimed by Claude-dev (lane/task-4019, wt-claude-4019; then TASK-4022).
+
+2027-01-01 16:20 code+host test written (wt-claude-4019, lane/task-4019, base 9f2cf2281; not tested/committed yet); approach agreed: guard as 1.x + fill unique ID; consequence documented: without FS starts on defaults (also no web password; same as 1.x, LAN trusted; not proven on unit); flush every 2 s when dirty already exists (outside task). Post-bench order Claude-dev: 4019 -> 4022 -> 3920 row; Claude-webui: 4008/4015; then landings.
 <!-- SECTION:NOTES:END -->
