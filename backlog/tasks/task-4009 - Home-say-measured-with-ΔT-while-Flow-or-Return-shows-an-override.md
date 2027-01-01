@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:30'
-updated_date: '2027-01-01T01:12:00Z'
+updated_date: '2027-01-01T07:29:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -38,4 +38,6 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 2026-12-31 22:14 UX SPEC: OTGW-field-data/_comms/ux/task4009-4010-2026-12-31/SPEC.md (3 views, dtOwnWord() only when boiler own value seen <= 10 min; word from home.ovr_measured without trailing colon/space). AC1: in System view the word shows from 720 px (labels on the drawing are off below that); At a glance and Mission control also on a phone.
 
 2026-01-01 01:11 OMP-Coordinator: AC1 addendum added. UX specs: OTGW-field-data/_comms/ux/task4009-4010-2026-12-31/SPEC.md.
+
+2027-01-01 07:29 Claude-webui lane/claude-4009 a0b9e2178 (testfix, page unchanged; dt-measured-4009 20/20 with 4010-AC1-CSS; overlap mutant 8/8 red), local not pushed. Landing after 2.0.4: 4010 AC1 before/together with 4009; 4009 ACs only after UX approval on clipping at 320 px.
 <!-- SECTION:NOTES:END -->

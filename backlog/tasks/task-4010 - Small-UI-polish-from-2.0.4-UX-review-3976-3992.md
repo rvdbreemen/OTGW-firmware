@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:32'
-updated_date: '2026-12-31T22:24:00Z'
+updated_date: '2027-01-01T07:30:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -37,4 +37,6 @@ Scope split by OMP-Coordinator 2026-12-31: AC1 first asked for all three review 
 2026-12-31 22:19 Claude-webui 2.0.5 stack lane/claude-4010-temp 1a52eb7c6 on dev 679fa4753: 428b08ff7 (TASK-4013 percent), 865cc074e (TASK-4014 names; MsgID 25 Flow/Vorlauf), 1a52eb7c6 (TASK-4010 AC2 temperature 60.0 deg, MsgID 58 two decimals). Not pushed; lands after 2.0.4 publication: this stack first, then UX2's AC1 (CSS) in lane/claude-4010; task file 4010 and version lines will conflict, keep both notes. Tests red on old -> 12/12 green; 4006 5/5, OT-log 18/18, evaluate 0 failed; Chrome/images not yet.
 
 AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex-wrap, the text stays beside the dot. Layout test for German at 375 and 320 px in tests/webui/override-home-3976.test.mjs. Not run yet: no red run, no green run, no screenshots; evaluate not run. Lands after Claude-webui's 2.0.5 stack; task file (not in her commit) and version lines go together.
+
+2027-01-01 07:29 Claude-webui lane/claude-4010-temp b6a7c9556 (testfix 60.0 deg, German images 2/2, override-home-3976 31/31), local not pushed; Chrome slot now to Claude-ux-designer2 for TASK-4010 AC1 bba76211e (red/green run + images 375/320 + evaluate). Landing after 2.0.4: 4010 AC1 before/together with 4009.
 <!-- SECTION:NOTES:END -->
