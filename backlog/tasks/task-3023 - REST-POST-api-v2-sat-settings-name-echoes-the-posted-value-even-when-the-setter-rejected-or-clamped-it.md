@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2027-01-01T14:32:00Z'
+updated_date: '2027-01-01T20:06:00Z'
 labels:
   - rest
   - sat
-milestone: m-4
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1137000
@@ -91,4 +91,6 @@ Open before coding, for the architect: is room_source answered as the stored num
 2027-01-01 14:26 host tests green (Claude-dev 15:23): 17/17 files, 202 cases, 0 red, 0 skipped; 0a9a612b4 equals build 3 (5d31a885d) except .wolf/task file; evidence result-3023.txt. Landing after 3792 -> 3986 -> 3023/3920.
 
 2027-01-01 14:32 AC4 ticked (17 green files, d8b5a3aef).
+
+2027-01-01 20:05 decision: TASK-3023 to 2.1.0 (REST API answer changes; not in the 2.0.5 patch).
 <!-- SECTION:NOTES:END -->
