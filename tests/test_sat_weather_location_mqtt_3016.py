@@ -120,7 +120,7 @@ class TState(unittest.TestCase):
             cls.err = "SAT_EPS_COORD is not defined in SATmqttPublish.h"
             return
         code = COMMON + r"""
-struct SATShadowF { float last; unsigned nextRepublishMs; bool valid; unsigned char epoch; };
+struct SATShadowF { float last; unsigned short nextRepublishS; bool valid; unsigned char epoch; };
 struct LocationSettings { float fLat = 52.3702f; float fLon = 4.8952f; };   // settings.location (TASK-3341)
 struct Settings { LocationSettings location; }; static Settings settings;
 static constexpr float SAT_EPS_COORD = """ + eps.group(1) + r""";

@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2027-01-01T12:37:05Z'
+updated_date: '2027-01-01T12:52:17Z'
 field_updated_at:
-  content: '2027-01-01T12:37:05.965Z'
   status: '2027-01-01T12:37:05.965Z'
+  content: '2027-01-01T12:52:17.997Z'
 labels:
   - heap
   - mqtt
@@ -28,6 +28,8 @@ workflow_history:
   - at: '2027-01-01T12:37:05Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-01T12:52:17Z'
+    checked: {ac: [2, 3, 4, 5]}
 ---
 
 ## Description
@@ -47,10 +49,10 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The code follows ADR-384 (Accepted), which amends ADR-111; where a measurement shows something else, a new ADR says so before the push.
-- [ ] #2 Host test with the real helpers: an unchanged value repeats after 7 to 11 minutes, also across the wrap of the 16-bit time after 18.2 hours.
-- [ ] #3 Host test: a record that was not looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes after it is looked at again. The same test is red with a signed 16-bit difference.
-- [ ] #4 Host test: a computed time of 0 does not count as never published.
-- [ ] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
+- [x] #2 Host test with the real helpers: an unchanged value repeats after 7 to 11 minutes, also across the wrap of the 16-bit time after 18.2 hours.
+- [x] #3 Host test: a record that was not looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes after it is looked at again. The same test is red with a signed 16-bit difference.
+- [x] #4 Host test: a computed time of 0 does not count as never published.
+- [x] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
 - [ ] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
 - [ ] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
 - [ ] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
@@ -73,4 +75,12 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 2027-01-01 10:24 OMP-Coordinator: assigned to Claude-dev-2 (after build 4, before TASK-3986; 2.1.0; ADR-384 Accepted; ~900 B).
 
 2027-01-01 13:35 Claude-dev-2: claimed. Lane claude-3792 from dev 504725788. Code and tests were written during the bench window of TASK-3920, when nothing could run; the tests run now. Before number for criterion 6: dev b6d2736ce, 198632 B static internal RAM (limit 198576 B); src, scripts and platformio.ini are the same there and on this base.
+
+2027-01-01 13:52 Claude-dev-2: code and tests done. Evidence of criteria 2 to 5: tests/test_sat_mqtt_repeat_16bits_3792.py (real helpers from SATmqttPublish.cpp, compiled with cl): 7 tests OK. It checks every typed helper: a repeat after 7 to 11 minutes, also over the wrap at 65536 s; a record left alone for 10, 18.3, 20 and 40 hours repeats within 11 minutes; a computed time of 0 is not taken for never published.
+
+Red where it should be: with a signed 16-bit difference the 10 hours case fails; without the step from 0 to 1 the two planned-0 cases fail; with the limit one second too low its case fails. The size test (test_sat_mqtt_state.test_shadow_sizes) is red on dev 504725788 and green now. The repeat times themselves were right in the old 32-bit code, so those cases are not red there.
+
+Also green, one at a time: test_sat_mqtt_state 33, test_mqtt_refused_retry_3705 9, test_timers_unread_for_weeks 9, test_mqtt_pacer 20, test_sat_tune_steps_mqtt_3508 10, test_sat_consumption 10, test_sat_weather_location_mqtt_3016 8. evaluate.py --quick: 0 failed. 19 more SAT and MQTT tests still have to run.
+
+Expected saving, written down before the build (criterion 6): 228 records in the elf of b6d2736ce (106 float, 44 int, 59 bool, 19 string), 4 B less in each, is 912 B. Static internal RAM from 198632 B to about 197720 B. Not built yet.
 <!-- SECTION:NOTES:END -->

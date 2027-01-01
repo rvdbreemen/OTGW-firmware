@@ -244,6 +244,7 @@ class __FlashStringHelper;
 #define snprintf_P snprintf
 static uint32_t g_now = 1000;
 static uint32_t millis() { return g_now; }
+static uint32_t platformUptimeSeconds() { return g_now / 1000u; }   // TASK-3792: the clock of the repeat times
 static char* dtostrf(double v, signed char w, unsigned char p, char* b) { sprintf(b, "%*.*f", w, p, v); return b; }
 static size_t test_strlcpy(char* d, const char* s, size_t n) {
   size_t l = strlen(s); if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; } return l; }
@@ -271,7 +272,7 @@ int main() {
   SATShadowF f{};
   g_outbox = 1000; g_sent = 0; DEFERRED_CLEAR();
   bool r = publishIfChangedF(F("sat/setpoint"), 21.5f, f, 0.05f, 1, true);
-  printf("f_full r=%d sent=%d valid=%d next=%u deferred=%d\n", (int)r, g_sent, (int)f.valid, (unsigned)f.nextRepublishMs, DEFERRED());
+  printf("f_full r=%d sent=%d valid=%d next=%u deferred=%d\n", (int)r, g_sent, (int)f.valid, (unsigned)NEXT(f), DEFERRED());
   g_outbox = 0; g_sent = 0; DEFERRED_CLEAR();
   r = publishIfChangedF(F("sat/setpoint"), 21.5f, f, 0.05f, 1, true);
   printf("f_free r=%d sent=%d valid=%d payload=%s deferred=%d\n", (int)r, g_sent, (int)f.valid, g_lastPayload, DEFERRED());
@@ -282,11 +283,11 @@ int main() {
   // 3. float changed while full: shadow keeps the old value
   r = publishIfChangedF(F("sat/setpoint"), 23.0f, f, 0.05f, 1, true);
   printf("f_changed_full r=%d sent=%d last=%.1f deferred=%d\n", (int)r, g_sent, f.last, DEFERRED());
-  // 4. bool first-seen while full: nextRepublishMs stays 0 (still first-seen)
+  // 4. bool first-seen while full: the time of the next repeat stays 0 (still first-seen)
   SATShadowB b{};
   g_outbox = 1000; g_sent = 0; DEFERRED_CLEAR();
   r = publishIfChangedB(F("sat/active"), true, b, true);
-  printf("b_full r=%d sent=%d next=%u\n", (int)r, g_sent, (unsigned)b.nextRepublishMs);
+  printf("b_full r=%d sent=%d next=%u\n", (int)r, g_sent, (unsigned)NEXT(b));
   g_outbox = 0;
   r = publishIfChangedB(F("sat/active"), true, b, true);
   printf("b_free r=%d sent=%d payload=%s\n", (int)r, g_sent, g_lastPayload);
@@ -363,6 +364,7 @@ class OutboxGate(unittest.TestCase):
                 if has_flag else "#define DEFERRED() (-1)\n#define DEFERRED_CLEAR() ((void)0)\n")
         flag += ("#define EPOCH_BUMP() (g_satShadowEpoch++)\n" if "g_satShadowEpoch" in h
                  else "#define EPOCH_BUMP() ((void)0)\n")
+        flag += "#define NEXT(s) ((s).%s)\n" % ("nextRepublishS" if "nextRepublishS" in h else "nextRepublishMs")   # TASK-3792
         cls.tmp = tempfile.TemporaryDirectory()
         src = Path(cls.tmp.name) / "gate.cpp"
         src.write_text(GATE_PRELUDE + strip_includes(h) + "\n" + strip_includes(cpp) + "\n" + flag + GATE_MAIN,
@@ -436,8 +438,9 @@ class OutboxGate(unittest.TestCase):
         self.assertEqual(self.r("epoch_full"), {"r": "0", "sent": "0", "deferred": "1"})
         self.assertEqual(self.r("epoch_retry"), {"r": "1", "sent": "1", "again": "0"})
 
-    def test_epoch_field_does_not_grow_the_shadows(self):
-        self.assertEqual(self.r("sizes"), {"F": "12", "I": "12", "B": "8", "S": "32"})
+    def test_shadow_sizes(self):
+        # ADR-384 (TASK-3792): the epoch and the 16-bit repeat time leave no padding; before that 12, 12, 8 and 32
+        self.assertEqual(self.r("sizes"), {"F": "8", "I": "8", "B": "4", "S": "28"})
 
     def test_ha_online_reset_bumps_the_epoch(self):
         self.assertIn("g_satShadowEpoch++;", body(read("SATcontrol.ino"), "void satRepublishCoreState()"))
