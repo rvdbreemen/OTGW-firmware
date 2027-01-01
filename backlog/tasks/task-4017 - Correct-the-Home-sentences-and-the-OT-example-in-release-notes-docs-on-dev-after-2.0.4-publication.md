@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-31 21:58'
-updated_date: '2027-01-01T01:32:00Z'
+updated_date: '2027-01-01T04:54:00Z'
 labels:
   - docs
 milestone: 2.0.5
@@ -38,4 +38,6 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 (1) ch12 EN and NL, row Flash and memory: 'Newer boards can have PSRAM' becomes 'Some boards have PSRAM' / 'Sommige printen hebben PSRAM', as in README and ch11.
 (2) ch11 11.8 EN does not name the memory and MQTT measurements without PSRAM that the NL text has.
 (3) After Q53 (which module is on the new OTGW32 boards). Read in the code, not tested on a board: N8R2 uses its PSRAM; N8R8 is expected to run without PSRAM (ADR-357); an ESP32-S3FH4R2 has flash and PSRAM in the chip and is taken for a LOLIN module, so with Hardware board on Auto-detect OT-Direct does not start by itself. In that last case the start-up paragraph in ch11 changes and a firmware task is needed.
+
+2027-01-01 04:54 Claude-docs: of the changes on dev (after publication, within TASK-4017): notes in tag 57321a2a5 wrong or missing, covered by the release body: (1) override label works in all three views - wrong: the heating setpoint has it only in Mission control; (2) phone: row with values is below the drawing, not at the top; (3) missing: fixed IP in gateway + choice 1 (tool may stop with 'The unit did not come back'); (4) missing: OT= not in list and no Home label on OTGW32/DIYLESS; (5) missing: SAT on -> System shows SAT target, room setpoint override has no label there; also no label when Home shows room temperature from another SAT source; (6) capture tool missing under Not covered; (7) --settings-from stops when the tool cannot ask. Capture tool condition (macOS/Linux) is in body and announcements.
 <!-- SECTION:NOTES:END -->
