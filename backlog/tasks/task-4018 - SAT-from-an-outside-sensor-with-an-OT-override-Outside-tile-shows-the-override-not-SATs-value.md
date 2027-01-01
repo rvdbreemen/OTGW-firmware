@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T22:38:00Z'
-updated_date: '2027-01-01T09:03:57Z'
+updated_date: '2027-01-01T09:05:17Z'
 field_updated_at:
   status: '2027-01-01T09:03:54.722Z'
-  content: '2027-01-01T09:03:57.696Z'
+  content: '2027-01-01T09:05:17.904Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -20,6 +20,8 @@ workflow_history:
   - at: '2027-01-01T09:03:54Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-01T09:05:17Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -30,7 +32,7 @@ Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls fro
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 While SAT controls, the Outside tile shows the value SAT uses in all Home views (within 0.25 degree); the label Override is there only when SAT uses the value of the override. A test is red on the old v2.js.
+- [x] #1 While SAT controls, the Outside tile shows the value SAT uses in all Home views (within 0.25 degree); the label Override is there only when SAT uses the value of the override. A test is red on the old v2.js.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +53,10 @@ Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls fro
 2027-01-01 02:17 Claude-webui: built as in DESIGN.md of Claude-ux-designer (OTGW-field-data/_comms/ux/task4018-2027-01-01), one rule in ovrOn() of v2.js. While SAT owns the temperature the Outside tile shows the value SAT uses. The label Override is on the tile only when the override is that value, compared within 0.25 degrees, because outside_src says sensor for an external value, the simulation and MsgID 27 alike, and SAT can use the OT= value itself. An equal value by chance also gets the label. No valid value of SAT: a dash without a label. The badge and the panel keep the override. With SAT off nothing changes.
 
 Evidence 2027-01-01 02:17: override-outside-sat-rule-4018 runs the real functions of v2.js without a browser: 4 of 8 red on the page of 6f1995160 (another value, no valid value, last seen override, override without a number), 8 of 8 green with the change. Three mutants are caught: no comparison, never a label, comparison within 0.01. Not run yet: override-outside-sat-4018 (the real page in Chrome, three views and the phone strip), override-home-3976, outside-follows-sat-3917, outside-weather-dropped, screenshots and a real gateway. Criterion 1 stays open until the browser run.
+
+2027-01-01 08:18 Claude-webui: criterion 1 ticked. Chrome run of 2027-01-01 07:41 to 07:49 on 9d4cb9729, no case skipped: override-outside-sat-4018 4 of 6 red on the old page and 6 of 6 green on the new one (three Home views, 375 and 1280 px), override-home-3976 31 of 31, outside-follows-sat-3917 17 of 17, outside-weather-dropped 4 of 4. With SAT at 3.2 and the override at 19.7 the tile shows 3.2 without the label; when SAT uses the override it shows 19.7 with the label, as before.
+
+Images approved by OMP-ux-designer on 2027-01-01 08:18, no change asked: OTGW-field-data/_evidence/task-4018-4009/vel-4018-375.png, vel-4018-1280.png and shots/4018-oud, shots/4018-nieuw. Test output: 4018-*.txt and rij.log in the same folder.
+
+Corrections to the notes above: the rule test now has 9 cases, 5 red on the old page and 9 of 9 green on the new one (was 4 of 8 and 8 of 8). The note of the coordinator dated 2026-01-01 01:11 is of 2027-01-01. Not verified: the light theme and other languages in these images, and a real gateway.
 <!-- SECTION:NOTES:END -->
