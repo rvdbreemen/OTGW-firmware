@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31 17:33'
-updated_date: '2027-01-01T16:14:00Z'
+updated_date: '2027-01-01T16:19:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -30,4 +30,6 @@ Found by Claude-webui 2026-12-31 (same bug as TASK-4006): on an error answer the
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-01 16:13 claimed by Claude-webui (lane/claude-4008, wt-claude-4018; code during bench window, tests after bench klaar).
+
+2027-01-01 16:18 Claude-webui: code written in lane/claude-4008 (wt-claude-4018, on dev 9f2cf2281), not tested/committed yet; test slot (flash tests + browser-free web tests) after bench klaar (~19:20), then commit + landing.
 <!-- SECTION:NOTES:END -->
