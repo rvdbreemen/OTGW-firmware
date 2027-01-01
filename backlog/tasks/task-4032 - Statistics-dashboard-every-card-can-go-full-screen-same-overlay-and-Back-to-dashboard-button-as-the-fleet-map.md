@@ -3,11 +3,11 @@ id: TASK-4032
 title: >-
   Statistics dashboard: every card can go full screen (same overlay and Back to
   dashboard button as the fleet map)
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 14:59'
-updated_date: '2027-01-01T15:02:00Z'
+updated_date: '2027-01-01T15:05:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -36,4 +36,6 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 2027-01-01 15:02 UX criteria (OMP-ux-designer, design owner for AC3; Claude-ux-designer aligns): 6 points - redraw survival; draw at screen size / min 12 px; AC2 row growth + panel 7 bands no sideways scroll + honest gateway limits; button/aria 'Full screen' 44 px; Esc/focus/Tab trap/iPhone without requestFullscreen; advice full unit id / gap count. Images needed: 12 at 1280 light; heat/7/8/Processing 375 + dark; >100 IDs; page 375.
 
 2027-01-01 15:02 Claude-ux-designer: design with review points (section 5, usable as ACs) in OTGW-field-data/_comms/ux/spec_dashboard_stats_fullscreen_2027-01-01.md.
+
+2027-01-01 15:04 claimed by Claude-dashboard-builder (lane/claude-stats-fullscreen from e697b10; wt-claude-dash-statsfull; plan: fullscreen.js, 12 cards, full-space drawing/card 7 bands).
 <!-- SECTION:NOTES:END -->
