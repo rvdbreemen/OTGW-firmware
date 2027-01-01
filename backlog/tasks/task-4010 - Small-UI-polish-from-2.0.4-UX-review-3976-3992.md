@@ -1,23 +1,22 @@
 ---
 id: TASK-4010
 title: Small UI polish from 2.0.4 UX review (3976/3992)
-status: In Progress
+status: Done
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31T19:32:00Z'
-updated_date: '2027-01-01T09:27:16Z'
-field_updated_at:
-  content: '2027-01-01T09:27:16.178Z'
+updated_date: '2027-01-01T12:04:00Z'
 labels:
   - bug
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  content: '2027-01-01T09:27:16.178Z'
 workflow_history:
   - at: '2027-01-01T09:03:16Z'
     checked: {ac: [2]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -57,3 +56,9 @@ AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex
 
 2027-01-01 10:27 Claude-ux-designer2, AC1: rerun of override-home-3976 in Chrome after the rebase, on ff31d50c0 (dev 309848b45, 2.0.5-beta.7): 33 of 33 green, both AC1 tests included; evaluate --quick 0 FAIL, 1 warning (w5500.h header guard, older). This commit is the same change on dev f419089bc. Evidence: OTGW-field-data/_evidence/task-4010-ac1/ (nieuw-ff31d50c0.txt, na-rebase/). Not verified: a real phone or gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on dev 91b6b0760 (2.0.5-beta.7): TASK-4010 AC2 temperature one decimal (60.0 deg, MsgID 58 keeps two) from 33a44e2f7; AC1 CSS status line (dot flex:none, badge own line at 375/320 German) from bba76211e/7e6ebfc92/91b6b0760. Evidence: AC2 test 12/12, AC1 override-home-3976 33/33 after rebase (ff31d50c0), evaluate 119/0 FAIL; Chrome combo 51/51 on 36b9203a4. Not verified: real gateway, other browsers.
+<!-- SECTION:FINAL_SUMMARY:END -->
