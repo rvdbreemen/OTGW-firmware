@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2027-01-01T15:11:00Z'
+updated_date: '2027-01-01T15:14:00Z'
 labels:
   - ot-direct
   - bug
@@ -99,4 +99,6 @@ Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), bu
 2027-01-01 12:39 run1 review complete: all 5 agree (OMP-dev, Claude-dev-2, Claude-dev2, architect, Claude-dev; verdict _evidence/task-3920-review-claude-dev/VERDICT-run1.md: own recount of the .bin; 15 windows valid; upload work 90/95 and 113/118, even with 20 ms less work still 92%; 9 unexplained = async_tcp outside handlers; saves 16/247 always with upload, longest gaps 2.2 s; 10 ms pause insufficient; A2 spread; D2 useful for the answer not the 4.1 number).
 
 2027-01-01 15:11 correction: wrapproof.py did not decode all code; redone with all code decoded: same result PROVEN, evidence _evidence/task-3920/wrapproof-T-b6d2736-all-code-decoded.txt; image T of TASK-4029 also PROVEN. TASK-4029 builds: N _builds/2.0.5-beta.10+8c3784d/ (app 2324576 B, sha 44b0b87c, static RAM 197744 B = 24 B over limit); T _evidence/task-4029/image-T-8c3784d-holdtrace/ (sha c6c4cdd3).
+
+2027-01-01 15:14 wrapproof: Claude-dev confirms PROVEN (own review covered part (c) via own jump loop; part (b) checked without disassembler: all 1,718,672 code byte addresses + values in all loaded sections, 0 other paths, red control 2/2; note: 'all code decoded' too strong - output counts 1 call in the disable wrapper, there are 2, second harmless, trace out; part (a) (names in libraries/_no_os table) not checked). Evidence _evidence/task-3920-review-claude-dev/VERDICT-wrapproof.md + bytes.py. TASK-3920 tests: 16:13 10/86 green, 0 red; pause 17:08 for bench; flash test (half hour) aborted 16:07 at memory 82%, reruns at the end; resume after 'bench klaar' (~19:30), estimate done ~22:00.
 <!-- SECTION:NOTES:END -->
