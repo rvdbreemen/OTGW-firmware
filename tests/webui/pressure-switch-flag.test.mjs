@@ -44,11 +44,17 @@ test('no pressure-switch mark is left in v2.js', () => {
 });
 
 test('every pressure readout shows the decoded value', () => {
-  const plain = "fmt(model.pressure, 2, ' bar')";
-  assert.ok(SRC.includes("txt('aPress', " + plain + ')'), '#aPress');
-  assert.ok(SRC.includes("txt('bPress', " + plain + ')'), '#bPress');
-  assert.ok(EN_SRC.includes("['Pressure', " + plain + ", '']"), 'mobile chip');
-  assert.ok(EN_SRC.includes("['PRESSURE', " + plain + ', pressClass(model.pressure)]'), 'grid cell keeps the normal colour band');
+  // TASK-3976: a readout shows the value of an override, else the decoded value; ovrVal() gives the one that counts.
+  const shown = "ovrVal('pressure', model.pressure)";
+  const readout = (id) => {
+    const m = SRC.match(new RegExp("txt\\('" + id + "', fmt\\((\\w+), 2, ' bar'\\)\\)"));
+    assert.ok(m, '#' + id + ' shows two decimals and bar');
+    assert.ok(SRC.slice(0, m.index).lastIndexOf(m[1] + ' = ' + shown) > SRC.slice(0, m.index).lastIndexOf('\n  function '), '#' + id + ' gets ' + shown + ' in its own function');
+  };
+  readout('aPress'); readout('bPress');
+  assert.ok(EN_SRC.includes("l: 'Pressure', v: fmt(" + shown + ", 2, ' bar')"), 'mobile chip');
+  assert.match(EN_SRC, /press = ovrVal\('pressure', model\.pressure\);(?:(?!\n  function )[^])*\['PRESSURE', fmt\(press, 2, ' bar'\), pressClass\(press\), 'pressure'\]/, 'grid cell keeps the normal colour band');
+  assert.match(SRC, /function ovrVal\(field, own\) \{ var o = ovrOn\(field\); return o && o\.active && o\.value !== null \? o\.value : own; \}/, 'without an override it is the decoded value');
   assert.ok(/case 18: if \(isAck\) \{ model\.pressure = f88\(u16\); changed = true; \} break;/.test(SRC), 'MsgID 18 stores the decoded value only');
 });
 
