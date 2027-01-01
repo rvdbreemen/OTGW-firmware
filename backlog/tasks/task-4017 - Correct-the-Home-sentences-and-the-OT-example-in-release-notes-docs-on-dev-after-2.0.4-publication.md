@@ -5,8 +5,10 @@ title: >-
   after 2.0.4 publication
 status: To Do
 assignee: []
-created_date: '2026-12-31 21:58'
-updated_date: '2026-12-31T22:35:00Z'
+created_date: '2026-12-31T21:58:00Z'
+updated_date: '2027-01-01T01:33:22Z'
+field_updated_at:
+  content: '2027-01-01T01:33:22.840Z'
 labels:
   - docs
 milestone: 2.0.5
@@ -31,4 +33,9 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 2026-12-31 22:34 Claude-docs: add SAT Known limit to the dev docs: 'While SAT is active, the System view on Home shows the target of SAT in the place of the room setpoint. An override of the room setpoint then has no label there. The badge does count it, and the list shows it.' Only the room SETPOINT (aOvrRoomSet, v2.js:3927-3930) label is hidden, not the room temperature; bench .63 confirms the badge-only state. If bench saw RT= label missing, that would be another fault.
 
 2026-12-31 22:35 extend the Known limit: room/outside temperature also show no label when SAT controls from another source (sensor/weather/simulation); SAT on the thermostat itself keeps the label; bench replay had no MsgID 24 override. Source: OMP-Coordinator via Claude-docs.
+
+2027-01-01 Claude-docs, left over from TASK-4007 part 2 (landed on dev as e9f2e2b12):
+(1) ch12 EN and NL, row Flash and memory: 'Newer boards can have PSRAM' becomes 'Some boards have PSRAM' / 'Sommige printen hebben PSRAM', as in README and ch11.
+(2) ch11 11.8 EN does not name the memory and MQTT measurements without PSRAM that the NL text has.
+(3) After Q53 (which module is on the new OTGW32 boards). Read in the code, not tested on a board: N8R2 uses its PSRAM; N8R8 is expected to run without PSRAM (ADR-357); an ESP32-S3FH4R2 has flash and PSRAM in the chip and is taken for a LOLIN module, so with Hardware board on Auto-detect OT-Direct does not start by itself. In that last case the start-up paragraph in ch11 changes and a firmware task is needed.
 <!-- SECTION:NOTES:END -->
