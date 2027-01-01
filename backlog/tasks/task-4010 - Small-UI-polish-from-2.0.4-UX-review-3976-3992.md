@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:32'
-updated_date: '2027-01-01T07:30:00Z'
+updated_date: '2027-01-01T07:39:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -39,4 +39,6 @@ Scope split by OMP-Coordinator 2026-12-31: AC1 first asked for all three review 
 AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex-wrap, the text stays beside the dot. Layout test for German at 375 and 320 px in tests/webui/override-home-3976.test.mjs. Not run yet: no red run, no green run, no screenshots; evaluate not run. Lands after Claude-webui's 2.0.5 stack; task file (not in her commit) and version lines go together.
 
 2027-01-01 07:29 Claude-webui lane/claude-4010-temp b6a7c9556 (testfix 60.0 deg, German images 2/2, override-home-3976 31/31), local not pushed; Chrome slot now to Claude-ux-designer2 for TASK-4010 AC1 bba76211e (red/green run + images 375/320 + evaluate). Landing after 2.0.4: 4010 AC1 before/together with 4009.
+
+2027-01-01 07:39 Claude-ux-designer2 AC1 result on lane/claude-4010 bba76211e: old CSS 31 green 2 red (375 px 'Kein Kessel verbunden' wraps 2 lines, 320 px dot 7x10 px); new 33/33 green; evaluate 117/0 FAIL/1 warning (w5500 header guard). Evidence: _evidence/task-4010-ac1/voor-na-4010-ac1.png + voor/ na/ logs. Not verified: real phone/gateway, only German light. Land after the 2.0.5 stack, rebase + new beta bump, before or with TASK-4009; AC1 tick after OMP-ux-designer approval.
 <!-- SECTION:NOTES:END -->
