@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2027-01-01T12:32:00Z'
+updated_date: '2027-01-01T12:37:00Z'
 labels:
   - ot-direct
   - bug
@@ -93,4 +93,6 @@ Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), bu
 2027-01-01 10:32 build 4 (image T) PASS 11:28: 2.0.5-beta.7+b6d2736 with -DOTGW_HOLD_TRACE, .ino.bin 2328816 B, sha256 fcea0558c411ce054e5b5774536d0ab0ab31317b7551fab4bb1deab24767786d; in _evidence/task-3920/image-T-b6d2736-holdtrace/, NOT in _builds; build1 ledger intact; check_static_ram refuses T as intended (+10532 B static RAM vs A0); wrapproof PROVEN after script fix (OMP-dev + Claude-dev to review). Bench unit 2 waits for review + coordinator GO. Silence window lifted.
 
 2027-01-01 12:31 phase 1 bench DONE on unit 2 (.48), 11:38-13:28 (report _evidence/task-3920/run1/REPORT.md; ledger _builds/task-3920-phase1-b6d2736.md, 15 windows). All 15 windows count; no restart; .48 back on 2.0.2-beta.7+651c1d1, 223 settings equal, image T removed. Answers: due formula fits; uploads the cause (95/96%); settings save second; 10 ms pause not enough; own task in time (0/2151 not; freeze 30.3 ms); sender not. OMP-dev accepted; Claude-dev2/Claude-dev/architect pending. Phase 2 cancelled (Robert Q51).
+
+2027-01-01 12:36 review status: Claude-dev2 judgement received (points 1-4 stand; D2 reliable; A2 spread). Two additions: (a) point 4: '0 of 2151' is right but 'excluded' is too strong -> 'possible, not seen'; (b) in B2 a send to the boiler was aborted (stall_aborts 0 -> 1); the guard is also in normal firmware; cause still hypothesis -> TASK-4030 (firmware, 2.1.0, medium; check-dev2-details/Claude-dev-2). Also: laptop 99% 13:01-13:04 coincides with the 13:00 snapshot round (not measured); do not plan the next measurement across such a round.
 <!-- SECTION:NOTES:END -->
