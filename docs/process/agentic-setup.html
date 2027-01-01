@@ -1,5 +1,5 @@
 <title>OTGW Agentic Workshop</title>
-<meta name="claude:search" content="An illustrated explainer of how the OTGW firmware is made by two people, testers and a team of ten AI agents. Meet the ten personas, see who decides what, and follow a report from Discord or GitHub to a new version, step by step. Every section links to a geek version with code and example prompts. Light page with a blue pilot flame; also known as the agent team page or how we work.">
+<meta name="claude:search" content="An illustrated explainer of how the OTGW firmware is made by two people, testers and a team of AI agents with eleven crafts. Meet the personas, see who decides what, read an honest review of how they work together, and follow a report from Discord or GitHub to a new version, step by step. Every section links to a geek version with code and example prompts. Light page with a blue pilot flame; also known as the agent team page or how we work.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -35,7 +35,7 @@ table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;ove
 .plate img{width:100%;height:auto;min-width:900px;display:block;border-radius:12px;border:1px solid var(--line)}.scroll{overflow-x:auto}
 .v{border-radius:14px;padding:22px;display:grid;gap:8px;align-content:start}ul{margin:0;padding-left:1.2em;display:grid;gap:8px;max-width:70ch}
 code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)}
-@media(min-width:1080px){.team{grid-template-columns:repeat(5,minmax(0,1fr))}.card header{flex-direction:column;text-align:center;min-height:168px}}
+@media(min-width:1080px){.team{grid-template-columns:repeat(4,minmax(0,1fr))}.card header{flex-direction:column;text-align:center;min-height:168px}}
 @media(max-width:800px){.hero .in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:15px}td,th{padding:9px 10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -43,10 +43,10 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
 </style>
 
 <div class="band hero"><div class="in">
-  <div class="txt"><h1>Two people decide. Ten AI colleagues build.</h1>
+  <div class="txt"><h1>Two people decide. A team of AI colleagues builds.</h1>
   <p>The OpenTherm Gateway is a small device between your thermostat and your boiler. This is how the software inside it is made: by people who set the course, testers at home, and a team of AI agents that each have one craft.</p>
-  <nav aria-label="On this page"><a href="#people">People</a><a href="#talk">Discord</a><a href="#team">The team</a><a href="#route">From report to release</a><a href="#net">Safety net</a></nav><p class="geek"><a href="agentic-setup-geek.html#bug"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">One real bug, with code →</span></span></a></p></div>
-  <svg id="ring" viewBox="0 0 620 560" role="img" aria-label="BlueFlame as a blue pilot flame in the middle, with the other nine agents in a circle around it"></svg>
+  <nav aria-label="On this page"><a href="#people">People</a><a href="#talk">Discord</a><a href="#team">The team</a><a href="#route">From report to release</a><a href="#tools">Tools</a><a href="#net">Safety net</a><a href="#review">How it is going</a></nav><p class="geek"><a href="agentic-setup-geek.html#bug"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">One real bug, with code →</span></span></a></p></div>
+  <svg id="ring" viewBox="0 0 620 560" role="img" aria-label="BlueFlame as a blue pilot flame in the middle, with the other ten crafts in a circle around it"></svg>
 </div></div>
 
 <div class="band"><div class="in"><h2>Three ideas hold it together</h2><div class="g">
@@ -57,7 +57,7 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
 
 <section class="band people" id="people"><div class="in"><h2>Robert and Sergeant D each decide something else</h2>
   <div class="g" style="--m:270px">
-   <div class="who"><span class="big" aria-hidden="true">🧭</span><h3>Robert, maintainer</h3><p><b>Decides:</b> what we do, when, and what goes public.</p><p>He gets one question at a time in a private message, with the choices and an advice. One letter is often enough as an answer.</p></div>
+   <div class="who"><span class="big" aria-hidden="true">🧭</span><h3>Robert, maintainer</h3><p><b>Decides:</b> what we do, when, and what goes public.</p><p>Each question comes in its own private message, with a number, the choices, what each choice means, and an advice. One letter is often enough as an answer.</p></div>
    <div class="who"><span class="big" aria-hidden="true">🎖️</span><h3>Sergeant D, designer of SAT</h3><p><b>Decides:</b> how SAT, the smart heating control, behaves.</p><p>His words are written down exactly, before anything is built.</p></div>
    <div class="who"><span class="big" aria-hidden="true">🏠</span><h3>Testers</h3><p><b>Bring:</b> experience and measurements from real homes.</p><p>They do not decide, but no test bench has their boiler. A wish from a tester goes to Robert.</p></div>
   </div>
@@ -66,7 +66,7 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
 </div></section>
 
 <section class="band talk" id="talk"><div class="in"><h2>On Discord you meet BlueFlame 🔥</h2>
-  <p class="lead">BlueFlame is the voice of the team. Behind the name are AI agents, not a person. An answer is checked before it is posted.</p>
+  <p class="lead">BlueFlame is the voice of the team. Behind the name are AI agents, not a person. A simple answer that can be looked up is given at once. Anything else is checked by the Coordinator first.</p>
   <div class="g" style="--m:330px;align-items:start">
    <table><thead><tr><th>Room</th><th>What it is for</th></tr></thead><tbody>
     <tr><td><b>#alpha-testing</b></td><td>Brand new versions, for regular testers</td></tr>
@@ -78,34 +78,71 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
    <div class="txt"><h3>What you can expect</h3><ul><li>The answer first, then the explanation.</li><li>English everywhere, except in the Dutch support room. There it is Dutch.</li><li>If your message is unclear, BlueFlame asks what you mean.</li><li>When something is broken, BlueFlame asks for a measurement of your system.</li><li>Never a promise about a date.</li><li>A message when your request is in a new version.</li></ul><p>GitHub works too: reports and code are welcome there. On the Tweakers forum the team only reads along.</p></div>
   </div><p class="geek"><a href="agentic-setup-geek.html#discord"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">The scripts behind a post →</span></span></a></p></div></section>
 
-<section class="band" id="team"><div class="in"><h2>Meet the ten colleagues</h2>
-  <p class="lead">Each one is an AI agent with a fixed name, a fixed craft and clear limits.</p>
-  <div class="g team" id="cards"></div><p class="note">The quotes are made up, to show the character of each role.</p><p class="geek"><a href="agentic-setup-geek.html#team"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">Ten roles, ten example prompts →</span></span></a></p></div></section>
+<section class="band" id="team"><div class="in"><h2>Meet the colleagues: eleven crafts</h2>
+  <p class="lead">Each one is an AI agent with a fixed name, a fixed craft and clear limits. New since 21 December: the Reviewer, and two extra bench testers. There are now three, each with its own test device.</p>
+  <div class="g team" id="cards"></div><p class="note">The quotes are made up, to show the character of each role.</p><p class="geek"><a href="agentic-setup-geek.html#team"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">Example prompts for the ten roles of 21 December →</span></span></a></p>
+  <h3>Who is on duty?</h3><p>The agents run in two programs, Claude Code and OMP. A role can be ready in both, but only the one on duty gets work.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Table of roles on duty, scrolls sideways on a small screen"><table><thead><tr><th>Role</th><th>On duty</th><th>Reserve</th></tr></thead><tbody>
+   <tr><td>🚦 Coordinator, 🔥 BlueFlame, 🔬 Bench testers, 👓 Reviewer</td><td>OMP</td><td>None</td></tr>
+   <tr><td>⚙️ Dev, 🧰 Dev 2, 🖥️ Web UI, 📐 Architect, 🎨 UX designer, 📊 Dashboard builder</td><td>Claude Code</td><td>OMP</td></tr>
+   <tr><td>📚 Docs: writing</td><td>Claude Code</td><td>OMP</td></tr>
+   <tr><td>📚 Docs: adding finished work to the shared code</td><td>OMP</td><td>None</td></tr></tbody></table></div>
+  <p class="note">A reserve only works when the Claude Code team cannot be reached. Seven Claude sessions also run double, left over from a restart. They only read along, and only when asked.</p></div></section>
 
-<section class="band dark"><div class="in"><h2>They work in fixed pairs</h2><div class="g" id="pairs" style="--m:280px"></div>
-  <p>Every hand-over also says what has <b>not</b> been checked yet. And because agents restart every day and can forget, each one leaves a note for the next morning.</p><p class="geek"><a href="agentic-setup-geek.html#handover"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">What a hand-over looks like →</span></span></a></p></div></section>
+<section class="band dark"><div class="in"><h2>They work in pairs, and talk directly</h2><div class="g" id="pairs" style="--m:280px"></div>
+  <p>Colleagues may ask each other directly. The Coordinator hears the outcome. Priorities, turns to build or test, and releases still go through the Coordinator. When a rule changes, the Coordinator tells the whole team what changes, why, and from when.</p>
+  <p>Every hand-over also says what has <b>not</b> been checked yet. And because agents are restarted often and can forget, each one writes down every four hours where the work stands.</p><p class="geek"><a href="agentic-setup-geek.html#handover"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">What a hand-over looks like →</span></span></a></p></div></section>
 
 <section class="band" id="route"><div class="in"><h2>Follow a report to a new version</h2>
   <p class="lead">Whatever the entrance, it first becomes a task. Choose where it starts.</p>
   <div class="pick" id="pick" role="group" aria-label="Choose a starting point"></div>
   <ol class="route" id="steps" aria-live="polite"></ol>
   <p class="geek"><a id="deep" href="agentic-setup-geek.html#routes"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">This route, step by step →</span></span></a></p>
-  <h3>Everything on one page</h3>
+  <h3>Everything on one page</h3><p class="note">This plate shows 21 December 2026. The beta times on it no longer apply.</p>
   <div class="scroll plate" tabindex="0" role="region" aria-label="Overview plate, scrolls sideways"><a href="images/agentic-workflows-overview.png"><img src="images/agentic-workflows-overview.png" alt="Overview of all workflows in four phases: come in, decide, make, go out" width="2400" height="1500" loading="lazy"></a></div>
 </div></section>
 
 <div class="band" style="padding-top:0"><div class="in"><h2>Three kinds of versions</h2><div class="g">
   <div class="v" style="background:#eef7e6"><span class="big" aria-hidden="true">🌱</span><h3>Alpha</h3><p>For regular testers, as soon as an improvement passed the test on a real device.</p></div>
-  <div class="v" style="background:#d6ecd8"><span class="big" aria-hidden="true">🌿</span><h3>Beta</h3><p>For everyone who wants to try. It normally leaves at fixed times, like a train, after an hour on a real device without problems. Robert can make an exception, and the release notes then say so.</p></div>
-  <div class="v" style="background:#b7dcbb"><span class="big" aria-hidden="true">🌳</span><h3>Stable</h3><p>For everyone. It first does well with testers at home, and Robert says yes. There is no stable 2.0 yet.</p></div>
+  <div class="v" style="background:#d6ecd8"><span class="big" aria-hidden="true">🌿</span><h3>Beta</h3><p>For everyone who wants to try. It leaves when a good version is ready: between 07:00 and 22:00, at most one every two hours, after at least 15 minutes on a real device without problems.</p></div>
+  <div class="v" style="background:#b7dcbb"><span class="big" aria-hidden="true">🌳</span><h3>Stable</h3><p>For everyone. It runs for at least 75 minutes on a real device, as exactly the file that is released, and Robert says yes. Firmware 2.0 has been stable since 29 December 2026.</p></div>
 </div><p class="geek"><a href="agentic-setup-geek.html#versions"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">Version numbers, hashes and the release script →</span></span></a></p></div></div>
+
+<section class="band talk" id="tools"><div class="in"><h2>An agent can guess. A script cannot.</h2>
+  <p class="lead">Ask an agent the same thing twice and you may get two answers. So everything that must be exact is done by a program. The agent decides when to run it, not what comes out.</p>
+  <div class="g" style="--m:270px">
+   <div class="who"><span class="big" aria-hidden="true">✉️</span><h3>Talking to each other</h3><p><b>ohmywired</b> is the internal mail. Every agent has a name, and every message shows who sent it. A message from an agent never counts as Robert's yes.</p><p><b>herdr</b> holds the windows they all run in. <b>Shared files</b> keep the board, the open questions and the hand-overs.</p></div>
+   <div class="who"><span class="big" aria-hidden="true">⏰</span><h3>Watching the clock</h3><p>Small programs watch for new private messages, Discord posts, GitHub reports and a full laptop. A <b>schedule</b> starts the fixed jobs, such as the morning summary and the daily look back.</p></div>
+   <div class="who"><span class="big" aria-hidden="true">📖</span><h3>Skills we wrote</h3><p>A skill is a playbook that starts with one command: <code>/implement-next-task</code>, <code>/analyze-capture</code>, <code>/beta-release-2x</code>, <code>/release-2x</code>, <code>/update-docs-2x</code> and more.</p></div>
+   <div class="who"><span class="big" aria-hidden="true">🧱</span><h3>Building and checking</h3><p><code>build.bat</code> allows one build at a time. <code>run_tests.py</code> runs all tests, <code>evaluate.py</code> checks the project rules, and <code>check_static_ram.py</code> guards the memory.</p></div>
+   <div class="who"><span class="big" aria-hidden="true">🔒</span><h3>Gates</h3><p>Git hooks stop a change without a task, a firmware change without a new version number, and a change with private data in it.</p></div>
+   <div class="who"><span class="big" aria-hidden="true">📒</span><h3>The ledger</h3><p>Every version has one logbook. A test that is not in it does not count. <code>beta_publish.py</code> only releases the file that was tested.</p></div>
+  </div></div></section>
 
 <section class="band net" id="net"><div class="in"><h2>Agents always sound sure. So we check.</h2>
   <ol class="flow"><li><b>📜 House rules</b><br>everyone starts with the same agreements</li><li><b>🤖 Automatic checks</b><br>stop known mistakes and private data</li><li><b>👀 A second reader</b><br>is told to look for mistakes in the code</li><li><b>🔬 A real device</b><br>catches what only works on paper</li><li><b>🏠 Testers at home</b><br>find problems with boilers we do not have</li></ol>
-  <h3>What can still go wrong</h3><ul><li>The whole team runs on one laptop. If it is off, the work stops.</li><li>Most limits between roles are agreements. Nothing technical stops an agent that breaks one.</li><li>The team changes faster than the written rules, so some rules contradict each other.</li></ul><p class="geek"><a href="agentic-setup-geek.html#gates"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">Five gates, with their code →</span></span></a></p>
+  <h3>What can still go wrong</h3><ul><li>The whole team runs on one laptop. If it is off, the work stops. If it is full, everyone waits.</li><li>Most limits between roles are agreements. Nothing technical stops an agent that breaks one.</li><li>The team changes faster than the written rules, so some rules contradict each other.</li></ul><p class="geek"><a href="agentic-setup-geek.html#gates"><span class="e" aria-hidden="true">🤓</span><span><small>Geek version</small><span class="t">Five gates, with their code →</span></span></a></p>
 </div></section>
 
-<footer class="band dark" style="padding-block:36px"><div class="in"><p>As of 21 December 2026. Want the details? <a style="color:#9fd0ff" href="agentic-setup-geek.html">Read the geek version</a>, with code and example prompts.</p></div></footer>
+<section class="band" id="review"><div class="in"><h2>How it is going, honestly</h2>
+  <p class="lead">A look back at 21 December to 1 January, based on the team's own daily reviews.</p>
+  <div class="g" style="--m:330px">
+   <div class="txt"><h3>What works</h3><ul><li>Whoever builds something does not test it on the device.</li><li>Second readers find real faults. On 1 January they held back two fixes that looked finished.</li><li>No line in the ledger means no proof. That saves a lot of debate.</li><li>Small releases work: five stable versions from 29 December to 1 January.</li></ul></div>
+   <div class="txt"><h3>What went wrong</h3><ul><li>Seven messages from Robert went unanswered in one day. Two watchers now check for them.</li><li>Agents got reading work during a measurement. The laptop filled up and the measurement was disturbed.</li><li>Seven agents were running double after a restart.</li><li>A late change of a name after the build cost about two and a half hours.</li><li>Agents spend a lot of effort on messages to each other.</li></ul></div>
+  </div>
+  <h3>The Coordinator under review</h3><p>Strong: one contact, strict checks, one voice towards Robert. Weak: everything went through one agent, so it became a bottleneck and a place where mistakes spread.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Table of improvements, scrolls sideways on a small screen"><table><thead><tr><th>What we change</th><th>Status on 1 January 2027</th></tr></thead><tbody>
+   <tr><td>Builders and reviewers talk directly, the Coordinator only gets the outcome</td><td>🆕 Started today</td></tr>
+   <tr><td>One list of open questions and one board: now, next, waiting, blocked</td><td>🆕 Both exist</td></tr>
+   <tr><td>Only the role on duty gets work</td><td>🆕 Started today</td></tr>
+   <tr><td>Rule changes are explained to the whole team</td><td>🆕 Started today</td></tr>
+   <tr><td>Nobody works during a measurement</td><td>🔒 A lock since today. Not yet tested in every session</td></tr>
+   <tr><td>Every fact has a source, or the label "unconfirmed"</td><td>🤝 Agreed</td></tr>
+   <tr><td>At most two large firmware jobs and one dashboard job at a time</td><td>🤝 Agreed</td></tr></tbody></table></div>
+  <p><b>The pattern:</b> where a program checks, mistakes are stopped. Where there is only an agreement, it fails when things get busy. So the best improvement is often to turn an agreement into a lock.</p>
+</div></section>
+
+<footer class="band dark" style="padding-block:36px"><div class="in"><p>As of 1 January 2027. Want the details? <a style="color:#9fd0ff" href="agentic-setup-geek.html">Read the geek version</a>, with code and example prompts. The geek version and the overview plate still show 21 December 2026. Where they differ, this page is right.</p></div></footer>
 
 <script>{
 const $=i=>document.getElementById(i),H='var(--humS)',B='var(--bfS)',A='var(--agS)',G='var(--gateS)',O='var(--okS)';
@@ -115,15 +152,16 @@ const T=[
 ['📐','Architect','The thinker',A,'Can it be simpler?','Finds the best solution and writes down why. Turns reports into clear tasks.','Write code, or approve its own proposals.'],
 ['🎨','UX designer','The designer',A,'Would you understand this the first time you see it?','Sketches screens and words before anything is built, and judges what is already there.','Build the screens.'],
 ['⚙️','Dev','The engine builder',A,'First show that it is broken. Then fix it.','Builds the inside: how the gateway talks to your thermostat, your boiler and your smart home.','Build screens, or put its own work on a device.'],
-['🧰','Dev 2','The reinforcement',A,'Give me that one package and I will finish it.','Takes over one clear job for a while. Now: sending measurements, for people who choose to share them.','Work on a part that Dev is already changing.'],
+['🧰','Dev 2','The second builder',A,'Give me that one package and I will finish it.','Builds firmware too, on other subjects. It started with sending measurements, for people who choose to share them.','Work on a part that Dev is already changing.'],
 ['🖥️','Web UI','The screen builder',A,'It has to look right on your phone too.','Builds the pages and charts you see in your browser, with help texts and translations.','Decide alone about words and layout.'],
-['🔬','Bench tester','The inspector',G,'Nice story. Now show me on a real device.','Installs new versions on real test devices and checks them. The only one who may do that.','Repair things, or test without a request.'],
+['🔬','Bench tester','The inspector (three of them)',G,'Nice story. Now show me on a real device.','Installs new versions on real test devices and checks them. Nobody else may do that.','Repair things, or test without a request.'],
+['👓','Reviewer','The critic',G,'I do not look for what is right. I look for where it breaks.','Reads finished work with one order: find the fault, and say when it happens.','Change anything, or replace a test on a real device.'],
 ['📚','Docs','The archivist',A,'If it is not written down, it is not finished.','Writes the manual, records decisions, and looks after the automatic checks.','Work on the firmware.'],
 ['📊','Dashboard builder','The chart maker',A,'I practise with invented numbers, not with yours.','Builds a separate overview with charts of gateways that take part.','Change the live system without a separate yes from Robert.']];
-['coordinator','blueflame','architect','ux','dev','dev2','webui','bench','docs','dashboard'].forEach((k,i)=>T[i][7]=k);
-$('cards').innerHTML=T.map(t=>`<article class="card" style="--c:${t[3]}"><header><span class="big" aria-hidden="true">${t[0]}</span><div><h3>${t[1]}</h3><small>${t[2]}</small></div></header><div class="b"><q>${t[4]}</q><dl><div><dt>Does</dt><dd>${t[5]}</dd></div><div><dt>Does not</dt><dd>${t[6]}</dd></div></dl><a style="padding:12px 0;font-size:14px;color:inherit;opacity:.78" href="agentic-setup-geek.html#team-${t[7]}">🤓 Example prompt</a></div></article>`).join('');
-$('pairs').innerHTML=[['🎨','🖥️','A sketch with exact words becomes a screen.'],['⚙️','🖥️','A list of data tells the screen builder what to show.'],['📐','⚙️','A plan is tested against reality.'],['⚙️','🔬','A new version comes back with proof, or is rejected.'],['🚦','🔥','Checked facts become a message people can read.'],['🧰','📊','Measurements that are sent become charts.']].map(p=>`<div class="txt"><span class="big" aria-hidden="true">${p[0]} → ${p[1]}</span><p>${p[2]}</p></div>`).join('');
-const make=[['⚙️ 🖥️','Make it','Show the fault in the old version, change it, show that it is gone.',A],['🤖 👀','Check it','Automatic checks first. Then a colleague looks for mistakes.',G],['🔬','Try it on a real device','Not good? Back to the makers.',G],['🌱','Alpha','Regular testers get it.',O],['🌿','Beta','Everyone who wants to can try it.',O],['🔥','Tell people','Whoever asked for it hears that it is done.',B]];
+['coordinator','blueflame','architect','ux','dev','dev2','webui','bench','','docs','dashboard'].forEach((k,i)=>T[i][7]=k);
+$('cards').innerHTML=T.map(t=>`<article class="card" style="--c:${t[3]}"><header><span class="big" aria-hidden="true">${t[0]}</span><div><h3>${t[1]}</h3><small>${t[2]}</small></div></header><div class="b"><q>${t[4]}</q><dl><div><dt>Does</dt><dd>${t[5]}</dd></div><div><dt>Does not</dt><dd>${t[6]}</dd></div></dl>${t[7]?`<a style="padding:12px 0;font-size:14px;color:inherit;opacity:.78" href="agentic-setup-geek.html#team-${t[7]}">🤓 Example prompt</a>`:''}</div></article>`).join('');
+$('pairs').innerHTML=[['🎨','🖥️','A sketch with exact words becomes a screen.'],['⚙️','🖥️','A list of data tells the screen builder what to show.'],['📐','⚙️','A plan is tested against reality.'],['⚙️','👓','Finished work comes back with the mistakes that were found.'],['⚙️','🔬','A new version comes back with proof, or is rejected.'],['🚦','🔥','Checked facts become a message people can read.'],['🧰','📊','Measurements that are sent become charts.']].map(p=>`<div class="txt"><span class="big" aria-hidden="true">${p[0]} → ${p[1]}</span><p>${p[2]}</p></div>`).join('');
+const make=[['⚙️ 🖥️','Make it','Show the fault in the old version, change it, show that it is gone.',A],['🤖 👓','Check it','Automatic checks first. Then the reviewer looks for mistakes.',G],['🔬','Try it on a real device','Not good? Back to the makers.',G],['🌱','Alpha','Regular testers get it.',O],['🌿','Beta','Everyone who wants to can try it.',O],['🔥','Tell people','Whoever asked for it hears that it is done.',B]];
 const sort=['🚦 📐','Sort it','Do we know this already? If not, it becomes a clear task.',A],plan=['🎨 📐','Make a plan','A screen is sketched first. The plan says how it will be proven.',A];
 const S={'💬 A problem on Discord':[['🏠','A tester reports it','"Since the update the temperature in the chart jumps."',H],['🔥','Ask for a measurement','Without one, the search does not start.',B],sort,plan,...make],
 '🌍 An issue on GitHub':[['👥','Someone opens an issue','A question gets an answer right there.',H],sort,plan,...make],
@@ -136,5 +174,5 @@ const D=['discord','github','wish','sat','pr','own'];
 const show=k=>{$('deep').href='agentic-setup-geek.html#route-'+D[K.indexOf(k)];$('steps').innerHTML=S[k].map(s=>`<li style="--c:${s[3]}"><span class="big" aria-hidden="true">${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></li>`).join('');for(const b of $('pick').children)b.setAttribute('aria-pressed',b.textContent===k)};
 $('pick').innerHTML=K.map(k=>`<button type="button">${k}</button>`).join('');$('pick').onclick=e=>{const b=e.target.closest('button');if(b)show(b.textContent)};show(K[0]);
 const R=T.filter(t=>t[0]!=='🔥');
-$('ring').innerHTML=`<defs><linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#1d4ed8"/><stop offset="1" stop-color="#35d0ee"/></linearGradient><radialGradient id="w"><stop stop-color="#7cc4ff" stop-opacity=".55"/><stop offset="1" stop-color="#7cc4ff" stop-opacity="0"/></radialGradient></defs><circle cx="310" cy="270" r="190" fill="url(#w)"/><circle cx="310" cy="262" r="205" fill="none" stroke="#6fa8e6" stroke-width="2" stroke-dasharray="3 9"/>`+R.map((t,i)=>{const a=(i/9)*2*Math.PI-Math.PI/2,x=310+205*Math.cos(a)*1.12,y=250+205*Math.sin(a)+12;return`<path d="M310 270L${x} ${y}" stroke="#6fa8e6" stroke-opacity=".35" stroke-width="2"/><circle cx="${x}" cy="${y+3}" r="35" fill="#071629"/><circle cx="${x}" cy="${y}" r="35" fill="#f4f9ff"/><text class="e" x="${x}" y="${y+11}">${t[0]}</text><text x="${x}" y="${y+57}">${t[1]}</text>`}).join('')+`<ellipse cx="310" cy="352" rx="66" ry="12" fill="#071629"/><path d="M322 150C340 205 392 225 380 290C372 336 340 350 310 350C272 350 238 326 240 282C241 250 262 236 272 206C288 222 292 232 294 246C312 222 324 190 322 150Z" fill="url(#f)"/><path d="M312 246C322 274 344 288 338 316C334 336 322 344 310 344C294 344 280 334 281 314C282 292 304 278 312 246Z" fill="#eaf8ff"/><text x="310" y="390" style="font-size:20px">BlueFlame</text>`;
+$('ring').innerHTML=`<defs><linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#1d4ed8"/><stop offset="1" stop-color="#35d0ee"/></linearGradient><radialGradient id="w"><stop stop-color="#7cc4ff" stop-opacity=".55"/><stop offset="1" stop-color="#7cc4ff" stop-opacity="0"/></radialGradient></defs><circle cx="310" cy="270" r="190" fill="url(#w)"/><circle cx="310" cy="262" r="205" fill="none" stroke="#6fa8e6" stroke-width="2" stroke-dasharray="3 9"/>`+R.map((t,i)=>{const a=(i/R.length)*2*Math.PI-Math.PI/2,x=310+205*Math.cos(a)*1.12,y=250+205*Math.sin(a)+12;return`<path d="M310 270L${x} ${y}" stroke="#6fa8e6" stroke-opacity=".35" stroke-width="2"/><circle cx="${x}" cy="${y+3}" r="35" fill="#071629"/><circle cx="${x}" cy="${y}" r="35" fill="#f4f9ff"/><text class="e" x="${x}" y="${y+11}">${t[0]}</text><text x="${x}" y="${y+57}">${t[1]}</text>`}).join('')+`<ellipse cx="310" cy="352" rx="66" ry="12" fill="#071629"/><path d="M322 150C340 205 392 225 380 290C372 336 340 350 310 350C272 350 238 326 240 282C241 250 262 236 272 206C288 222 292 232 294 246C312 222 324 190 322 150Z" fill="url(#f)"/><path d="M312 246C322 274 344 288 338 316C334 336 322 344 310 344C294 344 280 334 281 314C282 292 304 278 312 246Z" fill="#eaf8ff"/><text x="310" y="390" style="font-size:20px">BlueFlame</text>`;
 }</script>

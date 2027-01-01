@@ -1,6 +1,6 @@
 # Alle workflows: van melding tot nieuwe versie
 
-> Dit hoort bij [Zo maken wij de OTGW-firmware](agentic-setup.md). Daar lees je *wie* er meewerkt. Hier zie je *welke stappen* er worden gezet. De iconen zijn overal hetzelfde. Stand van 21 december 2026.
+> Dit hoort bij [Zo maken wij de OTGW-firmware](agentic-setup.md). Daar lees je *wie* er meewerkt. Hier zie je *welke stappen* er worden gezet. De iconen zijn overal hetzelfde. Stand van 1 januari 2027.
 
 **Zo lees je dit document.** Je kunt steeds een laag dieper gaan:
 
@@ -14,6 +14,8 @@
 # 1. De plaat: alles op één pagina
 
 [![Overview of all workflows, from report to release](images/agentic-workflows-overview.png)](images/agentic-workflows-overview.png)
+
+*De plaat is van 21 december. De vertrektijden van de beta daarop gelden niet meer, zie [D2](#d2--beta-voor-iedereen-die-wil-meetesten).*
 
 *Klik voor groot. Ook als [tekening die je scherp kunt vergroten](images/agentic-workflows-overview.svg). De codes, zoals A1 en C2, verwijzen naar de uitwerking hieronder.*
 
@@ -186,7 +188,7 @@ flowchart TB
   classDef agent fill:#d9eff4,stroke:#0e7490,color:#151a1f
   classDef gate fill:#fdf0d5,stroke:#a15c00,color:#151a1f
   V["📐 One question, the choices,<br/>what each choice means, and our advice"]:::agent --> Q{"About what?"}:::gate
-  Q -- "scope, timing, public" --> C["🚦 Private message"]:::agent --> R["🧭 Robert answers"]:::human
+  Q -- "scope, timing, public" --> C["🔥 Private message"]:::bot --> R["🧭 Robert answers"]:::human
   Q -- "how SAT behaves" --> B["🔥 Question on Discord"]:::bot --> S["🎖️ Sergeant D answers"]:::human
   B -. "no answer in 24 hours" .-> R2["🧭 Robert, or our own advice.<br/>Sergeant D can still change it"]:::human
   R --> W["📚 Written down first"]:::agent
@@ -254,7 +256,7 @@ flowchart TB
   classDef ship fill:#e3f1e4,stroke:#2f7d32,color:#151a1f
   L["👀 A second colleague reads<br/>the final change"]:::gate --> S["🚦 Turn to build<br/>one at a time"]:::gate --> B["⚙️ Put the new version together"]:::agent --> V["🔬 Install it on a test device"]:::agent --> C{"🔬 Right version,<br/>and does it do<br/>what was promised?"}:::gate
   C -- "no" --> T["Back to C2"]:::agent
-  C -- "yes" --> P["🚦 Turn to add it to<br/>the shared code"]:::gate --> D["Go to D1"]:::ship
+  C -- "yes" --> P["📚 Docs adds it to<br/>the shared code"]:::gate --> D["Go to D1"]:::ship
 ```
 
 Alles wat met een versie gebeurt, komt in een **logboek**: wie bouwde hem, wat is er getest, en wat *niet*. Staat het er niet in, dan telt het niet mee.
@@ -275,20 +277,21 @@ flowchart LR
 
 ### D2 · Beta: voor iedereen die wil meetesten
 
-Een beta rijdt volgens dienstregeling, net als een trein. Wat niet op tijd klaar is, gaat met de volgende mee.
+Een beta vertrekt zodra er een geschikte versie klaar is. Wat niet op tijd klaar is, gaat met de volgende mee.
 
 ```mermaid
 flowchart LR
   classDef agent fill:#d9eff4,stroke:#0e7490,color:#151a1f
   classDef gate fill:#fdf0d5,stroke:#a15c00,color:#151a1f
   classDef ship fill:#e3f1e4,stroke:#2f7d32,color:#151a1f
-  A["🚦 Collect everything<br/>that is approved"]:::agent --> B["📚 Write what is new<br/>in plain language"]:::agent --> C["⚙️ Build the<br/>release version"]:::agent --> D["🔬 Let it run<br/>for one hour"]:::gate
-  D -- "no problems" --> E["📦 Publish<br/>08:00 · 13:00 · 18:00"]:::ship --> F["🔥 Go to D4"]:::agent
+  A["🚦 Collect everything<br/>that is approved"]:::agent --> B["📚 Write what is new<br/>in plain language"]:::agent --> C["⚙️ Build the<br/>release version"]:::agent --> D["🔬 Let it run for<br/>15 minutes"]:::gate
+  D -- "no problems" --> E["📦 Publish<br/>between 07:00 and 22:00"]:::ship --> F["🔥 Go to D4"]:::agent
   D -- "a problem" --> G["Wait for<br/>the next train"]:::gate
 ```
 
-- Wat proef heeft gedraaid, is *exact* wat er wordt uitgebracht. De proef duurt een uur; alleen Robert kan hem inkorten.
-- Tussen twee beta's zit minstens drie uur, en 's nachts vertrekt er geen.
+- Wat proef heeft gedraaid, is *exact* wat er wordt uitgebracht. De proef duurt minstens een kwartier; alleen Robert kan hem inkorten.
+- Tussen twee beta's zit minstens twee uur, en tussen 22:00 en 07:00 vertrekt er geen.
+- Altijd de nieuwste versie die klaar is. Een ingehaalde versie vervalt.
 - Hebben gebruikers echt last van een fout, dan kan er een extra beta tussendoor.
 
 ### D3 · Stabiel: voor iedereen
@@ -299,10 +302,14 @@ flowchart LR
   classDef agent fill:#d9eff4,stroke:#0e7490,color:#151a1f
   classDef gate fill:#fdf0d5,stroke:#a15c00,color:#151a1f
   classDef ship fill:#e3f1e4,stroke:#2f7d32,color:#151a1f
-  A["📦 A beta that did well<br/>with testers"]:::ship --> B["🔬 Runs for more<br/>than a day"]:::gate --> C{"🧭 Robert:<br/>go?"}:::human --> D{"🧭 Robert:<br/>is the text right?"}:::human --> E["⚙️ 🔬 Build<br/>and check"]:::agent --> F["📦 Publish"]:::ship --> G{"🧭 Robert:<br/>announcement OK?"}:::human --> H["🔥 News in Dutch<br/>and English"]:::agent
+  A["📦 Improvements that<br/>passed their tests"]:::ship --> B["⚙️ Build the exact<br/>release file"]:::agent --> C["🔬 Let it run for<br/>75 minutes"]:::gate --> D{"🧭 Robert:<br/>go?"}:::human --> E{"🧭 Robert:<br/>is the text right?"}:::human --> F["📦 Publish"]:::ship --> G{"🧭 Robert:<br/>announcement OK?"}:::human --> H["🔥 News in Dutch<br/>and English"]:::agent
 ```
 
 Robert kijkt hier op drie momenten mee. Zonder zijn ja gebeurt er niets.
+
+- Het bestand dat heeft proefgedraaid, is precies het bestand dat wordt uitgebracht.
+- Een grote versie is eerst beta geweest. Een kleine verbeterversie mag die stap overslaan.
+- Het plan is hooguit één kleine versie per dag, met één of twee verbeteringen. Is iets niet klaar, dan schuift het een dag op.
 
 ### D4 · Terugkoppelen
 
@@ -366,9 +373,9 @@ Voor de oude 1.x-versies bestaan aparte commando's, `/beta-prerelease` en `/rele
 
 ## Wat hier nog niet strak geregeld is
 
-- **Wie maakt de taak?** Volgens `/check_otgw_issues` doet 📐 de Architect dat. Volgens `/implement-next-task` doet degene die GitHub naloopt het zelf.
+- **Wie maakt de taak?** Volgens `/check_otgw_issues` doet 📐 de Architect dat. Volgens `/implement-next-task` doet degene die GitHub naloopt het zelf. Volgens de werkafspraken van eind december maakt 📚 Docs in OMP alle nieuwe taken aan.
 - **Lossen `/check_otgw_issues` en `/implement-next-task` elkaar af of overlappen ze?** Allebei kijken ze op GitHub.
-- **Het vertrekschema van de beta** staat in het releasevoorschrift anders dan in het draaiboek. Zie [het hoofddocument](agentic-setup.md#afspraken-die-elkaar-nu-tegenspreken). Hier staat het releasevoorschrift.
+- **De duur van de beta-proef** staat in het releasevoorschrift anders dan in de werkafspraken. Zie [het hoofddocument](agentic-setup.md#afspraken-die-elkaar-nu-tegenspreken). Hier staat het releasevoorschrift.
 
 ## Bronnen
 
@@ -382,7 +389,9 @@ Voor de oude 1.x-versies bestaan aparte commando's, `/beta-prerelease` en `/rele
 | C2 | `.claude/skills/implement-next-task/SKILL.md:189-225` |
 | C3 | `docs/guides/agent-build-and-bench.md:7-11`, `:63-76`, `:119-122` |
 | D1 | `.claude/rules/discord.md:16-22`; `.claude/skills/implement-next-task/SKILL.md:248-288` |
-| D2 | `.claude/skills/beta-release-2x/SKILL.md:47-140`, `:418-486` |
-| D3 | `.claude/skills/release-2x/SKILL.md:43-76`, `:215-230` |
-| D4 | `.claude/skills/beta-release-2x/SKILL.md:483-484` |
+| D2 | `.claude/skills/beta-release-2x/SKILL.md:50-85` |
+| D3 | `.claude/skills/release-2x/SKILL.md:40-85` |
+| D4 | `.claude/skills/beta-release-2x/SKILL.md:492` |
 | S1-S4 | `.claude/skills/analyze-capture/SKILL.md`, `update-docs-2x`, `translate_webui_otgw-firmware`, `dl-remote-telemetry` |
+
+De regelnummers bij D2, D3 en D4 zijn op 1 januari 2027 nagekeken. De andere zijn van 21 december 2026 en kunnen verschoven zijn.
