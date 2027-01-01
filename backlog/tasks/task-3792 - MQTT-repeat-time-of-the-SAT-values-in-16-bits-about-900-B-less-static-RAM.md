@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2027-01-01T13:18:00Z'
+updated_date: '2027-01-01T13:42:00Z'
 labels:
   - heap
   - mqtt
@@ -64,4 +64,6 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 2027-01-01 12:54 Claude-dev-2: lane/claude-3792 tip 21b9378d2 (2.0.5-beta.8), not to land yet: build, 19 test files and the lowered RAM limit still to come. Approach per ADR-384: repeat time as 16 bits in whole seconds, one shared check for all records, JSON blocks stay 32 bits. The lane's task file has status, plan, notes and ticks 2-5; dev task file not to be changed (this note is on dev only).
 
 2027-01-01 13:17 AC8 on .63: baseline 2.0.4 until ~15:33, then flash beta.8 (2.0.5-beta.8+21b9378) if the 18 host tests are green (see ledger; dev-2 pings), 75 min recording, app back to 2.0.4+57321a2; end ~17:20. No HA/broker/.63 use until then.
+
+2027-01-01 13:42 Claude-dev-2: lane/claude-3792 fa9e13511 (3 commits: 21b9378d2 code 2.0.5-beta.8, 901447b75 claim, fa9e13511 limit 197720 + task evidence for AC1,6,7,9; base dev 853392162). Only AC8 open (1 hour MQTT on .63); land after that (~17:20). Limit has no slack: TASK-3986 +72 B needs a reason in scripts/static_ram_baseline.json.
 <!-- SECTION:NOTES:END -->
