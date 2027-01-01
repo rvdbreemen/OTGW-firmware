@@ -36,6 +36,7 @@ test('SAT uses another value than the override: its own value, no label', () => 
 
 test('SAT has no valid value: no value, and not the override', () => {
   assert.deepEqual(tile({ sat: { owns: true, outside: null }, row: ovr(19.7) }), [null, false, false]);
+  assert.deepEqual(tile({ sat: { owns: true, outside: null }, row: ovr(0) }), [null, false, false], 'no value is not 0 degrees');
 });
 
 test('SAT uses the override itself: the value with the label', () => {
