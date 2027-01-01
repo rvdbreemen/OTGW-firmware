@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:39'
-updated_date: '2027-01-01T16:21:00Z'
+updated_date: '2027-01-01T16:23:00Z'
 labels:
   - bug
 milestone: 2.1.0
@@ -32,4 +32,6 @@ From Q53 (OMP-Coordinator 2027-01-01 01:30/33): an ESP32-S3FH4R2 has flash and P
 2027-01-01 16:20 post-bench order Claude-dev: TASK-4019 then TASK-4022, then the 3920 row; then landings.
 
 2027-01-01 16:20 PARKED (OMP-Coordinator): not built (conflict with ADR-357/TASK-1730; the chip does not distinguish Original-OTGW dead PIC / DIYLESS / OTGW32-FH4R2; the web page already asks board choice); milestone off 2.0.5 to 2.1.0; open rest point: isConfirmedOtgw32 requires no LOLIN module -> Ethernet off with a manually chosen OTGW32, only relevant on a real OTGW32-FH4R2.
+
+Parked 2027-01-01 (OMP-Coordinator, 17:20), not built. AC 1 asks to start OT-Direct on an ESP32-S3FH4R2 without a PIC. ADR-357 (Accepted, Decision Contract) and the decision of Robert in TASK-1730 (2026-11-08) forbid that: on a module with PSRAM and no PIC, no OTGW32 GPIO is driven unless the user chose a board. The chip type cannot tell apart an Original OTGW whose PIC does not answer, DIYLESS shields and an OTGW32 with this chip. The web page already asks the user to choose the board in this case. Open part, for when an OTGW32 with an ESP32-S3FH4R2 exists: when the user picks OTGW32 by hand, Ethernet stays off, because isConfirmedOtgw32() requires a module that is not a LOLIN. Read in the code, not tested on a board.
 <!-- SECTION:NOTES:END -->
