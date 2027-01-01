@@ -2,20 +2,20 @@
 id: TASK-2001
 title: >-
   SAT: a simple weekly scheduler for the room setpoint (Sergeant D proposal,
-  2.1.0)
+  2.2.0)
 status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-01T21:52:22Z'
+updated_date: '2027-01-01T22:47:10Z'
 field_updated_at:
   status: '2027-01-01T21:20:14.395Z'
   assignee: '2027-01-01T21:20:14.395Z'
-  content: '2027-01-01T21:52:22.952Z'
+  content: '2027-01-01T22:47:10.387Z'
 labels:
   - sat
   - feature
-milestone: 2.1.0
+milestone: 2.2.0
 dependencies: []
 ordinal: 1023000
 workflow_history:
@@ -65,4 +65,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2027-01-01: Robert answered in the cloud session, asked whether the four recommendations may go to Sergeant D as proposals: "Ja akkoord". This is not yet his go to build (AC2 stays open). Draft questions: docs/sat/research/2027-01-01-weekly-schedule-questions-draft.md. Not posted: the cloud session has no Discord and the comms session posts after the OK of the coordinator. Question 4 waits for the simulation result.
 
 2027-01-01: simulation done (docs/sat/sim-2001/README.md, 450 runs). In a slow house (time constant 100 h) a day schedule makes a good curve too steep (0.8 to 1.4 or 1.6 in 42 days); fast and normal houses keep it. A settle limit of 8 hours helps but not with 8 points a day, and ADR-412 rejected 6 hours earlier. The advice on question 4 changed from A to B (direction to test); question 5 asks for a slow test house. Report in English for Sergeant D made on Robert's request.
+
+2027-01-01 22:20 UTC, Robert in the cloud session (interactive), on the four questions of the report: 'R1: dat moet in 2.2.0', 'R2: ja, dat moet je echt oplossen. Kijk ook naar fix voor de nachtverlaging. Schijnbaar gebeurt het twee richtingen op.', 'R3: ja, dat is de juiste aanpak. En Gruijter is een goede kandidaat.', 'R4: ja'. So: release 2.2.0 (was 2.1.0); the self-tune problem is solved before the schedule ships, the night setback included; evidence is simulation first, then a public beta with data of a slow house, gruijter as candidate; no holiday period in the first version. AC2 stays open: building waits for the answers of Sergeant D.
 <!-- SECTION:NOTES:END -->

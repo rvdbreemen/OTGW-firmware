@@ -7,7 +7,7 @@ Order: one question per message, the next one when he has answered. The comms se
 
 ## Question 1: what a switch point holds
 
-> @sergeantd (real mention when posted): N questions left (this one included), all for 2.1.0.
+> @sergeantd (real mention when posted): N questions left (this one included), all for 2.2.0.
 >
 > You proposed a weekly scheduler for the room setpoint. We have a design: 7 days, up to 8 switch points per day, steps of 15 minutes, copy a day to other days. What should a switch point set?
 >
@@ -34,18 +34,18 @@ Order: one question per message, the next one when he has answered. The comms se
 >
 > We recommend A. Which one?
 
-## Question 4: the curve self-tune in a slow house
+## Question 4: what the self-tune learns from with a schedule or a night setback
 
-The simulation has run: [results](../sim-2001/README.md).
+Robert decided on 2027-01-01 that this must be solved before the schedule ships, the night setback included. Results: [sim-2001](../sim-2001/README.md).
 
-> After a target change of 0.5 C or more, the curve self-tune waits until the room has settled, at most 4 hours. In our simulation that is fine in a fast and a normal house. In a slow house with 4 switch points a day, a good curve became too steep: from 0.8 to 1.4 or 1.6 in 42 days. With a limit of 8 hours it ended at 0.8 or 1.0, but with 8 switch points a day it did not help.
+> After a target change the curve self-tune waits until the room is within 0.3 C, at most 4 hours. In a slow house that is too short: 4 to 5 hours after a rise SAT still asks for water 5 to 9 C above the curve while the room is already at the target, and the self-tune makes a good curve too steep. We tried six variants of the waiting rule. None passes both of our simulations.
 >
-> A) Keep the limit of 4 hours and accept this in slow houses.
-> B) Wait at most 8 hours after every change, if it also passes the earlier 120-day simulation.
-> C) Another rule: what would you look at?
+> A) Keep the rule of today and accept this in slow houses.
+> B) Learn only after the room has stayed within 0.1 C of the target for 2 hours. That stops the wrong learning in our runs, but a slow house then learns little or nothing, and a noisy room sensor blocks it.
+> C) Another approach, for example on the water temperature signal itself, or no learning on days with changes. What would you look at?
 >
-> We recommend B as the direction to test. Which one?
+> We have no rule to recommend yet; B is safer than A. Which one, or what is your idea for C?
 
 ## Question 5: a slow house to test with
 
-> Do you know a house that reacts slowly, for example with underfloor heating, that could make a capture with a night setback and self-tune on? That would show whether the simulation is right.
+> Do you know a house that reacts slowly, for example with underfloor heating, that could make a capture with a night setback and self-tune on? Robert suggests gruijter's house. That would show whether the simulation is right.
