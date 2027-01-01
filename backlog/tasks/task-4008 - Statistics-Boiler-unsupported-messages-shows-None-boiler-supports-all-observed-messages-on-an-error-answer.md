@@ -3,23 +3,22 @@ id: TASK-4008
 title: >-
   Statistics 'Boiler unsupported messages' shows 'None: boiler supports all
   observed messages' on an error answer
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T17:33:00Z'
-updated_date: '2027-01-01T18:23:19Z'
-field_updated_at:
-  content: '2027-01-01T18:23:19.520Z'
+updated_date: '2027-01-01T20:33:00Z'
 labels:
   - bug
-milestone: 2.0.5
+milestone: 2.1.0
 dependencies: []
 priority: low
+field_updated_at:
+  content: '2027-01-01T18:23:19.520Z'
 workflow_history:
   - at: '2027-01-01T18:23:19Z'
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
