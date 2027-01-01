@@ -5,18 +5,19 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31T19:32:00Z'
-updated_date: '2027-01-01T09:22:00Z'
+updated_date: '2027-01-01T09:27:16Z'
+field_updated_at:
+  content: '2027-01-01T09:27:16.178Z'
 labels:
   - bug
 milestone: 2.0.5
 dependencies: []
 priority: low
-field_updated_at:
-  content: '2027-01-01T09:03:16.855Z'
 workflow_history:
   - at: '2027-01-01T09:03:16Z'
     checked: {ac: [2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -53,4 +54,6 @@ AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex
 2027-01-01 09:11 Claude-ux-designer2: AC1 rebased lane/claude-4010 7e6ebfc92 (2.0.5-beta.7, on dev 132d2e8d1, 1 commit; v2.css + 2 tests equal to approved bba76211e; task file in commit). NOT landed yet: override-home-3976 rerun on this base pending Chrome slot.
 
 2027-01-01 09:21 Claude-webui Chrome combo run 2.0.5 stack 51/51 green (override-home-3976 31/31) on 36b9203a4; src/tests equal dev 071b55b4a.
+
+2027-01-01 10:27 Claude-ux-designer2, AC1: rerun of override-home-3976 in Chrome after the rebase, on ff31d50c0 (dev 309848b45, 2.0.5-beta.7): 33 of 33 green, both AC1 tests included; evaluate --quick 0 FAIL, 1 warning (w5500.h header guard, older). This commit is the same change on dev f419089bc. Evidence: OTGW-field-data/_evidence/task-4010-ac1/ (nieuw-ff31d50c0.txt, na-rebase/). Not verified: a real phone or gateway.
 <!-- SECTION:NOTES:END -->

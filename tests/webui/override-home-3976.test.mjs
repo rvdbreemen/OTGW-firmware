@@ -204,3 +204,41 @@ for (const lang of ['en', ...JSON.parse(fs.readFileSync(new URL('i18n/packs.json
     } finally { await h.close(); }
   });
 }
+
+// TASK-4010: in German the text broke in two beside the badge and the dot was squeezed to an oval.
+for (const width of [375, 320]) {
+  test(`${width} px de: the status line of At a glance keeps its dot round and its text beside it, short and long, with and without the link`, { skip }, async () => {
+    const h = await open({ rows: [row(27, 'answer', 19.7), row(9, 'answer', 21.5), row(17, 'answer', 40)] }, { width, height: 900, lang: 'de' });
+    try {
+      await view(h, 'b');
+      const long = JSON.parse(fs.readFileSync(new URL('i18n/de.json', ROOT))).home.status_idle_compressor;   // the longest German status
+      // before the checks, so a red run has pictures too; the page cannot write its own text over this one while the picture is made
+      for (const [name, text] of SHOTS ? [['short', 'Kein Kessel verbunden'], ['long', long]] : []) {
+        await h.evalJs(`(function () { var tx = document.getElementById('bStatusTxt'); delete tx.textContent; tx.textContent = ${JSON.stringify(text)};
+          Object.defineProperty(tx, 'textContent', { configurable: true, get: function () { return ''; }, set: function () {} }); })()`);
+        await shot(h, `b-status-${width}-de-${name}`);
+      }
+      await h.evalJs(`delete document.getElementById('bStatusTxt').textContent`);
+      for (const text of ['Kein Kessel verbunden', long]) for (const link of [false, true]) {
+        // set and measured in one call, so a render cannot come in between
+        const m = await h.evalJs(`(function () {
+          function r(e) { var b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; }
+          var tx = document.getElementById('bStatusTxt'), ln = document.getElementById('bStatusLink'), g = document.createRange();
+          tx.textContent = ${JSON.stringify(text)}; ln.hidden = ${!link}; g.selectNodeContents(tx);
+          var tops = {}; [].forEach.call(g.getClientRects(), function (c) { tops[Math.round(c.top)] = 1; });
+          return { dot: r(document.querySelector('#bStatus .dot')), txt: r(tx), link: r(ln), badge: r(document.getElementById('bOvrBadge')), lines: Object.keys(tops).length, page: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
+        })()`);
+        const at = `'${text}', link ${link}: ${JSON.stringify(m)}`;
+        assert.deepEqual([Math.round(m.dot.w), Math.round(m.dot.h)], [10, 10], 'round dot, ' + at);
+        if (text !== long) assert.equal(m.lines, 1, 'text on one line, ' + at);
+        else if (width === 320) assert.ok(m.lines > 1, 'the long text is longer than one line here, ' + at);
+        assert.ok(m.scroll <= m.page, 'no sideways scroll, ' + at);
+        assert.ok(m.txt.l >= m.dot.r && m.txt.t < m.dot.b && m.txt.b > m.dot.t, 'text beside the dot, ' + at);
+        assert.ok(m.badge.w > 0 && m.badge.r <= m.page, 'badge inside the page, ' + at);
+        for (const o of link ? [m.txt, m.link] : [m.txt]) assert.ok(m.badge.l >= o.r || m.badge.t >= o.b || o.t >= m.badge.b, 'badge covers nothing, ' + at);
+        if (link) assert.ok(m.link.w > 0 && m.link.r <= m.page, 'link inside the page, ' + at);
+      }
+      assert.deepEqual(h.exceptions, []);
+    } finally { await h.close(); }
+  });
+}
