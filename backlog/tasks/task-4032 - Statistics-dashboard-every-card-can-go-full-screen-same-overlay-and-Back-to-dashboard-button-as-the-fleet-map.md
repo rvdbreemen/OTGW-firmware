@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 14:59'
-updated_date: '2027-01-01T14:59:00Z'
+updated_date: '2027-01-01T15:01:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -27,3 +27,9 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 - [ ] #2 In full screen each card (table, graph, unit list) shows all its detail on a single desktop page without scrolling each section.
 - [ ] #3 UX review by OMP-ux-designer passed (375 px and 1280 px, light and dark).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 15:00 builder approach (approved by OMP-Coordinator): shared fullscreen.js; commit 1 Home card (mapzoom.js) + Device graphs (device.js) on it; commit 2 button on all 12 Statistics cards via panel() in stats.js; commit 3 graphs redraw on full space; card 7 (138 IDs) blocks under each other; raster as layer. Research: C:/Users/rvdbr/.claude/agent-restart/claude-legacy/handoff/onderzoek-statistics-volledig-scherm.md.
+<!-- SECTION:NOTES:END -->
