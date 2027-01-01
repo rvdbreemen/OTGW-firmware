@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T18:23:00Z'
+updated_date: '2027-01-01T18:25:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -40,4 +40,6 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 2027-01-01 18:19 AC3 added from _evidence/task-4019/docs-voorstel.md (Claude-dev). Docs after landing: release notes 2.0.5, ch07 7.6 point 3 EN + MANUAL.md, h07 NL (UX2 still reads the text). Two follow-up tasks: option B NVS password; settings.ini upload + filesystem update without restart loses the file.
 
 2027-01-01 18:20 TASK-4019 v2 (Claude-dev): host test 10/10 on fix, red on old and v1; 5 mutants red; 45 core + 45 neighbour tests; reviewers Claude-dev22/architect2/dev2 read again; not committed; larger than the 1.x guard: no overwrite, no serving, 409 on change, fs upload refused while not read. No separate build slot; joint 2.0.5 build after landings.
+
+2027-01-01 18:22 UX2 read _evidence/task-4019/docs-voorstel.md: corrections for the release notes and ch07/h07 (do not change settings; installing the zip does replace settings, say so; 'or enter your settings again'; DIYLESS via USB see ch02) and one consistent instruction in the three messages (503/409/upload: 'remove the power for 10 seconds, then try again'). Take over when the TASK-4019 fix lands.
 <!-- SECTION:NOTES:END -->
