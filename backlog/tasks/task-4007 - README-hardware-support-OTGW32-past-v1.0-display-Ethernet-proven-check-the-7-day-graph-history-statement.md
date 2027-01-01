@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31T14:33:00Z'
-updated_date: '2026-12-31T17:51:00Z'
+updated_date: '2027-01-01T01:18:00Z'
 labels:
   - docs
 dependencies: []
@@ -43,4 +43,6 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 2026-12-31 16:47 TASK-4007 part 1 landed via lane/claude-4007-v3 17b1ad698 (replaces 1ec248d98; texts equal); part 2 pending Robert's answer.
 
 2026-12-31 17:51 tjfs (hardware) DM 18:35 local (1588250121869467649): 'This only applies to boards sold direct by nodo shop.' Limitation for part 2: earlier hardware info (bypass/PSRAM/OLED/Ethernet) holds only for boards sold direct via NodoShop; do not use it generally in public texts without that nuance; no public post without Robert's words.
+
+2026-01-01 01:18 (OMP-Coordinator) neutral public text: no tjfs DM statements about designers/sellers; write 'Some OTGW32 boards have PSRAM, others do not.'; drop or neutralise 'sold directly by the shop' (no shop/sales claim without Robert's words). Claude-docs adjusts the docs.
 <!-- SECTION:NOTES:END -->
