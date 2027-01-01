@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **SAT confirmation timeout** (`SATconfirmtimeout`, 0 = off by default, 2 to 240 minutes): with an outside controller that sets the target, SAT switches itself off and hands the boiler back to the thermostat when that controller no longer confirms over MQTT `sat/confirm` or `POST /api/v2/sat/confirm`. The SAT page shows the reason and a button to switch SAT on; MQTT gets `sat/confirm_state` and `sat/stop_reason`, Home Assistant a problem sensor (GH #757, ADR-439).
+
 ### Changed
 
 - **SAT over MQTT**: the bookkeeping per value takes less memory on every board. An unchanged value is still repeated after a random 7 to 11 minutes, now rounded to a second. Topics and values are the same (TASK-3792).
