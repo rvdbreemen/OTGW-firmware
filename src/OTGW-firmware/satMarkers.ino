@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : satMarkers.ino
-**  Version  : v2.1.0-beta.2
+**  Version  : v2.1.0-beta.3
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

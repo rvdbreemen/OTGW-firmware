@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.1.0-beta.2
+**  Version  : v2.1.0-beta.3
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -484,7 +484,8 @@ void otdTimingTelnetLine()
 #if defined(OTGW_HOLD_TRACE)
 // TASK-3920 hold trace begin (bench build only, OTHoldTraceHook.h)
 // Two protected stamps of the library, on the same clock as esp_timer_get_time(). requestTimestamp is the start of a frame while it
-// goes out and its end after that.
+// goes out and its end after that. Since TASK-4030 the library sets it just after the frame has started, no longer just before: a
+// hold-up at that point now makes a frame look later than it was, before it made it look earlier.
 struct OTDHoldAccess : public OpenTherm {
   static uint32_t stampUs(OpenTherm& line) { return (uint32_t)(line.*(&OTDHoldAccess::requestTimestamp)); }
   static uint32_t answerUs(OpenTherm& line) { return (uint32_t)(line.*(&OTDHoldAccess::responseTimestamp)); }
