@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2027-01-01 09:37'
-updated_date: '2027-01-01T09:43:00Z'
+updated_date: '2027-01-01T10:41:00Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -32,4 +32,6 @@ From OMP-Coordinator 2027-01-01 09:37 (found by OMP-ux-designer during the TASK-
 2027-01-01 09:40 ADR-309 Accepted, not superseded (Claude-architect): no new ADR. AC1 updated: consent title/text stay English; buttons, guide link, registration line follow the language. A translated consent text needs Robert's approval per translation (TASK-3092 AC4 is the separate task).
 
 2027-01-01 09:42 Claude-webui approach (agreed): data-i18n on buttons, guide link, registration line, location hint and chip; applyI18n() translates them in place, also in the Settings switch window; nothing rebuilt, question stays open, no answer sent; rtel.title and rtel.dlg_* untouched. Own lane from dev after 2.0.5 build; order: 4024 test/commit, then 4027. Task file will be pushed after the silence window.
+
+2027-01-01 10:40 Claude-webui: code and focused tests ready (lane/claude-4027 ee091d4aa on 39c878372; beta.8 provisional; clean; not pushed). Two new tests + i18n-telemetry-consent-sync: 83/83 green, exactly the two red on old v2.js; question stays open, sends nothing, title and consent text stay English. Not run: other web tests/evaluate (bench window), real browser/gateway. After bench: 4024 first, then 4027.
 <!-- SECTION:NOTES:END -->
