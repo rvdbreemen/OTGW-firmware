@@ -7,21 +7,20 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:27:00Z'
-updated_date: '2027-01-01T16:01:20Z'
-field_updated_at:
-  status: '2027-01-01T16:01:20.664Z'
-  content: '2027-01-01T16:01:20.664Z'
+updated_date: '2027-01-01T16:15:00Z'
 labels:
   - bug
 milestone: 0.17.0
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2027-01-01T16:01:20.664Z'
+  content: '2027-01-01T16:01:20.664Z'
 workflow_history:
   - at: '2027-01-01T16:01:20Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -40,4 +39,6 @@ Robert (terminal, screenshot panel 9 'Reconnects and reboots'): why does the gra
 2027-01-01 15:44 real cause in 0.16.0: stats.py cap_events (EVL_MAX 200) via screen_events over the whole fleet (not only jobs.py:810); builder removes that fleet cap, per-unit/day limit stays.
 
 2027-01-01, Claude-dashboard-builder: claimed, lane/claude-events-7days in OTGW-dashboard, built on TASK-4032. Finding: in 0.16.0 the limit is in stats.py cap_events (EVL_MAX 200) called by screen_events over the whole fleet, not in jobs.py:810. Live 16:45: 200 events span 23.8 hours (23 units). The stored statistics row may hold 2 MB (dash_aggregates.data maxSize) and a larger one fails the whole run, so a wide limit stays and the card says so when it is reached.
+
+2027-01-01 16:14 limit cannot disappear fully (PB row max 2 MB; above 2 MB the whole run fails) -> new limit 5000 events / 2000 crashes (~1400/week now; 100 units worst case 1.7 MB); card says 'complete from' when the limit is hit; per unit/day 200 stays. Coordinator agrees. Lane c7d71c4 (16 backend tests green, old 200/1449 red, new 1449 green); verification after bench klaar (~19:20); 4032 lane 17d44ad step 3 UX-review.
 <!-- SECTION:NOTES:END -->

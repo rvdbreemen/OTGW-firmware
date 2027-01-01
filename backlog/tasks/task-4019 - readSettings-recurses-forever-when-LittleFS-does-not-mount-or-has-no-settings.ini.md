@@ -3,11 +3,11 @@ id: TASK-4019
 title: >-
   readSettings() recurses forever when LittleFS does not mount or has no
   settings.ini
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T16:12:00Z'
+updated_date: '2027-01-01T16:15:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -25,3 +25,9 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 <!-- AC:BEGIN -->
 - [ ] #1 readSettings() returns on a failed writeSettings() (same guard as 1.x); a host test is red on the old code and green on the fix.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 16:14 claimed by Claude-dev (lane/task-4019, wt-claude-4019; then TASK-4022).
+<!-- SECTION:NOTES:END -->
