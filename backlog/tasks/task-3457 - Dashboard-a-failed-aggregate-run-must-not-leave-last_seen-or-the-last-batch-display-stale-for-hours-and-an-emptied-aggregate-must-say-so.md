@@ -3,20 +3,27 @@ id: TASK-3457
 title: >-
   Dashboard: a failed aggregate run must not leave last_seen or the last batch
   display stale for hours (and an emptied aggregate must say so)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-16T09:30:13Z'
-updated_date: '2027-01-01T03:36:00Z'
+updated_date: '2027-01-01T10:34:59Z'
+field_updated_at:
+  content: '2027-01-01T10:34:59.657Z'
+  status: '2027-01-01T10:34:59.657Z'
 labels:
   - dashboard
 milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1377000
-field_updated_at:
-  content: '2026-12-31T21:36:46.976Z'
+workflow_history:
+  - at: '2027-01-01T10:34:59Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -27,10 +34,10 @@ NOT verified: the exact last_seen value the tester saw (not read at the time; th
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red test first: on a synthetic failed run (hour-stats timeout) last_seen of a unit that kept uploading is more than 1 h older than its newest stored batch while the page shows stale false; the same test is green after the fix
-- [ ] #2 After one failed run the display either recovers last_seen (and the last batch figure) from a source that is current to the hot pass, or carries a stale marker shown to the viewer within one missed slot; stale_after_s of 2 h is no longer the only signal (tests)
-- [ ] #3 After delete-all or delete-day the unit pages and /api/units say updating (generated_at null, next slot time) instead of an empty unit list, and the list is back after the next run (test on the real PocketBase harness)
-- [ ] #4 Evidence: the failed-run repro before and after, with counts and commands, synthetic data only; what was NOT verified is marked; no deploy without the coordinator go
+- [x] #1 Red test first: on a synthetic failed run (hour-stats timeout) last_seen of a unit that kept uploading is more than 1 h older than its newest stored batch while the page shows stale false; the same test is green after the fix
+- [x] #2 After one failed run the display either recovers last_seen (and the last batch figure) from a source that is current to the hot pass, or carries a stale marker shown to the viewer within one missed slot; stale_after_s of 2 h is no longer the only signal (tests)
+- [x] #3 After delete-all or delete-day the unit pages and /api/units say updating (generated_at null, next slot time) instead of an empty unit list, and the list is back after the next run (test on the real PocketBase harness)
+- [x] #4 Evidence: the failed-run repro before and after, with counts and commands, synthetic data only; what was NOT verified is marked; no deploy without the coordinator go
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,4 +64,6 @@ Built on OTGW-dashboard lane/claude-last-data d621c13 (not in 0.15.0, not pushed
 2027-01-01 01:53 dashboard 0.16.0 test round GREEN (suite 768 OK/3 skip, test_nas_run 9/9, 29/29 mutants red, 40/40 images, OMP-reviewer OK); DEPLOY-GO given (Q46=Ja; Robert 'mag nu al'); only the dashboard container, rollback 0.15.0 d0e9609; GitHub push needs a separate Robert yes.
 
 2027-01-01 03:36 (04:35 local) Claude-dashboard-builder: 0.16.0 DEPLOY-GO stands but rollout waits on NAS gate - 25 measurements 02:54-04:31 load 6.3-18.5 (limit 3.5), two Plex transcoders ~480% CPU (new tasks, other pids than 02:54); nothing copied/built/changed, live 0.15.0 d0e9609. Watcher every 4 min until ~10:35; start only <=3.0 in allowed window (not min 20-40, not hours 07/13/19, not around 04:47). NAS reading 05:17 (TASK-3963 AC4) shifts too while above 6.
+
+2027-01-01 11:35 Claude-dashboard-builder: dashboard 0.16.0 (image 8f1a577, sheet e697b10, OTGW-dashboard lane/claude-last-data, not on GitHub yet) is live on the NAS since 10:48 local. Robert let the load limit go himself (DM 1588492211245547633, 10:40). Evidence per AC, synthetic data: AC1 test_pb_last_data.test_1_failed_run on a real PocketBase, red on the 0.15.0 code (last data 82 minutes behind the newest batch), green on 0.16.0. AC2 test_last_data (last data from the 75 s pass; the hourly figures get a marker after 90 minutes; a stopped pass is said on the pages). AC3 test_pb_last_data.test_2_delete_day and test_3_delete_all, and test_frontend_last_data for the words on the pages, red before, green after. AC4 suite 768 OK, 3 skipped; 29 of 29 mutants red; 20 images before and 20 after; coordinator GO 02:54. Live: check at 10:51 and after the 11:27 run (OK, 191 s) CHECK OK, last data behind False, 22 of 23 active units at most 2 minutes old, pages without errors at 1280 and 375. NOT verified: a real phone; the words 'last data may be behind' on the live pages (the pass was never behind), and on Statistics in any browser.
 <!-- SECTION:NOTES:END -->

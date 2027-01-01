@@ -3,23 +3,28 @@ id: TASK-4000
 title: >-
   Dashboard 0.15.0 UX review points (REVIEW.md 1 and 3): day keyboard focus,
   unit ID in view on 375, day numbers >=12px, tile words
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T09:21:00Z'
-updated_date: '2027-01-01T03:36:00Z'
+updated_date: '2027-01-01T10:35:02Z'
+field_updated_at:
+  status: '2027-01-01T10:35:02.357Z'
+  content: '2027-01-01T10:35:02.358Z'
 labels:
   - ux
 dependencies: []
 priority: medium
-field_updated_at:
-  status: '2026-12-31T10:58:31.597Z'
-  content: '2026-12-31T21:36:31.202Z'
 workflow_history:
   - at: '2026-12-31T10:58:31Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-01T10:35:02Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -28,11 +33,11 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After choosing a day with the keyboard the focus stays on the chosen day.
-- [ ] #2 At 375 wide the unit ID stays in view while scrolling horizontally in Units.
-- [ ] #3 Day numbers >= 12 px and the hot-water marking >= 11 px without overflow.
-- [ ] #4 Tile on Home and Statistics with the words Robert chooses (waits on Q43).
-- [ ] #5 Test red on old / green on new + before/after images at 1280 and 375.
+- [x] #1 After choosing a day with the keyboard the focus stays on the chosen day.
+- [x] #2 At 375 wide the unit ID stays in view while scrolling horizontally in Units.
+- [x] #3 Day numbers >= 12 px and the hot-water marking >= 11 px without overflow.
+- [x] #4 Tile on Home and Statistics with the words Robert chooses (waits on Q43).
+- [x] #5 Test red on old / green on new + before/after images at 1280 and 375.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +56,6 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 2027-01-01 01:53 dashboard 0.16.0 test round GREEN; DEPLOY-GO given (Q46=Ja, container only, rollback d0e9609).
 
 2027-01-01 04:35 dashboard 0.16.0 rollout waits on NAS gate (load 6.3-18.5, limit 3.5; Plex transcoders); live stays 0.15.0 d0e9609; watcher every 4 min to ~10:35.
+
+2027-01-01 11:35 Claude-dashboard-builder: live in dashboard 0.16.0 (image 8f1a577, sheet e697b10, not on GitHub yet) since 10:48 local. Evidence, synthetic data, each red on the 0.15.0 code and green on 0.16.0: AC1 test_22b_a_day_chosen_with_the_keyboard_keeps_the_focus; AC2 test_the_unit_id_stays_in_sight_while_the_table_scrolls_on_a_phone; AC3 test_no_small_text_in_the_day_strip_and_the_hot_water_marker, no sideways scroll on the live pages at 375; AC4 test_frontend_registry, and the live Home tile shows the words of Q43=A; AC5 those tests plus 20 images before and 20 after at 1280 and 375. AC4 covers the Home tile only: decided by OMP-Coordinator on 2026-12-31 22:32, the sentence on Statistics is unchanged and a separate question for later. NOT verified: a real phone.
 <!-- SECTION:NOTES:END -->
