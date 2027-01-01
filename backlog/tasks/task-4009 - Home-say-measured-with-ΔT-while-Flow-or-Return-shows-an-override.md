@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:30'
-updated_date: '2027-01-01T08:08:00Z'
+updated_date: '2027-01-01T09:09:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -50,4 +50,6 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 2027-01-01 08:02 AC list reordered cleanly after the AC3 rewrite: #3 is the reworded AC3, #4 text fits, #5 browser test covers 1,2,3, #6 AC1 addendum. Claude-webui must re-tick on the lane after rebase.
 
 2027-01-01 08:07 Claude-webui: lane/claude-4009 ae214fcec (replaces 982f3a970; task file only; clean; not pushed); ACs 1,2,3,5,6 ticked on the clean list of dev 21c7eb24a (AC3: no-override was in the 08:45 Chrome run 20/20 and UX approved); only AC4 text fits open until TASK-4010 AC1 CSS + rerun (~4 min Chrome). Lane rebase done once on TASK-4010 AC1; do not renumber dev ACs again without telling.
+
+2027-01-01 09:07 OMP-Coordinator: NOT in 2.0.5 (not landed now); waits for 2.1.0.
 <!-- SECTION:NOTES:END -->

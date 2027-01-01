@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-21T05:04:46Z'
-updated_date: '2027-01-01T08:12:00Z'
+updated_date: '2027-01-01T09:09:00Z'
 labels:
   - ux
   - webui
@@ -45,4 +45,6 @@ Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to t
 2027-01-01 08:11 OMP-ux-designer approved the images (61216a9ff; 320/375 px; old 5/9 red, new 9/9 green). Ready for 2.1.0 landing after 2.0.4 publication with a new version bump; waiting for OMP-reviewer approval.
 
 2027-01-01 08:12 Claude-ux-designer: lane/claude-3624 top is now 36b179b37 (task note only: OMP-ux-designer approval + known limit: with ~17% larger browser fonts a 3-digit number just leaves the cell at 900 px; calculated, not measured). CSS and test unchanged, review of 61216a9ff stays valid. At landing expect a task-file conflict with dev 380801b40; keep both notes and the lane's ticks.
+
+2027-01-01 09:07 OMP-Coordinator: NOT in 2.0.5 (not landed now); waits for 2.1.0.
 <!-- SECTION:NOTES:END -->
