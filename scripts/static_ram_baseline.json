@@ -4,7 +4,7 @@
   "sections": {
     ".iram0.text": 92868,
     ".dram0.data": 30564,
-    ".dram0.bss": 74288
+    ".dram0.bss": 74360
   },
   "total": 197792
 }
