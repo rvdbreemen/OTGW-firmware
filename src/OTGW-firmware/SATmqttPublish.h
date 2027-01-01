@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.h
-**  Version  : v2.1.0-beta.1
+**  Version  : v2.1.0-beta.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -160,7 +160,7 @@ static constexpr float SAT_EPS_DURATION    = 1.0f;      // seconds
 
 // ---------------------------------------------------------------------------
 // Shadow structs. All fields are zero-initialised by BSS at boot, which
-// means valid==false and nextRepublishS==0 — the first invocation publishes
+// means valid==false and nextRepublishS==0 - the first invocation publishes
 // (first-seen branch) and seeds nextRepublishS to a scattered offset.
 //
 // nextRepublishS is the time of the next repeat: the low 16 bits of the uptime in
