@@ -5,17 +5,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - not released yet
+
+Minor release on top of 2.0.4 (ESP32-S3 only): SAT can switch itself off when an outside controller goes silent, corrections in the web pages, a fix for the start-up, and less memory use for SAT over MQTT. See `docs/releases/RELEASE_NOTES_2.1.0.md`.
+
 ### Added
 
-- **SAT confirmation timeout** (`SATconfirmtimeout`, 0 = off by default, 2 to 240 minutes): with an outside controller that sets the target, SAT switches itself off and hands the boiler back to the thermostat when that controller no longer confirms over MQTT `sat/confirm` or `POST /api/v2/sat/confirm`. The SAT page shows the reason and a button to switch SAT on; MQTT gets `sat/confirm_state` and `sat/stop_reason`, Home Assistant a problem sensor (GH #757, ADR-439).
+- **SAT confirmation timeout** (`SATconfirmtimeout`, 0 = off by default, 2 to 240 minutes): with an outside controller that sets the target, SAT switches itself off and hands the boiler back to the thermostat when that controller no longer confirms over MQTT `sat/confirm` or `POST /api/v2/sat/confirm`. The SAT page shows the reason and a button to switch SAT on; MQTT gets `sat/confirm_state` and `sat/stop_reason`, Home Assistant a problem sensor (GH #757).
 
 ### Changed
 
-- **SAT over MQTT**: the bookkeeping per value takes less memory on every board. An unchanged value is still repeated after a random 7 to 11 minutes, now rounded to a second. Topics and values are the same (TASK-3792).
+- **SAT over MQTT**: the bookkeeping per value takes less memory on every board. An unchanged value is still repeated after a random 7 to 11 minutes, now rounded to a second. Topics and values are the same.
+- **Web UI, list with the overrides** (the panel on Home and Monitor > Statistics): the names of the values are in the language of the web UI and are those of Monitor > Values; on an Original OTGW they were always in English. Some English names changed with it.
+- **Web UI, list with the overrides**: a percentage reads 35% or 35.5% instead of 35.00 %, and a temperature 60.0° instead of 60.00 °C.
 
 ### Fixed
 
-- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, the gateway does not overwrite `settings.ini`, and its file pages refuse to show, delete or replace it until it has been read. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway (TASK-4019).
+- **Web UI Statistics**: after an error answer, Boiler unsupported messages keeps the last list, or says Unknown when there was no list yet. Before, it then said that the boiler supports all observed messages.
+- **Web UI Home**: while SAT controls the heating, the outside temperature is the one that SAT uses. On an Original OTGW an override with `OT=` took its place, also when SAT used another value. The label "Override" is there only when SAT uses the value of the override.
+- **Web UI Home, At a glance**: on a narrow phone with a long status text, the status dot stays round and the override badge goes to its own line.
+- **Web UI**: after a change of language, texts on the SAT page, Advanced > Debug, PIC, File System and Monitor, and the buttons of the remote telemetry question, are in the new language at once. A change of language no longer shows "Ready to flash" after a failed PIC firmware update.
+- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, `settings.ini` is not overwritten and nobody can read, delete or replace it until the gateway has read it. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway.
 
 ## [2.0.4] - 2027-01-01
 
