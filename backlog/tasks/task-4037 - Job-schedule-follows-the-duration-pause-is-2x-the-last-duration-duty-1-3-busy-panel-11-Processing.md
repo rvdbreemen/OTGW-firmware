@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:28:00Z'
-updated_date: '2027-01-01T16:32:00Z'
+updated_date: '2027-01-01T16:33:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -53,4 +53,6 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 2027-01-01 16:31 decisions: stale_after_s 180 min (corrected from 150: 40+80+40=160 + 20 margin); dash_aggregates kept 6 hours with transactional delete (PB 2 days safety net; ADR-328 shorter); job_gate.sh requires 20 s room to next run (shortest pause 60 s; run just before stop); branch tips: 4032 6d2ee28, 4037 8a30f32 (merged into 4036/4037); locally NOT tested (bench window). Architect updates ADR-003.
 
 2027-01-01 16:32 OMP-architect: stale_after_s default 180 min (generated_at is the START of a run; two runs on the 40 min deadline = 40+80+40 = 160 min without a new row; 180 = 160 + 20 margin; coordinator decision, not Robert's DM). dash_aggregates rows of the job kept 6 hours instead of 2 days (~300 KB per row at 100 units, jobs.py:506-507); PB cleanup purgeDerived stays 2 days safety net (otgw_dash_lib.js:115,122,132); ADR-328 deviation is shorter; old rows only removed in the same transaction that stores a new one; no new ADR.
+
+2027-01-01 16:33 tips: 4032 6d2ee28, 4036 65a2253 (incl. security fix), 4037 lane/claude-job-schedule; three lanes merged locally, NOT tested; 180 min also in app.js (was 90) with keep-equal test; ADR-003 files ready at architect for the 4037 lane. Tests after bench klaar ~19:20.
 <!-- SECTION:NOTES:END -->
