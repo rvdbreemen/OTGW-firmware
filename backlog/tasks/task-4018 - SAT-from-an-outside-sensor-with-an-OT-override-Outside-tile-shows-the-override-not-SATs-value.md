@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31 22:38'
-updated_date: '2027-01-01T01:13:00Z'
+updated_date: '2027-01-01T01:24:00Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -30,4 +30,6 @@ Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls fro
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-01-01 01:11 OMP-Coordinator: AC1 updated. UX specs: OTGW-field-data/_comms/ux/task4018-2027-01-01/DESIGN.md and REVIEW-PLAN.md.
+
+2026-01-01 01:23 OMP-reviewer APPROVE (38d68212e + d76b45a65, 1 hunk v2.js + 2 tests + task md; AC1 open until Chrome run). Bookkeeping: commits carry 2.0.4-beta.5 while milestone is 2.0.5; 2.0.4 = production build 57321a2a5. Land after 2.0.4 publication: dev to 2.0.5-beta.1, rebase lane/version lines, then land.
 <!-- SECTION:NOTES:END -->
