@@ -5428,7 +5428,17 @@
     if (tx) { tx.textContent = old ? t('home.ovr_badge_old') : n + ' ' + t('h_home.ovr_badge_suffix', { count: n }); capSvgText(tx, 86); }   // the box is 96 wide
   }
   // One row in plain words, for the panel and Statistics: who sees which value, and when it was last seen.
-  function ovrName(o) { return typeof o.name === 'function' ? o.name() : o.name; }
+  // TASK-4014: the gateway sends its names in English, so a value that a command can override has its name of Monitor > Values here (25: the name of its tile).
+  // Any other id can only come from an SR= answer; it keeps the name of the gateway.
+  var OVR_TEXT = { 1: 'controlsetpoint', 7: 'graph.otd_what_cooling', 8: 'graph.otd_what_ch2', 9: 'remoteroomsetpoint', 14: 'maxrelmodlvl', 16: 'roomsetpoint', 17: 'relmodlvl',
+    18: 'chwaterpressure', 24: 'roomtemperature', 25: 'home.chip_flow', 26: 'dhwtemperature', 27: 'outsidetemperature', 28: 'returnwatertemperature', 56: 'dhwsetpoint', 57: 'maxchwatersetpoint' };
+  function ovrName(o) {
+    var k = OVR_TEXT[o.id], s;
+    if (typeof o.name === 'function') return o.name();
+    if (!k) return o.name;
+    s = k.indexOf('.') < 0 ? valDisplayName(k) : t(k);
+    return s.charAt(0).toLocaleUpperCase() + s.slice(1);   // the graph texts are written for the middle of a line
+  }
   function ovrMeta(o) {
     var v = o.value !== null ? ovrFmt(o.id, o.value) : o.raw, parts = [];
     if (o.side && v) parts.push(!o.active ? v : t(o.side === 'answer' ? 'settings.ovr_sees' : 'settings.ovr_gets', { value: v }));   // an old one: who sees it now is not known

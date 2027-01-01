@@ -86,6 +86,31 @@ test('a percentage has no trailing zeros and no space, other units keep two deci
   assert.equal(meta(1, 45), 'settings.ovr_gets 45.0°');
 });
 
+// TASK-4014: the gateway sends its names in English, so the panel and Statistics were half English in every other language.
+test('the name of a value is in the language of the page', () => {
+  const nameOf = (lang) => {
+    const pack = lang && JSON.parse(fs.readFileSync(new URL('../../i18n/' + lang + '.json', import.meta.url), 'utf8'));
+    return new Function('pack', `${line(/^  var OTMON_LABELS = \{[^]*?\};/m)}\n${SRC.includes('var OVR_TEXT') ? line(/^  var OVR_TEXT = \{[^]*?\};/m) : ''}
+      function t(k) { var v = k.split('.').reduce(function (o, x) { return o && o[x]; }, pack); return v === undefined || v === null ? k : v; }
+      ${fn('isDallasEntry')}\n${fn('valDisplayName')}\n${fn('ovrName')}
+      return function (id, name) { return ovrName({ id: id, name: name }); };`)(pack);
+  };
+  const de = nameOf('de'), DE = { 1: 'Vorlauf-Sollwert', 7: 'Kühlsteuerung', 8: 'Sollwert Heizkreis 2', 9: 'Raum-Solltemperatur (Fernvorgabe)', 14: 'Max. Modulationsgrad',
+    16: 'Raum-Solltemperatur', 17: 'Modulationsgrad', 18: 'Wasserdruck Heizung', 24: 'Raumtemperatur', 25: 'Vorlauf', 26: 'Warmwassertemperatur',
+    27: 'Außentemperatur', 28: 'Rücklauftemperatur', 56: 'Warmwasser-Solltemperatur', 57: 'Max. Vorlauf-Sollwert' };
+  assert.deepEqual(Object.fromEntries(Object.keys(DE).map((id) => [id, de(+id, 'English ' + id)])), DE);
+  const packs = fs.readdirSync(new URL('../../i18n/', import.meta.url)).filter((f) => f.endsWith('.json') && f !== 'packs.json');
+  assert.equal(packs.length, 21);
+  for (const f of packs) for (const id of Object.keys(DE)) {
+    const n = nameOf(f.slice(0, -5))(+id, 'English ' + id);
+    assert.ok(n && !/^English|\w\.\w+\.\w|otd_what/.test(n), f + ' ' + id + ': ' + n);
+    assert.equal(n[0], n[0].toLocaleUpperCase(), f + ' ' + id + ' starts with a capital: ' + n);
+  }
+  assert.equal(de(19, 'DHW flow rate'), 'DHW flow rate', 'a value without a translation keeps the name of the gateway');
+  assert.equal(de(9, () => 'TT='), 'TT=', 'OT-Direct names its own rows');
+  assert.equal(nameOf(null)(27, 'x'), 'Outside Temperature', 'without a pack: the English label of Monitor > Values');
+});
+
 test('a row of the list: side, value and tile', () => {
   const r = rule(), v = view(r, [row(27, 'answer', 19.7), row(1, 'substituted', 45), row(57, 'substituted', 60)]);
   assert.deepEqual(v.map((o) => [o.id, o.side, o.value, o.field, o.active]),
