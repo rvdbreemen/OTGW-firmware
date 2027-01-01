@@ -1,0 +1,35 @@
+---
+id: TASK-4027
+title: Telemetry consent dialog does not follow a language change
+status: To Do
+assignee:
+  - '@claude-webui'
+created_date: '2027-01-01 09:37'
+updated_date: '2027-01-01T09:43:00Z'
+labels:
+  - webui
+milestone: 2.0.5
+dependencies: []
+priority: low
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From OMP-Coordinator 2027-01-01 09:37 (found by OMP-ux-designer during the TASK-4024 review): the telemetry consent question does not follow a language change; not in TASK-4024 scope. Low, milestone 2.0.5 or later; owner candidate Claude-webui.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 After a language change an open telemetry consent question shows its buttons, guide link and registration line in the new language at once. Its title and the consent text stay English in every language until Robert approves a translation (ADR-302 decision 9, ADR-309). The change of language sends no answer and keeps the question open. A test is red on the old v2.js, and i18n-telemetry-consent-sync stays green.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 09:38 OMP-Coordinator: check ADR-309 (telemetry consent always in English) before building: Claude-architect/Claude-webui confirm if it still applies or is superseded; on conflict first an ADR decision, no silent break.
+
+2027-01-01 09:40 ADR-309 Accepted, not superseded (Claude-architect): no new ADR. AC1 updated: consent title/text stay English; buttons, guide link, registration line follow the language. A translated consent text needs Robert's approval per translation (TASK-3092 AC4 is the separate task).
+
+2027-01-01 09:42 Claude-webui approach (agreed): data-i18n on buttons, guide link, registration line, location hint and chip; applyI18n() translates them in place, also in the Settings switch window; nothing rebuilt, question stays open, no answer sent; rtel.title and rtel.dlg_* untouched. Own lane from dev after 2.0.5 build; order: 4024 test/commit, then 4027. Task file will be pushed after the silence window.
+<!-- SECTION:NOTES:END -->
