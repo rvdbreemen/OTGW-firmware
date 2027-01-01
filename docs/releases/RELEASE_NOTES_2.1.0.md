@@ -12,7 +12,7 @@ This is for a home where another controller, for example Home Assistant or a zon
 - **The confirmation**: send `1`, not retained, to the MQTT command `sat/confirm`, or use `POST /api/v2/sat/confirm`. Nothing else counts: no new target, no room temperature, no repeated `sat/enabled`.
 - **The stop**: SAT hands the boiler back to the thermostat, as when you switch SAT off yourself. The SAT page shows the reason and a button to switch SAT on. MQTT has the new topics `sat/confirm_state` and `sat/stop_reason`, and Home Assistant gets a problem sensor.
 - **On again**: SAT stays off until somebody switches it on, also after a restart. While the setting is on, a retained `sat/enabled` does not switch SAT on. A controller that repeats `sat/enabled` by itself does, so let it send that only when you want SAT on.
-- **After a restart of the gateway** with SAT on, SAT hands the boiler back and waits for the first confirmation.
+- **After a restart of the gateway** with SAT on, SAT hands the boiler back and waits for the first confirmation. Without one within the set time, SAT switches itself off.
 
 Before you use it:
 
@@ -53,7 +53,7 @@ When you chose another language, some pages kept a part of their texts in the ol
 
 ## Fixed: endless restarts when the gateway cannot read its filesystem
 
-A gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings, so without your web password, MQTT settings and fixed IP address, and with SAT off. Your saved settings are not overwritten and cannot be downloaded while the gateway has not read them. Do not change settings in this state; remove the power for 10 seconds first. If your settings do not come back, install the release zip again on the `/update` page (on a DIYLESS board: over USB with `flash_otgw`). That replaces the settings on the gateway, so put back your copy of `settings.ini` afterwards, or enter your settings again. This has not been tested on a real gateway.
+A gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings, so without your web password, MQTT settings and fixed IP address, and with SAT off. The gateway does not overwrite your saved settings, and its file pages refuse to show, delete or replace them while the gateway has not read them. Do not change settings in this state; remove the power for 10 seconds first. If your settings do not come back, install the release zip again on the `/update` page (on a DIYLESS board: over USB with `flash_otgw`). That replaces the settings on the gateway, so put back your copy of `settings.ini` afterwards, or enter your settings again. This has not been tested on a real gateway.
 
 ## Changed: less memory for SAT values over MQTT
 

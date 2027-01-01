@@ -7,10 +7,10 @@ status: To Do
 assignee:
   - '@claude-dev-2'
 created_date: '2027-01-01 16:14'
-updated_date: '2027-01-01T16:14:00Z'
+updated_date: '2027-01-01T20:32:00Z'
 labels:
   - firmware
-milestone: 2.0.5
+milestone: 2.1.0
 dependencies: []
 priority: low
 ---

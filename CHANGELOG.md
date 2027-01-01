@@ -25,7 +25,7 @@ Minor release on top of 2.0.4 (ESP32-S3 only): SAT can switch itself off when an
 - **Web UI Home**: while SAT controls the heating, the outside temperature is the one that SAT uses. On an Original OTGW an override with `OT=` took its place, also when SAT used another value. The label "Override" is there only when SAT uses the value of the override.
 - **Web UI Home, At a glance**: on a narrow phone with a long status text, the status dot stays round and the override badge goes to its own line.
 - **Web UI**: after a change of language, texts on the SAT page, Advanced > Debug, PIC, File System and Monitor, and the buttons of the remote telemetry question, are in the new language at once. A change of language no longer shows "Ready to flash" after a failed PIC firmware update.
-- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, `settings.ini` is not overwritten and nobody can read, delete or replace it until the gateway has read it. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway.
+- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, the gateway does not overwrite `settings.ini`, and its file pages refuse to show, delete or replace it until it has been read. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway.
 
 ## [2.0.4] - 2027-01-01
 
