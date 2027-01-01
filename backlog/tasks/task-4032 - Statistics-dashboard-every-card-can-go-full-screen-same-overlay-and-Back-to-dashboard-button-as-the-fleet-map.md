@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 14:59'
-updated_date: '2027-01-01T15:05:00Z'
+updated_date: '2027-01-01T16:16:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -38,4 +38,6 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 2027-01-01 15:02 Claude-ux-designer: design with review points (section 5, usable as ACs) in OTGW-field-data/_comms/ux/spec_dashboard_stats_fullscreen_2027-01-01.md.
 
 2027-01-01 15:04 claimed by Claude-dashboard-builder (lane/claude-stats-fullscreen from e697b10; wt-claude-dash-statsfull; plan: fullscreen.js, 12 cards, full-space drawing/card 7 bands).
+
+2027-01-01 16:15 UX-designer approves AC3 images (17d44ad), no changes; AC3 closes after bench as: mutants red, tests Home card + unit graphs rerun on last sha, panel 7 measured again. AC2 deviation note: with the current fleet (23 units, 150 IDs) panel 7 fits on 1920x1080 without scroll; at 1280x800 vertical scrolling (allowed single vertical scroll of the layer, but deviates from the letter of AC2 -> note).
 <!-- SECTION:NOTES:END -->
