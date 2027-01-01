@@ -6,13 +6,18 @@ title: >-
 status: In Progress
 assignee:
   - '@claude-dev'
-created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T18:27:00Z'
+created_date: '2027-01-01T01:21:00Z'
+updated_date: '2027-01-01T19:53:46Z'
+field_updated_at:
+  content: '2027-01-01T19:53:46.745Z'
 labels:
   - bug
 milestone: 2.0.5
 dependencies: []
 priority: high
+workflow_history:
+  - at: '2027-01-01T19:53:46Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -23,10 +28,10 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 readSettings() returns on a failed writeSettings() (same guard as 1.x); a host test is red on the old code and green on the fix.
-- [ ] #2 When settings.ini cannot be made, the MQTT unique id is filled if it is empty, and an id already in RAM stays; a host test is red on the old code and green on the fix.
-- [ ] #3 When settings.ini was not read at start-up and the filesystem mounts later in the same boot, settings.ini is not overwritten, not sent to anyone and not lost in a filesystem upload until the next start, and a settings change gets a 409. Without a settings.ini, saving works as before. The host test is red on the first version of the fix and green on the final one.
-- [ ] #4 On a DIYLESS board in this state the firmware refuses a web restart too, since two messages say to restart and the board would otherwise hang until the power is removed; a test is red on the old code.
+- [x] #1 readSettings() returns on a failed writeSettings() (same guard as 1.x); a host test is red on the old code and green on the fix.
+- [x] #2 When settings.ini cannot be made, the MQTT unique id is filled if it is empty, and an id already in RAM stays; a host test is red on the old code and green on the fix.
+- [x] #3 When settings.ini was not read at start-up and the filesystem mounts later in the same boot, settings.ini is not overwritten, not sent to anyone and not lost in a filesystem upload until the next start, and a settings change gets a 409. Without a settings.ini, saving works as before. The host test is red on the first version of the fix and green on the final one.
+- [x] #4 On a DIYLESS board in this state the firmware refuses a web restart too, since two messages say to restart and the board would otherwise hang until the power is removed; a test is red on the old code.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +50,24 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 2027-01-01 18:22 UX2 read _evidence/task-4019/docs-voorstel.md: corrections for the release notes and ch07/h07 (do not change settings; installing the zip does replace settings, say so; 'or enter your settings again'; DIYLESS via USB see ch02) and one consistent instruction in the three messages (503/409/upload: 'remove the power for 10 seconds, then try again'). Take over when the TASK-4019 fix lands.
 
 2027-01-01 18:26 second reading complete (Claude-dev2): two points before landing: (1) FSexplorer refuse delete/replace while settings.ini is not read (AC4); (2) on a DIYLESS board the firmware refuses a web restart in this state (AC5) because two messages say to restart and the board would hang until power off (TASK-3709 comment), boiler could burn in between. Other checks (image, flash_otgw, safeboot, serving) OK.
+
+2027-01-01 Claude-dev. Fix, part 1: readSettings() returns when writeSettings() fails, the same guard as 1.x (5264568c8). One line more than 1.x: the MQTT unique id is filled on that path. It has no default in RAM and MQTT is on by default, so without it the unit would publish under a topic without an id.
+
+Fix, part 2 (found by Claude-dev-22, Claude-architect2 and Claude-dev2 in the review of part 1): part 1 lets the boot go on, and later boot steps mount the filesystem again. When that works, the user's settings.ini is on flash while RAM holds defaults. applyLegacyPinDefaults(), the flush or a change by the user then wrote those defaults over it, and the file could be read, deleted or replaced without a login, because the password in RAM is empty. Now settingsNotRead remembers that the file was not read. While it is set and settings.ini exists: writeSettings() writes nothing (also not the copy in NVS), a settings change gets a 409, reading or deleting settings.ini, settings.tmp or settings.upl gets a 503, an upload over it gets a 400, and a filesystem upload is refused before anything is touched, because its restore writes settings.ini from RAM. The next start reads the file. When there is no settings.ini, the first write makes it and clears the flag.
+
+Also: setup() tries the mount a second time before readSettings(); checklittlefshash() already did that a few lines later, too late for the settings. And the board mode is read from the unread file, so a DIYLESS board still gets no software restart (ADR-370).
+
+Consequence 1: a unit that cannot read its filesystem now starts on the defaults instead of restarting without end. So: no web password, DHCP instead of a fixed IP address, the default host name, the default MQTT broker without a user, SAT off, board mode auto. Nothing changes for a unit that can read its settings.ini.
+
+Consequence 2, existing code and outside this task: on such a unit applyLegacyPinDefaults() moves the default pins, its write fails and it marks the settings dirty. The flush then tries to write every 2 s. Without a mounted filesystem that costs log lines; on a full filesystem each try also writes flash.
+
+Consequence 3, existing code and outside this task: on a full filesystem without a settings.ini, writeSettings() puts the default name and an empty password in NVS (for safeboot) before it knows that the write failed. OMP-Coordinator decided on 2027-01-01 to leave the NVS copy as it is in this task (option A); using it as a fallback (option B) is a task of its own.
+
+Known limits: (a) When both mounts fail at every start and a later one works every time, a restart does not help; telnet q reads the settings again and ends the state. (b) In the first 10 s after a late mount a settings change can still get a 200 and is then not saved. (c) A filesystem image that holds a settings.ini of its own (from before TASK-1920) keeps that file when the filesystem did not mount before the upload.
+
+Not changed: a settings.ini that exists but does not open, or is empty, is still written again from RAM (TASK-1495, pinned by test_fs_update_keep). The case that does not open is TASK-4043.
+
+Not proven: a late mount was never seen on a real unit, and the rest of the boot without a filesystem was only read in the code. Build, image size and static RAM are not checked in this lane.
+
+Evidence on 2.0.5-beta.13, base 61daae994, 2027-01-01 20:47-20:52: tests/test_read_settings_no_filesystem_4019.py 13 of 13 green (MSVC). On the source from before this task tests 1, 2, 5 to 9 and 11 to 13 are red, with only the guard of 1.x tests 6, 8, 9, 11 and 13. Eight mutants, each one line taken out or switched off, are all red. python evaluate.py --quick: 119 passed, 0 failed, 1 warning. AC 1: tests 1, 2, 3, 4 and 12. AC 2: tests 1, 2 and 5. AC 3: tests 6 to 11; 9, 10 and 11 read the source, among them the filesystem upload. AC 4: test 13, with the real restartNeedsPowerCut(); that every restart asks it is pinned by test_diyless_no_restart_3709. Second readings: Claude-dev2, Claude-dev-22 and Claude-architect2 agree. Raw output: OTGW-field-data/_evidence/task-4019/.
 <!-- SECTION:NOTES:END -->

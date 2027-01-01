@@ -13,6 +13,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **SAT over MQTT**: the bookkeeping per value takes less memory on every board. An unchanged value is still repeated after a random 7 to 11 minutes, now rounded to a second. Topics and values are the same (TASK-3792).
 
+### Fixed
+
+- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, `settings.ini` is not overwritten and nobody can read, delete or replace it until the gateway has read it. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway (TASK-4019).
+
 ## [2.0.4] - 2027-01-01
 
 Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages, the flash tools and the capture tool; the firmware itself behaves as in 2.0.3. See `docs/releases/RELEASE_NOTES_2.0.4.md`.

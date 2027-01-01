@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.5-beta.13
+**  Version  : v2.0.5-beta.14
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -5500,7 +5500,9 @@ void postSettings()
   //------------------------------------------------------------
   // TASK-3195: settings.ini was replaced by an upload and RAM still holds the old values; a change now would be dropped.
   if (settingsRebootPending()) {
-    if (restartNeedsPowerCut()) sendApiError(409, F("settings.ini was replaced by an upload; remove the power for 10 seconds to apply it"));   // TASK-3709
+    // TASK-4019: the board mode is in that file too, so the text that is right for every board
+    if (settingsNotReadYet()) sendApiError(409, F("Not saved: settings.ini was not read at start-up; remove the power for 10 seconds, then try again"));
+    else if (restartNeedsPowerCut()) sendApiError(409, F("settings.ini was replaced by an upload; remove the power for 10 seconds to apply it"));   // TASK-3709
     else sendApiError(409, F("settings.ini was replaced by an upload; reboot to apply it"));
     return;
   }

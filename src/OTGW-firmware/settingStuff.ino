@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.5-beta.13
+**  Version  : v2.0.5-beta.14
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -31,6 +31,11 @@ static std::atomic<uint8_t> pendingSideEffects{0};
 // writes) would write those RAM values back over the uploaded file. Until the next boot reads the file, writes are skipped.
 // Set from the async_tcp task (upload), read on the loop task: atomic.
 static std::atomic<bool> settingsFileReplaced{false};
+// TASK-4019: the filesystem did not mount when readSettings() ran, so RAM holds defaults (no admin password). A later begin()
+// in the same boot can still mount it. settingsNotRead: RAM did not come from settings.ini and was not written to it.
+// settingsUnreadFile: meanwhile the user's file was seen on flash; it stays as it is until a restart reads it.
+static std::atomic<bool> settingsNotRead{false};
+static std::atomic<bool> settingsUnreadFile{false};
 void settingsNoteFileReplaced()
 {
   settingsFileReplaced = true;
@@ -43,12 +48,28 @@ void settingsFileReplacedAbort()
   settingsFileReplaced = false;
   settingsDirty = true;
 }
+// Flags only, no LittleFS: both are called on async_tcp (TASK-1899).
 bool settingsRebootPending()
 {
-  return settingsFileReplaced;
+  return settingsFileReplaced || settingsUnreadFile;
+}
+bool settingsNotReadYet()
+{
+  return settingsNotRead;
+}
+// Looks on flash while the file was not read, so for the loop task and the start of an upload only, never for a polled route.
+bool settingsFileUnread()
+{
+  if (settingsNotRead && !settingsUnreadFile && LittleFS.exists(SETTINGS_FILE)) {
+    settingsUnreadFile = true;
+    noteUploadedBoardMode();   // ADR-370: RAM does not know a DIYLESS board now, and that board gets no software restart
+    DebugTln(F("[Settings] settings.ini was not read at start-up: kept as it is, the next boot reads it"));
+  }
+  return settingsUnreadFile;
 }
 static bool settingsWriteBlocked()
 {
+  if (settingsFileUnread()) return true;   // TASK-4019: RAM holds defaults
   if (!settingsFileReplaced) return false;
   DebugTln(F("[Settings] settings.ini was replaced by an upload: not overwritten from RAM until the next boot"));
   return true;
@@ -603,6 +624,7 @@ bool writeSettings(bool show)
             static_cast<unsigned>(intended), SETTINGS_FILE);
     return false;
   }
+  settingsNotRead = false;   // TASK-4019: there was no file to lose, and now the file is what RAM holds
   DebugTf(PSTR("[Settings] State: Settings saved successfully to %s\r\n"), SETTINGS_FILE);
   fsOtaRtcDropSettings();   // TASK-1774: flash now holds newer settings than an armed RTC snapshot
 
@@ -687,7 +709,15 @@ void readSettings(bool show)
   {  //create settings file if it does not exist yet.
     DebugTln(F(" .. file not found! --> created file!"));
     applyBleNoPsramDefault(psramFound());   // TASK-1693: a fresh install without PSRAM starts with BLE off
-    writeSettings(show);
+    settingsUnreadFile = false;             // TASK-4019: gone since it was seen; a skipped write would answer true here, without end
+    if (!writeSettings(show)) {   // TASK-4019: no filesystem, or a full one. Reading again would find no file again, without end
+      // Go on with the defaults in RAM. The unique id has no default there, and MQTT (on by default) puts it in every topic.
+      // Not marked dirty: RAM holds nothing worth saving. The user's file may still be on flash: settingsNotRead protects it.
+      settingsNotRead = true;
+      if (strlen(settings.mqtt.sUniqueid) == 0) strlcpy(settings.mqtt.sUniqueid, getUniqueId(), sizeof(settings.mqtt.sUniqueid));
+      DebugTln(F(" .. settings file not created, use existing defaults."));
+      return;
+    }
     readSettings(false); //now it should work...
     return;
   }
@@ -734,6 +764,7 @@ void readSettings(bool show)
     }
   }
   file.close();
+  settingsNotRead = settingsUnreadFile = false;   // TASK-4019: RAM follows the file, the password is known
 
   // Loading from file must NOT trigger a rewrite or service restarts —
   // clear any dirty/side-effect state set by updateSetting() above.

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.5-beta.13
+**  Version  : v2.0.5-beta.14
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -38,6 +38,8 @@
 const String &contentType(String& filename);
 // forward declaration — used in setupFSexplorer() before its definition below.
 static void sendFSexplorerRedirect();
+// forward declaration - used in apilistfiles() before its definition below.
+static bool settingsAccessRefused(const char *path);
 
 // Outcome of the upload currently being received: true only once the target file
 // opened AND every chunk written full-length. handleFileUpload() latches it; the
@@ -50,6 +52,7 @@ static void sendFSexplorerRedirect();
 // request, which is the part that used to corrupt.
 static bool s_uploadOk = false;
 static bool s_uploadUnreadable = false;   // TASK-3865: a settings.ini that the loader cannot read; answered with 400
+static bool s_uploadRefused = false;      // TASK-4019: a settings.ini for a unit that has not read its own; answered with 400
 
 #define MAX_FILES_IN_LIST   40
 
@@ -258,6 +261,7 @@ static void sendFSexplorerHtml(AsyncWebServerRequest *request) {
 //=====================================================================================
 void setupFSexplorer(){
   LittleFS.begin();
+  settingsFileUnread();   // TASK-4019: this is the last mount before the web server starts
   server.on("/FSexplorer.html", HTTP_GET, sendFSexplorerHtml);
   server.on("/FSexplorer",      HTTP_GET, sendFSexplorerHtml);
 
@@ -275,6 +279,8 @@ void setupFSexplorer(){
       s_uploadOk = false;
       const bool unreadable = s_uploadUnreadable;
       s_uploadUnreadable = false;
+      const bool refused = s_uploadRefused;
+      s_uploadRefused = false;
       // checkHttpAuth() sends a 401 challenge when auth is required and failed,
       // or a 403 when the origin check failed.
       if (!checkHttpAuth()) return;
@@ -285,6 +291,10 @@ void setupFSexplorer(){
       // stored. The client already alerts on any non-200 (FSexplorer.html).
       if (unreadable) {
         webSendP(400, PSTR("text/plain"), PSTR("Not restored: this is not a settings.ini of the gateway, with one setting per line. Your settings did not change."));
+        return;
+      }
+      if (refused) {   // TASK-4019
+        webSendP(400, PSTR("text/plain"), PSTR("Not restored: settings.ini was not read at start-up; remove the power for 10 seconds, then try again"));
         return;
       }
       if (!uploadOk) { webSendStatus(507); return; }
@@ -462,6 +472,7 @@ void apilistfiles()
       // the terminator. No-op for every path of 62 characters or fewer.
       deletePath[sizeof(deletePath) - 1] = '\0';
     }
+    if (settingsAccessRefused(deletePath)) return;
     DebugTf(PSTR("Delete -> [%s]\r\n"), deletePath);
     if (!LittleFS.exists(deletePath)) {
       webSend(404, F("text/plain"), F("File not found"));
@@ -587,6 +598,30 @@ static bool fsCanonicalPath(const char *in, char *out, size_t cap) {
   return true;
 }
 
+// [settings-access:begin]
+// TASK-4019: settings.ini or one of its temp files, in any spelling. A path without a canonical form counts as one.
+static bool fsHoldsSettings(const char *path)
+{
+  char canon[96];
+  if (!fsCanonicalPath(path, canon, sizeof(canon))) return true;
+  return strcasecmp_P(canon, PSTR(SETTINGS_FILE)) == 0 || strcasecmp_P(canon, PSTR(SETTINGS_TMP_FILE)) == 0
+      || strcasecmp_P(canon, PSTR(SETTINGS_UPLOAD_FILE)) == 0;
+}
+// The admin password is in settings.ini. While that was not read, a login cannot be checked: nobody gets or deletes the file.
+// true: refused, and the answer is sent.
+static bool settingsAccessRefused(const char *path)
+{
+  if (!settingsNotReadYet() || !fsHoldsSettings(path)) return false;
+  webSendP(503, PSTR("text/plain"), PSTR("settings.ini was not read at start-up; remove the power for 10 seconds, then try again"));
+  return true;
+}
+// The same for an upload over it. Without a settings.ini on flash there is nothing to protect.
+static bool settingsUploadRefused(const char *path)
+{
+  return settingsFileUnread() && fsHoldsSettings(path);
+}
+// [settings-access:end]
+
 //=====================================================================================
 // Called from the onNotFound catch-all; currentRequest is already bound there.
 bool handleFile(String&& rawPath)
@@ -594,6 +629,7 @@ bool handleFile(String&& rawPath)
   if (hasArgCompat("delete"))
   {
     if (!checkHttpAuth()) return false;
+    if (settingsAccessRefused(argCompat("delete"))) return true;
     DebugTf(PSTR("Delete -> [%s]\n\r"), argCompat("delete"));
     LittleFS.remove(argCompat("delete"));    // Datei löschen
     dallasLabelsFileChanged(argCompat("delete"));   // TASK-1912: the labels RAM copy follows the file
@@ -605,6 +641,7 @@ bool handleFile(String&& rawPath)
   // TASK-1934: every check below and the file read itself use the canonical path.
   char canon[96];
   if (!fsCanonicalPath(rawPath.c_str(), canon, sizeof(canon))) return false;   // 404
+  if (settingsAccessRefused(canon)) return true;   // TASK-4019
   String path(canon);
   // ADR-056 §1: settings.ini stores httppasswd and MQTTpasswd in cleartext, so this
   // read path sits INSIDE the protected admin boundary — it is not one of the "read
@@ -774,7 +811,7 @@ static bool settingsUploadCommit(bool uploadOk, size_t total)
 }
 // [settings-upload-commit:end]
 // TASK-3709: a restored settings.ini applies at the next boot, so RAM does not show yet that it chooses the DIYLESS
-// board. restartNeedsPowerCut() must know: the restart that applies the file is the one that hangs. Keys are separated
+// board. TASK-4019: the same for a settings.ini that was not read at start-up. restartNeedsPowerCut() must know: the restart that applies the file is the one that hangs. Keys are separated
 // by commas, so a key always starts a piece; a longer piece (a long value) is read in parts.
 static void noteUploadedBoardMode()
 {
@@ -809,6 +846,7 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
 #endif
     s_uploadOk = false;   // static: reset per upload or a stale result carries over
     s_uploadUnreadable = false;
+    s_uploadRefused = false;
 
     // Authorize BEFORE the open. The same-origin check used to run only in the POST
     // completion handler, i.e. after LittleFS.open(...,"w") had already truncated the
@@ -836,6 +874,8 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
     if (fullname.startsWith("//")) fullname = fullname.substring(1);
 
     DebugT(F("FileUpload Name: ")); Debugln(fullname);
+    s_uploadRefused = settingsUploadRefused(fullname.c_str());   // TASK-4019
+    if (s_uploadRefused) return;                                 // nothing is opened, so nothing is written
     if (fsIsSettingsPath(fullname.c_str())) fullname = SETTINGS_UPLOAD_FILE;   // TASK-3195: committed at the end
     fsEnsureParentDirs(fullname.c_str());
     request->_tempFile = LittleFS.open(fullname, "w");

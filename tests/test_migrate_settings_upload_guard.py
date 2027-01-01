@@ -103,6 +103,7 @@ static void DebugTln(const char* s) { g_log.push_back(s); }
 static bool settingsDirty = true;
 static bool s_uploadUnreadable = false;
 static unsigned char pendingSideEffects = 5;
+static void noteUploadedBoardMode() {}   // TASK-4019: called for a settings.ini that was not read at start-up, not under test here
 // fake flash: path -> content
 static std::map<std::string, std::string> g_flash;
 struct File { bool ok = false; size_t sz = 0; const std::string* s = nullptr; size_t pos = 0;

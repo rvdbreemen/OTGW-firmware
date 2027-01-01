@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.5-beta.13
+**  Version  : v2.0.5-beta.14
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -58,6 +58,7 @@ extern bool updateLittleFSStatus(const __FlashStringHelper *probePath);
 extern bool writeSettings(bool show);
 extern void settingsMarkClean();
 extern void settingsMarkDirty();
+extern bool settingsFileUnread();          // TASK-4019: settings.ini is on flash, but RAM holds defaults
 extern void satPersistAllToFs();           // TASK-1286: SAT learned state, RAM -> LittleFS
 extern bool satStateLoaded();              // TASK-1771: initSAT() has loaded the SAT files into RAM
 extern void saveOtSupportFilesForced();    // TASK-1286: OT profile files, RAM -> LittleFS
@@ -730,6 +731,10 @@ private:
         // here it would not mount (littlefs checks the block count against the partition: lfs.c "Invalid block count"),
         // and the web files and settings.ini would be unreadable. Refuse before any write; the old filesystem stays.
         fsRefusal = "filesystem image does not match this unit's partition layout: migrate once over USB (flash_otgw --migrate)";
+      } else if (settingsFileUnread()) {
+        // TASK-4019: the restore below writes settings.ini from RAM, and RAM holds defaults. A filesystem that does not mount at
+        // all is not refused: this upload is the way to repair it, and the settings on it are lost.
+        fsRefusal = "settings.ini was not read at start-up; remove the power for 10 seconds, then update the filesystem";
       }
       if (fsRefusal) {
         strlcpy(_updaterError, fsRefusal, sizeof(_updaterError));

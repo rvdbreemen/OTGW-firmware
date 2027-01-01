@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.5-beta.13
+**  Version  : v2.0.5-beta.14
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -541,6 +541,7 @@ void setup() {
   setLed(LED2, ON);
 
   LittleFSmounted = LittleFS.begin();
+  if (!LittleFSmounted) LittleFSmounted = LittleFS.begin();   // TASK-4019: once more; checklittlefshash() did this after readSettings()
   // TASK-1919: drop the stale otadata entry, so a failure of this new image from here on rolls back to the
   // safeboot updater at once. Not earlier: as the first call in setup() it hung the boot inside hasSafeboot()
   // (esp_ota_get_partition_description(), a flash read; the two partition lookups before it returned), with no

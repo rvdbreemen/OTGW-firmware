@@ -291,6 +291,8 @@ Als de LittleFS-partitie (het bestandssysteem met de webbestanden) niet kon word
 
 Oplossing: installeer de release-zip opnieuw via de `/update`-pagina, of upload de bestanden via `/fsexplorer`.
 
+Vanaf firmware 2.0.5 draait een gateway die het bestandssysteem niet kan lezen op de standaardinstellingen: er is geen webwachtwoord, MQTT en SAT zijn niet ingesteld en een vast IP-adres wordt niet gebruikt, dus zoek het adres op in uw router. Wijzig nog geen instellingen. Haal eerst 10 seconden de stroom eraf: kan de gateway het bestandssysteem daarna weer lezen, dan zijn uw instellingen terug. Zo niet, maak dan verbinding via telnet en druk op `q`: de gateway leest zijn instellingen opnieuw. Helpt dat ook niet, installeer de release-zip dan opnieuw op de pagina `/update` (op een DIYLESS-bord: via USB, zie hoofdstuk 2). Dat vervangt de instellingen op de gateway. Zet daarna uw kopie van `settings.ini` terug of voer uw instellingen opnieuw in, en controleer of uw webwachtwoord is ingesteld.
+
 #### Stap 4: Geheugengebrek
 
 Bij ernstig geheugengebrek kunnen HTTP-verzoeken mislukken. De Web UI toont de vrije heap in de voettekst. Zie paragraaf 7.7 voor de heap health tiers en wat u kunt doen bij een lage heap.

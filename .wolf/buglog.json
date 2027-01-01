@@ -5346,5 +5346,24 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2027-01-01T02:25:00"
+  },
+  {
+    "id": "bug-8738",
+    "timestamp": "2027-01-01T19:23:00+01:00",
+    "error_message": "TASK-4019: a gateway whose filesystem does not mount (or is full without a settings.ini) restarts without end",
+    "file": "src/OTGW-firmware/settingStuff.ino",
+    "root_cause": "readSettings() ignored the result of writeSettings() and called itself again: no file, a failed write, again no file, until the stack of the loop task overflowed. The guard alone opened a second defect: later boot steps mount the filesystem again, and RAM with defaults was then written over the user's settings.ini and the file was sent without a login.",
+    "fix": "Return when writeSettings() fails and fill the MQTT unique id. settingsNotRead remembers that the file was not read: while it is set and settings.ini exists, nothing writes it, GET answers 503, a settings change 409 and a filesystem upload is refused. Cleared by a real read or by a write that landed. One more mount attempt before readSettings().",
+    "tags": [
+      "settings",
+      "littlefs",
+      "boot-loop",
+      "recursion",
+      "data-loss",
+      "auth"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T19:23:00+01:00"
   }
 ]
