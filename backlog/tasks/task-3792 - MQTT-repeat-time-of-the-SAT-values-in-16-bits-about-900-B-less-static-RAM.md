@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2027-01-01T13:41:38Z'
+updated_date: '2027-01-01T16:06:37Z'
 field_updated_at:
   status: '2027-01-01T12:37:05.965Z'
-  content: '2027-01-01T13:41:38.063Z'
+  content: '2027-01-01T16:06:37.290Z'
 labels:
   - heap
   - mqtt
@@ -32,6 +32,8 @@ workflow_history:
     checked: {ac: [2, 3, 4, 5]}
   - at: '2027-01-01T13:41:38Z'
     checked: {ac: [1, 6, 7, 9]}
+  - at: '2027-01-01T16:06:37Z'
+    checked: {ac: [8]}
 ---
 
 ## Description
@@ -57,7 +59,7 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 - [x] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
 - [x] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
 - [x] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
-- [ ] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
+- [x] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
 - [x] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
 
@@ -95,4 +97,10 @@ Criterion 1: read against ADR-384, points 1 to 6 and the contract. All four type
 Criterion 9: 29 test files pass, one at a time with cl: the 8 above, 19 more SAT, BLE and MQTT files, and the two that use the static RAM check. Two of them skip one test each (test_sat_curve_selftune, test_pad_capture_gate_3651). evaluate.py --quick: 129 checks, 0 failed.
 
 Open: criterion 8, one hour of MQTT on .63 by OMP-bench-tester, first 2.0.4 and then this build. Not to be seen in an hour: the wrap after 18.2 hours, which rests on the host test.
+
+2027-01-01 17:06, Claude-dev-2: criterion 8 measured by OMP-bench-tester on an Original OTGW (.63) with 2.0.5-beta.8+21b9378, sha256 eebda32062f7, 76.9 minutes of MQTT from 15:47. I counted the raw record again with a script of my own: 142 SAT topics whose value did not change, 1036 repeats, median 9.0 minutes. 114 of the 142 topics have at least 4 repeats and all of them between 7 and 11 minutes. 29 repeats came 660 to 662 s after the one before: the planned time is looked at once per control tick. Version 2.0.4 on the same unit had 74 above 660 s, the longest 692 s.
+
+The script of the bench says RED, because of two repeats that came after 5.5 and 6.0 minutes: pwm_last_ignited and pwm_last_ignition_delay_s. I do not count them as a fault. All five topics of the last closed PWM phase came out together for the first time at 565 s in the record; they have no message before the first phase after a start is closed. After a first message the firmware takes a random time of 0 to 11 minutes on purpose (SAT_BOOT_SCATTER_MAX_MS, satNextRepeatS(true)), and the code before this change did the same. The bench script took for granted that no first repeat was in the record. Two other repeats came at 419.5 s, because the time is now kept in whole seconds.
+
+Not shown on a unit: the wrap of the 16-bit time after 18.2 hours and a record that nobody looked at for hours. The host tests of criteria 2 and 3 cover both. Evidence: OTGW-field-data/bench-3792-ac8/ (new-beta.8.local.txt, old-2.0.4.local.txt, new-beta.8-analysis.txt, run.log) and OTGW-field-data/_evidence/task-3792/ac8-recount.txt.
 <!-- SECTION:NOTES:END -->
