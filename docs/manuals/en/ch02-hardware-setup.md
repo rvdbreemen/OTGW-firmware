@@ -238,7 +238,7 @@ When such an update stopped while the web pages were being written, the unit can
 
 **Does the unit have a fixed IP address in its own settings?** Then update over WiFi (not on a DIYLESS board). After option 1 the unit can come back on another address, because its settings are put back later. The tool then stops with "The unit did not come back", and the unit runs with the default settings. Your settings are still saved on your computer: look up the new address in your router, and run the tool again from the same folder with that address. The unit then goes back to its fixed address, and the tool can stop once more with the same message. Open the fixed address to check that your settings are back. This has not been tested on a real unit.
 
-To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults; an app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
+To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults, unless you add `--host <ip>`: then the tool saves the settings first and puts them back. An app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
 
 Later updates go over WiFi (see Upgrading from a Previous Version below). A unit on the old partition layout (an early 2.0.0 alpha) needs one `--migrate` run: `flash_otgw.bat --migrate --host <ip>` or `./flash_otgw.sh --migrate --host <ip>`. It saves `settings.ini` over HTTP, writes the new layout with WiFi kept, and restores the settings. Run the script with `--help` for all options.
 
@@ -316,7 +316,7 @@ The default hostname on 2.0.0 is `OTGW2`, so the AP will typically be named some
 
 The web assets (HTML, CSS, JavaScript, OLED icons, PIC firmware files, and the Home Assistant discovery configuration) are stored in a LittleFS partition on the flash. This partition must be flashed alongside the firmware binary.
 
-When using `flash_otgw`, the filesystem is flashed automatically as part of the merged-full image.
+In the menu of `flash_otgw`, choice 4 (Factory reset) writes the web pages as part of the merged-full image. Choices 1 and 3 write them as a separate image, and choice 2 leaves them as they are.
 
 > **After a firmware update via OTA**: The web assets in LittleFS must match the firmware. The **Update** page installs both in one action (choose the release zip, press Update). You can also update only the filesystem on the same page, or upload a new filesystem image manually via the File Manager.
 
