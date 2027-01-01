@@ -61,6 +61,8 @@ De release-image is een en dezelfde voor beide configuraties. Bij het opstarten 
 
 U kunt Hardwarebord zelf op OTGW32 zetten. Het apparaat zoekt dan eenmalig naar een PIC en start OT-Direct als er geen is; dat scheelt bij elke start tot twee zoekpogingen.
 
+Een OTGW32 met een ESP32-S3FH4R2-chip (flash en PSRAM in de chip, zoals op de LOLIN S3 Mini) wordt voor een LOLIN-module aangezien. Met Automatisch herkennen start OT-Direct dan niet vanzelf: zet Hardwarebord op OTGW32. Het bedrade netwerk blijft op zo'n print uit. We hebben dit in de code gelezen en niet op een print getest.
+
 ### 11.5 Wat de webinterface toont
 
 De webinterface volgt wat het apparaat meldt (`otcommandinterface`), niet de naam van de print:

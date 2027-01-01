@@ -207,7 +207,7 @@ Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PI
 - **Restart:** remove the power for 10 seconds and switch it on again. The nightly restart and the restart after long WiFi trouble do not happen on this board; it keeps trying to reconnect.
 - **Settings that need a restart,** and a `settings.ini` that you upload: they apply after you remove the power.
 - **Reset Wireless** clears the WiFi settings. The setup access point appears after you remove the power.
-- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose Update, not Factory reset. Unplug the USB cable afterwards and remove the power for 10 seconds. Updating the web files clears the settings and the board choice, so choose DIYLESS again, save, wait 10 seconds and remove the power once more.
+- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose 1 (Update and keep my settings). When the tool asks for it, unplug the USB cable and remove the power for 10 seconds: the settings and the board choice apply only after that. Do not choose 2: the web pages then stay old, and this board refuses the repair on the update page. Choice 3 clears the settings and the board choice: remove the power for 10 seconds, choose DIYLESS again, save, wait 10 seconds and remove the power once more. These steps have not been tested on a DIYLESS board.
 
 Until you have chosen DIYLESS again and removed the power, the firmware does not recognise the board and can restart it. A crash can also still restart it. If the gateway stays silent, remove the power for 10 seconds.
 
@@ -386,7 +386,7 @@ flash_otgw.bat          # Windows
 ./flash_otgw.sh         # Linux/macOS
 ```
 
-3. The script picks the merged-full image from the folder and auto-detects the serial port by USB VID/PID. If auto-detection fails, or more than one S3 is connected, specify the port explicitly:
+3. The script shows a menu. For a new board, choose 4 (Factory reset) and type `ERASE` when it asks. For this choice the script picks the merged-full image from the folder. It auto-detects the serial port by USB VID/PID. If auto-detection fails, or more than one S3 is connected, specify the port explicitly:
 
 ```bash
 flash_otgw.bat --port COM5              # Windows
@@ -398,7 +398,11 @@ flash_otgw.bat --port COM5              # Windows
 
 A bare `flash_otgw` run shows a menu. Option 1 keeps your WiFi login and your settings: it saves them from the unit first (it asks for the unit's IP address) and puts them back. Option 2 updates the firmware only: your settings stay, but the web pages stay old and the web UI shows "The web files do not match the firmware" until you repair them on its update page. Option 3 also writes the web pages and resets your settings (hostname too); it asks you to type RESET. Option 4 is the factory reset. Without the menu, `--update --host <ip>` saves and puts back the settings the same way.
 
-If an update that keeps your settings stops half way, remove the USB cable and all other power for 10 seconds, connect the unit again and run the tool again from the same folder with the same choices: it finds the settings it saved in the backup folder and finishes the update. If the unit has other settings by then, it asks which ones to keep; if they cannot be read, it asks before it uses the saved ones. `--settings-from saved` or `--settings-from unit` answers this beforehand.
+If an update that keeps your settings stops half way, remove the USB cable and all other power for 10 seconds, connect the unit again and run the tool again from the same folder with the same choices: it finds the settings it saved in the backup folder and finishes the update. If the unit has other settings by then, it asks which ones to keep; if they cannot be read, it asks before it uses the saved ones. `--settings-from saved` or `--settings-from unit` answers this beforehand. Without it, the tool stops when it cannot ask, for example in a script.
+
+When such an update stopped while the web pages were being written, the unit can keep restarting. Run the tool again as above. If the tool cannot connect to the board, remove the USB cable and all other power, and hold the BOOT button of the ESP32 board while you connect the USB cable again. Finishing a stopped update has been tested only with a simulated unit, not on a real one.
+
+**Does the unit have a fixed IP address in its own settings?** Then update over WiFi (not on a DIYLESS board). After option 1 the unit can come back on another address, because its settings are put back later. The tool then stops with "The unit did not come back", and the unit runs with the default settings. Your settings are still saved on your computer: look up the new address in your router, and run the tool again from the same folder with that address. The unit then goes back to its fixed address, and the tool can stop once more with the same message. Open the fixed address to check that your settings are back. This has not been tested on a real unit.
 
 To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults; an app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
 
@@ -578,7 +582,7 @@ The Home page offers several layouts through a **View** picker dropdown at the t
 
 The room temperature readouts in all three views (the System schematic, the At a glance dial and chip strip, and the Mission control cells) follow SAT while SAT owns the temperature: they show the room temperature SAT controls on, and the thermostat's own value (MsgID 24) moves into a tooltip on the System and At a glance readouts. While SAT is off, or has no valid room temperature, they show the thermostat's MsgID 24 as before.
 
-When the gateway puts its own value on the OT bus (an override, for example after `OT=`), Home shows that value with the label **Override**. Under it you see the real value when it is known and different, for example "measured 7.2°" or "thermostat asks 20.0°". When the gateway has not seen the override for 5 minutes, the normal value comes back, with a note such as "Override 10.7°, last seen 6 min ago". A badge on Home and on the Connection map gives the number of active overrides. Click a label or the badge to open a panel with all of them, and who gets each value ("Boiler gets ..." or "Thermostat sees ..."). While SAT controls the boiler, the heating setpoint has no label: that value is the work of SAT itself. From firmware 2.0.5, while SAT is on, the outside temperature on Home is the one SAT uses: after `OT=` it has the label only when SAT uses that value. When SAT uses another value, you find the override through the badge, in the panel. On a phone, the System view has the labels in the row of values at the top; the room setpoint and the modulation have no label there, but they are in the panel. When one refresh of the list fails, the labels and the badge stay; the next refresh decides. (The labels: from firmware 2.0.4. Before, Home had a badge with the word "injected" and a small chain mark on two values.)
+When the gateway puts its own value on the OT bus (an override, for example after `OT=` on an Original OTGW), Home shows that value with the label **Override**. Under it you see the real value when it is known and different, for example "measured 7.2°" or "thermostat asks 20.0°". When the gateway has not seen the override for 5 minutes, the label goes away, and the normal value comes back when the boiler or the thermostat sends it, with a note such as "Override 10.7°, last seen 6 min ago". A badge on Home and on the Connection map gives the number of active overrides. Click a label or the badge to open a panel with all of them, and who gets each value ("Boiler gets ..." or "Thermostat sees ..."). The heating setpoint has its label only in Mission control. While SAT controls the boiler, the heating setpoint has no label: that value is the work of SAT itself. While SAT is active, the System view shows the target of SAT as the room setpoint, so an override of the room setpoint has no label there. When Home shows a room temperature from another source that SAT uses, such as a sensor, an override of the room temperature has no label either. The badge still counts these overrides. On an OTGW32 and in DIYLESS board mode, an outside temperature set with `OT=` is not in the list and has no label. From firmware 2.0.5, while SAT is on, the outside temperature on Home is the one SAT uses: after `OT=` it has the label only when SAT uses that value. When SAT uses another value, you find the override through the badge, in the panel. On a phone, the System view has the labels in the row of values under the drawing; the room setpoint and the modulation have no label there, but they are in the panel. When one refresh of the list fails, the labels and the badge stay; the next refresh decides. (The labels: from firmware 2.0.4. Before, Home had a badge with the word "injected" and a small chain mark on two values.)
 
 #### Monitor page
 
@@ -2919,7 +2923,7 @@ Work through these steps in order and stop at the first one that helps:
 
 1. **Power-cycle and switch the setting off in the window after boot.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only. As soon as the web UI answers, go to Settings, **Sensors**, **BLE sensors** and switch **Enable BLE sensors** off (or undo the setting you changed last), then save. Be quick: on the bench the web UI stopped answering again within about 1 to 2 minutes after a power-cycle. If you do not get in, repeat once, then go to step 2.
 2. **Reset the settings over USB, keeping WiFi.** Connect the gateway to a PC with a USB cable and run, from the unpacked release zip, `flash_otgw.bat --update --fs <OTGW-firmware-...littlefs.bin>` on Windows, or `./flash_otgw.sh --update --fs <OTGW-firmware-...littlefs.bin>` on Linux and macOS. This writes only the filesystem image: the WiFi credentials (in NVS) are kept, `settings.ini` goes back to the defaults, and on a board without PSRAM BLE then starts off (a settings file without the BLE key means BLE off). Re-enter your other settings by hand, using the file you saved. Do not use `--migrate` for this: it saves `settings.ini` first and puts it back afterwards, so the setting that caused the hang returns.
-3. **Factory flash as the last resort.** `flash_otgw.bat` without options erases the whole flash and writes the `-merged-full.bin` image: WiFi credentials and settings are gone, and the gateway starts its WiFi config portal (section 7.13).
+3. **Factory flash as the last resort.** Run `flash_otgw.bat` (Windows) or `./flash_otgw.sh` (Linux and macOS), choose 4 (Factory reset) and type `ERASE`. This erases the whole flash and writes the `-merged-full.bin` image: WiFi credentials and settings are gone, and the gateway starts its WiFi config portal (section 7.13).
 
 If the gateway still hangs with BLE off, or hangs on a board with PSRAM, collect the crash log (section 7.11), and ask for help (section 7.14).
 
@@ -6051,6 +6055,8 @@ The release image is one image for both configurations. At start-up, in the defa
 
 You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
+An OTGW32 with an ESP32-S3FH4R2 chip (flash and PSRAM inside the chip, as on the LOLIN S3 Mini) is taken for a LOLIN module. With Auto-detect, OT-Direct then does not start by itself: set Hardware board to OTGW32. The wired network stays off on such a board. We read this in the code and have not tested it on a board.
+
 ### 11.5 What the web UI shows
 
 The web UI follows what the unit reports (`otcommandinterface`), not the board name:
@@ -6081,7 +6087,7 @@ The core of the gateway does not depend on PSRAM. The points about the graph his
 
 ### 11.8 What has been tested, and what has not
 
-Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot.
+Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot, and memory and MQTT measurements without PSRAM.
 
 Not part of our own tests on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet and the OLED display (both proven in use by others), OTmonitor over port 25238, the USB first install, and long runs. These are what field reports show.
 
@@ -6118,7 +6124,7 @@ Technical rows: you do not need these to choose or to use your unit.
 
 | | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
-| **Flash and memory** | 4 MB flash. The LOLIN S3 Mini has extra memory (PSRAM). | Our test board: 4 MB flash, no PSRAM. Newer boards can have PSRAM (chapter 11). |
+| **Flash and memory** | 4 MB flash. The LOLIN S3 Mini has extra memory (PSRAM). | Our test board: 4 MB flash, no PSRAM. Some boards have PSRAM (chapter 11). |
 | **REST requests at the same time** | Up to 4, fewer when memory is short. | The same rule (chapter 11.6). |
 | **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
 | **Free header pins** | As on the Original OTGW board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |

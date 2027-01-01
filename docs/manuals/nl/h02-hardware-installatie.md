@@ -41,7 +41,7 @@ Automatisch herkennen kan deze stapel niet herkennen: een LOLIN S3 Mini waarop g
 - **Herstarten:** haal 10 seconden de stroom eraf en zet hem er weer op. De nachtelijke herstart en de herstart na lange wifi-problemen gebeuren op dit bord niet; het blijft proberen opnieuw te verbinden.
 - **Instellingen die een herstart nodig hebben,** en een `settings.ini` die u uploadt: die gaan in nadat u de stroom eraf hebt gehaald.
 - **Reset Wireless** wist de wifi-instellingen. Het toegangspunt voor de configuratie verschijnt nadat u de stroom eraf hebt gehaald.
-- **Bijwerken:** via USB met `flash_otgw`, niet via wifi. Bewaar eerst een kopie van `settings.ini` en kies Update, niet Factory reset. Trek daarna de USB-kabel los en haal 10 seconden de stroom eraf. Het bijwerken van de webbestanden wist de instellingen en de bordkeuze: kies dus opnieuw DIYLESS, sla op, wacht 10 seconden en haal nog een keer de stroom eraf.
+- **Bijwerken:** via USB met `flash_otgw`, niet via wifi. Bewaar eerst een kopie van `settings.ini` en kies 1 (bijwerken met behoud van uw instellingen). Trek de USB-kabel los en haal 10 seconden de stroom eraf als het programma daarom vraagt: de instellingen en de bordkeuze gelden pas daarna. Kies niet 2: de webpagina's blijven dan oud, en dit bord weigert de reparatie op de updatepagina. Keuze 3 wist de instellingen en de bordkeuze: haal 10 seconden de stroom eraf, kies opnieuw DIYLESS, sla op, wacht 10 seconden en haal nog een keer de stroom eraf. Deze stappen zijn niet getest op een DIYLESS-bord.
 
 Zolang u DIYLESS niet opnieuw hebt gekozen en de stroom eraf hebt gehaald, herkent de firmware het bord niet en kan ze het herstarten. Ook een crash kan het bord nog herstarten. Blijft de gateway stil, haal dan 10 seconden de stroom eraf.
 
@@ -244,7 +244,7 @@ flash_otgw.bat          # Windows
 ./flash_otgw.sh         # Linux/macOS
 ```
 
-3. Het script kiest het merged-full image uit de map en detecteert de seriele poort automatisch via USB VID/PID. Als autodetectie niet lukt, of als er meer dan een S3 is aangesloten, geef de poort dan zelf op:
+3. Het script toont een menu. Kies voor een nieuw board 4 (Factory reset) en typ `ERASE` als het daarom vraagt. Bij deze keuze neemt het script het merged-full image uit de map. Het detecteert de seriele poort automatisch via USB VID/PID. Als autodetectie niet lukt, of als er meer dan een S3 is aangesloten, geef de poort dan zelf op:
 
 ```bash
 flash_otgw.bat --port COM3              # Windows
@@ -256,7 +256,11 @@ flash_otgw.bat --port COM3              # Windows
 
 Een kale `flash_otgw`-run toont een menu. Optie 1 behoudt uw WiFi-login en uw instellingen: ze worden eerst uit de unit opgeslagen (het menu vraagt het IP-adres van de unit) en daarna teruggezet. Optie 2 werkt alleen de firmware bij: uw instellingen blijven, maar de webpagina's blijven oud en de web-UI toont "The web files do not match the firmware" tot u ze repareert op de updatepagina. Optie 3 schrijft ook de webpagina's en zet uw instellingen terug naar de standaardwaarden (de hostnaam ook); het menu vraagt u RESET te typen. Optie 4 is de fabrieksreset. Zonder menu bewaart en herstelt `--update --host <ip>` de instellingen op dezelfde manier.
 
-Stopt een update die uw instellingen behoudt halverwege, haal dan de USB-kabel en alle andere voeding 10 seconden los, sluit de unit weer aan en start het programma opnieuw vanuit dezelfde map met dezelfde keuzes: het vindt de bewaarde instellingen in de map backup en maakt de update af. Heeft de unit dan andere instellingen, dan vraagt het welke u wilt houden; zijn ze niet te lezen, dan vraagt het eerst of het de bewaarde mag gebruiken. `--settings-from saved` of `--settings-from unit` geeft dat antwoord vooraf.
+Stopt een update die uw instellingen behoudt halverwege, haal dan de USB-kabel en alle andere voeding 10 seconden los, sluit de unit weer aan en start het programma opnieuw vanuit dezelfde map met dezelfde keuzes: het vindt de bewaarde instellingen in de map backup en maakt de update af. Heeft de unit dan andere instellingen, dan vraagt het welke u wilt houden; zijn ze niet te lezen, dan vraagt het eerst of het de bewaarde mag gebruiken. `--settings-from saved` of `--settings-from unit` geeft dat antwoord vooraf. Zonder die optie stopt het programma als het niets kan vragen, bijvoorbeeld in een script.
+
+Stopte zo'n update tijdens het schrijven van de webpagina's, dan kan de unit blijven herstarten. Start het programma opnieuw, zoals hierboven. Krijgt het programma geen verbinding met het board, haal dan de USB-kabel en alle andere voeding los en houd de BOOT-knop van het ESP32-board ingedrukt terwijl u de USB-kabel weer aansluit. Het afmaken van een gestopte update is alleen getest met een nagebootste unit, niet op een echte.
+
+**Heeft de unit een vast IP-adres in zijn eigen instellingen?** Werk dan bij via WiFi (niet op een DIYLESS-bord). Na optie 1 kan de unit op een ander adres terugkomen, omdat de instellingen pas later worden teruggezet. Het programma stopt dan met "The unit did not come back" en de unit draait met de standaardinstellingen. Uw instellingen staan nog op uw computer: zoek het nieuwe adres op in uw router en start het programma opnieuw vanuit dezelfde map, met dat adres. De unit gaat daarna terug naar het vaste adres, en het programma kan nog een keer met dezelfde melding stoppen. Open het vaste adres om te controleren of uw instellingen terug zijn. Dit is niet getest op een echte unit.
 
 Wilt u via USB alleen de firmware en/of het filesystem schrijven, zonder wissen, gebruik dan `--update`: `flash_otgw.bat --update` of `./flash_otgw.sh --update` kiest het firmware-image (`.ino.bin`) en het filesystem-image (`.littlefs.bin`) naast het script. `--app <fw.bin>` of `--fs <littlefs.bin>` schrijft alleen dat ene image. Er wordt niets gewist, dus de WiFi-gegevens blijven bewaard. Een filesystem-image zet `settings.ini` terug naar de standaardwaarden; een update van alleen de app laat het staan. `--update` leest eerst de partitietabel van de unit en weigert als de unit eerst `--migrate` nodig heeft.
 

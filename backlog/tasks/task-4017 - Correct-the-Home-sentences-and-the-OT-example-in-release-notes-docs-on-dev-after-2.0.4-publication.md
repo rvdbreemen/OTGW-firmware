@@ -3,15 +3,25 @@ id: TASK-4017
 title: >-
   Correct the Home sentences and the OT= example in release notes/docs on dev
   after 2.0.4 publication
-status: To Do
-assignee: []
-created_date: '2026-12-31 21:58'
-updated_date: '2027-01-01T04:54:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-31T21:58:00Z'
+updated_date: '2027-01-01T09:20:00Z'
+field_updated_at:
+  status: '2027-01-01T09:19:57.180Z'
+  assignee: '2027-01-01T09:19:57.180Z'
+  content: '2027-01-01T09:20:00.611Z'
 labels:
   - docs
 milestone: 2.0.5
 dependencies: []
 priority: low
+workflow_history:
+  - at: '2027-01-01T09:19:57Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -22,7 +32,7 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Release notes and docs on dev carry the corrected Home sentences and OT= example; the tag is untouched.
+- [x] #1 Release notes and docs on dev carry the corrected Home sentences and OT= example; the tag is untouched.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,4 +50,8 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 (3) After Q53 (which module is on the new OTGW32 boards). Read in the code, not tested on a board: N8R2 uses its PSRAM; N8R8 is expected to run without PSRAM (ADR-357); an ESP32-S3FH4R2 has flash and PSRAM in the chip and is taken for a LOLIN module, so with Hardware board on Auto-detect OT-Direct does not start by itself. In that last case the start-up paragraph in ch11 changes and a firmware task is needed.
 
 2027-01-01 04:54 Claude-docs: of the changes on dev (after publication, within TASK-4017): notes in tag 57321a2a5 wrong or missing, covered by the release body: (1) override label works in all three views - wrong: the heating setpoint has it only in Mission control; (2) phone: row with values is below the drawing, not at the top; (3) missing: fixed IP in gateway + choice 1 (tool may stop with 'The unit did not come back'); (4) missing: OT= not in list and no Home label on OTGW32/DIYLESS; (5) missing: SAT on -> System shows SAT target, room setpoint override has no label there; also no label when Home shows room temperature from another SAT source; (6) capture tool missing under Not covered; (7) --settings-from stops when the tool cannot ask. Capture tool condition (macOS/Linux) is in body and announcements.
+
+2027-01-01 10:19 Claude-docs: release notes of 2.0.4 on dev are now the text of the published GitHub release body, which has the seven corrections, the limit after a stopped USB update (TASK-4019) and the honest list of what was not tested. README, changelog, chapters 2 and 7 (EN and NL) and the update reference took the final texts of tag v2.0.4, which had never come back to dev; the newer PSRAM texts of dev stayed. The manual on dev still said that flash_otgw without options erases the flash, which is not true since 2.0.4.
+
+Further: ch03 (where the label is and is not), ch02 (fixed IP address, stopped update with the BOOT step, --settings-from), ch11 11.4 (ESP32-S3FH4R2, firmware side is TASK-4022), ch11 11.8 EN, ch12. Checks: ten docs tests green, evaluate --quick 118 passed, 2 warnings, 0 failed. Not verified: the BOOT step, the fixed IP route and an OTGW32 with an ESP32-S3FH4R2 on a board; the texts say so. Criterion 1 is true on dev once this commit lands; tag v2.0.4 is untouched.
 <!-- SECTION:NOTES:END -->

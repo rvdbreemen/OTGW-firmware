@@ -29,7 +29,7 @@ Technische rijen: u hebt ze niet nodig om te kiezen of om uw apparaat te gebruik
 
 | | Original OTGW met een ESP32-S3-module | OpenTherm Gateway OTGW32 |
 |---|---|---|
-| **Flash en geheugen** | 4 MB flash. De LOLIN S3 Mini heeft extra geheugen (PSRAM). | Onze testprint: 4 MB flash, geen PSRAM. Nieuwere printen kunnen PSRAM hebben (hoofdstuk 11). |
+| **Flash en geheugen** | 4 MB flash. De LOLIN S3 Mini heeft extra geheugen (PSRAM). | Onze testprint: 4 MB flash, geen PSRAM. Sommige printen hebben PSRAM (hoofdstuk 11). |
 | **REST-verzoeken tegelijk** | Tot 4, minder als het geheugen krap is. | Dezelfde regel (hoofdstuk 11.6). |
 | **Detectie bij het opstarten** | Vindt de PIC en onthoudt dat. | Vindt geen PIC en start OT-Direct. Tot 3 PIC-zoekpogingen bij elke start zolang Hardwarebord op Automatisch herkennen staat. |
 | **Vrije headerpinnen** | Zoals op de print van de Original OTGW. | Op de OTGW32 beginnen de Dallas-sensoren op GPIO 4 (de 1-wire-lijn) en de S0-teller op GPIO 5 (klem 5, DI); beide kunt u in de instellingen wijzigen, en het tellen van S0-pulsen is op een OTGW32 niet getest. De GPIO-uitgang heeft op deze print geen pad (hoofdstuk 11.6). Het DI-pad (GPIO 5, de S0-standaard) en het 1-wire-pad (GPIO 4) zijn 3,3 V-ingangen en niet 5 V-tolerant: sluit geen S0-meter of sensor aan die ze op 5 V of 12 V aanstuurt. |

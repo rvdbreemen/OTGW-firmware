@@ -29,7 +29,7 @@ Technical rows: you do not need these to choose or to use your unit.
 
 | | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
-| **Flash and memory** | 4 MB flash. The LOLIN S3 Mini has extra memory (PSRAM). | Our test board: 4 MB flash, no PSRAM. Newer boards can have PSRAM (chapter 11). |
+| **Flash and memory** | 4 MB flash. The LOLIN S3 Mini has extra memory (PSRAM). | Our test board: 4 MB flash, no PSRAM. Some boards have PSRAM (chapter 11). |
 | **REST requests at the same time** | Up to 4, fewer when memory is short. | The same rule (chapter 11.6). |
 | **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
 | **Free header pins** | As on the Original OTGW board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |

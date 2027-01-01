@@ -61,6 +61,8 @@ The release image is one image for both configurations. At start-up, in the defa
 
 You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
+An OTGW32 with an ESP32-S3FH4R2 chip (flash and PSRAM inside the chip, as on the LOLIN S3 Mini) is taken for a LOLIN module. With Auto-detect, OT-Direct then does not start by itself: set Hardware board to OTGW32. The wired network stays off on such a board. We read this in the code and have not tested it on a board.
+
 ### 11.5 What the web UI shows
 
 The web UI follows what the unit reports (`otcommandinterface`), not the board name:
@@ -91,6 +93,6 @@ The core of the gateway does not depend on PSRAM. The points about the graph his
 
 ### 11.8 What has been tested, and what has not
 
-Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot.
+Tested on one OTGW32 bench unit: start-up detection (OT-Direct, no PIC), loopback and master mode, SAT with the built-in simulation, MQTT and web UI work, updates over WiFi through safeboot, and memory and MQTT measurements without PSRAM.
 
 Not part of our own tests on an OTGW32: a real thermostat on the bus, a real boiler in gateway or monitor mode, Ethernet and the OLED display (both proven in use by others), OTmonitor over port 25238, the USB first install, and long runs. These are what field reports show.
