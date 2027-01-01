@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T09:21:00Z'
-updated_date: '2027-01-01T01:07:00Z'
+updated_date: '2027-01-01T01:54:00Z'
 labels:
   - ux
 dependencies: []
@@ -47,4 +47,6 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 2026-12-31 22:35 Claude-dashboard-builder: AC4 is limited to the Home tile, decided by OMP-Coordinator (22:32): Q43=A of Robert was about the Home tile only. The words on Statistics become a separate question later and do not hold 0.16.0. Evidence so far (synthetic data, test slot 17:41 to 18:30): the 38 tests of the five changed modules are green on 8cbb5e5, 14 of them red on the 0.15.0 code; review 7a683f7..8cbb5e5 APPROVE (12:59). NOT run yet: 27 mutants, after images at 1280 and 375, full suite; they wait for the slot on 1 January. No AC ticked, not live.
 
 2026-01-01 01:03 Robert: dashboard 0.16.0 may go out now, before the 2.0.4 publication (Q46=Ja, rollback d0e9609).
+
+2027-01-01 01:53 dashboard 0.16.0 test round GREEN; DEPLOY-GO given (Q46=Ja, container only, rollback d0e9609).
 <!-- SECTION:NOTES:END -->

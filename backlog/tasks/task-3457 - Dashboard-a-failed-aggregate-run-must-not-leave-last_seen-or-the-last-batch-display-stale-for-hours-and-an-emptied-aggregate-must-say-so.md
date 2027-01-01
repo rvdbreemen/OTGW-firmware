@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-16T09:30:13Z'
-updated_date: '2027-01-01T01:05:00Z'
+updated_date: '2027-01-01T01:53:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -53,4 +53,6 @@ Built on OTGW-dashboard lane/claude-last-data d621c13 (not in 0.15.0, not pushed
 2026-12-31 22:35 Claude-dashboard-builder: now part of dashboard 0.16.0, image commit 8f1a577, tests on 8cbb5e5 (lane/claude-last-data, local only, not live). Evidence so far (synthetic data, test slot 17:41 to 18:30): 38 tests of the five changed modules green on 8cbb5e5, with a real PocketBase and Chrome; 14 red on the 0.15.0 code, among them the failed run: last_seen 82 minutes behind the newest batch (AC1). Review 7a683f7..8cbb5e5 APPROVE (12:59). NOT run yet: 27 mutants, after images, full suite, page time on the NAS. No AC ticked. Way back and steps: docs/DEPLOY-0.16.0.md in OTGW-dashboard.
 
 2026-01-01 01:03 Robert: dashboard 0.16.0 may go out now, before the 2.0.4 publication; Claude-dashboard-builder starts the test round now; after green/review deploy only the dashboard container (Q46=Ja, rollback d0e9609).
+
+2027-01-01 01:53 dashboard 0.16.0 test round GREEN (suite 768 OK/3 skip, test_nas_run 9/9, 29/29 mutants red, 40/40 images, OMP-reviewer OK); DEPLOY-GO given (Q46=Ja; Robert 'mag nu al'); only the dashboard container, rollback 0.15.0 d0e9609; GitHub push needs a separate Robert yes.
 <!-- SECTION:NOTES:END -->
