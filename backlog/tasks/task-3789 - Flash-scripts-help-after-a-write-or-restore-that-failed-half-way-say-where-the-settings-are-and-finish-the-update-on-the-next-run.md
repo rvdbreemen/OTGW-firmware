@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2026-12-31T22:04:00Z'
+updated_date: '2027-01-01T00:54:00Z'
 labels:
   - tooling
   - ux
@@ -87,4 +87,6 @@ AC1 to AC8 ticked. AC1: test_failed_write_* and test_failed_factory_reset. AC2: 
 2026-12-31 21:04 Claude-ux test row (lane/claude-3394-merge 6fbd737a7): 6/20 green; 1 red test_flash_unfinished_update_3789 (70/72 green, 1757 s): the 2 red cases are the same outdated test test_enter_puts_back_the_settings_from_before_the_first_run in flash_otgw.sh/.bat expecting '4 of them differ' while the script since TASK-3984 (493cd8a1e, 30-12) reports 3; alone 4 red/3 green. Fix = one number in the test, no script change; Claude-ux commits after the row and reruns the 2 cases. 2.0.4 publication waits on these 2 green.
 
 2026-12-31 21:53 Q48 answer (Robert): 'Ik doe dat' - he himself, after the 75-min soak between run 1 and run 2 (AC9 interrupted write and second run).
+
+2026-01-01 00:53 Robert chooses AC9 TOMORROW (DM 1588359401821970433 'Morgen'); .76 stays free on 2.0.4; 2.0.4 publication waits on AC9 tomorrow + 169 web tests + test row.
 <!-- SECTION:NOTES:END -->
