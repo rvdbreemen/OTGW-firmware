@@ -3,11 +3,11 @@ id: TASK-4007
 title: >-
   README hardware support: OTGW32 past v1.0 (display/Ethernet proven); check the
   7-day graph history statement
-status: To Do
+status: Done
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31T14:33:00Z'
-updated_date: '2027-01-01T01:22:00Z'
+updated_date: '2027-01-01T01:35:00Z'
 labels:
   - docs
 dependencies: []
@@ -16,7 +16,6 @@ workflow_history:
   - at: '2027-01-01T01:21:19Z'
     checked: {ac: [1, 2]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
