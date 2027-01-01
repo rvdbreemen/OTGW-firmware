@@ -4,10 +4,10 @@
 
 #define _VERSION_MAJOR 2
 #define _VERSION_MINOR 0
-#define _VERSION_PATCH 4
+#define _VERSION_PATCH 5
 #define _VERSION_BUILD 8532
 #define _VERSION_GITHASH "f9db3f1"
-#define _VERSION_PRERELEASE beta.8
+#define _VERSION_PRERELEASE beta.1
 #define _VERSION_DATE "01-01-2027"
 #define _VERSION_TIME "00:47:03"
 #define _SEMVER_CORE "2.0.4"
