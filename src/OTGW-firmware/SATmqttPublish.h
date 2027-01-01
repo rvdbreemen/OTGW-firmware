@@ -25,8 +25,8 @@
 **  topics recover from broker memory, non-retained topics surface within
 **  one heartbeat window (≤ 11 min).
 **
-**  Memory cost: ~12 B per float/int shadow, ~8 B per bool, ~32 B per
-**  string. Approximately 1 KB BSS total for the full SAT topic surface.
+**  Memory cost: 8 B per float/int shadow, 4 B per bool, 28 B per string
+**  (ADR-384). About 2 KB BSS in total for the full SAT topic surface.
 **
 **  Re-entrancy (precautionary): shadow write happens before the sendMQTTData
 **  call. On ESP32 (ADR-128 dropped ESP8266) feedWatchDog() no longer yields and
@@ -160,28 +160,33 @@ static constexpr float SAT_EPS_DURATION    = 1.0f;      // seconds
 
 // ---------------------------------------------------------------------------
 // Shadow structs. All fields are zero-initialised by BSS at boot, which
-// means valid==false and nextRepublishMs==0 — the first invocation publishes
-// (first-seen branch) and seeds nextRepublishMs to a scattered offset.
+// means valid==false and nextRepublishS==0 — the first invocation publishes
+// (first-seen branch) and seeds nextRepublishS to a scattered offset.
+//
+// nextRepublishS is the time of the next repeat: the low 16 bits of the uptime in
+// whole seconds (ADR-384, TASK-3792). They wrap every 18.2 hours. Compare them only
+// with satRepeatDue() in SATmqttPublish.cpp, never with a signed difference.
+// 0 is never a planned time.
 // ---------------------------------------------------------------------------
 
 struct SATShadowF {
   float    last;
-  uint32_t nextRepublishMs;
+  uint16_t nextRepublishS;
   bool     valid;
   uint8_t  epoch;             // TASK-1603: g_satShadowEpoch when last published
 };
 
 struct SATShadowI {
   int32_t  last;
-  uint32_t nextRepublishMs;
+  uint16_t nextRepublishS;
   bool     valid;
   uint8_t  epoch;
 };
 
 struct SATShadowB {
-  int8_t   last;              // -1 = invalid, 0/1 = boolean value
+  int8_t   last;              // 0/1 = boolean value; nextRepublishS == 0 = never published
   uint8_t  epoch;
-  uint32_t nextRepublishMs;
+  uint16_t nextRepublishS;
 };
 
 // 24 chars covers every SAT enum-name and status-string currently emitted.
@@ -189,13 +194,19 @@ struct SATShadowB {
 // "ConditioningFlame" range (≤19+1). static_assert below enforces the floor.
 struct SATShadowS {
   char     last[24];
-  uint32_t nextRepublishMs;
+  uint16_t nextRepublishS;
   bool     valid;
   uint8_t  epoch;
 };
 
 static_assert(sizeof(SATShadowS::last) >= 20,
               "SATShadowS::last must hold the longest published SAT string (19+null)");
+
+// There are more than 200 of these records in static RAM: 4 B more in each costs about 900 B (ADR-384).
+static_assert(sizeof(SATShadowF) == 8,  "SATShadowF: 8 B, no padding (ADR-384)");
+static_assert(sizeof(SATShadowI) == 8,  "SATShadowI: 8 B, no padding (ADR-384)");
+static_assert(sizeof(SATShadowB) == 4,  "SATShadowB: 4 B, no padding (ADR-384)");
+static_assert(sizeof(SATShadowS) == 28, "SATShadowS: 28 B, no padding (ADR-384)");
 
 // TASK-1603 (ADR-174): a shadow whose epoch differs from g_satShadowEpoch counts as unseen: its
 // helper publishes once, whatever the value, then stores the epoch. satRepublishCoreState()

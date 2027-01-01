@@ -55,7 +55,7 @@ struct Settings { SatSettings sat; };
 struct SatState { bool bActive = false; };
 struct State { SatState sat; };
 struct OTSys { float RelModLevel = 0; unsigned char SlaveStatus = 0; };
-struct SATShadowF { float last; unsigned nextRepublishMs; bool valid; };
+struct SATShadowF { float last; unsigned short nextRepublishS; bool valid; };
 static Settings settings; static State state; static OTSys OTcurrentSystemState;
 static SATShadowF s_consumption, s_consumption_dhw;
 static const float SAT_EPS_FRACTION = 0.005f;

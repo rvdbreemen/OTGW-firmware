@@ -39,6 +39,7 @@ class __FlashStringHelper;
 #define snprintf_P snprintf
 static uint32_t g_now = 1000;
 static uint32_t millis() { return g_now; }
+static uint32_t platformUptimeSeconds() { return g_now / 1000u; }   // TASK-3792: the clock of the repeat times
 static char* dtostrf(double v, signed char w, unsigned char p, char* b) { sprintf(b, "%*.*f", w, p, v); return b; }
 static size_t test_strlcpy(char* d, const char* s, size_t n) {
   size_t l = strlen(s); if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; } return l; }

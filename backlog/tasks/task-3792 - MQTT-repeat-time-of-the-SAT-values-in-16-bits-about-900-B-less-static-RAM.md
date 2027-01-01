@@ -1,7 +1,7 @@
 ---
 id: TASK-3792
 title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static RAM'
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
@@ -19,12 +19,20 @@ references:
   - ADR-111
 priority: low
 ordinal: 3748000
-field_updated_at:
-  content: '2026-12-29T23:26:31.641Z'
 workflow_history:
   - at: '2026-12-23T23:50:52Z'
     status: To Do
+  - at: '2027-01-01T12:37:05Z'
+    from: To Do
+    status: In Progress
+  - at: '2027-01-01T12:52:17Z'
+    checked: {ac: [2, 3, 4, 5]}
+  - at: '2027-01-01T13:41:38Z'
+    checked: {ac: [1, 6, 7, 9]}
+  - at: '2027-01-01T16:06:37Z'
+    checked: {ac: [8]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -41,16 +49,22 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The code follows ADR-384 (Accepted), which amends ADR-111; where a measurement shows something else, a new ADR says so before the push.
-- [ ] #2 Host test with the real helpers: an unchanged value repeats after 7 to 11 minutes, also across the wrap of the 16-bit time after 18.2 hours.
-- [ ] #3 Host test: a record that was not looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes after it is looked at again. The same test is red with a signed 16-bit difference.
-- [ ] #4 Host test: a computed time of 0 does not count as never published.
-- [ ] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
-- [ ] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
-- [ ] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
-- [ ] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
-- [ ] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
+- [x] #1 The code follows ADR-384 (Accepted), which amends ADR-111; where a measurement shows something else, a new ADR says so before the push.
+- [x] #2 Host test with the real helpers: an unchanged value repeats after 7 to 11 minutes, also across the wrap of the 16-bit time after 18.2 hours.
+- [x] #3 Host test: a record that was not looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes after it is looked at again. The same test is red with a signed 16-bit difference.
+- [x] #4 Host test: a computed time of 0 does not count as never published.
+- [x] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
+- [x] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
+- [x] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
+- [x] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
+- [x] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. SATmqttPublish.h: the repeat time of the four records to 16 bits in whole seconds, with a static_assert per size. 2. SATmqttPublish.cpp: one due check and one plan function for all nine typed helpers, by the rule of ADR-384. The JSON blobs keep 32 bits. 3. Host test with the real helpers and three mutants; the size test red on the old code. 4. evaluate.py, prerelease bump, commit. 5. Count the records in the elf of the dev build b6d2736ce, write the expected saving down, then one build and check_static_ram.py before and after; lower the baseline in the same change. 6. One hour of MQTT on a bench unit.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

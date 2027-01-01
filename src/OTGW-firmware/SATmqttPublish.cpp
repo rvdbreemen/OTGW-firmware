@@ -36,8 +36,8 @@ bool sendMQTTData(const char* topic, const char* json, const bool retain);
 // Forward-declare the internal helpers so the char* overloads (defined first
 // in this file) can call them — the definitions live further down to keep
 // related code grouped.
-static inline bool     satHeartbeatDue(uint32_t nextRepublishMs);
-static inline uint32_t satNextDeadline(bool wasFirstSeen);
+static inline bool     satRepeatDue(uint16_t nextRepublishS);
+static inline uint16_t satNextRepeatS(bool wasFirstSeen);
 
 // TASK-1339 outbox gate (see SATmqttPublish.h). Only reached when a helper has a
 // publish due, so the outbox walk in mqttOutboxDepth() is not paid on quiet passes.
@@ -141,7 +141,7 @@ bool publishIfChangedF(const char* topic, float current,
 {
   const bool firstSeen    = !shadow.valid;
   const bool valueDiff    = !firstSeen && (fabsf(current - shadow.last) >= tolerance);
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
   if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
@@ -149,7 +149,7 @@ bool publishIfChangedF(const char* topic, float current,
   shadow.last            = current;
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
   char buf[16];
   dtostrf(current, 1, decimals, buf);
   return satPublishSettle(sendMQTTData(topic, buf, retained), shadow, before);
@@ -160,7 +160,7 @@ bool publishIfChangedI(const char* topic, int32_t current,
 {
   const bool firstSeen    = !shadow.valid;
   const bool valueDiff    = !firstSeen && (current != shadow.last);
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
   if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
@@ -168,7 +168,7 @@ bool publishIfChangedI(const char* topic, int32_t current,
   shadow.last            = current;
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
   char buf[16];
   snprintf_P(buf, sizeof(buf), PSTR("%ld"), (long)current);
   return satPublishSettle(sendMQTTData(topic, buf, retained), shadow, before);
@@ -177,16 +177,16 @@ bool publishIfChangedI(const char* topic, int32_t current,
 bool publishIfChangedB(const char* topic, bool current,
                        SATShadowB& shadow, bool retained)
 {
-  const bool firstSeen    = (shadow.nextRepublishMs == 0);
+  const bool firstSeen    = (shadow.nextRepublishS == 0);
   const bool valueDiff    = !firstSeen && (shadow.last != (int8_t)(current ? 1 : 0));
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
   if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
   const SATShadowB before = shadow;
   shadow.last            = (int8_t)(current ? 1 : 0);
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
   return satPublishSettle(sendMQTTData(topic, current ? "true" : "false", retained), shadow, before);
 }
 
@@ -195,7 +195,7 @@ bool publishIfChangedS(const char* topic, const char* current,
 {
   const bool firstSeen    = !shadow.valid;
   const bool valueDiff    = !firstSeen && (strncmp(current, shadow.last, sizeof(shadow.last)) != 0);
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
   if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
@@ -203,7 +203,7 @@ bool publishIfChangedS(const char* topic, const char* current,
   strlcpy(shadow.last, current, sizeof(shadow.last));
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
   return satPublishSettle(sendMQTTData(topic, current, retained), shadow, before);
 }
 
@@ -211,16 +211,37 @@ bool publishIfChangedS(const char* topic, const char* current,
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-// True when the per-topic heartbeat deadline has elapsed. A deadline lies at most
+// ADR-384: the four records keep the time of their next repeat as the low 16 bits of the uptime
+// in whole seconds, which wrap every 18.2 hours. satNextRepeatS() plans at most
+// SAT_REPEAT_LONGEST_S ahead, so a time further ahead than that has passed. This stays right
+// when nobody looked at the record for hours (SAT off, MQTT down); a signed difference does not:
+// after 9.1 hours it says "not due" for up to 9.1 hours more.
+static constexpr uint16_t SAT_REPEAT_LONGEST_S = SAT_HEARTBEAT_MAX_MS / 1000UL + 1;   // + 1: a planned time of 0 becomes 1
+static_assert(SAT_BOOT_SCATTER_MAX_MS <= SAT_HEARTBEAT_MAX_MS, "SAT_REPEAT_LONGEST_S and satHeartbeatDue() take SAT_HEARTBEAT_MAX_MS for the longest wait");
+
+static inline bool satRepeatDue(uint16_t nextRepublishS) {
+  const uint16_t left = (uint16_t)(nextRepublishS - platformUptimeSeconds());
+  return left == 0 || left > SAT_REPEAT_LONGEST_S;
+}
+
+// The next repeat after a publish: boot scatter after the first publish, normal jitter after
+// every later one. Never 0, because that means "never published" in SATShadowB.
+static inline uint16_t satNextRepeatS(bool wasFirstSeen) {
+  const uint32_t waitMs = wasFirstSeen ? satRandomBootScatterMs() : satRandomHeartbeatMs();
+  const uint16_t at = (uint16_t)(platformUptimeSeconds() + waitMs / 1000UL);
+  return at != 0 ? at : 1;
+}
+
+// The two below are for the JSON blobs only, which keep 32 bits in milliseconds (ADR-384 point 5).
+// True when the heartbeat deadline of a blob has elapsed. A deadline lies at most
 // SAT_HEARTBEAT_MAX_MS ahead (satNextDeadline()); any other one has passed, also one
 // of weeks ago, when SAT was off in between (TASK-3786).
 static inline bool satHeartbeatDue(uint32_t nextRepublishMs) {
   const uint32_t ahead = nextRepublishMs - millis();
   return ahead == 0 || ahead > SAT_HEARTBEAT_MAX_MS;
 }
-static_assert(SAT_BOOT_SCATTER_MAX_MS <= SAT_HEARTBEAT_MAX_MS, "satHeartbeatDue() takes SAT_HEARTBEAT_MAX_MS for the longest deadline");
 
-// Seed the next heartbeat deadline after a publish (boot-scatter on first
+// Seed the next heartbeat deadline of a blob after a publish (boot-scatter on first
 // publish, normal jitter on every subsequent publish).
 static inline uint32_t satNextDeadline(bool wasFirstSeen) {
   return millis() + (wasFirstSeen ? satRandomBootScatterMs()
@@ -237,7 +258,7 @@ bool publishIfChangedF(const __FlashStringHelper* topic, float current,
 {
   const bool firstSeen   = !shadow.valid;
   const bool valueDiff   = !firstSeen && (fabsf(current - shadow.last) >= tolerance);
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
@@ -248,7 +269,7 @@ bool publishIfChangedF(const __FlashStringHelper* topic, float current,
   shadow.last            = current;
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
 
   // dtostrf matches the formatting convention used throughout satPublishMQTT().
   char buf[16];
@@ -265,7 +286,7 @@ bool publishIfChangedI(const __FlashStringHelper* topic, int32_t current,
 {
   const bool firstSeen    = !shadow.valid;
   const bool valueDiff    = !firstSeen && (current != shadow.last);
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
@@ -275,7 +296,7 @@ bool publishIfChangedI(const __FlashStringHelper* topic, int32_t current,
   shadow.last            = current;
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
 
   char buf[16];
   snprintf_P(buf, sizeof(buf), PSTR("%ld"), (long)current);
@@ -285,25 +306,17 @@ bool publishIfChangedI(const __FlashStringHelper* topic, int32_t current,
 // ---------------------------------------------------------------------------
 // Bool helper
 //
-// shadow.last carries an int8_t tri-state:
-//   -1 = uninitialised (zero-init would give 0, so we treat shadow with
-//        nextRepublishMs==0 AND last==0 as first-seen via a separate path
-//        — see below).
-//    0 = false published
-//    1 = true published
-//
-// Because BSS zero-initialises last to 0, we can't distinguish "never
-// published" from "published false" purely on last. We piggy-back on
-// nextRepublishMs==0 to mean "never seen yet" (since the very first publish
-// always sets it to now + scatter, which is non-zero).
+// shadow.last is 0 (false published) or 1 (true published). BSS zero-init also
+// gives 0, so last alone cannot tell "never published" from "published false":
+// nextRepublishS == 0 means "never published". satNextRepeatS() never returns 0.
 // ---------------------------------------------------------------------------
 
 bool publishIfChangedB(const __FlashStringHelper* topic, bool current,
                        SATShadowB& shadow, bool retained)
 {
-  const bool firstSeen    = (shadow.nextRepublishMs == 0);
+  const bool firstSeen    = (shadow.nextRepublishS == 0);
   const bool valueDiff    = !firstSeen && (shadow.last != (int8_t)(current ? 1 : 0));
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
@@ -312,7 +325,7 @@ bool publishIfChangedB(const __FlashStringHelper* topic, bool current,
 
   shadow.last            = (int8_t)(current ? 1 : 0);
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
 
   return satPublishSettle(sendMQTTData(topic, current ? "true" : "false", retained), shadow, before);
 }
@@ -326,7 +339,7 @@ bool publishIfChangedS(const __FlashStringHelper* topic, const char* current,
 {
   const bool firstSeen    = !shadow.valid;
   const bool valueDiff    = !firstSeen && (strncmp(current, shadow.last, sizeof(shadow.last)) != 0);
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
 
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
@@ -336,7 +349,7 @@ bool publishIfChangedS(const __FlashStringHelper* topic, const char* current,
   strlcpy(shadow.last, current, sizeof(shadow.last));
   shadow.valid           = true;
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
 
   return satPublishSettle(sendMQTTData(topic, current, retained), shadow, before);
 }
@@ -351,16 +364,16 @@ bool publishIfChangedBStr(const __FlashStringHelper* topic, bool current,
                           SATShadowB& shadow, const char* onLabel,
                           const char* offLabel, bool retained)
 {
-  const bool firstSeen    = (shadow.nextRepublishMs == 0);
+  const bool firstSeen    = (shadow.nextRepublishS == 0);
   const bool valueDiff    = !firstSeen && (shadow.last != (int8_t)(current ? 1 : 0));
-  const bool heartbeatDue = !firstSeen && !valueDiff && satHeartbeatDue(shadow.nextRepublishMs);
+  const bool heartbeatDue = !firstSeen && !valueDiff && satRepeatDue(shadow.nextRepublishS);
   const bool stale = (shadow.epoch != g_satShadowEpoch);   // TASK-1603: HA came back online
   if (!firstSeen && !valueDiff && !heartbeatDue && !stale) return false;
   if (satRefusedWait(&shadow) || satOutboxFull()) return false;   // TASK-1339, TASK-3705: shadow untouched, retried next pass
   const SATShadowB before = shadow;
   shadow.last            = (int8_t)(current ? 1 : 0);
   shadow.epoch           = g_satShadowEpoch;
-  shadow.nextRepublishMs = satNextDeadline(firstSeen);
+  shadow.nextRepublishS  = satNextRepeatS(firstSeen);
   return satPublishSettle(sendMQTTData(topic, current ? onLabel : offLabel, retained), shadow, before);
 }
 

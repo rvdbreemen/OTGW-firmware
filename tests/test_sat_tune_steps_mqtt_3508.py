@@ -36,6 +36,7 @@ class __FlashStringHelper;
 #define F(s) (reinterpret_cast<const __FlashStringHelper*>(s))
 static uint32_t g_pubMs = 1000;
 static uint32_t millis() { return g_pubMs; }
+static uint32_t platformUptimeSeconds() { return g_pubMs / 1000u; }   // TASK-3792: the clock of the repeat times
 static char* dtostrf(double v, signed char w, unsigned char p, char* b) { sprintf(b, "%*.*f", w, p, v); return b; }
 static uint32_t platformHardwareRandom() { return 12345u; }
 uint32_t mqttOutboxDepth() { return 0; }

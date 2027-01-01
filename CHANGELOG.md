@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **SAT over MQTT**: the bookkeeping per value takes less memory on every board. An unchanged value is still repeated after a random 7 to 11 minutes, now rounded to a second. Topics and values are the same (TASK-3792).
+
 ## [2.0.4] - 2027-01-01
 
 Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages, the flash tools and the capture tool; the firmware itself behaves as in 2.0.3. See `docs/releases/RELEASE_NOTES_2.0.4.md`.
