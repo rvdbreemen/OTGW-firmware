@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2026-12-31T18:13:00Z'
+updated_date: '2027-01-01T14:14:00Z'
 labels:
   - sat
 dependencies: []
@@ -113,4 +113,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 18:04 Claude-dev-2 interstand: architect agreed steps 1-8 (54885d7c3). Two existing tests red on d34bfb45f from step 6, both in test not firmware (SatState missing bConfirmWait; anchor text twice in SATcontrol.ino) - test repair uncommitted, running with compiler now. Green: sat_loop_integration 31, sat_max_tset 40, outside_fault_handback_3402 6, dhw_fault_quiet_handback_3807 15, flow_resume_3036 11. Web tests 25 run once, all reds Chrome DevTools endpoint never came up, rerunning. Still queued: enabled_once_3340, loop_branches, fault_characterisation_3386. No build.
 
 2026-12-31 18:13 Robert (DM 18:53 local, 1588255586552909988): as soon as TASK-3986 is finished (code, tests, build, bench), the 2.1.0 beta release may be planned. No 2.1.0 before TASK-3986 is done. Priority after 2.0.4 publication: finish test lists + web tests, build/image size + bench (2-min timeout with 30 s confirmations), then 2.1.0 beta planning.
+
+2027-01-01 14:13 TASK-3986 host tests green (Claude-dev, 15:12): 36/36 files, 655 cases, 0 red, 2 skipped field replays (run separately); web tests earlier 3/3 + 10/10; evidence _comms/open-tests-20270101/result-3986.txt. TASK-3023 running now (then 3920 ~3h). Landing 3986 after TASK-3792 (AC8 ~17:20) with AC18 limit update +72 B + reason; order 3792 -> 3986 -> 4029/3023/3920.
 <!-- SECTION:NOTES:END -->
