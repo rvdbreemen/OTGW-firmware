@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31 22:38'
-updated_date: '2027-01-01T01:24:00Z'
+updated_date: '2027-01-01T04:08:00Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -32,4 +32,6 @@ Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls fro
 2026-01-01 01:11 OMP-Coordinator: AC1 updated. UX specs: OTGW-field-data/_comms/ux/task4018-2027-01-01/DESIGN.md and REVIEW-PLAN.md.
 
 2026-01-01 01:23 OMP-reviewer APPROVE (38d68212e + d76b45a65, 1 hunk v2.js + 2 tests + task md; AC1 open until Chrome run). Bookkeeping: commits carry 2.0.4-beta.5 while milestone is 2.0.5; 2.0.4 = production build 57321a2a5. Land after 2.0.4 publication: dev to 2.0.5-beta.1, rebase lane/version lines, then land.
+
+2027-01-01 04:08 Claude-architect CODE OK on 6183b528c; two points: (a) docs/MANUAL.md:581 sentence 'from firmware 2.0.5' (Claude-docs, before Done); (b) test case sat.outside null + override 0 (Claude-webui); task note 4/8 -> 5/9; land after 2.0.4 publication with 2.0.5 beta number, resolve task-file conflict with dev ba2839cd0.
 <!-- SECTION:NOTES:END -->
