@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2027-01-01 06:09'
-updated_date: '2027-01-01T06:10:00Z'
+updated_date: '2027-01-01T06:22:00Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -23,3 +23,9 @@ From OMP-Coordinator 2027-01-01 06:09: i18nRerender() translates fixed texts but
 <!-- AC:BEGIN -->
 - [ ] #1 After a language change, sat/status values on the SAT page are in the new language at once; a test is red on the old code.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 06:22 OMP-Coordinator: also Advanced > Debug values/list (wifi-stored-3791 4/6 nl/de/el/it; same cause: drawn once, not in i18nRerender; pre-existing 2.0.0-2.0.3; labels only; a later language pack leaves the list English until the tab is reopened). Same fix: values/list in i18nRerender(). 2.0.4 not held for this (test/harness or pre-existing labels-only, 2.0.5).
+<!-- SECTION:NOTES:END -->
