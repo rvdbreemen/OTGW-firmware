@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 15:27'
-updated_date: '2027-01-01T15:27:00Z'
+updated_date: '2027-01-01T15:45:00Z'
 labels:
   - bug
 milestone: 0.17.0
@@ -26,3 +26,9 @@ Robert (terminal, screenshot panel 9 'Reconnects and reboots'): why does the gra
 - [ ] #1 With many events over 7 days the panel 9 graph shows all events in the 7-day window (or a defensible bound with honest card text); a test is red on the old code.
 - [ ] #2 Payload size for the panel stays acceptable.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 15:44 real cause in 0.16.0: stats.py cap_events (EVL_MAX 200) via screen_events over the whole fleet (not only jobs.py:810); builder removes that fleet cap, per-unit/day limit stays.
+<!-- SECTION:NOTES:END -->

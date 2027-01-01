@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 15:28'
-updated_date: '2027-01-01T15:28:00Z'
+updated_date: '2027-01-01T15:45:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -28,3 +28,9 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 - [ ] #3 Service next_update_at and the panel 11 Schedule line show last duration and expected next run.
 - [ ] #4 Tests are red on the old hour rule and green for pause 2*D, floor, duty 1/3, next_update_at and panel text; config/docs/README cleaned.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 15:44 waits for Robert's DM yes for replacing the schedule part of ADR-002 (BlueFlame asks); OMP-architect writes a new Proposed ADR; include deployment gate and PB log cleanup (01/07/13/19 h); lane order 4032 -> 4036 -> 4037.
+<!-- SECTION:NOTES:END -->
