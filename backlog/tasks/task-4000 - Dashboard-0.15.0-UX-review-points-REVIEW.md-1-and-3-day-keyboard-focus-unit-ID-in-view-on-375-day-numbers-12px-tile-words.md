@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T09:21:00Z'
-updated_date: '2027-01-01T01:54:00Z'
+updated_date: '2027-01-01T03:36:00Z'
 labels:
   - ux
 dependencies: []
@@ -49,4 +49,6 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 2026-01-01 01:03 Robert: dashboard 0.16.0 may go out now, before the 2.0.4 publication (Q46=Ja, rollback d0e9609).
 
 2027-01-01 01:53 dashboard 0.16.0 test round GREEN; DEPLOY-GO given (Q46=Ja, container only, rollback d0e9609).
+
+2027-01-01 04:35 dashboard 0.16.0 rollout waits on NAS gate (load 6.3-18.5, limit 3.5; Plex transcoders); live stays 0.15.0 d0e9609; watcher every 4 min to ~10:35.
 <!-- SECTION:NOTES:END -->

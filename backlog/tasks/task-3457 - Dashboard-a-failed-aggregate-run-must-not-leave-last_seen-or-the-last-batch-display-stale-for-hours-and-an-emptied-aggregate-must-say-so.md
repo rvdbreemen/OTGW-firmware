@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-16T09:30:13Z'
-updated_date: '2027-01-01T01:53:00Z'
+updated_date: '2027-01-01T03:36:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -55,4 +55,6 @@ Built on OTGW-dashboard lane/claude-last-data d621c13 (not in 0.15.0, not pushed
 2026-01-01 01:03 Robert: dashboard 0.16.0 may go out now, before the 2.0.4 publication; Claude-dashboard-builder starts the test round now; after green/review deploy only the dashboard container (Q46=Ja, rollback d0e9609).
 
 2027-01-01 01:53 dashboard 0.16.0 test round GREEN (suite 768 OK/3 skip, test_nas_run 9/9, 29/29 mutants red, 40/40 images, OMP-reviewer OK); DEPLOY-GO given (Q46=Ja; Robert 'mag nu al'); only the dashboard container, rollback 0.15.0 d0e9609; GitHub push needs a separate Robert yes.
+
+2027-01-01 03:36 (04:35 local) Claude-dashboard-builder: 0.16.0 DEPLOY-GO stands but rollout waits on NAS gate - 25 measurements 02:54-04:31 load 6.3-18.5 (limit 3.5), two Plex transcoders ~480% CPU (new tasks, other pids than 02:54); nothing copied/built/changed, live 0.15.0 d0e9609. Watcher every 4 min until ~10:35; start only <=3.0 in allowed window (not min 20-40, not hours 07/13/19, not around 04:47). NAS reading 05:17 (TASK-3963 AC4) shifts too while above 6.
 <!-- SECTION:NOTES:END -->
