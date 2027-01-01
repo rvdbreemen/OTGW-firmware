@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:30'
-updated_date: '2027-01-01T07:48:00Z'
+updated_date: '2027-01-01T07:51:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -44,4 +44,6 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 2027-01-01 07:48 Claude-webui lane/claude-4009 b28d9f9a5 (2.0.4-beta.6, clean, not pushed): deltaT 7.0 deg stays together at 320 px. Chrome 08:38-08:45 with TASK-4010 AC1 CSS: without the change 7/20 red (all 320 px, deltaT and value on separate lines, en/de/el/hu); with 20/20 green; evaluate 117/0 failed. Image _evidence/task-4018-4009/vel-4009-320.png (de previous vs de/en/hu/el dark). Note re AC3: the rule also applies without an override, so at 320 px the line breaks differently than before; text and values equal. Not verified: gateway, screen reader, other browsers. Lands with/after TASK-4010 AC1; criteria ticked after UX approval.
 
 2027-01-01 07:48 AC 3 reworded after the UX review of 2027-01-01: ΔT and its value are kept on one line, also without an override. New AC3 text is now AC #6 (OMP-Coordinator decision). UX approved image b28d9f9a5 (vel-4009-320.png, nowrap-zonder.txt 7/20 red, nowrap-met.txt 20/20 green). Lands with/after TASK-4010 AC1 in 2.1.0.
+
+2027-01-01 07:50 Claude-webui: lane/claude-4009 now 982f3a970 (only task file vs b28d9f9a5; clean; not pushed); ACs 1,2,4,5,6 ticked (new numbering), AC3 fits open until rebase on TASK-4010 AC1 CSS + dt-measured-4009 rerun. Landing order: 2.1.0, after TASK-4010 AC1. On task-file conflict take lane version plus what dev adds after.
 <!-- SECTION:NOTES:END -->
