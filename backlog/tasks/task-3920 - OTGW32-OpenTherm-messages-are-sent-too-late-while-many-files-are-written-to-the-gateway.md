@@ -3,13 +3,14 @@ id: TASK-3920
 title: >-
   OTGW32: OpenTherm messages are sent too late while many files are written to
   the gateway
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-31T20:54:40Z'
+updated_date: '2027-01-01T08:51:07Z'
 field_updated_at:
-  content: '2026-12-31T20:54:40.722Z'
+  status: '2026-12-31T21:33:11.483Z'
+  content: '2027-01-01T08:51:07.994Z'
 labels:
   - ot-direct
   - bug
@@ -20,6 +21,9 @@ ordinal: 3876000
 workflow_history:
   - at: '2026-12-27T20:24:42Z'
     status: To Do
+  - at: '2026-12-31T21:33:11Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -54,4 +58,34 @@ moved out of 2.0.1 to keep it a minor (Robert 2026-12-29): target 2.0.2.
 Correction by otgw-architect to the note of 2026-12-31 20:52 UTC: the work that is probably not in the first 2.1.0 beta is the task of its own for the OpenTherm engine (ADR-354, TASK-3619), not this task. This task comes first. That is what question Q45 said (Discord message 1588278089530482720).
 
 What AC1 has to show for Q45: the longest loop gap and the longest OpenTherm gap in the same run, which shows whether the loop is held up. If it is, also the call that holds it, and whether that call waits for the file system lock or for the flash chip. After that the upload test is repeated with a boiler simulator and a thermostat simulator: longest gap, number of gaps over 1.15 s, relay time.
+
+Claude-dev-2, 2026-12-31: findings from logs that already existed (four builds, beta.1039 to beta.1044, each 10 minutes of uploads and one settings save per 30 s, no boiler). Uploads, loop stalls and OpenTherm messages are on one clock there. The main loop is held up: 87 to 92 % of the stall time lies inside an upload, while uploads fill 48 to 51 % of the time. Late messages per run 106 to 149, longest gap 2.12 to 2.39 s; 65 to 111 of them have a logged loop stall above 200 ms, 33 to 41 have none.
+
+The settings save is one named call that is long enough by itself: writeSettings() on the loop takes 241 ms without an upload (median of 51, 107 to 616 ms) and 794 ms during one (median of 50, 166 to 1334 ms). All 48 stalls of 500 ms or more in the timers step contain such a save. The uploads themselves give 128 to 195 stalls per run in many unrelated steps, median about 250 ms, so there it is not one slow call of the loop. In the runs without saves the late messages are there too (83 to 102 per run).
+
+Not known yet, so AC1 is open: whether an upload holds the loop by its higher task priority, by the lock of the file system, or because every flash erase and write stops both cores. In the last case a task of its own (ADR-354) cannot always be in time. The measurement plan with the decision rule, written before the measurement: OTGW-field-data/_comms/task-3920-measurement-plan-20261231.md, reviewed by OMP-dev and Claude-dev2. Evidence: OTGW-field-data/_evidence/task-3920/. The relay time needs a boiler and a thermostat; the bench has neither, and that question is with Robert (Q51).
+
+2026-12-31, claude-dev-2: the measuring code is written, no fix. It is a bench tool behind -DOTGW_HOLD_TRACE and not in a normal image: a wrapper around the two IDF functions that turn the flash cache off and on, stamps in the upload, REST and file list handlers, in the settings save and at the send of a frame, and the route /api/v2/debug/othold. For every late frame it gives what held it between the moment it was due and the moment it went out. The decision rule of the plan (version 3.2; 3.1 was agreed by OMP-dev and Claude-dev2) is a script with tests: tools/bench/othold.py.
+
+Shown so far, on the computer only: tests/test_ot_hold_trace_3920.py (arithmetic, 300 random cases against a count per 10 us) and tests/test_ot_hold_trace_hook_3920.py (the real stamp code with a made up clock and tasks). Three tests were red first and changed the code: in the longest gap of the logs (2.4 s) an upload makes about 355 flash operations after the first second, and a ring of 128 would have lost that frame; the counts of a loop that is pushed aside or waits stopped at 255; and there was no run time of async_tcp when the loop stood still from long before the frame was due. The stamp file alone compiles with the real compiler without warnings; the wrapper is in IRAM and calls only functions that are in IRAM in the 2.0.3 image (OTGW-field-data/_evidence/task-3920/wrapper-object.txt). Cost in the bench image: about 10 kB static RAM and 24 kB heap.
+
+Not shown yet: that the linked image uses the wrapper everywhere (script wrapproof.py in the evidence folder is ready and is red on the 2.0.3 image, as it should be), that the hooks in the .ino files compile with the flag, and everything on a unit. Next: two images from one commit, then about two and a half hours on unit 2 (OTGW-field-data/_comms/bench-request-3920/REQUEST.md, a draft).
+
+2027-01-01, claude-dev-2: OMP-dev and Claude-dev2 read the measuring code of e93c00a61 and found no fault in the wrapper. Their points are in, each with a test that was red first. In the image: the run time of async_tcp is read before the send and not after it, and async_tcp also takes a sample at the start of a handler, so that the sample is from shortly before a frame was due. In tools/bench/othold.py: a late frame counts as upload work only when that holds for the least and for the most that async_tcp can have run after due; a frame whose due itself came after 1150 ms has a class of its own; a window that does not count is in no conclusion; the pause is judged only with enough uploads; fewer than 20 late frames in arm A is called not reproduced.
+
+The plan is now version 3.3. The rule became stricter, before any measurement; the question and the arms did not change. The check of the linked image has a third part: all that runs with the flash cache off is in internal memory, also what esp_timer_get_time() calls (tried on the 2.0.4 image: OTGW-field-data/_evidence/task-3920/proof-c-tried-on-2.0.4.txt). Still not built and not on a unit.
+
+2027-01-01, claude-dev-2: second read done, OMP-dev and Claude-dev2 both agree to the build. Two last points are in. othold.py keeps 'not reproduced' apart from 'too few for a share' (commit a609cf303). And async_tcp books its run time with a yield before it takes a sample of itself: the counter of a running task stands still, so time from before a frame was due could count as after it. In the 2.0.4 image vTaskSwitchContext adds the time before it picks a task, also when the same task goes on. The answer of the unit has the largest time booked that way; 0 in a window with uploads means that the window does not count.
+
+2027-01-01, claude-dev-2: hold trace 4db9fe51b (2.0.4-beta.8). A round over the text checks of 378 test files found three places in the trace code, all behind OTGW_HOLD_TRACE. One was a real fault: otdTimingClear() exists in a prerelease only, so a stable build with the flag would not compile. Two tests that looked within a counted number of characters look to the end of the function now. The 8 affected test files are green in full. Not built, not on a unit.
+
+dev acdb45c74 merged into lane/claude-3920 as daddc8008. dev brought no firmware change, and the change of the lane in code and tests is the same before and after. The merge diff is with OMP-dev and Claude-dev2.
+
+The load script for the bench run (window3920.py, in the field data repo) stopped saving settings after one network error, without a word. Claude-dev2 found it. Repaired and tried against a fake unit: old script 7 of 13 cases wrong, new 0 of 13. Claude-dev2 read it and agrees. Next: two images after the publication of 2.0.4, then wrapproof.py on the .elf of the trace image, then the GO for unit 2.
+
+2027-01-01 09:48, Robert on Q51 (Discord message 1588478950055616704, passed on by OMP-Coordinator): "2. Q51: nee gaan we niet doen". So phase 2 is cancelled: no boiler or thermostat simulator, no third OTGW32, no measurement of the relay time on the bench. Phase 1, the cause on unit 2 without a boiler, stays. The build waits for the publication of 2.0.4.
+
+What this changes here: the acceptance criteria stay as they are, none of them needs phase 2. The relay time, and answers damaged during an upload, stay unmeasured; that is a risk to name in the Final Summary. AC2 is shown without a boiler. For the time limit that is the harder case (about 116 ms of room, against 150 ms with a boiler that answers; computed), but it does not include the work of handling the answers. ADR-354 (Proposed) asks for both simulators in step 2 and in its confirmation; that is for the architect. Plan 3.4 has this in section 8.
+
+Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), but not in full. One test was skipped: test_saved_files_of_real_units needs settings files of real units, and those stay local.
 <!-- SECTION:NOTES:END -->

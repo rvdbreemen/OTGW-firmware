@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.4-beta.4
+**  Version  : v2.0.4-beta.8
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -479,6 +479,53 @@ void otdTimingTelnetLine()
 #endif
 }
 // TASK-3522 timing endpoint end
+#endif
+
+#if defined(OTGW_HOLD_TRACE)
+// TASK-3920 hold trace begin (bench build only, OTHoldTraceHook.h)
+// Two protected stamps of the library, on the same clock as esp_timer_get_time(). requestTimestamp is the start of a frame while it
+// goes out and its end after that.
+struct OTDHoldAccess : public OpenTherm {
+  static uint32_t stampUs(OpenTherm& line) { return (uint32_t)(line.*(&OTDHoldAccess::requestTimestamp)); }
+  static uint32_t answerUs(OpenTherm& line) { return (uint32_t)(line.*(&OTDHoldAccess::responseTimestamp)); }
+};
+// Right after the send. When the frame is already over (the loop was held up for 34 ms just here) the start stamp is gone; then the
+// stamp from before the send is used, and the record says so.
+static void otdHoldSent(uint32_t endUs, uint32_t beforeSendUs, uint32_t doneBefore) {
+  uint32_t startUs = OTDHoldAccess::stampUs(otMaster);
+  const bool haveStart = otMaster.rmtTxFramesDone() == doneBefore;
+  if (!haveStart) startUs = beforeSendUs;
+  if (otHoldFrame(endUs, startUs, haveStart)) {
+#if defined(_VERSION_PRERELEASE)
+    otdTimingClear();   // a stable build has no ottiming counters
+#endif
+    state.heapdiag.iMaxLoopGapMs = 0;
+  }
+}
+// POST /api/v2/debug/othold?act=start[&pause=<ms>] opens a window at the next frame, and clears ottiming and the longest loop gap with
+// it. POST ?act=stop closes it. GET answers the closed window in binary (OtHoldHead, then the records); tools/bench/othold.py reads it.
+void handleDebugOtHold(HTTPMethod method)
+{
+  if (!checkHttpAuth()) return;
+  if (method == HTTP_POST) {
+    const bool start = hasArgCompat("act") && strcasecmp_P(argCompat("act"), PSTR("start")) == 0;
+    const bool stop = hasArgCompat("act") && strcasecmp_P(argCompat("act"), PSTR("stop")) == 0;
+    const uint32_t pauseMs = hasArgCompat("pause") ? strtoul(argCompat("pause"), nullptr, 10) : 0;
+    if ((!start && !stop) || pauseMs > 100) { webSend(400, F("text/plain"), F("act=start[&pause=0..100] or act=stop")); return; }
+    if (!otHoldAsk(start, pauseMs)) { sendApiBusyLowHeap(); return; }
+    webSend(200, F("text/plain"), F("at the next frame"));
+    return;
+  }
+  if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET, POST")); return; }
+  if (otHoldBusy()) { webSend(409, F("text/plain"), F("the window is open")); return; }
+  AsyncWebServerResponse* resp = currentRequest->beginChunkedResponse(
+      String(F("application/octet-stream")), [](uint8_t* buf, size_t maxLen, size_t index) -> size_t { return otHoldRead(buf, maxLen, index); });
+  if (!resp) { sendApiBusyLowHeap(); return; }
+  webApplyHeaders(resp);
+  currentRequest->send(resp);
+  g_responseSent = true;
+}
+// TASK-3920 hold trace end
 #endif
 
 // ADR-355: the RMT transmitter is compiled in with -DOPENTHERM_TX_RMT (set for esp32-combo in platformio.ini) and is used only on a
@@ -2638,7 +2685,14 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
   }
   const uint32_t otdSentUs = (uint32_t)esp_timer_get_time();
 #endif
+#if defined(OTGW_HOLD_TRACE)
+  const uint32_t holdEndUs = OTDHoldAccess::stampUs(otMaster), holdDone = otMaster.rmtTxFramesDone();   // end of the last frame
+  const uint32_t holdBeforeUs = otHoldSending();
+#endif
   otMasterRequestActive = otMaster.sendRequestAsync(request);
+#if defined(OTGW_HOLD_TRACE)
+  if (otMasterRequestActive) otdHoldSent(holdEndUs, holdBeforeUs, holdDone);   // before the count below: a new window clears that too
+#endif
 #if defined(_VERSION_PRERELEASE)
   if (!otMasterRequestActive) otdTimingRelayPending = false;   // nothing was sent: the stamp must not reach a later frame
   else otdTimingNoteRmtFrame(otdSentUs);
@@ -2883,6 +2937,9 @@ static void handleMasterResponse() {
   if (status != OpenThermResponseStatus::TIMEOUT) otdLastConvEndMs = millis();
   otMasterRequestActive = false;
   otLastRequestOrigin = OT_DIRECT_ORIGIN_GATEWAY;
+#if defined(OTGW_HOLD_TRACE)
+  if (status != OpenThermResponseStatus::TIMEOUT) otHoldAnswer(OTDHoldAccess::answerUs(otMaster));   // TASK-3920, bench build only
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -3637,6 +3694,9 @@ static void otdCloseThermostatPort() {
 void loopOTDirect() {
   // Apply a pending command-ring flush every pass, also in modes where no consumer runs.
   otCmdApplyPendingFlush();
+#if defined(OTGW_HOLD_TRACE)
+  otHoldPass(OTDHoldAccess::stampUs(otMaster));
+#endif
 
   otdBetweenFrames();
   otdRemoteWriteStep();   // TASK-3571: a thermostat appears while a master-mode TT=/TC= is written to the boiler (a lost one clears it, A3)

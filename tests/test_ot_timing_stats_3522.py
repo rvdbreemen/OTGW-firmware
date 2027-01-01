@@ -316,7 +316,7 @@ def wiring_problems(otd: str, rest: str, dbg: str):
     if "static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(" not in otd:
         out.append("otMaster is no longer a plain library OpenTherm")
     send = otd.index("otMasterRequestActive = otMaster.sendRequestAsync(request);")
-    if "if (!otMasterRequestActive) otdTimingRelayPending = false;" not in otd[send:send + 300]:
+    if "if (!otMasterRequestActive) otdTimingRelayPending = false;" not in otd[send:otd.index("\n}\n", send)]:
         out.append("a relay stamp survives a send that did not happen")
     hook = otd[otd.index("static void otdTimingHook() {"):]
     hook = hook[:hook.index("\n}\n")]

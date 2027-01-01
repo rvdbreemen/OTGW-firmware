@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.4-beta.4
+**  Version  : v2.0.4-beta.8
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2698,6 +2698,9 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
 #if defined(_VERSION_PRERELEASE) && HAS_DIRECT_OT
   if (wc > 4 && strcasecmp_P(words[4], PSTR("ottiming")) == 0)  { handleDebugOtTiming(method); return; }                // TASK-3522
 #endif
+#if defined(OTGW_HOLD_TRACE)
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("othold")) == 0)    { handleDebugOtHold(method); return; }                  // TASK-3920
+#endif
   if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
   if (!checkHttpAuth()) return;
   // The chunked path allocates only the small fixed snapshot (no whole-response
@@ -3336,6 +3339,9 @@ void processAPI(AsyncWebServerRequest *request)
 {
   // TASK-1450: first, before the 503 gates: a request that gets a busy reply still crossed the LAN.
   g_lastRestRequestMs = millis();
+#if defined(OTGW_HOLD_TRACE)
+  OtHoldHandlerScope holdScope(OT_HOLD_H_API);   // TASK-3920, bench build only
+#endif
 
   // Bind the per-request context. processAPI is reached from the /api route AND
   // the onNotFound catch-all (which already bound it); rebinding is idempotent.
