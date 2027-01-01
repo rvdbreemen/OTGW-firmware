@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:28:00Z'
-updated_date: '2027-01-01T16:33:00Z'
+updated_date: '2027-01-01T18:12:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -33,6 +33,9 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 - [ ] #2 Duty limit: next >= window_start + 3*busy over runs since process start.
 - [ ] #3 Service next_update_at and the panel 11 Schedule line show last duration and expected next run.
 - [ ] #4 Tests are red on the old hour rule and green for pause 2*D, floor, duty 1/3, next_update_at and panel text; config/docs/README cleaned.
+- [ ] #5 stale_after_s default is 180 min (in app.js and the service, with a keep-equal test).
+- [ ] #6 dash_aggregates rows of the job are kept 6 hours, removed in the same transaction that stores a new row.
+- [ ] #7 deploy/job_gate.sh is called by the 0.17.0 deploy script (also on rollback) and requires 20 s room to the next run.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,4 +58,6 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 2027-01-01 16:32 OMP-architect: stale_after_s default 180 min (generated_at is the START of a run; two runs on the 40 min deadline = 40+80+40 = 160 min without a new row; 180 = 160 + 20 margin; coordinator decision, not Robert's DM). dash_aggregates rows of the job kept 6 hours instead of 2 days (~300 KB per row at 100 units, jobs.py:506-507); PB cleanup purgeDerived stays 2 days safety net (otgw_dash_lib.js:115,122,132); ADR-328 deviation is shorter; old rows only removed in the same transaction that stores a new one; no new ADR.
 
 2027-01-01 16:33 tips: 4032 6d2ee28, 4036 65a2253 (incl. security fix), 4037 lane/claude-job-schedule; three lanes merged locally, NOT tested; 180 min also in app.js (was 90) with keep-equal test; ADR-003 files ready at architect for the 4037 lane. Tests after bench klaar ~19:20.
+
+2027-01-01 18:12 ACs added (Claude-architect point 8): 180 min stale_after_s, 6 h dash_aggregates retention with transactional delete, deploy/job_gate.sh called by the 0.17.0 deploy script (also rollback). Architect review points: text fixes at OMP-architect (3,4,5,7); builder (2,6,9: connect deploy gate, monotonic, README/service comments + rule references + first-run cleanup ~42 rows ~300 KB in the measurement); Robert question on 3 values via BlueFlame.
 <!-- SECTION:NOTES:END -->
