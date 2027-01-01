@@ -1,12 +1,12 @@
 ---
 id: TASK-4029
 title: >-
-  Move the upload write to its own task on core 0 (TASK-3920 follow-up, then
-  ADR-354)
+  OTGW32: the file writer task does the file work of uploads and deletes, so
+  OpenTherm messages go out in time
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T12:43:00Z'
+updated_date: '2027-01-01T12:45:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -17,12 +17,18 @@ priority: medium
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-From OMP-Coordinator 2027-01-01 12:31: next step according to the plan after TASK-3920 phase 1 (uploads are the cause of late OpenTherm frames: 95/96% of late frames; a task of its own was always in time, longest freeze 30.3 ms). Proposal of Claude-architect/Claude-dev-2: move the upload write to its own task on core 0; then revisit ADR-354. Link phase 1 evidence _evidence/task-3920/run1/REPORT.md and ledger _builds/task-3920-phase1-b6d2736.md.
+While files are uploaded to an OTGW32, the web server task writes them to flash on the core of the main loop and with a higher priority. The loop then sends OpenTherm messages too late: 95% and 96% of the late messages in TASK-3920 came from this. The existing file writer task on core 0 does this work instead, and the web server task waits for it, so the loop gets its turn. All file steps move, not only writes (33 of 37 late messages left with a pause had one long file step, often the delete). Not in this task: the settings save, the ADR-354 engine task, the file list and other reads. Evidence: _evidence/task-3920/run1/REPORT.md, _evidence/task-3920/check-dev2/README.md, _builds/task-3920-phase1-b6d2736.md. Final text: _comms/task-4029-final-text-20270101.md (architect + Claude-dev-2 agreed).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The upload write runs in its own task on core 0, with evidence that late OpenTherm frames caused by uploads are gone; then ADR-354 is revisited.
+- [ ] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice: no gap above 1.15 s from start to start and none from the end of one message to the end of the next, and stall_aborts is 0. The same test on the old code gives gaps above 1.15 s.
+- [ ] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
+- [ ] #3 A settings.ini upload works and its values are there after the restart.
+- [ ] #4 The number of uploads in 10 minutes is at least 90 % of that of the old code on the same day.
+- [ ] #5 scripts/check_static_ram.py passes, free heap at rest is not lower than before, and the lowest free stack of the writer task is at least 1024 B.
+- [ ] #6 Host test of the hand-over: order, error result, refused while paused, and an early wake-up does not end the wait. Red without the change.
+- [ ] #7 python evaluate.py --quick shows no new FAIL.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -37,4 +43,6 @@ From OMP-Coordinator 2027-01-01 12:31: next step according to the plan after TAS
 2027-01-01 12:39 run1 review complete (5/5 agree). Two notes: (a) 'excluded for this load' -> 'not seen, smallest margin 30 ms' (due shifted up to 76 ms); (b) async_tcp also runs outside the handlers (at least 89 ms in a frame) and does not move with our code -> 0 gaps after the fix must be shown by the bench (AC2).
 
 2027-01-01 12:43 Claude-dev-2 reaction to the architect proposal: _comms/task-4029-reaction-claude-dev-2-20270101.md - agrees with the setup, with three changes (A, B, C) and additions to criteria 1, 2 and 6; final text can come from there; no code yet.
+
+2027-01-01 12:44 final text adopted from _comms/task-4029-final-text-20270101.md (architect + Claude-dev-2 agreed): title, description and 7 criteria replaced. Assigned after TASK-3792 to Claude-dev-2. Design notes: existing fsWriter task, no new task/buffer/ADR; criterion 1 decides; gaps left -> ADR-354 with those numbers to Robert.
 <!-- SECTION:NOTES:END -->
