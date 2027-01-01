@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31 22:38'
-updated_date: '2026-12-31T22:38:00Z'
+updated_date: '2027-01-01T01:13:00Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -23,5 +23,11 @@ Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls fro
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With SAT regulating from an outside sensor and an active OT= override, the Outside tile shows what SAT uses or clearly labels the override; a test is red on the old v2.js.
+- [ ] #1 While SAT controls, the Outside tile shows the value SAT uses in all Home views (within 0.25 degree); the label Override is there only when SAT uses the value of the override. A test is red on the old v2.js.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-01-01 01:11 OMP-Coordinator: AC1 updated. UX specs: OTGW-field-data/_comms/ux/task4018-2027-01-01/DESIGN.md and REVIEW-PLAN.md.
+<!-- SECTION:NOTES:END -->
