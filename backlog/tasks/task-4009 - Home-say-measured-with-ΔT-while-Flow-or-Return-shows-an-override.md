@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:30'
-updated_date: '2027-01-01T07:51:00Z'
+updated_date: '2027-01-01T08:06:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -24,10 +24,10 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 <!-- AC:BEGIN -->
 - [ ] #1 While Flow or Return has an active override, ΔT shows that it is made from measured values, with the same word as next to the other overridden values, in all three places.
 - [ ] #2 The value of ΔT stays the measured flow minus the measured return, with and without an override.
-- [ ] #3 The text fits at 320, 375, 768 and 1280 px, light and dark, in English, German and Greek: no overlap and no sideways scroll.
-- [ ] #4 A browser test covers criteria 1 to 3 and is red on the old v2.js.
-- [ ] #5 AC1 addendum: System view from 720 px; only when the boiler itself gave the value.
-- [ ] #6 Without an override on Flow and Return, ΔT shows the same text and value as before the change, without the extra word. In At a glance ΔT and its value now stay on one line, so at 320 px the line can break at another place.
+- [ ] #3 Without an override on Flow and Return, ΔT shows the same text and value as before the change, without the extra word. In At a glance ΔT and its value now stay on one line, so at 320 px the line can break at another place. Reworded after the UX review of 2027-01-01.
+- [ ] #4 The text fits at 320, 375, 768 and 1280 px, light and dark, in English, German and Greek: no overlap and no sideways scroll.
+- [ ] #5 A browser test covers criteria 1, 2 and 3 and is red on the old v2.js.
+- [ ] #6 AC1 addendum: System view from 720 px; only when the boiler itself gave the value.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -46,4 +46,6 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 2027-01-01 07:48 AC 3 reworded after the UX review of 2027-01-01: ΔT and its value are kept on one line, also without an override. New AC3 text is now AC #6 (OMP-Coordinator decision). UX approved image b28d9f9a5 (vel-4009-320.png, nowrap-zonder.txt 7/20 red, nowrap-met.txt 20/20 green). Lands with/after TASK-4010 AC1 in 2.1.0.
 
 2027-01-01 07:50 Claude-webui: lane/claude-4009 now 982f3a970 (only task file vs b28d9f9a5; clean; not pushed); ACs 1,2,4,5,6 ticked (new numbering), AC3 fits open until rebase on TASK-4010 AC1 CSS + dt-measured-4009 rerun. Landing order: 2.1.0, after TASK-4010 AC1. On task-file conflict take lane version plus what dev adds after.
+
+2027-01-01 08:02 AC list reordered cleanly after the AC3 rewrite: #3 is the reworded AC3, #4 text fits, #5 browser test covers 1,2,3, #6 AC1 addendum. Claude-webui must re-tick on the lane after rebase.
 <!-- SECTION:NOTES:END -->
