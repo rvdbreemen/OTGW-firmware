@@ -2190,7 +2190,9 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...HEAD
+[2.1.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...v2.1.0
+[2.0.4]: https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4
 [2.0.1]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...v2.0.0
 [2.0.0-beta.1044]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1017...v2.0.0-beta.1044
