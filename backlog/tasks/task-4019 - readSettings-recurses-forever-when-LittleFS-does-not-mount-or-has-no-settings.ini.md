@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01T01:21:00Z'
-updated_date: '2027-01-01T19:53:46Z'
+updated_date: '2027-01-01T20:24:17Z'
 field_updated_at:
-  content: '2027-01-01T19:53:46.745Z'
+  content: '2027-01-01T20:24:17.863Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -70,4 +70,6 @@ Not changed: a settings.ini that exists but does not open, or is empty, is still
 Not proven: a late mount was never seen on a real unit, and the rest of the boot without a filesystem was only read in the code. Build, image size and static RAM are not checked in this lane.
 
 Evidence on 2.0.5-beta.13, base 61daae994, 2027-01-01 20:47-20:52: tests/test_read_settings_no_filesystem_4019.py 13 of 13 green (MSVC). On the source from before this task tests 1, 2, 5 to 9 and 11 to 13 are red, with only the guard of 1.x tests 6, 8, 9, 11 and 13. Eight mutants, each one line taken out or switched off, are all red. python evaluate.py --quick: 119 passed, 0 failed, 1 warning. AC 1: tests 1, 2, 3, 4 and 12. AC 2: tests 1, 2 and 5. AC 3: tests 6 to 11; 9, 10 and 11 read the source, among them the filesystem upload. AC 4: test 13, with the real restartNeedsPowerCut(); that every restart asks it is pinned by test_diyless_no_restart_3709. Second readings: Claude-dev2, Claude-dev-22 and Claude-architect2 agree. Raw output: OTGW-field-data/_evidence/task-4019/.
+
+Build of 7401f0f08 (2.0.5-beta.13), 2027-01-01 21:07-21:22 through build.bat: completed successfully. Static internal RAM 197720 B (.iram0.text 92868, .dram0.data 30564, .dram0.bss 74288), the same as the limit, scripts/check_static_ram.py OK, delta 0. App image 2324992 B, sha256 5730eda588fe61a1, 95.9 % of its slot: 1136 B more than 2.0.5-beta.8+21b9378 (2323856 B), which has the same C++ source as the base of this lane apart from the version lines. That is above 1024 B, so ADR-390 asks for the agreement of the coordinator. Not done: a run on a real unit.
 <!-- SECTION:NOTES:END -->

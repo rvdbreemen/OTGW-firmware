@@ -15,7 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, `settings.ini` is not overwritten and nobody can read, delete or replace it until the gateway has read it. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway (TASK-4019).
+- **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, the gateway does not overwrite `settings.ini`, and its file pages refuse to show, delete or replace it until it has been read. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway (TASK-4019).
 
 ## [2.0.4] - 2027-01-01
 
