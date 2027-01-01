@@ -3901,6 +3901,13 @@
   var ovrTiles = {};   // field of model -> row, made once per render
   function ovrOn(field) {
     if (field === 'outside' && (outsidePending() || (outsideFromSat() ? sat.outsideWx : model.wxValid))) return null;
+    // TASK-4018: while SAT owns the temperature the tile shows what SAT uses. The override is on it only when that is the value SAT uses
+    // (the OT= value on the bus). sat/status does not name the source, so the values are compared; 0.25 because a sensor on the
+    // gateway moves, and the list (15 s) and sat/status (30 s) are not asked at the same time.
+    if (field === 'outside' && outsideFromSat()) {
+      var so = ovrTiles.outside;
+      return so && so.value !== null && sat.outside !== null && Math.abs(so.value - sat.outside) < 0.25 ? so : null;
+    }
     if (field === 'room' && roomDiffers()) return null;
     return ovrTiles[field] || null;
   }
