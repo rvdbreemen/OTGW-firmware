@@ -1,0 +1,35 @@
+---
+id: TASK-4018
+title: >-
+  SAT from an outside sensor with an OT= override: Outside tile shows the
+  override, not SAT's value
+status: To Do
+assignee:
+  - '@claude-webui'
+created_date: '2026-12-31 22:38'
+updated_date: '2027-01-01T01:24:00Z'
+labels:
+  - webui
+milestone: 2.0.5
+dependencies: []
+priority: low
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls from an outside sensor and an OT= override (MsgID 27) is active, the Outside tile shows the override instead of the value SAT uses (v2.js:3908, 4064). Small web task, milestone 2.0.5.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 While SAT controls, the Outside tile shows the value SAT uses in all Home views (within 0.25 degree); the label Override is there only when SAT uses the value of the override. A test is red on the old v2.js.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-01-01 01:11 OMP-Coordinator: AC1 updated. UX specs: OTGW-field-data/_comms/ux/task4018-2027-01-01/DESIGN.md and REVIEW-PLAN.md.
+
+2026-01-01 01:23 OMP-reviewer APPROVE (38d68212e + d76b45a65, 1 hunk v2.js + 2 tests + task md; AC1 open until Chrome run). Bookkeeping: commits carry 2.0.4-beta.5 while milestone is 2.0.5; 2.0.4 = production build 57321a2a5. Land after 2.0.4 publication: dev to 2.0.5-beta.1, rebase lane/version lines, then land.
+<!-- SECTION:NOTES:END -->

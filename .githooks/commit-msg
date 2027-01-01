@@ -171,7 +171,7 @@ fi
 # A commit that names a task must also carry its backlog task markdown (added, modified or renamed) in the same commit:
 # the backlog is the record of the work, and a code/docs commit without the matching task update leaves it stale.
 if [ -n "$ids" ] && [ "$exempt" -eq 0 ]; then
-    staged_tasks=$(git diff --cached --name-status -- backlog/tasks backlog/archive/tasks backlog/completed 2>/dev/null | awk -F'\t' '$1 ~ /^[AMR]/ {print $NF}')
+    staged_tasks=$(git -c core.quotepath=false diff --cached --name-status -- backlog/tasks backlog/archive/tasks backlog/completed 2>/dev/null | awk -F'\t' '$1 ~ /^[AMR]/ {print $NF}')
     subj_ids=$(printf '%s' "$subject" | grep -oE '[Tt][Aa][Ss][Kk]-[0-9]+' | tr '[:lower:]' '[:upper:]' | sort -u)
     task_md_in_commit() {
         num="${1#TASK-}"
@@ -194,7 +194,7 @@ Fix one of these:
   1. Update the task (notes, ACs, status) and stage it in this same commit:
        backlog task edit <id> --append-notes "..."
        git add backlog/tasks/task-NNN-*.md
-     (OMP-Docs is the only writer of backlog task files; ask them for the text.)
+     (Each agent updates its own task file through the backlog CLI in the same commit; collaboration_rules.md rule 9.)
   2. Drop the TASK-NNN from the subject when this commit does not touch that task.
   3. For housekeeping commits use [no-task] or a chore(housekeeping|release|meta|daily-report): subject prefix.
 

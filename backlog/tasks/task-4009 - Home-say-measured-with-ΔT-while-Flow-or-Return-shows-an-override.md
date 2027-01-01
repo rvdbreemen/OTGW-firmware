@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:30'
-updated_date: '2026-12-31T19:40:00Z'
+updated_date: '2027-01-01T01:12:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -27,10 +27,15 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 - [ ] #3 Without an override on Flow and Return, ΔT looks the same as before the change.
 - [ ] #4 The text fits at 320, 375, 768 and 1280 px, light and dark, in English, German and Greek: no overlap and no sideways scroll.
 - [ ] #5 A browser test covers criteria 1 to 3 and is red on the old v2.js.
+- [ ] #6 AC1 addendum: System view from 720 px; only when the boiler itself gave the value.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-31 19:39 landing list (Claude-docs after 2nd reading, replaces earlier): 1) lane/claude-204-manual f7e7d444a = 117b3a0c4 + f4debc555 + f7e7d444a; land together with/after lane/claude-204 6a531d989. 2) lane/claude-204-skill 3b9cbc9b6 after flash-tools lane 6fbd737a7. 3) 7e14e0f19 README only at publication.
+
+2026-12-31 22:14 UX SPEC: OTGW-field-data/_comms/ux/task4009-4010-2026-12-31/SPEC.md (3 views, dtOwnWord() only when boiler own value seen <= 10 min; word from home.ovr_measured without trailing colon/space). AC1: in System view the word shows from 720 px (labels on the drawing are off below that); At a glance and Mission control also on a phone.
+
+2026-01-01 01:11 OMP-Coordinator: AC1 addendum added. UX specs: OTGW-field-data/_comms/ux/task4009-4010-2026-12-31/SPEC.md.
 <!-- SECTION:NOTES:END -->

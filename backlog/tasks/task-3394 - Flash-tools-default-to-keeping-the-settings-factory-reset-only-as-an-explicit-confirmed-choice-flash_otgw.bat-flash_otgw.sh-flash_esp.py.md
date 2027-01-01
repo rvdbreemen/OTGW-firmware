@@ -7,11 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:11:26Z'
-updated_date: '2026-12-31T21:14:59Z'
-field_updated_at:
-  status: '2026-12-31T00:22:46.891Z'
-  assignee: '2026-12-31T00:22:46.891Z'
-  content: '2026-12-31T21:14:59.951Z'
+updated_date: '2026-12-31T21:33:00Z'
 labels:
   - tooling
   - flash
@@ -19,8 +15,11 @@ milestone: 2.0.4
 dependencies: []
 priority: medium
 ordinal: 1326000
+field_updated_at:
+  status: '2026-12-31T00:22:46.891Z'
+  assignee: '2026-12-31T00:22:46.891Z'
+  content: '2026-12-31T21:14:59.951Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -98,4 +97,6 @@ Correction of the note of 2026-12-30 on test_flash_unfinished_update_3789: 30 of
 2026-12-31 18:20 (Claude-ux-designer): lane/ux-3394 merged with origin/dev after v2.0.3 on branch lane/claude-3394-merge. TASK-2967 landed the same day and prints four steps after a failed flash. Both scripts now use those four steps once: after a failed write first the text of TASK-3789 about the settings, then the steps. flash_otgw.sh keeps the exit code of esptool, as TASK-2967 asks. The full test round runs on the merged code, not on 797c5134a.
 
 2026-12-31 22:16 (Claude-ux-designer): full test round on the merge 6fbd737a7. test_flash_default_keeps_settings_3394 green in 202 s; the error before the restart of the PC did not come back (that run was cut off while PowerShell took 60 to 95 s to start; its traceback was not kept). Two outdated tests corrected, scripts unchanged; details in TASK-3789. Open: AC4, the default path on a real unit (OMP-bench-tester). Evidence: OTGW-field-data/_evidence/task-3394-merge.
+
+2026-12-31 21:31 Q47=A (Robert DM 1588307812507979779, 22:28): bench TASK-3394 AC4 + TASK-3789 AC9 on .76 next to the 2.0.4 flash/soak, someone at the plug, 2.0.4 zip.
 <!-- SECTION:NOTES:END -->

@@ -5244,6 +5244,61 @@
   },
   {
     "id": "bug-8731",
+    "timestamp": "2026-12-31T22:25:00",
+    "error_message": "build.bat stops before compiling: 'import esptool' takes longer than 5 s, uv reinstall times out after 60 s, three times",
+    "file": "(laptop load, pioarduino penv_setup.py install_esptool)",
+    "root_cause": "penv_setup.py gives 'import esptool' 5 s. On a laptop at 100 % CPU an empty python already needs 4 to 5 s, so the check fails and the package is reinstalled by force.",
+    "fix": "Waited until three 'import esptool' runs in a row were fast and started the build in a quiet window. No change in the repository.",
+    "tags": [
+      "build",
+      "esptool",
+      "penv",
+      "load"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T22:25:00"
+  },
+  {
+    "id": "bug-8732",
+    "timestamp": "2027-01-01T00:48:44",
+    "error_message": "tests/test_web_file_scheduling.py on production commit 57321a2a5: error C2084: function 'bool webForcedCut(size_t)' already has a body",
+    "file": "tests/fixtures/web_file_scheduling.cpp",
+    "root_cause": "A stable commit has no _VERSION_PRERELEASE. webServerCompat.h then defines webForcedCut() itself (inline, returns false), while the fixture always defined it too (ffa2d21c6, TASK-3710, 2026-12-23). On dev the header only declares it, so the test was green there. The firmware is not affected.",
+    "fix": "The fixture defines webForcedCut() only when _VERSION_PRERELEASE is defined, as the header does. Red on 57321a2a5 before, 0 failures after; dev green before and after; all six mutants still killed on the stable source.",
+    "tags": [
+      "host-test",
+      "fixture",
+      "stable-build",
+      "_VERSION_PRERELEASE",
+      "TASK-3710"
+    ],
+    "related_bugs": [
+      "bug-8730"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T00:48:44"
+  },
+  {
+    "id": "bug-8733",
+    "timestamp": "2027-01-01T01:00:05",
+    "error_message": "tests/test_own_first_frame_stable_3339.py (11 of 16) and tests/test_ot_timing_stable_route_3522.py (setUpClass) on production commit 57321a2a5: _VERSION_PRERELEASE is defined 0 times in version.h",
+    "file": "tests/test_ot_timing_stable_route_3522.py, tests/test_own_first_frame_stable_3339.py",
+    "root_cause": "Both tests make a stable version.h from the one in the tree by turning the define into a comment, and expect the define to be in use. On a release commit that edit is done already. The firmware is not affected.",
+    "fix": "New prerelease_version() puts the define back in use first, so both builds are tested on dev and on a release commit. Only accepting a stable header would not do: the cases for a prerelease build would then silently test the stable one. On 57321a2a5 stable_version(prerelease_version(h)) equals the real version.h.",
+    "tags": [
+      "host-test",
+      "stable-build",
+      "_VERSION_PRERELEASE"
+    ],
+    "related_bugs": [
+      "bug-8732"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T01:04:20"
+  },
+  {
+    "id": "bug-8735",
     "timestamp": "2027-01-01T00:03:44+01:00",
     "error_message": "Hold trace (TASK-3920): the longest gap of the logs was counted as unexplained, loop_ready stopped at 255 and async_run was 0",
     "file": "src/OTGW-firmware/OTHoldTraceHook.cpp",
@@ -5258,5 +5313,38 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2027-01-01T00:03:44+01:00"
+  },
+  {
+    "id": "bug-8736",
+    "timestamp": "2027-01-01T01:45:00",
+    "error_message": "test_migrate_settings_upload_guard and test_ot_timing_stats_3522 red after a bench-only #if block was added: 'substring not found', 'a relay stamp survives a send that did not happen'",
+    "file": "tests/test_migrate_settings_upload_guard.py, tests/test_ot_timing_stats_3522.py",
+    "root_cause": "Both tests looked for a line within a counted number of characters (3600 and 300) after an anchor. The new lines moved it just out of that.",
+    "fix": "They look to the end of the function. A round over all source checks with subprocess blocked found three more places in the trace code itself, one of them a real fault: otdTimingClear() exists in a prerelease only.",
+    "tags": [
+      "host-test",
+      "text-window",
+      "_VERSION_PRERELEASE"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T01:45:00"
+  },
+  {
+    "id": "bug-8737",
+    "timestamp": "2027-01-01T02:25:00",
+    "error_message": "A load script for a bench run stopped saving settings after one network error and still ended with exit 0",
+    "file": "OTGW-field-data/_comms/bench-request-3920/window3920.py",
+    "root_cause": "The save thread called a helper that catches HTTPError only. A closed connection ended the thread without a word, so the run became another arm of the measurement.",
+    "fix": "Errors are counted and the load goes on; a save counts only at answer 200; too few saves and the window does not count; the setting always goes back. Tried against a fake unit: old 7 of 13 cases wrong, new 0.",
+    "tags": [
+      "bench",
+      "measurement",
+      "threads",
+      "network-error"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T02:25:00"
   }
 ]
