@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31 19:30'
-updated_date: '2027-01-01T07:29:00Z'
+updated_date: '2027-01-01T07:48:00Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -40,4 +40,6 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 2026-01-01 01:11 OMP-Coordinator: AC1 addendum added. UX specs: OTGW-field-data/_comms/ux/task4009-4010-2026-12-31/SPEC.md.
 
 2027-01-01 07:29 Claude-webui lane/claude-4009 a0b9e2178 (testfix, page unchanged; dt-measured-4009 20/20 with 4010-AC1-CSS; overlap mutant 8/8 red), local not pushed. Landing after 2.0.4: 4010 AC1 before/together with 4009; 4009 ACs only after UX approval on clipping at 320 px.
+
+2027-01-01 07:48 Claude-webui lane/claude-4009 b28d9f9a5 (2.0.4-beta.6, clean, not pushed): deltaT 7.0 deg stays together at 320 px. Chrome 08:38-08:45 with TASK-4010 AC1 CSS: without the change 7/20 red (all 320 px, deltaT and value on separate lines, en/de/el/hu); with 20/20 green; evaluate 117/0 failed. Image _evidence/task-4018-4009/vel-4009-320.png (de previous vs de/en/hu/el dark). Note re AC3: the rule also applies without an override, so at 320 px the line breaks differently than before; text and values equal. Not verified: gateway, screen reader, other browsers. Lands with/after TASK-4010 AC1; criteria ticked after UX approval.
 <!-- SECTION:NOTES:END -->
