@@ -3910,6 +3910,7 @@
   function ovrFmt(id, v) {
     var f = OVR_HOME[id], unit = OTMSG[id] && OTMSG[id].unit;
     if (f) return f === 'mod' ? Math.round(v) + '%' : f === 'pressure' ? fmt(v, 2, ' bar') : fmt(v, 1, '°');
+    if (unit === '%') return Math.round(v * 10) / 10 + '%';   // TASK-4013
     return v.toFixed(2) + (unit ? ' ' + unit : '');
   }
   // "measured 7.2°" or, for a setpoint, "thermostat asks 20.0°"; empty without a recent own value or when it is the same

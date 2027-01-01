@@ -70,6 +70,22 @@ test('the own value comes from the boiler or the thermostat, never from the gate
   assert.equal(b.own(27).toFixed(1), '7.2');
 });
 
+// TASK-4013: 'Boiler gets 35.00 %' on the panel and Statistics, which both take this text from ovrMeta(). The table of units is the real one.
+test('a percentage has no trailing zeros and no space, other units keep two decimals', () => {
+  const meta = new Function(`${line(/^  var OVR_HOME = \{[^]*?\};/m)}\n${line(/^  var OTMSG = \[[^]*?^  \];/m)}
+    function t(k, p) { return k + ' ' + p.value; } function ovrOwnText() { return ''; }
+    ${fn('fmt')}\n${fn('ovrFmt')}\n${fn('ovrMeta')}
+    return function (id, value, side) { return ovrMeta({ id: id, value: value, side: side || 'substituted', active: true, age: null }); };`)();
+  assert.equal(meta(14, 35), 'settings.ovr_gets 35%');
+  assert.equal(meta(14, 35.5), 'settings.ovr_gets 35.5%');
+  assert.equal(meta(14, 0), 'settings.ovr_gets 0%');
+  assert.equal(meta(7, 100), 'settings.ovr_gets 100%');
+  assert.equal(meta(38, 45.3 + 1 / 256, 'answer'), 'settings.ovr_sees 45.3%');
+  assert.equal(meta(17, 35), 'settings.ovr_gets 35%', 'modulation, as on Home');
+  assert.equal(meta(57, 60), 'settings.ovr_gets 60.00 °C');
+  assert.equal(meta(1, 45), 'settings.ovr_gets 45.0°');
+});
+
 test('a row of the list: side, value and tile', () => {
   const r = rule(), v = view(r, [row(27, 'answer', 19.7), row(1, 'substituted', 45), row(57, 'substituted', 60)]);
   assert.deepEqual(v.map((o) => [o.id, o.side, o.value, o.field, o.active]),
