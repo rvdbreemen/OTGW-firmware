@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T18:01:00Z'
+updated_date: '2027-01-01T18:11:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -53,4 +53,6 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 2027-01-01 15:30 bench: start 17:15, expected end ~19:20 (at latest 20:15). Criterion 5 rule: PASS only if the difference N-B is larger than the spread between 2 starts of the same image; otherwise undecided (+ an extra start fits).
 
 2027-01-01 17:58 BENCH NOT GOOD (do not land): criterion 1 RED (1,2,1 late + 2,1,1 aborts; old 73), criterion 4 RED (413/543 = 76%, requirement 90%), criteria 2/3/5 PASS. Diagnosis at Claude-dev-2.
+
+2027-01-01 18:10 Claude-dev-2 diagnosis (4 points): loop waits on the file slot probably at refreshLittleFSFileFlags 10 s / checklittlefshash 60 s; async_tcp outside handlers 91-105 of 117 ms at page send; stall_aborts = own TASK-4030, also exists in old code; 24% fewer uploads = ~350 ms extra wait per round, no extra flash work. Plan a-e; coordinator gave GO for TASK-4030 before a new run; (a) short bench measurement (30 min, O/N, no build) planned with OMP-bench-tester (tonight ~20:00 or tomorrow morning); 8c3784d not to land.
 <!-- SECTION:NOTES:END -->
