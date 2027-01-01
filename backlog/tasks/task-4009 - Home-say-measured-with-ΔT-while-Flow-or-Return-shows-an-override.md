@@ -24,10 +24,10 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 <!-- AC:BEGIN -->
 - [ ] #1 While Flow or Return has an active override, ΔT shows that it is made from measured values, with the same word as next to the other overridden values, in all three places.
 - [ ] #2 The value of ΔT stays the measured flow minus the measured return, with and without an override.
-- [ ] #3 Without an override on Flow and Return, ΔT looks the same as before the change.
-- [ ] #4 The text fits at 320, 375, 768 and 1280 px, light and dark, in English, German and Greek: no overlap and no sideways scroll.
-- [ ] #5 A browser test covers criteria 1 to 3 and is red on the old v2.js.
-- [ ] #6 AC1 addendum: System view from 720 px; only when the boiler itself gave the value.
+- [ ] #3 The text fits at 320, 375, 768 and 1280 px, light and dark, in English, German and Greek: no overlap and no sideways scroll.
+- [ ] #4 A browser test covers criteria 1 to 3 and is red on the old v2.js.
+- [ ] #5 AC1 addendum: System view from 720 px; only when the boiler itself gave the value.
+- [ ] #6 Without an override on Flow and Return, ΔT shows the same text and value as before the change, without the extra word. In At a glance ΔT and its value now stay on one line, so at 320 px the line can break at another place.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -42,4 +42,6 @@ Depends on TASK-3976. While an override is active for Flow (MsgID 25) or Return 
 2027-01-01 07:29 Claude-webui lane/claude-4009 a0b9e2178 (testfix, page unchanged; dt-measured-4009 20/20 with 4010-AC1-CSS; overlap mutant 8/8 red), local not pushed. Landing after 2.0.4: 4010 AC1 before/together with 4009; 4009 ACs only after UX approval on clipping at 320 px.
 
 2027-01-01 07:48 Claude-webui lane/claude-4009 b28d9f9a5 (2.0.4-beta.6, clean, not pushed): deltaT 7.0 deg stays together at 320 px. Chrome 08:38-08:45 with TASK-4010 AC1 CSS: without the change 7/20 red (all 320 px, deltaT and value on separate lines, en/de/el/hu); with 20/20 green; evaluate 117/0 failed. Image _evidence/task-4018-4009/vel-4009-320.png (de previous vs de/en/hu/el dark). Note re AC3: the rule also applies without an override, so at 320 px the line breaks differently than before; text and values equal. Not verified: gateway, screen reader, other browsers. Lands with/after TASK-4010 AC1; criteria ticked after UX approval.
+
+2027-01-01 07:48 AC 3 reworded after the UX review of 2027-01-01: ΔT and its value are kept on one line, also without an override. New AC3 text is now AC #6 (OMP-Coordinator decision). UX approved image b28d9f9a5 (vel-4009-320.png, nowrap-zonder.txt 7/20 red, nowrap-met.txt 20/20 green). Lands with/after TASK-4010 AC1 in 2.1.0.
 <!-- SECTION:NOTES:END -->
