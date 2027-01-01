@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2026-12-31T23:25:43Z'
+updated_date: '2027-01-01T01:40:43Z'
 field_updated_at:
   status: '2026-12-31T21:33:11.483Z'
-  content: '2026-12-31T23:25:43.226Z'
+  content: '2027-01-01T01:40:43.650Z'
 labels:
   - ot-direct
   - bug
@@ -76,4 +76,10 @@ Not shown yet: that the linked image uses the wrapper everywhere (script wrappro
 The plan is now version 3.3. The rule became stricter, before any measurement; the question and the arms did not change. The check of the linked image has a third part: all that runs with the flash cache off is in internal memory, also what esp_timer_get_time() calls (tried on the 2.0.4 image: OTGW-field-data/_evidence/task-3920/proof-c-tried-on-2.0.4.txt). Still not built and not on a unit.
 
 2027-01-01, claude-dev-2: second read done, OMP-dev and Claude-dev2 both agree to the build. Two last points are in. othold.py keeps 'not reproduced' apart from 'too few for a share' (commit a609cf303). And async_tcp books its run time with a yield before it takes a sample of itself: the counter of a running task stands still, so time from before a frame was due could count as after it. In the 2.0.4 image vTaskSwitchContext adds the time before it picks a task, also when the same task goes on. The answer of the unit has the largest time booked that way; 0 in a window with uploads means that the window does not count.
+
+2027-01-01, claude-dev-2: hold trace 4db9fe51b (2.0.4-beta.8). A round over the text checks of 378 test files found three places in the trace code, all behind OTGW_HOLD_TRACE. One was a real fault: otdTimingClear() exists in a prerelease only, so a stable build with the flag would not compile. Two tests that looked within a counted number of characters look to the end of the function now. The 8 affected test files are green in full. Not built, not on a unit.
+
+dev acdb45c74 merged into lane/claude-3920 as daddc8008. dev brought no firmware change, and the change of the lane in code and tests is the same before and after. The merge diff is with OMP-dev and Claude-dev2.
+
+The load script for the bench run (window3920.py, in the field data repo) stopped saving settings after one network error, without a word. Claude-dev2 found it. Repaired and tried against a fake unit: old script 7 of 13 cases wrong, new 0 of 13. Claude-dev2 read it and agrees. Next: two images after the publication of 2.0.4, then wrapproof.py on the .elf of the trace image, then the GO for unit 2.
 <!-- SECTION:NOTES:END -->
