@@ -70,7 +70,7 @@ The scheduler runs only while SAT is enabled, on the loop task. It is called fro
 ### 4.3 Existing mechanisms it must respect
 
 1. **Open window.** `satHandlePreset()` with any preset other than Activity ends the window pause (`SATcontrol.ino:2519-2528`), which is right for a user's choice (entry 223). A schedule that calls it blindly would start heating with the window open at 06:30. Proposal: during a window pause the scheduler only replaces the values that are restored at closing (`fPreWindowTarget`, `iPreWindowPreset`).
-2. **Curve self-tune.** After a target change of 0.5 C or more, hours do not count until the room has settled: at least 2, at most 4 tuner hours (`SATcurveTune.h:89-92`, ADR-412, entry 707). Four changes a day cost 8 to 16 of the 24 hours. The tuner keeps working but learns more slowly. Measure this in the existing closed-loop simulation before release.
+2. **Curve self-tune.** After a target change of 0.5 C or more, hours do not count until the room has settled: at least 2, at most 4 tuner hours (`SATcurveTune.h:89-92`, ADR-412, entry 707). Four changes a day cost 8 to 16 of the 24 hours. Measured in simulation ([sim-2001](sim-2001/README.md)): in a fast and a normal house the curve stays good and learning is slower; in a slow house (time constant 100 h) a day schedule makes a good curve too steep (0.8 to 1.4 or 1.6 in 42 days). A limit of 8 hours reduces this but does not solve every case.
 3. **PID reset.** A target change resets the control state, as for a manual change today. No new rule.
 4. **Thermostat with its own program.** With Follow thermostat on, its changes reach SAT as manual changes (entry 25), so two programs compete. The web UI advises setting the thermostat to a fixed temperature. With Push setpoint on, the scheduled target goes to the thermostat as any other target does.
 5. **Home Assistant automations** that set the target count as manual changes. Use one of the two schedules, not both.
@@ -102,7 +102,7 @@ The scheduler runs only while SAT is enabled, on the loop task. It is called fro
 | 1 | What does a point hold? | A: preset only. B: preset or own temperature | B: both forms are common, and the extra cost is small |
 | 2 | How long does a manual change last? | A: until the next point, with Hold as a choice. B: until the user resumes | A: matches eTwist, Anna and the standard options of tado and Honeywell |
 | 3 | What does a point do during an open-window pause? | A: change only the target that returns at closing. B: end the pause | A: B heats with the window open |
-| 4 | Is slower self-tune learning acceptable? | A: yes, measure and document it. B: change the settle rule for scheduled changes | A: the rule was decided recently and on field data |
+| 4 | What should the self-tune do after a scheduled change in a slow house? | A: keep the limit of 4 hours and accept a curve that is too steep. B: a limit of 8 hours after every change, if it also passes the 120-day cases of ADR-412. C: another rule | B, as the direction to test. This replaces the earlier advice (accept slower learning), which the simulation does not support |
 
 ## 7. Build order
 
@@ -111,7 +111,7 @@ Each step ends in a checkable state.
 1. Point calculation as a pure function with host tests: week boundary, empty days, both clock changes, restart, clock jump.
 2. Storage and REST, with tests for invalid input.
 3. Connection to the target path, with tests for window, manual change, hold, SAT off and no time.
-4. Self-tune measurement in simulation: the same house with and without a schedule.
+4. Self-tune: the chosen rule through this simulation (first run done, [sim-2001](sim-2001/README.md)) and the 120-day cases of ADR-412.
 5. MQTT and Home Assistant discovery.
 6. Web UI and translations.
 7. Bench run by the bench-tester, API docs and manual. An ADR for the new API contract comes before step 2.

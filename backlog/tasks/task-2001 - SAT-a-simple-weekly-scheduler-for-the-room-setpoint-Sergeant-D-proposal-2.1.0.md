@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-01T21:27:33Z'
+updated_date: '2027-01-01T21:52:22Z'
 field_updated_at:
   status: '2027-01-01T21:20:14.395Z'
   assignee: '2027-01-01T21:20:14.395Z'
-  content: '2027-01-01T21:27:33.939Z'
+  content: '2027-01-01T21:52:22.952Z'
 labels:
   - sat
   - feature
@@ -63,4 +63,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2027-01-01: Robert asked in a cloud session to work out a clock program for SAT with a 7-day schedule, after research into common thermostats. Design proposal written, no firmware code. No AC ticked: AC1 needs the answers of Sergeant D, AC2 the go of Robert on this plan.
 
 2027-01-01: Robert answered in the cloud session, asked whether the four recommendations may go to Sergeant D as proposals: "Ja akkoord". This is not yet his go to build (AC2 stays open). Draft questions: docs/sat/research/2027-01-01-weekly-schedule-questions-draft.md. Not posted: the cloud session has no Discord and the comms session posts after the OK of the coordinator. Question 4 waits for the simulation result.
+
+2027-01-01: simulation done (docs/sat/sim-2001/README.md, 450 runs). In a slow house (time constant 100 h) a day schedule makes a good curve too steep (0.8 to 1.4 or 1.6 in 42 days); fast and normal houses keep it. A settle limit of 8 hours helps but not with 8 points a day, and ADR-412 rejected 6 hours earlier. The advice on question 4 changed from A to B (direction to test); question 5 asks for a slow test house. Report in English for Sergeant D made on Robert's request.
 <!-- SECTION:NOTES:END -->

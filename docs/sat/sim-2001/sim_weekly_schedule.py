@@ -11,8 +11,10 @@ and house, starting from a curve that is right (0.8):
   2. no single run ends below 0.6 or above 1.0 (the curve runs away).
 A curve that starts wrong (0.4, 2.0) is reported, with the day of the last step: how much slower is it?
 Run: python docs/sat/sim-2001/sim_weekly_schedule.py [out.csv]
+     SETTLE_LIMIT=8 python ... out.csv   the same with another limit in satTuneSettling(), patched in memory (added after
+     the first result, see README.md; the schedules with a constant target are skipped, the limit does nothing there)
 """
-import csv, math, os, random, statistics as st, subprocess, sys, tempfile
+import csv, math, os, random, re, statistics as st, subprocess, sys, tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -23,6 +25,7 @@ import sat_loop_build as B                      # noqa: E402
 import test_sat_tuner_no_demand_3948 as N       # noqa: E402
 
 DAYS, SEEDS, TAUS, STARTS = 42, (1, 2, 3, 4, 5), (20, 40, 100), (0.8, 2.0, 0.4)
+LIMIT = int(os.environ.get("SETTLE_LIMIT", "4"))
 W, Z = range(0, 5), range(5, 7)
 
 
@@ -51,6 +54,10 @@ def program():
                 '    else if (!strcmp(cmd, "point")) { double t = 0; sscanf(line, "%*s %*s %lf", &t); g_pt[g_npt].m = atoi(a); g_pt[g_npt++].t = (float)t; }\n'
                 '    else if (!strcmp(cmd, "dow0")) g_dow0 = atoll(a);\n')
     # atoi() stops at 24.8 days
+    if LIMIT != 4:
+        s, n = re.subn(r"(static bool satTuneSettling\(SatTune& t, float target, float error, uint32_t nowMs, uint32_t hourMs\)\n\{)",
+                       "#undef SAT_CT_SETTLE_MAX_HOURS\n#define SAT_CT_SETTLE_MAX_HOURS %dUL\n\\1" % LIMIT, s)
+        assert n == 1, n
     return N.patch(s, '"run")) run((uint32_t)atoi(a));', '"run")) run((uint32_t)strtoul(a, nullptr, 10));')
 
 
@@ -80,7 +87,8 @@ def one(job):
                 reversals=sum(a != b for a, b in zip(dirs, dirs[1:])), last_step_day=round(steps[-1][0], 1) if steps else 0,
                 day_in_band=next((round(d, 1) for d, c in steps if 0.6 <= c <= 1.0), "" if not 0.6 <= start <= 1.0 else 0),
                 counted_per_day=round(hours["counted"] / DAYS, 2), target_change=hours["target_change"], no_demand=hours["no_demand"],
-                other=sum(v for k, v in hours.items() if k not in ("counted", "target_change", "no_demand")))
+                other=sum(v for k, v in hours.items() if k not in ("counted", "target_change", "no_demand")),
+                trace=";".join("%.2f:%.2f" % x for x in steps))
 
 
 def main():
@@ -89,7 +97,8 @@ def main():
         src.write_text(program(), encoding="utf-8")
         rc, out = B.cl_compile(src, exe, "/O2")
         assert rc == 0, out[-3000:]
-        jobs = [(str(exe), n, tau, s, k) for n in SCHEDULES for tau in TAUS for s in STARTS for k in SEEDS]
+        names = [n for n in SCHEDULES if LIMIT == 4 or not n.startswith("constant")]
+        jobs = [(str(exe), n, tau, s, k) for n in names for tau in TAUS for s in STARTS for k in SEEDS]
         with ThreadPoolExecutor(os.cpu_count()) as p:
             rows = list(p.map(one, jobs))
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("results.csv")
@@ -97,7 +106,7 @@ def main():
         w = csv.DictWriter(f, rows[0].keys(), lineterminator="\n"); w.writeheader(); w.writerows(rows)
     print("%-17s %4s %5s | %-16s | %5s %4s | %7s %7s | %7s %6s %6s %6s" %
           ("schedule", "tau", "start", "end med (range)", "steps", "rev", "band d", "last d", "cnt/day", "tgt", "nodem", "other"))
-    for n in SCHEDULES:
+    for n in names:
         for tau in TAUS:
             for s in STARTS:
                 g = [r for r in rows if (r["schedule"], r["tau"], r["start"]) == (n, tau, s)]

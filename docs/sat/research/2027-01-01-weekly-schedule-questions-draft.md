@@ -34,13 +34,18 @@ Order: one question per message, the next one when he has answered. The comms se
 >
 > We recommend A. Which one?
 
-## Question 4: the curve self-tune (hold until the simulation has run)
+## Question 4: the curve self-tune in a slow house
 
-Held on purpose: the cost is known per change (2 to 4 hours that do not count), but not what it does to the heating curve over weeks. Fill in the numbers first.
+The simulation has run: [results](../sim-2001/README.md).
 
-> After a target change of 0.5 C or more, the curve self-tune skips 2 to 4 hours. With 4 switch points a day that is 8 to 16 hours per day. In our simulation: (result with and without a schedule).
+> After a target change of 0.5 C or more, the curve self-tune waits until the room has settled, at most 4 hours. In our simulation that is fine in a fast and a normal house. In a slow house with 4 switch points a day, a good curve became too steep: from 0.8 to 1.4 or 1.6 in 42 days. With a limit of 8 hours it ended at 0.8 or 1.0, but with 8 switch points a day it did not help.
 >
-> A) Accept it. The self-tune learns more slowly with a schedule.
-> B) Use another rule for scheduled changes.
+> A) Keep the limit of 4 hours and accept this in slow houses.
+> B) Wait at most 8 hours after every change, if it also passes the earlier 120-day simulation.
+> C) Another rule: what would you look at?
 >
-> We recommend A, unless the simulation shows that the curve no longer settles. Which one?
+> We recommend B as the direction to test. Which one?
+
+## Question 5: a slow house to test with
+
+> Do you know a house that reacts slowly, for example with underfloor heating, that could make a capture with a night setback and self-tune on? That would show whether the simulation is right.
