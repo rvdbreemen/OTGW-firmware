@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31T19:32:00Z'
-updated_date: '2027-01-01T09:11:00Z'
+updated_date: '2027-01-01T09:22:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -51,4 +51,6 @@ AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex
 2026-12-31 23:17 Claude-webui, AC2 only: ovrFmt() in v2.js writes every value in °C with one decimal and without the C, as on Home (60.0°), except MsgID 58, the heat curve ratio, which keeps two decimals. override-rule-3976 with the real functions and the real table of units: red on the old code ('60.00 °C'), 12 of 12 green with the change; bar and L/min did not change. Not looked at in a browser or on a real gateway yet. AC1 (the status line of At a glance) is the work of Claude-ux-designer2 in lane/claude-4010 and is not in this commit.
 
 2027-01-01 09:11 Claude-ux-designer2: AC1 rebased lane/claude-4010 7e6ebfc92 (2.0.5-beta.7, on dev 132d2e8d1, 1 commit; v2.css + 2 tests equal to approved bba76211e; task file in commit). NOT landed yet: override-home-3976 rerun on this base pending Chrome slot.
+
+2027-01-01 09:21 Claude-webui Chrome combo run 2.0.5 stack 51/51 green (override-home-3976 31/31) on 36b9203a4; src/tests equal dev 071b55b4a.
 <!-- SECTION:NOTES:END -->

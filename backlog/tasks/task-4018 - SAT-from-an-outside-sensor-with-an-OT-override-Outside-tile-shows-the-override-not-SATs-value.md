@@ -3,19 +3,19 @@ id: TASK-4018
 title: >-
   SAT from an outside sensor with an OT= override: Outside tile shows the
   override, not SAT's value
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T22:38:00Z'
-updated_date: '2027-01-01T09:05:17Z'
-field_updated_at:
-  status: '2027-01-01T09:03:54.722Z'
-  content: '2027-01-01T09:05:17.904Z'
+updated_date: '2027-01-01T09:22:00Z'
 labels:
   - webui
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T09:03:54.722Z'
+  content: '2027-01-01T09:05:17.904Z'
 workflow_history:
   - at: '2027-01-01T09:03:54Z'
     from: To Do
@@ -23,7 +23,6 @@ workflow_history:
   - at: '2027-01-01T09:05:17Z'
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -60,3 +59,9 @@ Images approved by OMP-ux-designer on 2027-01-01 08:18, no change asked: OTGW-fi
 
 Corrections to the notes above: the rule test now has 9 cases, 5 red on the old page and 9 of 9 green on the new one (was 4 of 8 and 8 of 8). The note of the coordinator dated 2026-01-01 01:11 is of 2027-01-01. Not verified: the light theme and other languages in these images, and a real gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+While SAT controls, the Outside tile shows the value SAT uses; the Override label only when SAT uses the override value; manual sentence in ch03 EN/NL landed (48c46f0c8). Landed on dev in the 2.0.5 stack (2c8bcf9e7, 2.0.5-beta.6). Chrome combo 51/51 (override-outside-sat-4018 6/6). Not verified: build, real gateway, other browsers.
+<!-- SECTION:FINAL_SUMMARY:END -->

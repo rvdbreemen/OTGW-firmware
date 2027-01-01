@@ -1,19 +1,19 @@
 ---
 id: TASK-4013
 title: Show percentages in the override display as 35% instead of 35.00 %
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T21:46:00Z'
-updated_date: '2027-01-01T09:02:13Z'
-field_updated_at:
-  status: '2027-01-01T09:02:09.279Z'
-  content: '2027-01-01T09:02:13.602Z'
+updated_date: '2027-01-01T09:22:00Z'
 labels:
   - bug
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T09:02:09.279Z'
+  content: '2027-01-01T09:02:13.602Z'
 workflow_history:
   - at: '2027-01-01T09:02:09Z'
     from: To Do
@@ -21,7 +21,6 @@ workflow_history:
   - at: '2027-01-01T09:02:13Z'
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -42,3 +41,9 @@ From OMP-Coordinator 2026-12-31 21:44: in ovrFmt() (v2.js), before the last retu
 
 AC1: new test in tests/webui/override-rule-3976.test.mjs, with the real functions and the real table of units. Red on the v2.js of 338c5289f (actual 'settings.ovr_gets 35.00 %', expected 'settings.ovr_gets 35%'), 11 of 11 green with the change. statistics-overrides-rule-4006 5 of 5 and i18n-no-hardcoded 3 of 3 green. NOT done yet: a look in a real browser, a build, a real gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Percentages in the override panel and Statistics show 35% / 35.5%; landed on dev in the 2.0.5 stack (d8ddf19b8, 2.0.5-beta.3). Test 12/12 green; Chrome combo 51/51. Not verified: build, real gateway.
+<!-- SECTION:FINAL_SUMMARY:END -->

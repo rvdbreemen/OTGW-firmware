@@ -3,19 +3,19 @@ id: TASK-4011
 title: >-
   home-room-ended-3826 test is too tight: it counts a start request 2 s after
   opening
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T20:23:00Z'
-updated_date: '2027-01-01T09:05:52Z'
-field_updated_at:
-  status: '2027-01-01T09:05:42.164Z'
-  content: '2027-01-01T09:05:52.468Z'
+updated_date: '2027-01-01T09:22:00Z'
 labels:
   - test
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T09:05:42.164Z'
+  content: '2027-01-01T09:05:52.468Z'
 workflow_history:
   - at: '2027-01-01T09:05:42Z'
     from: To Do
@@ -23,7 +23,6 @@ workflow_history:
   - at: '2027-01-01T09:05:52Z'
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -49,4 +48,12 @@ NOT run yet: the test in Chrome, because the test slot belongs to the 302 host t
 bewijs.py now has ten runs, about 4 minutes: old test late (red), new test late (green), a page with an extra request 3 times (red), a page whose tick no longer draws Home again 2 times (red), the normal page 3 times (green). Still NOT run.
 
 2027-01-01 10:01 Claude-webui: criterion 1 ticked: the test was 10 of 10 as expected on the old and the repaired version, on the page of dev and on unchanged pages (OTGW-field-data/_evidence/task-4011). Test only, no change to the page.
+
+2027-01-01 09:21 Chrome combo run 2.0.5 stack 51/51 green, nothing skipped (36b9203a4; override-outside-sat-4018 6/6, statistics-overrides-4006 1/1, home-room-ended-3826 1/1, settings-load-failed-3822 12/12, override-home-3976 31/31).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Test now counts only after the request the page makes at the start; landed on dev in the 2.0.5 stack 36b9203a4. Chrome combo run 51/51 green (home-room-ended-3826 1/1). Not verified: build, real gateway.
+<!-- SECTION:FINAL_SUMMARY:END -->

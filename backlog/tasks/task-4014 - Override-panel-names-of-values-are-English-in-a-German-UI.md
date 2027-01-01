@@ -1,19 +1,19 @@
 ---
 id: TASK-4014
 title: 'Override panel: names of values are English in a German UI'
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31T21:49:00Z'
-updated_date: '2027-01-01T09:02:48Z'
-field_updated_at:
-  status: '2027-01-01T09:02:39.968Z'
-  content: '2027-01-01T09:02:48.668Z'
+updated_date: '2027-01-01T09:22:00Z'
 labels:
   - ux
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T09:02:39.968Z'
+  content: '2027-01-01T09:02:48.668Z'
 workflow_history:
   - at: '2027-01-01T09:02:39Z'
     from: To Do
@@ -23,7 +23,6 @@ workflow_history:
   - at: '2027-01-01T09:02:48Z'
     checked: {ac: [2]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -51,3 +50,9 @@ Tests: override-rule-3976 has a new test with the real functions and packs: 15 n
 
 2026-12-31 23:15 Claude-webui: changed after the answer of Claude-ux-designer (SPEC.md in _comms/ux/task4009-4010-2026-12-31): MsgID 25 has the name of its tile, Flow (Vorlauf), and not Boiler Temperature, because the label that opens the panel stands at Flow. The test for 25 was red before this change and is green now, 12 of 12. A change of language draws the panel and Statistics again (i18nRerender), read in the code. Images for ux in German still to make: the panel at 375 and 1280 px, Statistics at 375 px.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Override panel names come from Monitor > Values in all 21 packs (MsgID 25 Flow/Vorlauf); landed on dev in the 2.0.5 stack (d8ddf19b8, 2.0.5-beta.4). Test green; Chrome combo 51/51. Not verified: build, real gateway.
+<!-- SECTION:FINAL_SUMMARY:END -->
