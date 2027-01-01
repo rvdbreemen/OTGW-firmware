@@ -49,3 +49,58 @@ Robert decided that the self-tune must be solved before the schedule ships (now 
 - **Conclusion.** No rule of this family passes both simulations. A short wait learns wrong in a slow house; a wait for a steady room learns little or nothing there. The two simulations disagree on how bad the second is; the 120 day one has a simple controller, not the SAT control loop, and that difference is not explained.
 
 Not tried: a rule on the signal itself instead of the room, a correction for the heat the house still takes up, or a pause of the self-tune on days with target changes.
+
+## Fix study: why the slow house drifts, and the rules tried (2027-01-01, evening)
+
+Scripts and data are in `fix/`. Everything runs the real SAT control loop (PID, PWM, CH, self-tune) with in-memory patches.
+
+**Cause** (`fix/decompose.py`, slow house, 4 points mild). The self-tune signal is almost only the P term of the PID: about
+20 C of water per C of room error. The integral is zero after a target change and only works inside the 0.1 C deadband.
+An hour in which the room is 0.35 C below the target reads as a curve that is 7 C too low, an hour 0.21 C above as 4 C too
+high. The settle rule of ADR-412 lets hours count once the room is within 0.3 C, which is a signal of up to 6 C against a
+decision band of 1.0 C. A slow house spends hours in that last stretch, so it drifts, in both directions.
+
+**Rules tried** (`fix/rules.py`, criterion in its docstring, written before the first run):
+
+| Rule | What it does | Source of the idea |
+|---|---|---|
+| today | within 0.3 C, wait 2 to 4 h | ADR-412 |
+| room moving X | a tick does not count while the room error changed more than X C in the last hour (X 0.02 to 0.1) | this study |
+| Alex-like | only within 0.2 C of the target, 30 minutes after a change | Alex Wijn's SAT, develop, HeatingCurveAdvisor |
+| VTherm-like | within 0.3 C, wait 4.5 to 18 h, or 9 to 36 h | Versatile Thermostat Auto-TPI, 3 and 12 closed-loop times |
+
+Alex's advisor also samples at night only and needs 5 days that agree, and it only advises: it writes no coefficient.
+Those parts are not modelled. VTherm learns its closed-loop time per house; 90 and 180 minutes were assumed here.
+
+**Screening** (houses 40, 100, 200 h; 2 seeds; 28 days; 54 cells; `fix/screen1.csv`, `fix/screen2.csv`). Cells that fail:
+today 22, room moving 0.03: 13, 0.05: 16, 0.1: 16, 0.02: 16, Alex-like 14, VTherm-like 14 and 17. No rule passes.
+Alex-like passes every cell of the 40 h house and fails in the 100 and 200 h houses. With a sensor that rounds to 0.1 C
+and has 0.05 C noise (`fix/sensor.csv`) the room-moving rule behaves the same.
+
+**Final run** (houses 20, 40, 100, 200 h; seeds 6 to 8, not used before; 42 days; 72 cells; `fix/final.csv`):
+
+| | today | room moving 0.03 |
+|---|---|---|
+| Cells that fail | 27 | 19 |
+| Right curve drifts away (C1, 16 cells with a schedule) | 9 | 1 |
+| Wrong curve is not corrected (C2, 32 cells) | 18 | 17 |
+| Fixed target differs from today (C3, 24 cells) | 0 | 1 |
+| Highest end value from a right curve of 0.8 | 2.60 | 1.00 |
+| Counted hours per day, 100 h house, night setback / 4 points / 8 points | 10.4 / 5.0 / 1.9 | 3.3 / 0.9 / 0.0 |
+
+**Reading.** The room-moving rule removes the drift: a right curve stays right in every house, also at 200 h. It does
+not make learning work with a schedule: a curve that starts much too high (2.0) stays there, because hardly any hour
+is left to learn from (8 points: none). A curve that starts too low (0.4) still moves up in most cells. With the rule
+of today a start of 2.0 does come down in the faster houses, but the hours that do it are the same tainted hours after
+a drop that cause the drift, so that is no proof of sound learning. In the 20 h house a start of 2.0 is not corrected
+reliably even with a fixed target, under either rule.
+
+**What limits the numbers.** One-mass model house without wall mass, sun or hot water; a boiler that runs PWM most of the
+time; 2 to 3 seeds per cell, so a single cell can flip; the 0.2 C criterion on a coefficient with steps of up to 0.2.
+Not run on a device. The C2 criterion compares with a fixed target, and that reference is itself unreliable from 2.0.
+
+**Options that follow** (for Sergeant D; none is implemented):
+1. Room-moving rule on top of ADR-412. Stops the harm; with a busy schedule the self-tune mostly pauses.
+2. Option 1 plus telling the user: "self-tune has too few steady hours with this schedule", and advise to tune with a fixed target first.
+3. Change the signal so that it does not contain the P term on a moving room. Not simulated; it changes the warm-up versus floating design.
+4. Keep today and accept the drift. Not advised: up to 2.6 from a right 0.8 in the model.

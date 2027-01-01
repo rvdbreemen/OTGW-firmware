@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-01T22:47:10Z'
+updated_date: '2027-01-01T23:44:34Z'
 field_updated_at:
   status: '2027-01-01T21:20:14.395Z'
   assignee: '2027-01-01T21:20:14.395Z'
-  content: '2027-01-01T22:47:10.387Z'
+  content: '2027-01-01T23:44:34.772Z'
 labels:
   - sat
   - feature
@@ -67,4 +67,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2027-01-01: simulation done (docs/sat/sim-2001/README.md, 450 runs). In a slow house (time constant 100 h) a day schedule makes a good curve too steep (0.8 to 1.4 or 1.6 in 42 days); fast and normal houses keep it. A settle limit of 8 hours helps but not with 8 points a day, and ADR-412 rejected 6 hours earlier. The advice on question 4 changed from A to B (direction to test); question 5 asks for a slow test house. Report in English for Sergeant D made on Robert's request.
 
 2027-01-01 22:20 UTC, Robert in the cloud session (interactive), on the four questions of the report: 'R1: dat moet in 2.2.0', 'R2: ja, dat moet je echt oplossen. Kijk ook naar fix voor de nachtverlaging. Schijnbaar gebeurt het twee richtingen op.', 'R3: ja, dat is de juiste aanpak. En Gruijter is een goede kandidaat.', 'R4: ja'. So: release 2.2.0 (was 2.1.0); the self-tune problem is solved before the schedule ships, the night setback included; evidence is simulation first, then a public beta with data of a slow house, gruijter as candidate; no holiday period in the first version. AC2 stays open: building waits for the answers of Sergeant D.
+
+2027-01-01 fix study (docs/sat/sim-2001/fix, README section 'Fix study'). Cause: the self-tune signal is almost only the PID P term (about 20 C water per C room error), so a room still moving toward the target reads as a curve error in both directions. Rules tried on the real control loop: room-moving (0.02 to 0.1 C per hour), Alex-like, VTherm-like. None passes the criterion. Final run, 72 cells: today 27 fail, room moving 0.03: 19 fail; drift of a right curve 9 cells today against 1; a curve starting at 2.0 is not corrected with a schedule under either. Options 1 to 4 in the README are for Sergeant D. Not run on a device. Robert asked (interactive) to check whether the approach of other controllers solves it for us: it does for the 40 h house (Alex-like), not for 100 and 200 h.
 <!-- SECTION:NOTES:END -->
