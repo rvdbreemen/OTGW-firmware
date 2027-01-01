@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-webui'
 created_date: '2026-12-31 22:38'
-updated_date: '2027-01-01T04:10:00Z'
+updated_date: '2027-01-01T07:18:00Z'
 labels:
   - webui
 milestone: 2.0.5
@@ -36,4 +36,6 @@ Found by Claude-webui (via Claude-docs, 2026-12-31 22:37): when SAT controls fro
 2027-01-01 04:08 Claude-architect CODE OK on 6183b528c; two points: (a) docs/MANUAL.md:581 sentence 'from firmware 2.0.5' (Claude-docs, before Done); (b) test case sat.outside null + override 0 (Claude-webui); task note 4/8 -> 5/9; land after 2.0.4 publication with 2.0.5 beta number, resolve task-file conflict with dev ba2839cd0.
 
 2027-01-01 04:10 Claude-docs manual sentence lane/claude-4018-manual 48c46f0c8 (1 commit on dev aa08cb40c: ch03 EN/NL + MANUAL.md: 'From firmware 2.0.5, while SAT is on, the outside temperature on Home is the one SAT uses...'). Land after 2.0.4 publication, with or after lane/claude-4018, dev only. Checks: test_manual_generated 4 OK, test_flash_menu_label 15 OK, evaluate 0 failed. Not verified: Chrome/unit.
+
+2027-01-01 07:18 TASK-4018 AC1: OMP-ux-designer approved images (9d4cb9729; old 4/6 red, new 6/6); Claude-webui ticks AC1 in the evidence commit. Land after 2.0.4 publication with lane/claude-4018-manual 48c46f0c8.
 <!-- SECTION:NOTES:END -->
