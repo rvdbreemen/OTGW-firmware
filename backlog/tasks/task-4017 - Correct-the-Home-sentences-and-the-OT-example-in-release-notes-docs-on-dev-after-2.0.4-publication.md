@@ -33,4 +33,9 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 2026-12-31 22:35 extend the Known limit: room/outside temperature also show no label when SAT controls from another source (sensor/weather/simulation); SAT on the thermostat itself keeps the label; bench replay had no MsgID 24 override. Source: OMP-Coordinator via Claude-docs.
 
 2027-01-01 01:30 (OMP-Coordinator): add ch12:32/h12:32 word change 'Newer boards can have PSRAM' -> 'Some boards have PSRAM (chapter 11)' in TASK-4017; Q53 caveat: with FH4R2 the firmware sees the board as LOLIN, OT-Direct does not start by itself -> adjust ch11 11.4 and file a firmware task.
+
+2027-01-01 Claude-docs, left over from TASK-4007 part 2 (landed on dev as e9f2e2b12):
+(1) ch12 EN and NL, row Flash and memory: 'Newer boards can have PSRAM' becomes 'Some boards have PSRAM' / 'Sommige printen hebben PSRAM', as in README and ch11.
+(2) ch11 11.8 EN does not name the memory and MQTT measurements without PSRAM that the NL text has.
+(3) After Q53 (which module is on the new OTGW32 boards). Read in the code, not tested on a board: N8R2 uses its PSRAM; N8R8 is expected to run without PSRAM (ADR-357); an ESP32-S3FH4R2 has flash and PSRAM in the chip and is taken for a LOLIN module, so with Hardware board on Auto-detect OT-Direct does not start by itself. In that last case the start-up paragraph in ch11 changes and a firmware task is needed.
 <!-- SECTION:NOTES:END -->
