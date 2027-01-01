@@ -1185,6 +1185,10 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
   "heating_system": 0,
   "external_temp_valid": false,
   "external_temp_expired": false,
+  "confirm_timeout_min": 0,
+  "confirm_state": "off",
+  "confirm_remaining_s": 0,
+  "stop_reason": "",
   "external_outdoor_valid": false,
   "safety_tripped": false
 }
@@ -1228,6 +1232,10 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `heating_system` | integer | 0=Radiator, 1=Underfloor |
 | `external_temp_valid` | boolean | Whether an external indoor sensor is active |
 | `external_temp_expired` | boolean | `satexternaltemp` is on, a room temperature came in over MQTT or REST, and it is older than `sensor_max_age` |
+| `confirm_timeout_min` | number | the setting `SATconfirmtimeout`: minutes without a confirmation after which SAT switches itself off, 0 = off (ADR-439) |
+| `confirm_state` | string | `off` (the timeout is 0), `inactive` (SAT is off for another reason, also during the takeover of `SATmqttfallback`), `waiting` (after a restart, no confirmation yet), `ok`, or `expired` (SAT switched itself off; stays until SAT is switched on or the timeout goes to 0) |
+| `confirm_remaining_s` | number | seconds until SAT switches itself off without a new confirmation; 0 when no period runs |
+| `stop_reason` | string | `confirmation_missing` when SAT switched itself off for this reason, else empty |
 | `external_outdoor_valid` | boolean | Whether an external outdoor sensor is active |
 | `safety_tripped` | boolean | Whether safety shutdown is active |
 | `sun_elevation_source` | string | Where the sun elevation comes from: `"external"` (`sat/sun_elevation` over MQTT, younger than 1 h), `"local"` (computed from the weather latitude and longitude) or `"none"` (TASK-2015) |
@@ -1309,6 +1317,21 @@ Flushes short-lived SAT data (PID integral accumulator and cycle statistics wind
 ```json
 {"result": "ok", "flushed": ["pid", "cycles"]}
 ```
+
+#### `POST /api/v2/sat/confirm`
+
+An outside controller confirms that it still decides (ADR-439). No body. Only this message and the MQTT command `sat/confirm` count; a new target or a repeated `enabled` does not. It starts the confirmation period again and never switches SAT on.
+
+**Authentication**: Required (when password is configured)
+
+**Response** `200 OK`:
+```json
+{"status": "ok", "confirm_state": "ok"}
+```
+
+`confirm_state` is `off` when the setting `satconfirmtimeout` is 0: the confirmation is accepted, but SAT is not guarded.
+
+`409 Conflict` when `SATenabled` is off, also while `SATmqttfallback` has SAT running. The message says whether SAT was switched off because a confirmation was missing.
 
 #### `GET /api/v2/sat/weather/needs-setup`
 

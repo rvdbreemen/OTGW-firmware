@@ -1541,6 +1541,17 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     satFlushShortLivedData();
     webSend(200, F("application/json"), F("{\"result\":\"ok\",\"flushed\":[\"pid\",\"cycles\"]}"));
   }
+  else if (strcasecmp_P(sub, PSTR("confirm")) == 0) {
+    // POST /api/v2/sat/confirm, no body: the outside controller still decides (ADR-439)
+    if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+    if (!satConfirmReceived()) {
+      sendApiError(409, settings.sat.iStopReason ? F("SAT was switched off because a confirmation was missing; switch SAT on first")
+                                                 : F("SATenabled is off; a confirmation does not switch SAT on"));
+      return;
+    }
+    webSend(200, F("application/json"), settings.sat.iConfirmTimeoutMin ? F("{\"status\":\"ok\",\"confirm_state\":\"ok\"}")
+                                                                        : F("{\"status\":\"ok\",\"confirm_state\":\"off\"}"));
+  }
   else if (strcasecmp_P(sub, PSTR("window")) == 0) {
     if (method == HTTP_POST || method == HTTP_PUT) {
       char valBuf[16];
@@ -5222,6 +5233,7 @@ void sendDeviceSettings()
   addBool(F("satcurveselftune"), settings.sat.bCurveSelfTune, "b");   // TASK-1525
   addBool(F("satfireplace"), settings.sat.bFireplaceMode, "b");
   addBool(F("satmqttfallback"), settings.sat.bMqttFallback, "b");
+  addInt(F("satconfirmtimeout"), settings.sat.iConfirmTimeoutMin, "i", 0, 240);   // ADR-439: 1 is stored as 2
   addBool(F("satwindowdetect"),   settings.sat.bWindowDetection, "b");
   addInt (F("satwindowminsec"),   settings.sat.iWindowMinOpenSec, "i", 10, 600);
   addInt (F("satflushtreshold"),  settings.sat.iSatFlushThresholdH, "i", 1, 720);
@@ -5393,7 +5405,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satareaweight0", "satareaweight1", "satareaweight2", "satareaweight3",
   "satbleenable", "satbleriskack", "satblefailover", "satbleinterval", "satblemac",
   "satblenamefilteringest", "satblenameprefix",  // TASK-895 filter; TASK-1231 made them settable
-  "satboilercapacity", "satboilerminpower", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satcurveselftune",
+  "satboilercapacity", "satboilerminpower", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satconfirmtimeout", "satcurveselftune",
   "satdhwcapacity", "satdhwenable", "satdhwenabled", "satdhwsetpoint", "satenabled", "satexternaltemp",
   "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",

@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3986",
+  "bytes": 72,
+  "reason": "Confirmation state of an outside SAT controller (ADR-439, Remote SAT control): s_core_confirm_state 32 B, s_core_stop_reason 32 B, _sat_confirm 8 B in SATcontrol.ino. Measured: build 2.0.5-beta.8+d13667a 197792 B static RAM against 2.0.5-beta.8+21b9378 197720 B (TASK-3792).",
+  "agreed": "OMP-Coordinator 2027-01-01; TASK-3986 AC18 limit update with reason"
+}

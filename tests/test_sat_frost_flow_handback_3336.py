@@ -35,7 +35,7 @@ ENV = T.ENV
 _BASE_DRIVER = T.driver
 _exe = {}
 
-GLUE_NEW = "satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped)"
+GLUE_NEW = "satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bConfirmHandedBack || state.sat.bSafetyTripped)"
 GLUE_OLD = "satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bSafetyTripped)"
 OLD_GLUE = (GLUE_NEW, GLUE_OLD)     # the glue before this change: only the outside flag reaches the owner function
 

@@ -40,7 +40,8 @@ WRONG = {
     "a_new_target_waits_too": ("SATcontrol.ino", "!_sat_tcPushed && fabsf(", "!_sat_tcPushed && (@ ? 0.0f : 1.0f) * fabsf("),
     "waits_again_after_the_push": ("SATcontrol.ino", "bFollowAdoptPending && !_sat_tcPushed", "bFollowAdoptPending && (@ || !_sat_tcPushed)"),
     "wait_without_an_end": ("SATcontrol.ino", "return (back || switchedOn) && (uint32_t)", "return (back || switchedOn) && (@) || (back || switchedOn) && (uint32_t)"),
-    "first_switch_on_since_boot_not_held": ("SATcontrol.ino", "bPushSetpoint && !satPushWaits())", "bPushSetpoint && (@ || !satPushWaits()))"),
+    "first_switch_on_since_boot_not_held": ("SATcontrol.ino", "bPushSetpoint && !satPushWaits()) satEnqueueIfChangedTC(settings.sat.fTargetTemp);\n",
+                                            "bPushSetpoint && (@ || !satPushWaits())) satEnqueueIfChangedTC(settings.sat.fTargetTemp);\n"),
     "a_hand_back_ends_the_wait": ("SATcontrol.ino", "if (!satPushWaits()) state.sat.iTCPushMs = 0;", "if (@ || !satPushWaits()) state.sat.iTCPushMs = 0;"),
     "control_tick_does_not_wait": ("SATcontrol.ino", "      if (!satPushWaits()) satEnqueue", "      if (@ || !satPushWaits()) satEnqueue"),
 }

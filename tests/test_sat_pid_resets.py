@@ -91,6 +91,7 @@ static void satSyncPresetTopic(SATPreset) {}
 static void satClearSafetyTrip() {}
 static int g_disable = 0;
 static void satDisable(bool = true) { g_disable++; }
+static void satConfirmStartPeriod() {}   // STUB: ADR-439, the confirmation timeout is not part of the PID reset path
 static void satPushHoldAtSwitchOn() {}   // STUB: TASK-3900, the push to the thermostat is not part of the PID reset path
 static void satClimateBridgeForce() {}   // STUB: TASK-1979 HA climate bridge (SATcontrol.ino), not part of the PID reset path; called by updateSetting("SATenabled")
 void satResetControlState();   // the source declares it before satHandlePreset (defined after satZones there)
@@ -168,7 +169,7 @@ int main(int argc, char** argv) {
 def build_cpp(sat: str, pid: str, st: str, mq: str) -> str:
     pid = pid[pid.index("// --- PID Constants ---"):]
     pre = cad.PRELUDE
-    pre = pre.replace("struct SatSettings { ", "struct SatSettings { float fPresetAway = 15, fPresetEco = 18, fPresetComfort = 21.5f, "
+    pre = pre.replace("struct SatSettings { ", "struct SatSettings { uint8_t iStopReason = 0; float fPresetAway = 15, fPresetEco = 18, fPresetComfort = 21.5f, "
                       "fPresetSleep = 17, fPresetActivity = 16, fPresetHome = 20.5f; bool bWindowDetection = true; "
                       "uint16_t iWindowMinOpenSec = 60; bool bEnabled = true; bool bFollowThermostat = true; bool bEnabledOnce = false; ", 1)
     # TASK-1517: the target-change threshold lives in SATtypes.h; take the real line when it is there

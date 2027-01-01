@@ -374,6 +374,7 @@ DECLARE_SAT_DISCOVERY_STRINGS(sat_no_ignition,           "sat/no_ignition",     
 DECLARE_SAT_DISCOVERY_STRINGS(sat_heating_failure,       "sat/heating_failure",              "SAT_Heating_Failure")  // TASK-1882
 DECLARE_SAT_DISCOVERY_STRINGS(sat_push_refused,          "sat/push_refused",                 "SAT_Push_Refused")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_sh_rejected,           "sat/sh_rejected",                  "SAT_SH_Rejected")
+DECLARE_SAT_DISCOVERY_STRINGS(sat_confirm_state,         "sat/confirm_state",                "SAT_Confirmation_Expired")  // ADR-439
 DECLARE_SAT_DISCOVERY_STRINGS(sat_requested_setpoint,    "sat/requested_setpoint",           "SAT_Requested_Setpoint")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_heating_curve_recommendation, "sat/heating_curve_recommendation", "SAT_Heating_Curve_Recommendation")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_manufacturer,          "sat/manufacturer",                 "SAT_Manufacturer")
@@ -1438,13 +1439,13 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     {239, 0x08, ha_lbl_pic_temperature_reading,    ha_name_pic_temperature_reading,    HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement, HaIcon::thermometer,   HaEntityCat::none, true},
 };
 
-// ========== Binary sensor array (76 indexed entries) ==========
-// ADR-105: first 76 rows are indexed via mqttHaBinSensorIndex[] (per-id contiguous).
-// Rows 76..112 are HA-core aliases, NOT contiguous by OT id and NOT covered by
+// ========== Binary sensor array (77 indexed entries) ==========
+// ADR-105: first 77 rows are indexed via mqttHaBinSensorIndex[] (per-id contiguous).
+// Rows 77..113 are HA-core aliases, NOT contiguous by OT id and NOT covered by
 // the index. The discovery dispatcher walks the alias tail separately when
 // settings.mqtt.bPublishHaCoreAliases is on (see MQTTstuff.ino).
-const uint16_t MQTT_HA_BINSENSOR_COUNT         = 113;
-const uint16_t MQTT_HA_BINSENSOR_INDEXED_COUNT = 76;
+const uint16_t MQTT_HA_BINSENSOR_COUNT         = 114;
+const uint16_t MQTT_HA_BINSENSOR_INDEXED_COUNT = 77;
 
 const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
 //  {id, flags, label, friendlyName, icon, entityCat, enabledByDefault}
@@ -1539,6 +1540,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     SAT_BIN(254, sat_heating_failure, HaIcon::alert_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::true_false),   // TASK-1882
     SAT_BIN(254, sat_push_refused,    HaIcon::alert_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::true_false),
     SAT_BIN(254, sat_sh_rejected,     HaIcon::alert_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::true_false),   // TASK-1412.13, entry 252
+    SAT_BIN(254, sat_confirm_state,   HaIcon::alert_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::expired),   // ADR-439
 
     // --- Pseudo-ID 244: gateway/OTGW connection status (HaDevice::Gateway) ---
     // Values publish "ON"/"OFF" via CCONOFF; the on_off payload writes no
@@ -1550,7 +1552,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     {240, 0x00, ha_lbl_cmd_retry_exceeded, ha_name_cmd_retry_exceeded, HaIcon::alert_circle, HaEntityCat::diagnostic, true},
     // --- Pseudo-ID 251: SAT BLE temperature validity (TASK-1462) ---
     // Was a sensor; publishes "true"/"false" (publishIfChangedB), so the payload is true_false.
-    // Last indexed row (index 75): the rows behind it are the HA-core alias tail.
+    // Last indexed row (index 76): the rows behind it are the HA-core alias tail.
     SAT_BIN(251, sat_ble_temp_valid, HaIcon::information_outline, HaEntityCat::diagnostic, true, nullptr, HaBinaryPayload::true_false),
 
     // ---------------------------------------------------------------------------
@@ -2103,21 +2105,21 @@ const uint16_t PROGMEM mqttHaBinSensorIndex[256] = {
     0xFFFF, // id 237
     0xFFFF, // id 238
     0xFFFF, // id 239
-    74,     // id 240, 1 entry (TASK-1439: command_retry_exceeded)
+    75,     // id 240, 1 entry (TASK-1439: command_retry_exceeded)
     0xFFFF, // id 241
     0xFFFF, // id 242
     0xFFFF, // id 243
-    72,     // id 244, 2 entries (gateway_mode, otgw_connected)
+    73,     // id 244, 2 entries (gateway_mode, otgw_connected)
     0xFFFF, // id 245
     0xFFFF, // id 246
     0xFFFF, // id 247
     0xFFFF, // id 248
     0xFFFF, // id 249
     0xFFFF, // id 250
-    75,     // id 251, 1 entry (TASK-1462: ble_temp_valid, was a sensor)
+    76,     // id 251, 1 entry (TASK-1462: ble_temp_valid, was a sensor)
     0xFFFF, // id 252
     53, // id 253, 1 entry  (TASK-543 weather is_day)
-    54, // id 254, 18 entries (TASK-543 SAT binary primaries; TASK-1490 health, sync, window and fault flags; TASK-1412.13 sh_rejected; TASK-1882 no_ignition, heating_failure)
+    54, // id 254, 19 entries (TASK-543 SAT binary primaries; TASK-1490 health, sync, window and fault flags; TASK-1412.13 sh_rejected; TASK-1882 no_ignition, heating_failure; ADR-439 confirm_state)
     0xFFFF // id 255
 };
 
@@ -2701,6 +2703,10 @@ static bool composeBinSensorPayload(MqttJsonWriter &w,
     case HaBinaryPayload::one_zero:
       if (!writeJsonComma(w)) return false;
       if (!w.writeProgmem(PSTR("\"payload_on\":1,\"payload_off\":0"))) return false;
+      break;
+    case HaBinaryPayload::expired:   // Home Assistant ignores a value that is neither payload, so every other state must become OFF
+      if (!writeJsonComma(w)) return false;
+      if (!writeJsonKV_P(w, kValTpl, PSTR("{{ 'ON' if value == 'expired' else 'OFF' }}"))) return false;
       break;
     case HaBinaryPayload::on_off:
     default:

@@ -199,8 +199,8 @@ struct SATShadowS {
   uint8_t  epoch;
 };
 
-static_assert(sizeof(SATShadowS::last) >= 20,
-              "SATShadowS::last must hold the longest published SAT string (19+null)");
+static_assert(sizeof(SATShadowS::last) >= 21,
+              "SATShadowS::last must hold the longest published SAT string (20+null, confirmation_missing)");
 
 // There are more than 200 of these records in static RAM: 4 B more in each costs about 900 B (ADR-384).
 static_assert(sizeof(SATShadowF) == 8,  "SATShadowF: 8 B, no padding (ADR-384)");

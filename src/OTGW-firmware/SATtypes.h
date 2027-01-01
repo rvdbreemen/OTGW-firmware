@@ -486,6 +486,8 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bOutsideTempMissing    = false;  // no valid outside temperature (none younger than 1 h): SAT handed the boiler back once and sends nothing until one returns (TASK-1390, entries 56, 57)
   uint32_t iFlowHandBacks         = 0;      // flow hand-backs since boot (ADR-333): a rising count is a flow that comes and goes; narrated per hand-back
   bool     bFlowTempMissing       = false;  // boiler flow temperature (MsgID 25) not fresh: Data-Invalid or Unknown-DataID, or no valid sample for 60 s. SAT handed the boiler back once and sends nothing until it is fresh again (ADR-333, entries 471 point 2 and 472)
+  bool     bConfirmWait           = false;  // SAT was on when the gateway started and waits for the first confirmation of the outside controller (ADR-439 point 11)
+  bool     bConfirmHandedBack     = false;  // the boiler is handed back for that wait; false during a boiler fault, which gets its fault stop
   bool     bRestoredOutdoorValid  = false;  // fRestoredOutdoor came from the PID state file at boot (entry 126, TASK-1482)
   float    fRestoredOutdoor       = 0.0f;
   uint32_t iRestoredOutdoorMs     = 0;      // millis()-based measurement time of fRestoredOutdoor (may lie before boot, unsigned age maths)
@@ -626,6 +628,8 @@ struct SATSection {
   bool     bCurveSelfTune     = true;   // TASK-1525 (ADR-205, entry 176): the heating curve self-tune may change fHeatingCurveCoeff; it decides after every counted hour (ADR-260, TASK-1889). With a valid clock the step is sized 0.05-0.20 on the day-part balanced offset of the last 12 counted hours (ADR-320, TASK-3237); without a clock it steps 0.05. A change empties the 12-counted-hour window (SATcontrol.ino satTuneCloseDay), so two changes are at least 12 counted hours apart. Default on
   bool     bFireplaceMode     = false;  // TASK-1374 (entry 49): SAT heats on the heating curve only, P/I/D 0, as with a missing room temperature. For a home whose sensor room has its own stove or air conditioner. Default off
   bool     bMqttFallback      = false;  // Opt-in (TASK-1345): SAT takes over (state.sat.bFallbackActive, never settings.sat.bEnabled) once MQTT has been lost for more than 5 minutes. Default off
+  uint8_t  iConfirmTimeoutMin = 0;      // ADR-439: minutes without a confirmation of an outside controller before SAT is switched off, 0 = off, else 2 to 240
+  uint8_t  iStopReason        = 0;      // ADR-439: why SAT is off, 1 = the confirmation was missing, 0 = none; not a user setting
   float    fFlameOffOffset    = 18.0f;  // Flame-off hold offset above return temp during PWM (Python flame_off_setpoint_offset_celsius=18.0): primes the boiler for fast, clean re-ignition
   bool     bWindowDetection   = false;  // Enable window open detection via MQTT
   uint16_t iWindowMinOpenSec  = 60;     // Minimum seconds window must stay open before action

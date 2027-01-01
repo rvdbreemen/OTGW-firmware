@@ -3631,6 +3631,45 @@ paths:
         '405':
           $ref: '#/components/responses/MethodNotAllowedJson'
 
+  /v2/sat/confirm:
+    post:
+      security:
+        - basicAuth: []
+      tags:
+        - SAT
+      summary: Confirm that the outside controller still decides
+      description: |
+        Starts the confirmation period of SAT again (ADR-439). No body. Only this
+        call and the MQTT command `sat/confirm` count as a confirmation; a new
+        target or a repeated `enabled` does not. It never switches SAT on.
+      operationId: satConfirm
+      responses:
+        '200':
+          description: Confirmation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  confirm_state:
+                    type: string
+                    enum: [ok, 'off']
+                    description: "`off` when `satconfirmtimeout` is 0: SAT is not guarded"
+              example:
+                status: ok
+                confirm_state: ok
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedJson'
+        '409':
+          description: SATenabled is off, also while SATmqttfallback has SAT running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
   /v2/sat/window:
     post:
       security:
@@ -4951,6 +4990,20 @@ components:
         control_interval_sec:
           type: integer
           description: "Control loop interval (s)"
+        confirm_timeout_min:
+          type: integer
+          description: "The setting SATconfirmtimeout: minutes without a confirmation (POST /v2/sat/confirm or MQTT sat/confirm) after which SAT switches itself off, 2 to 240; 0 = off (ADR-439)"
+        confirm_state:
+          type: string
+          enum: ["off", inactive, waiting, ok, expired]
+          description: "off = the timeout is 0; inactive = SAT is off for another reason, also during the takeover of SATmqttfallback; waiting = SAT was on when the gateway started and waits for the first confirmation, the boiler is handed back; ok = confirmed in time; expired = SAT switched itself off, stays until SAT is switched on"
+        confirm_remaining_s:
+          type: integer
+          description: "Seconds until SAT switches itself off without a new confirmation; 0 when no period runs"
+        stop_reason:
+          type: string
+          enum: ["", confirmation_missing]
+          description: "Why SAT switched itself off; empty when it did not. Stored with the settings, cleared when SAT is switched on or the timeout goes to 0"
         fallback_active:
           type: boolean
           description: "Fallback control active (sensor/comms loss)"
@@ -5397,6 +5450,10 @@ components:
         dhw_enable: true
         dhw_enabled: false
         control_interval_sec: 30
+        confirm_timeout_min: 0
+        confirm_state: "off"
+        confirm_remaining_s: 0
+        stop_reason: ""
         fallback_active: false
         ext_cmd_refused: 0
         ext_cmd_last_refused: ""

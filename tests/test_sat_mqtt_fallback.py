@@ -32,7 +32,7 @@ STUBS = r"""
 #define HAS_SAT 1
 #define F(x) x
 enum { SAT_FB_NONE = 0, SAT_FB_MQTT_LOST = 1 };
-struct SatSettings { bool bEnabled = false; bool bMqttFallback = false; };
+struct SatSettings { bool bEnabled = false; bool bMqttFallback = false; uint8_t iConfirmTimeoutMin = 0, iStopReason = 0; };
 struct MqttSettings { bool bEnable = true; };
 struct Settings { SatSettings sat; MqttSettings mqtt; };
 struct SatState { bool bFallbackActive = false; bool bFallbackSuppressed = false; int eFallbackReason = 0; };
@@ -80,6 +80,8 @@ def build_body(src: str) -> str:
     if "bool satMqttFallbackStep()" in src:
         a = src.index("bool satIsEnabled()")
         helpers = src[a:own_end]
+        block = [l for l in src.split("\n") if l.startswith("static bool satConfirmBlocksTakeover() {")]   # ADR-439; a source from before it has none
+        helpers += "\n".join(block) + "\n"
         f0 = src.index("bool satMqttFallbackStep()")
         f1 = src.index("// --- end fallback detection")
         f1 = src.index("}", f1) + 1

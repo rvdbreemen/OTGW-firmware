@@ -275,7 +275,7 @@ class DeviceInfoOverThePieceBorders(unittest.TestCase):
 PURE = set("""
 CCONOFF CSTR F PSTR dBmtoQuality dtostrf fabsf isnan linkDeadChipText linkDeadEntryText linkDeadRecordValid ethLogLinkText
 ethLogRegisterText ethLogCableText ethLogTrafficText platformModuleKindFrom platformModuleKindSlug platformModuleNameFrom platformResetRawLabel roundf
-satFrostRoomSourceName satFrostStateName satPowerSrcName satPrimaryRoomSourceName satReportedLastCycleClass satSunElevationSource satTuneConfidence satTuneHistAt
+satConfirmStateName satFrostRoomSourceName satFrostStateName satPowerSrcName satPrimaryRoomSourceName satReportedLastCycleClass satSunElevationSource satTuneConfidence satTuneHistAt
 satTuneReasonName signal_quality_perc_quad snprintf_P strcmp_P strlcpy strnlen verifyOutcomeLabel
 satBLESendStatusJSON satEmitStatusLive satEmitStatusZones
 """.split())   # the result follows from the arguments (the last three also read settings.*)

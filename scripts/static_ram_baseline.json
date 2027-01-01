@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.5-beta.8+21b9378.elf",
-  "note": "2.0.5-beta.8: 198632 -> 197720 B (-912 B) against the build of dev b6d2736 before it. The saving is TASK-3792: 4 B in each of the 228 records of SAT values on MQTT. The limit is the exact number of this build, without room",
+  "image": "OTGW-firmware-esp32-combo-2.0.5-beta.8+d13667a.elf",
+  "note": "2.0.5-beta.8 (TASK-3986 on top of TASK-3792): 197720 -> 197792 B (+72 B, 10 B variables and the rest alignment) against the build of TASK-3792 2.0.5-beta.8+21b9378 (197720 B). The growth is the confirmation state of an outside SAT controller (ADR-439): s_core_confirm_state 32 B, s_core_stop_reason 32 B, _sat_confirm 8 B in SATcontrol.ino, the last partly alignment. No room left; see scripts/flash_allowances/TASK-3986.json.",
   "sections": {
     ".iram0.text": 92868,
     ".dram0.data": 30564,
     ".dram0.bss": 74288
   },
-  "total": 197720
+  "total": 197792
 }

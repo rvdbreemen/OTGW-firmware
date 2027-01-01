@@ -497,7 +497,7 @@ def source(ino, naive=False, with_frost=None):
     p = swap(p, "struct { bool bOnline; SatBoilerFeed feedTboiler, feedTret; SatPm25Bus pm25; } otBus;",
              "struct { bool bOnline; SatBoilerFeed feedTboiler, feedTret; SatPm25Bus pm25; bool bGatewayModeKnown = false, bGatewayMode = false, bThermostatState = false; } otBus;")
     p = swap(p, "struct { bool bActive; } sat; } state;",
-             "struct { bool bActive; bool bOutsideTempMissing = false, bFlowTempMissing = false, bSafetyTripped = false, bOtLinkLost = false, bFrostGuardActive = false; int eFrostGuardState = 0, iFrostGuardRoomSrc = 0; float fFrostGuardRoom = 0; } sat; } state;")
+             "struct { bool bActive; bool bOutsideTempMissing = false, bFlowTempMissing = false, bConfirmHandedBack = false, bSafetyTripped = false, bOtLinkLost = false, bFrostGuardActive = false; int eFrostGuardState = 0, iFrostGuardRoomSrc = 0; float fFrostGuardRoom = 0; } sat; } state;")
     p = swap(p, "static void bridgeFrameToParser(char prefix, unsigned long frame) { ",
              "static uint32_t g_lastT = 0;\nstatic void bridgeFrameToParser(char prefix, unsigned long frame) { if (prefix == 'T') g_lastT = g_now; ")
     have = p + s + extra(src, s)

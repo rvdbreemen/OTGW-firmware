@@ -130,6 +130,7 @@ void satPostWsEvent_P(char prefix, PGM_P msg_P) {
 }
 
 #include "SATchEnable.h"
+#include "SATconfirm.h"
 
 // --- Heating Curve Constants ---
 static const float SAT_HC_BASE_OFFSET_FLOOR  = 20.0f;   // Underfloor base offset
@@ -1043,6 +1044,7 @@ void satPushHoldAtSwitchOn() {
 // SAT was switched on (TASK-3900). At most 5 minutes, then the target goes out. That push ends the second wait: without a setpoint of the
 // thermostat the pending flag stays set, and every later push would wait again.
 static bool satPushWaits() {
+  if (state.sat.bConfirmWait) return true;   // ADR-439: the thermostat of the user does not get the old target of a dead controller
   const bool back = _sat_tcAgain == 2 && settings.sat.bFollowThermostat && state.sat.bThermostatTrSetValid;
   const bool switchedOn = state.sat.bFollowAdoptPending && !_sat_tcPushed && fabsf(settings.sat.fTargetTemp - state.sat.fLastSentTC) < 0.05f;
   return (back || switchedOn) && (uint32_t)(millis() - state.sat.iTCPushMs) < SAT_TC_RETURN_WAIT_MS;
@@ -2243,7 +2245,7 @@ static void satPm25PollStep()
   if (!isPICEnabled()) {
     if (_sat_pm25SentMs == 0 || (uint32_t)(now - _sat_pm25LastSentMs) > 10000UL) _sat_pm25SentMs = satFeedStamp(now);   // since when
     _sat_pm25LastSentMs = now;                                                                                        // the last pass
-    state.sat.bPm25NoSlot = (state.sat.bActive || state.sat.bFlowTempMissing) && !settings.sat.bSimulation &&
+    state.sat.bPm25NoSlot = (state.sat.bActive || state.sat.bFlowTempMissing || state.sat.bConfirmWait) && !settings.sat.bSimulation &&
                             (uint32_t)(now - _sat_pm25SentMs) >= SAT_PM25_SLOT_WINDOW_MS && otdFlowReadHasNoSlot();
     return;
   }
@@ -2264,7 +2266,8 @@ static void satPm25PollStep()
   }
   // bFlowTempMissing: the flow gate of satRestartStep() (ADR-333) hands the boiler back and clears bActive; on a board where the
   // thermostat never reads MsgID 25 this PM=25 is the only source of the flow, so it must keep asking while SAT is handed back.
-  const bool gatesOk = isPICEnabled() && hasOTCommandInterface() && satIsEnabled() && (state.sat.bActive || state.sat.bFlowTempMissing) &&
+  // bConfirmWait: the same in the wait of ADR-439, or SAT has no flow temperature yet when the confirmation comes.
+  const bool gatesOk = isPICEnabled() && hasOTCommandInterface() && satIsEnabled() && (state.sat.bActive || state.sat.bFlowTempMissing || state.sat.bConfirmWait) &&
                        !settings.sat.bSimulation &&
                        state.otBus.bGatewayModeKnown && state.otBus.bGatewayMode && !state.otBus.bPSmode &&
                        !isBoilerMsgIdUnsupportedRead(25);
@@ -3438,7 +3441,7 @@ static void satFrostGuardService()
   const bool satOn = satOwnsControlSetpoint();
   const bool bootGraceOver = satOn ? satBootSilenceOver() : platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
   in.mayAct      = bootGraceOver && !monitorMode && !isFlashing();
-  in.satControls = satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped);
+  in.satControls = satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bConfirmHandedBack || state.sat.bSafetyTripped);
   in.fault       = satBoilerFaultNow();
   in.hold        = _sat_releasePending || (in.satControls && !state.sat.bActive);
   static bool prevSatControls = false;
@@ -4540,6 +4543,50 @@ void satClearSafetyTrip()
   _sat_picFailCount = 0;
 }
 
+//=== Confirmation timeout of an outside controller (ADR-439) ===
+static SatConfirmTimes _sat_confirm;
+
+// A confirmation from REST or MQTT, on their task: it only writes the time, the loop task decides. False while SATenabled is off, also
+// during the takeover of SATmqttfallback: a confirmation never switches SAT on.
+bool satConfirmReceived()
+{
+  if (!settings.sat.bEnabled) return false;
+  satConfirmNote(_sat_confirm, millis());
+  SATDebugTln(F("SAT: confirmation of the outside controller"));
+  return true;
+}
+
+// A new full period, for a real switch-on and for a timeout that leaves 0. Call it before the setting changes: the loop task may decide at once.
+void satConfirmStartPeriod()
+{
+  state.sat.bConfirmWait = false;   // ADR-439: a new act of the user, no wait any more
+  _sat_confirm.startMs = millis();
+  _sat_confirm.confirmedMs = 0;   // an old one can look fresh again after the wrap of the clock
+}
+
+// After a stop SATmqttfallback may not start SAT again, or a dead broker would first stop SAT and then start it. Ends at a switch-on and with timeout 0.
+static bool satConfirmBlocksTakeover() { return settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0; }
+
+// What the REST status, MQTT and Home Assistant show, from any task. The stored reason comes first: after the stop SAT is off, and satConfirmDecide()
+// alone would say "inactive". "expired" stays until somebody switches SAT on or the timeout goes to 0, also after a restart.
+static SatConfirmView satConfirmView()
+{
+  if (settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0) return { SAT_CONFIRM_EXPIRED, 0 };
+  return satConfirmDecide(settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, state.sat.bConfirmWait, _sat_confirm, millis);
+}
+static const char* satStopReasonName() { return settings.sat.iStopReason != 0 ? "confirmation_missing" : ""; }
+
+// Loop task, once per pass while SAT is on. When the period is over SAT is switched off the way the user does it (satDisable() hands back).
+// True: SAT is off now, the pass must end here, or it goes on to send for a SAT that is off.
+static bool satConfirmStep()
+{
+  if (satConfirmDecide(settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, false, _sat_confirm, millis).state != SAT_CONFIRM_EXPIRED) return false;
+  settings.sat.iStopReason = 1;   // first, so that it is saved together with the switch-off
+  updateSetting("SATenabled", "0");
+  satNarratef_P(PSTR("Switched off: no confirmation of the outside controller for %u minutes"), (unsigned)settings.sat.iConfirmTimeoutMin);
+  return true;
+}
+
 void satHandleEnabled(const char* value)
 {
   if (!value || !*value) return;
@@ -4981,7 +5028,7 @@ void satDisable(bool persistPid, bool keepPwm)
   // TASK-1365: during an OpenTherm loss the hand-back below already went out once (the loss path's own
   // satDisable() call, made with the flag still false). A user switch-off or the MQTT-takeover lift during
   // the loss only ends the loss state; the commands are not sent a second time.
-  const bool handedBack = state.sat.bOtLinkLost || state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing;   // TASK-1390: the outside-missing hand-back counts too
+  const bool handedBack = state.sat.bOtLinkLost || state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bConfirmHandedBack;   // ADR-439: the wait; TASK-1390: the outside-missing hand-back counts too
   // TASK-1541 (entry 240): SAT stops for good (switched off, MQTT takeover lifted, safety trip): SH=, SW= and TC=0 go back too.
   // Not for a pause with SAT still enabled (OpenTherm loss, outside temperature missing, flash): SAT resumes by itself.
   const bool restore = !satIsEnabled() || state.sat.bSafetyTripped;
@@ -4990,6 +5037,7 @@ void satDisable(bool persistPid, bool keepPwm)
   if (restore) state.sat.bCsNotDeliveredSeen = false;
   state.sat.bOutsideTempMissing = false;   // the outside-temperature gate sets it again after this call (TASK-1390)
   state.sat.bFlowTempMissing = false;      // the flow-temperature gate sets it again after this call (ADR-333)
+  state.sat.bConfirmHandedBack = false;    // satRestartStep() sets it again; bConfirmWait stays, an OpenTherm loss does not end the wait (ADR-439)
   state.sat.bOtLinkLost = false;       // a switch-off ends the OpenTherm-loss state; the loss path sets it again after this call (TASK-1365)
   satDiagEventsReset();                // TASK-1882: and the no-ignition / heating-failure events (defined in the satDiagEvents block)
   _sat_flameOffSeen = false;           // a pause (OpenTherm loss, trip, fallback lift) does not track the flame: a boiler burning on resume is no ignition (entries 385/387, TASK-1942)
@@ -5140,6 +5188,8 @@ static bool satOtLinkStep()
 //      sends nothing, at most SAT_BOOT_DECIDE_MS; after that the state counts as not valid.
 //      - valid: nothing is sent; the PIC keeps SAT's last CS for about a minute (entry 129).
 //      - not valid: the entry-47 hand-back once (CS=0, CH=1, MM=T), then quiet (entry 121).
+//      - the timeout of ADR-439 is set and nobody has confirmed yet: also the hand-back, with a valid state too. Then quiet until the first
+//        confirmation; only the frost guard, the fault stop of a boiler fault and PM=25 go on. After it the steps below decide as always.
 //   3. SAT also waits for a boiler reply after boot (entry 121), except in simulation.
 //   4. While no valid outside temperature exists: the hand-back once (satDisable(), as an OpenTherm loss), then
 //      quiet; the first pass with a valid one resumes (entries 56, 57, 79). Status: state.sat.bOutsideTempMissing.
@@ -5207,11 +5257,20 @@ static void satFlowResumeWithFlame()
 static bool satRestartStep()
 {
   const uint32_t nowMs = millis();
+  const bool waits = state.sat.bConfirmWait && _sat_confirm.confirmedMs == 0 && settings.sat.iConfirmTimeoutMin != 0;
+  if (!waits && (state.sat.bConfirmWait || state.sat.bConfirmHandedBack)) {   // confirmed, switched off and on, or the timeout went to 0
+    state.sat.bConfirmWait = false;
+    if (_sat_bootDecided) {                  // before the decision nothing was held back yet
+      state.sat.bConfirmHandedBack = false;
+      if (settings.sat.bPushSetpoint && !satPushWaits()) satEnqueueIfChangedTC(settings.sat.fTargetTemp);   // the push of the boot decision
+      satNarrate_P(PSTR("Wait for the outside controller is over"));   // the gates below decide; _sat_bootTakeover makes the first tick due at once
+    }
+  }
   if (!_sat_bootDecided) {
     const bool waitNtp = (_sat_bootPidLoad == SAT_PIDLOAD_WAIT_NTP) &&
                          (uint32_t)(nowMs - satBootCountStartMs()) < SAT_BOOT_DECIDE_MS;
     if (waitNtp) return true;
-    const bool valid = (_sat_bootPidLoad == SAT_PIDLOAD_RESTORED) && satOutsideTempFresh();
+    const bool valid = !waits && (_sat_bootPidLoad == SAT_PIDLOAD_RESTORED) && satOutsideTempFresh();
     if (!valid && !hasOTCommandInterface()) return true;   // the hand-back goes out once an interface is ready
     _sat_bootDecided = true;
     _sat_bootTakeover = true;
@@ -5223,8 +5282,13 @@ static bool satRestartStep()
       if (!satSendRelease(false)) _sat_releasePending = true;   // TASK-1574 (commit-on-success): satRetryRelease() repeats it
       satResetCmdCache();
       _sat_quietHandedBack = true;
-      DebugTln(F("SAT: no valid restored state, boiler handed back (CS=0, CH=1, MM=T) until a boiler reply and an outside temperature"));
-      satNarrate_P(PSTR("Restart: boiler handed back until OpenTherm and outside temperature are valid"));
+      if (waits) {
+        DebugTln(F("SAT: boiler handed back (CS=0, CH=1, MM=T) until the outside controller confirms"));
+        satNarrate_P(PSTR("Restart: boiler handed back until the outside controller confirms"));
+      } else {
+        DebugTln(F("SAT: no valid restored state, boiler handed back (CS=0, CH=1, MM=T) until a boiler reply and an outside temperature"));
+        satNarrate_P(PSTR("Restart: boiler handed back until OpenTherm and outside temperature are valid"));
+      }
     }
     // TASK-1520 (maintainer decision 2026-10-31): push SAT's target to the thermostat at the boot decision, not at
     // the first control tick, which waits for a boiler reply and an outside temperature (gruijter: 5 min). Follow
@@ -5234,6 +5298,22 @@ static bool satRestartStep()
     // TASK-1521: boot milestone, ms since boot (parsed by scripts/sat_log_to_csv.py)
     SATDebugTf(PSTR("SATBOOT phase=decide ms=%lu valid=%d pidload=%u ntp=%d tc=%d\r\n"), (unsigned long)nowMs,
                (int)valid, (unsigned)_sat_bootPidLoad, (int)isNTPtimeSet(), (int)settings.sat.bPushSetpoint);
+  }
+  if (waits) {
+    if (satBoilerFaultNow()) {             // ADR-439, ADR-344: the pass goes on to the fault stop (CS=10, CH=0), which clears _sat_quietHandedBack
+      state.sat.bConfirmHandedBack = false;
+      return false;
+    }
+    if (!state.sat.bConfirmHandedBack) {
+      if (!_sat_quietHandedBack) {           // a fault stop is on the bus
+        satDisable(satPidRoomSeen() && isNTPtimeSet(), true);   // not satSendRelease(): that leaves bActive on, and then satRetryRelease() drops a retry
+        _sat_quietHandedBack = true;
+        satNarrate_P(PSTR("Boiler fault gone: boiler handed back until the outside controller confirms"));
+      }
+      state.sat.bConfirmHandedBack = true;   // after satDisable(), which clears it
+    }
+    satPm25PollStep();   // the pass ends here, before its own call
+    return true;
   }
   if (!settings.sat.bSimulation && state.otBus.iBoilerLastSeenMs == 0) return true;   // no boiler reply since boot
   if (!_sat_bootBoilerLogged) {            // TASK-1521: boot milestone, first pass with a boiler reply
@@ -5669,6 +5749,8 @@ struct SatStatusSnap {
   uint8_t  setHeatingMode;
   float    setTargetTemp, setCurveCoeff, setThermalCoeff, setBoilerCapacity, setBoilerMinPower;
   SatPowerRange power;
+  SatConfirmView confirm;            // ADR-439
+  const char* stopReason;
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
@@ -5677,7 +5759,7 @@ static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       
 static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
 
 // TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2800 B, DWARF of the
-// beta.805 image, plus 44 B of settings since; the whole OTGWState copy is 2480 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
+// beta.805 image, plus 56 B since; the whole OTGWState copy is 2480 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
 // about 4.5 KB, not measured on a unit; the floor keeps ~1.5 KB above it and stays above REST_BUSY_MIN_MAXBLOCK (4096), below which the
 // 503 itself cannot be built (sendApiBusy aborts the connection).
 static const uint32_t SAT_STATUS_MIN_BLOCK = 6144;
@@ -5739,6 +5821,8 @@ void satSendStatusJSON()
   snap->setBoilerMinPower = settings.sat.fBoilerMinPower;
   snap->pidCurveOnly      = satPidCurveOnlyActive();
   snap->pm25Unanswered    = _sat_pm25Unanswered;
+  snap->confirm = satConfirmView();
+  snap->stopReason = satStopReasonName();
   snap->power             = satBoilerPowerRange();
   snap->bleFailoverActive = satBLEFailoverActive();
   snap->pwmPhCount    = _pwmPhCount;               // TASK-1880: copy the ring oldest first
@@ -5867,6 +5951,10 @@ void satSendStatusJSON()
     je.field(F("dhw_config_tank"),      (bool)(snap->otSlaveConfigMemberIDcode & 0x0800));
     je.field(F("dhw_enable"),           settings.sat.bDhwEnable);
     je.field(F("control_interval_sec"), (int32_t)settings.sat.iControlInterval);
+    je.field(F("confirm_timeout_min"),  (int32_t)settings.sat.iConfirmTimeoutMin);   // ADR-439
+    je.field(F("confirm_state"),        satConfirmStateName(snap->confirm.state));
+    je.field(F("confirm_remaining_s"),  (int32_t)snap->confirm.remainingS);
+    je.field(F("stop_reason"),          snap->stopReason);
     je.field(F("fallback_active"),      snap->st.sat.bFallbackActive);
     je.field(F("push_refused"),         snap->st.sat.bPushRefused);
     je.field(F("ext_cmd_refused"),      snap->st.sat.iExtCmdRefused);          // TASK-1695
@@ -6118,7 +6206,7 @@ void satSendStatusJSON()
 // reaches the broker on the next loop pass. Shadows are file-scope so satRepublishCoreState()
 // can reset them.
 static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_cs_not_delivered, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_flow_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
-static SATShadowS s_core_mode, s_core_preset, s_core_control_mode;
+static SATShadowS s_core_mode, s_core_preset, s_core_control_mode, s_core_confirm_state, s_core_stop_reason;
 static SATShadowS s_core_room_source;   // TASK-3011: the SATroomsource setting, retained for MQTT clients (entries 452/454)
 // TASK-3736: sat/power. The control tick sends it (satPublishMQTT()), the core state sends the 0 after a stop. Not reset by
 // satRepublishCoreState(): the epoch bump there sends it again, and valid must keep saying that a value went out before.
@@ -6142,6 +6230,8 @@ static void satPublishCoreState()
   publishIfChangedB(F("sat/heating_failure"),  state.sat.bHeatingFailure,   s_core_heating_failure,  true);   // TASK-1882
   publishIfChangedB(F("sat/outside_temp_missing"), state.sat.bOutsideTempMissing, s_core_outside_temp_missing, true);   // TASK-1390
   publishIfChangedB(F("sat/flow_temp_missing"),    state.sat.bFlowTempMissing,    s_core_flow_temp_missing,    true);   // ADR-333
+  publishIfChangedS(F("sat/confirm_state"), satConfirmStateName(satConfirmView().state), s_core_confirm_state, true);   // ADR-439; the seconds are only in REST
+  publishIfChangedS(F("sat/stop_reason"), settings.sat.iStopReason != 0 ? satStopReasonName() : "none", s_core_stop_reason, true);   // an empty retained message removes the topic
   publishIfChangedB(F("sat/external_temp_enable"), settings.sat.bUseExternalTemp, s_core_external_temp_enable, true);
   // TASK-2014 / ADR-255: second availability topic of the HA simulation switch, the rule of the web UI switch (v2.js
   // satRenderSim: disabled while REST sim_available is false and simulation is off). Enabling simulation is refused
@@ -6191,6 +6281,8 @@ void satRepublishCoreState()
   memset(&s_core_mode, 0, sizeof(s_core_mode));
   memset(&s_core_control_mode, 0, sizeof(s_core_control_mode));
   memset(&s_core_preset, 0, sizeof(s_core_preset));
+  memset(&s_core_confirm_state, 0, sizeof(s_core_confirm_state));
+  memset(&s_core_stop_reason, 0, sizeof(s_core_stop_reason));
   // TASK-1603: every other SAT shadow (function-static ones too) re-publishes on its next pass.
   // A uint8_t wrap is harmless: shadows compare with !=, and only a shadow that missed exactly 256 bumps
   // would skip one redundant resend; its normal change and heartbeat publishing is unaffected.
@@ -7472,6 +7564,7 @@ void initSAT()
   // Entries 121, 126, 129 (TASK-1482): no SAT command at boot. satRestartStep() decides on the control loop
   // whether the restored state is valid (takeover on the first tick) or SAT hands back and stays quiet.
   _sat_bootStartMs = millis();
+  state.sat.bConfirmWait = settings.sat.bEnabled && settings.sat.iConfirmTimeoutMin != 0;   // ADR-439: only a start with SAT on
 
   // Initialize BLE sensor scanning (Task #20).
   // TASK-742: satBLEInit() is a no-op stub on ESP8266 (no BLE radio).
@@ -9161,7 +9254,7 @@ bool satMqttFallbackStep()
                         (millis() - state.mqtt.iLastConnectedMs > 300000UL); // 5 min MQTT loss
   // iLastConnectedMs == 0 means never connected (fresh boot or MQTT not configured): not a loss.
   if (state.mqtt.bConnected) state.sat.bFallbackSuppressed = false;   // a user switch-off holds for the rest of the outage only
-  if (settings.sat.bMqttFallback && !settings.sat.bEnabled && !state.sat.bFallbackActive &&
+  if (settings.sat.bMqttFallback && !settings.sat.bEnabled && !state.sat.bFallbackActive && !satConfirmBlocksTakeover() &&
       !state.sat.bFallbackSuppressed && mqttLost) {
     state.sat.bFallbackActive = true;
     state.sat.eFallbackReason = SAT_FB_MQTT_LOST;
@@ -9483,12 +9576,15 @@ static void satControlLoopRun()
     if (!satIsEnabled()) state.sat.bOtLinkLost = false;
     if (!satIsEnabled()) state.sat.bOutsideTempMissing = false;   // TASK-1390: a switch-off ends the outside-missing state
     if (!satIsEnabled()) state.sat.bFlowTempMissing = false;      // ADR-333: and the flow-missing state
+    if (!satIsEnabled()) state.sat.bConfirmWait = state.sat.bConfirmHandedBack = false;   // ADR-439: and the wait
     if (!satIsEnabled()) state.sat.bCsNotDeliveredSeen = false;   // TASK-3945: a switch-off from the web task can cross the delivery watch, which then marks once more
     if (!satIsEnabled()) _sat_outsideRoomCleared = false;         // TASK-3781: cleared again when SAT is switched on
     if (!satIsEnabled()) satDiagEventsReset();                   // TASK-1882: and both diagnostic events
     _sat_flameOffSeen = false;             // TASK-1942: a flame already burning when SAT comes back is no CH start
     return;
   }
+
+  if (satConfirmStep()) return;            // ADR-439: before the return of a safety trip, the period runs on during a trip
 
   // TASK-1339: topics the outbox gate skipped go out between control ticks. Publish only
   // (satPublishMQTT() sends nothing to the boiler), so it sits before the trip and OT-loss

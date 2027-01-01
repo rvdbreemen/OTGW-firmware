@@ -1013,6 +1013,8 @@ In PIC-gatewaymodus wordt alleen `otgw-otdirect/available` gepubliceerd met waar
 | `sat/heating_failure` | ja | `"true"` na 15 min op het maximum met een kamerstijging < 0,5 C (TASK-1882, alleen een melding) |
 | `sat/outside_temp_missing` | ja | `"true"` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur (TASK-1390) |
 | `sat/flow_temp_missing` | ja | `"true"` zolang de aanvoertemperatuur van de ketel (MsgID 25) Data-Invalid of ouder dan 60 s is (ADR-333) |
+| `sat/confirm_state` | ja | Stand van de bevestigingstermijn: `"off"`, `"inactive"`, `"waiting"`, `"ok"` of `"expired"`. Bij `"expired"` heeft SAT zichzelf uitgezet omdat de externe regeling niet meer bevestigde (ADR-439) |
+| `sat/stop_reason` | ja | `"confirmation_missing"` na zo'n stop, anders `"none"` |
 | `sat/pressure` | nee | CV-systeemdruk, glad (bar) |
 | `sat/pressure_alarm` | nee | Druk-alarm actief |
 | `sat/power` | nee | Geschat ketelvermogen (kW) |
@@ -1111,6 +1113,7 @@ Onderwerp: `{TopTopic}/set/{UniqueId}/sat/<commando>`. Commandonamen zijn niet h
 | `sat/valves_open` | `"true"` / `"1"` / `"open"` = open, al het andere = dicht | Doorgeven of de TRV-kleppen open staan |
 | `sat/reset_integral` | (genegeerd) | PID-integraal resetten |
 | `sat/flush` | (genegeerd) | Kortstondige data wissen (PID-integraal en cyclusvenster) |
+| `sat/confirm` | `"1"`, niet retained | De externe regeling beslist nog: de bevestigingsperiode van SAT begint opnieuw (ADR-439). Een retained bericht wordt geweigerd; het zet SAT nooit aan |
 | `sat/area/{0-3}` | `"20.5"` | Gebiedstemperatuur doorgeven (multi-area modus) |
 | `sat/zone/{1-4}/room_temp` | `"20.5"` (-10 tot 50) | Kamertemperatuur van een zone doorgeven |
 | `sat/zone/{1-4}/setpoint` | `"21.0"` (5 tot 30) | Setpoint van een zone instellen |

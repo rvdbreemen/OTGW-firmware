@@ -33,6 +33,7 @@ extern AsyncSimpleTelnet<1> debugTelnet;   // defined in networkStuff.ino
 #include "SATtypes.h"
 #include "fsWriter.h"           // TASK-1989: queued state-file writes (the update server drains it too)
 #include "SATmqttPublish.h"     // ADR-111: on-change + jittered heartbeat helpers
+#include "SATconfirm.h"         // ADR-439: the confirmation timeout of an outside controller
 #include <boards.h>             // Board-specific pin maps and feature flags (HAS_PIC, HAS_DIRECT_OT)
 // OTDirecttypes.h must follow boards.h because its contents are gated on HAS_DIRECT_OT (ADR-079).
 #include "OTDirecttypes.h"
@@ -605,6 +606,8 @@ bool satHandleZoneRoomTemp(uint8_t zone, const char* value);
 bool satHandleZoneSetpoint(uint8_t zone, const char* value);
 void satHandleEnabled(const char* value);
 bool satFollowAdoptPendingNext(bool pending, bool satWas, bool satNow, bool followWas, bool followNow, bool setupComplete);   // TASK-3340
+bool satConfirmReceived();   // ADR-439
+void satConfirmStartPeriod();
 bool satEnabledOnceDecide(bool satWas, bool satNow, bool setupComplete, bool loadingFile, bool thermostatSeen, bool thermostatPresent, bool &enabledOnce);   // TASK-3340 AC4
 void satHandleHeatingMode(const char* value);
 void satDisable(bool persistPid = true, bool keepPwm = false);

@@ -1,4 +1,4 @@
-// TASK-3345: shared fixture of the SAT Settings rail tests: a fake device with the 75 SAT setting rows of a gas-boiler unit, the six topics the
+// TASK-3345: shared fixture of the SAT Settings rail tests: a fake device with the 77 SAT setting rows of a gas-boiler unit, the six topics the
 // rail must show (PROPOSAL section 4, option B) and a few helpers. Synthetic data only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,8 +21,8 @@ export const TOPICS = [
     ['Averaged room sensors', ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1',
       'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3']],
     ['Zones', ['satzonecount', 'satzonetimeout']]] },
-  { id: 'thermostat', short: 'Thermostat', title: 'Thermostat & presets', count: 12, cards: [
-    ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
+  { id: 'thermostat', short: 'Thermostat', title: 'Thermostat & presets', count: 13, cards: [
+    ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback', 'satconfirmtimeout']],
     ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity', 'satpresethome', 'satpresetsync', 'satpresetsynctopic']]] },
   { id: 'weather', short: 'Weather', title: 'Weather & sun', count: 12, cards: [
     ['Weather', ['satweatherenable', 'satweatherinterval']],

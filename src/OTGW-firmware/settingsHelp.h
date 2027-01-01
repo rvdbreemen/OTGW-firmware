@@ -102,6 +102,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "satcurveselftune":"SAT tunes the curve slope when the last counted hours point one way (counted: clean heating hour, low sun, no hot water). Needs 12 counted hours from at least 2 parts of the day and an average offset of more than 1.0 °C. Step 0.05 to 0.20, logged. After a step the count starts again. Default on.",
 "satfireplace":"Heat on the heating curve only, as with no room sensor. For a room with a stove or AC. Default off.",
 "satmqttfallback":"SAT takes over the boiler when MQTT is lost for over 5 minutes (MQTT must have connected once since boot). Off: the thermostat keeps control.",
+"satconfirmtimeout":"SAT switches itself off when an outside controller has not confirmed for this long (POST /api/v2/sat/confirm or MQTT sat/confirm). The thermostat is in control then. After a restart SAT waits for the first confirmation. 0 = off (default).",
 "satwindowdetect":"Use the Activity preset target while a window is reported open (MQTT sat/window).",
 "satwindowminsec":"Seconds a window must stay open before SAT reacts, 10 to 600. Default 60.",
 "satflushtreshold":"Hours offline after which short-lived SAT data is cleared on enable. Default 24.",

@@ -238,6 +238,7 @@ enum class HaBinaryPayload : uint8_t {
     on_off = 0,         // Home Assistant default (ON/OFF)
     true_false,         // "true" / "false"
     one_zero,           // 1 / 0
+    expired,            // a topic with several states, ON at "expired" (ADR-439)
     _count
 };
 

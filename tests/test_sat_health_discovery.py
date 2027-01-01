@@ -49,6 +49,9 @@ BIN = {
     # SAT row above (published since TASK-543); a rename would break existing HA entities, so the ids are pinned here
     "no_ignition":     dict(device_class="problem", entity_category="diagnostic", pl_on="true", pl_off="false"),
     "heating_failure": dict(device_class="problem", entity_category="diagnostic", pl_on="true", pl_off="false"),
+    # ADR-439: the topic has five states, so a template makes ON of "expired" and OFF of the rest
+    "confirm_state":   dict(device_class="problem", entity_category="diagnostic", pl_on=None,
+                            value_template="{{ 'ON' if value == 'expired' else 'OFF' }}"),
 }
 SENSOR = {
     "requested_setpoint": dict(device_class="temperature", unit_of_measurement="°C",
