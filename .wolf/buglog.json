@@ -5278,5 +5278,23 @@
     ],
     "occurrences": 1,
     "last_seen": "2027-01-01T00:48:44"
+  },
+  {
+    "id": "bug-8733",
+    "timestamp": "2027-01-01T01:00:05",
+    "error_message": "tests/test_own_first_frame_stable_3339.py (11 of 16) and tests/test_ot_timing_stable_route_3522.py (setUpClass) on production commit 57321a2a5: _VERSION_PRERELEASE is defined 0 times in version.h",
+    "file": "tests/test_ot_timing_stable_route_3522.py, tests/test_own_first_frame_stable_3339.py",
+    "root_cause": "Both tests make a stable version.h from the one in the tree by turning the define into a comment, and expect the define to be in use. On a release commit that edit is done already. The firmware is not affected.",
+    "fix": "New prerelease_version() puts the define back in use first, so both builds are tested on dev and on a release commit. Only accepting a stable header would not do: the cases for a prerelease build would then silently test the stable one. On 57321a2a5 stable_version(prerelease_version(h)) equals the real version.h.",
+    "tags": [
+      "host-test",
+      "stable-build",
+      "_VERSION_PRERELEASE"
+    ],
+    "related_bugs": [
+      "bug-8732"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T01:04:20"
   }
 ]
