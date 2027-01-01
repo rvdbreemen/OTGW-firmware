@@ -51,11 +51,36 @@ for (const [name, sat, want, age = 5] of [
       assert.ok(seen.ovr && seen.sat, 'the page asked for both: ' + JSON.stringify(seen));
       await h.sleep(1000);
       const got = await h.evalJs(HOME);
-      if (SHOTS) for (const d of ['a', 'b', 'c']) {
-        await h.evalJs(`window.OTGWv2.showDesign('${d}'); window.OTGWv2.renderActive()`); await h.sleep(300);
-        await h.shot(path.join(SHOTS, name.replace(/\W+/g, '-') + '-' + d + '.png'));
+      if (SHOTS) for (const width of [1280, 375]) {
+        await h.resize(width, 900);
+        for (const d of ['a', 'b', 'c']) {
+          await h.evalJs(`window.OTGWv2.showDesign('${d}'); window.OTGWv2.renderActive()`); await h.sleep(300);
+          await h.shot(path.join(SHOTS, name.replace(/\W+/g, '-') + `-${d}-${width}.png`));
+        }
       }
-      assert.deepEqual(got, want); assert.deepEqual(h.exceptions, []);
+      assert.deepEqual(got, want);
+      await h.evalJs(`document.getElementById('aOvrBadge').click()`);
+      assert.match(await h.evalJs(`(function () { var p = document.getElementById('ovrPanel'); return p.classList.contains('show') ? p.textContent : 'closed'; })()`), /MsgID 27 · .*19\.7°/, 'the panel has the override');
+      assert.deepEqual(h.exceptions, []);
     } finally { await h.close(); }
   });
 }
+
+test('SAT is switched off and on again: the tile follows without a reload', { skip }, async () => {
+  let sat = { ...SENSOR, enabled: true, active: true }, asked = 0;
+  const h = await startPage({ width: 1280, height: 900, api: (m, p) => {
+    if (p.endsWith('/v2/health')) return { health: { otgwconnected: true, mqttconnected: true, boiler_age_s: 3, wifirssi: -60, otcommandinterface: 'PIC' } };
+    if (p.endsWith('/v2/otgw/overrides')) return { overrides: [row(5)] };
+    if (p.endsWith('/v2/sat/status')) { asked++; return { sat }; }
+    return undefined;
+  } });
+  const out = (v) => `document.getElementById('aOut').textContent === '${v}' && document.querySelector('.schem-ovr [data-ovr="outside"]').hidden === ${v === '3.2°'}`;
+  try {
+    assert.ok(await h.until(out('3.2°'), 30000), 'SAT on: its own value');
+    sat = { ...SENSOR, enabled: false, active: false };
+    assert.ok(await h.until(out('19.7°'), 60000), 'SAT off: the override with its label; answers: ' + asked);
+    sat = { ...SENSOR, enabled: true, active: true };
+    assert.ok(await h.until(out('3.2°'), 60000), 'SAT on again; answers: ' + asked);
+    assert.deepEqual(h.exceptions, []);
+  } finally { await h.close(); }
+});

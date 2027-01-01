@@ -19,9 +19,10 @@ function fn(name) {
   assert.ok(m, name + '() is not in v2.js');
   return m[0];
 }
+const STALE = Number((SRC.match(/\bSAT_STALE_MS = (\d+)/) || [])[1]);   // how long an answer of SAT counts
 // What the tile shows: [value, is there a line of the override, is the override active there]. The bus gave 7.2.
 function tile({ sat, row, wx = false }) {
-  return new Function('sat', 'model', 'ovrTiles', `var SAT_STALE_MS = 90000; function roomDiffers() { return false; }
+  return new Function('sat', 'model', 'ovrTiles', `var SAT_STALE_MS = ${STALE}; function roomDiffers() { return false; }
     ${['satFresh', 'outsideFromSat', 'outsidePending', 'outsideShown', 'ovrOn', 'ovrActive', 'ovrVal'].map(fn).join('\n')}
     return [ovrVal('outside', outsideShown()), !!ovrOn('outside'), ovrActive('outside')];`)(
     { okAt: Date.now(), asked: true, owns: false, outsideKnown: true, outside: null, outsideWx: false, ...sat }, { outside: 7.2, wxValid: wx }, row ? { outside: row } : {});
@@ -30,7 +31,7 @@ const ovr = (value, active = true) => ({ id: 27, side: 'answer', value, active }
 
 test('SAT uses another value than the override: its own value, no label', () => {
   assert.deepEqual(tile({ sat: { owns: true, outside: 3.2 }, row: ovr(19.7) }), [3.2, false, false]);
-  assert.deepEqual(tile({ sat: { owns: true, outside: 19.3 }, row: ovr(19.7) }), [19.3, false, false], '0.4 apart');
+  assert.deepEqual(tile({ sat: { owns: true, outside: 19.4 }, row: ovr(19.7) }), [19.4, false, false], '0.3 apart');
 });
 
 test('SAT has no valid value: no value, and not the override', () => {
@@ -61,8 +62,13 @@ test('an override without a known number does not claim the value of SAT', () =>
   assert.deepEqual(tile({ sat: { owns: true, outside: 0 }, row: ovr(null) }), [0, false, false]);
 });
 
+test('an answer of SAT that is not old yet still counts', () => {
+  assert.ok(STALE >= 60000, 'the limit was read: ' + STALE);
+  assert.deepEqual(tile({ sat: { owns: true, outside: 3.2, okAt: Date.now() - STALE + 10000 }, row: ovr(19.7) }), [3.2, false, false]);
+});
+
 test('SAT off, an old answer of SAT, or a firmware without the outside fields: as before', () => {
-  for (const sat of [{ outside: 3.2 }, { owns: true, outsideKnown: false }, { owns: true, outside: 3.2, okAt: Date.now() - 100000 }]) {
+  for (const sat of [{ outside: 3.2 }, { owns: true, outsideKnown: false }, { owns: true, outside: 3.2, okAt: Date.now() - STALE - 10000 }]) {
     assert.deepEqual(tile({ sat, row: ovr(19.7) }), [19.7, true, true]);
     assert.deepEqual(tile({ sat, row: ovr(19.7, false) }), [7.2, true, false], 'last seen');
     assert.deepEqual(tile({ sat }), [7.2, false, false]);
