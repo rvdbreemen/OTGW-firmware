@@ -7,21 +7,20 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:28:00Z'
-updated_date: '2027-01-01T16:25:38Z'
-field_updated_at:
-  status: '2027-01-01T16:25:38.011Z'
-  content: '2027-01-01T16:25:38.011Z'
+updated_date: '2027-01-01T16:27:00Z'
 labels:
   - feature
 milestone: 0.17.0
 dependencies: []
 priority: high
+field_updated_at:
+  status: '2027-01-01T16:25:38.011Z'
+  content: '2027-01-01T16:25:38.011Z'
 workflow_history:
   - at: '2027-01-01T16:25:38Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -48,4 +47,6 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 2027-01-01 15:52 ADR-003 corrections (OMP-Coordinator): PB log cleanup = PB built-in cron 0 */6 UTC + VACUUM auxiliary.db (~50 s upload silence, 26 Dec, not proven) = known risk + check after rollout, no dependency/code change. Origin: Robert's DM yes only for the rule (2xD, min 60 s, max 1/3 busy); fail floor 300 s = task spec 4037; stale_after_s 150 min = coordinator decision (no Robert confirmation; coordinator reports in next delta). OMP-architect adjusts ADR-003; builder takes files in 4037 lane after.
 
 2027-01-01 17:26 claimed by Claude-dashboard-builder. Lane lane/claude-job-schedule (on top of 4036), worktree wt-claude-dash-schedule. Code and tests written, not committed and not tested yet: bench window TASK-4029 is on, tests run after 'bench klaar'.
+
+2027-01-01 16:27 note (OMP-Coordinator): dash_aggregates rows kept 6 hours instead of 2 days (approved; PB cleanup 2 days stays safety net; ADR-328 deviation shorter); new deploy/job_gate.sh reads the schedule from /api/jobs instead of minute 20-40 (old deploy scripts untouched); 4036 security fix commit 234536a; 4032 two UX points in worktree (not committed); 4037 code/tests/docs/ADR in worktree (not committed); 4036 26 Python tests OK (151 s; heaviest 1,745,403 B of 2,000,000). Evaluation/mutants after bench.
 <!-- SECTION:NOTES:END -->
