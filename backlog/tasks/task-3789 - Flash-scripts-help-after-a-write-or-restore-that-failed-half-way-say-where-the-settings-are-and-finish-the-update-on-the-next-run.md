@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
-updated_date: '2027-01-01T00:54:00Z'
+updated_date: '2027-01-01T08:52:00Z'
 labels:
   - tooling
   - ux
@@ -89,4 +89,6 @@ AC1 to AC8 ticked. AC1: test_failed_write_* and test_failed_factory_reset. AC2: 
 2026-12-31 21:53 Q48 answer (Robert): 'Ik doe dat' - he himself, after the 75-min soak between run 1 and run 2 (AC9 interrupted write and second run).
 
 2026-01-01 00:53 Robert chooses AC9 TOMORROW (DM 1588359401821970433 'Morgen'); .76 stays free on 2.0.4; 2.0.4 publication waits on AC9 tomorrow + 169 web tests + test row.
+
+2027-01-01 08:50 WAIVER AC9 per Robert DM 1588478950055616704: '1. Nee. Kan het zonder.' + '3. Go anyway. We gaan zonder testen verder.' Risk: recovery of an aborted USB write not tested on a real unit. Follow-up: TASK-4019; recorded in release Known limits. 2.0.4 published without AC9.
 <!-- SECTION:NOTES:END -->
