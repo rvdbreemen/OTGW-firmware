@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 15:28'
-updated_date: '2027-01-01T15:45:00Z'
+updated_date: '2027-01-01T15:49:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -33,4 +33,6 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-01 15:44 waits for Robert's DM yes for replacing the schedule part of ADR-002 (BlueFlame asks); OMP-architect writes a new Proposed ADR; include deployment gate and PB log cleanup (01/07/13/19 h); lane order 4032 -> 4036 -> 4037.
+
+2027-01-01 15:48 Robert answered 'Ja' (DM 1588584591202193410, 16:48) to the dashboard ADR question: schedule part of ADR-002 ends; ADR-003 (OTGW-dashboard docs/adr/ADR-003-job-schedule-follows-last-run-duration-pause-2x-duty-cap-one-third.md) becomes Accepted; ADR-002 superseded_by ADR-003 (scheduling rule only). Decision points: fail floor max(300 s, 2*D), stale_after_s 150 min, PB log cleanup location in TASK-4037. Approved by Robert; builder starts 4037 code after 4032/4036.
 <!-- SECTION:NOTES:END -->
