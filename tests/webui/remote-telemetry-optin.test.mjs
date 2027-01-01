@@ -293,6 +293,40 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
   assert.equal(sd.remotetelemetry.value, true);
 });
 
+// TASK-4027: buttons, guide link and registration line follow a language change in the open question, in place. The title
+// and the consent text stay English in every pack until Robert approves a translation (ADR-302 decision 9, ADR-309).
+const NL = JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', 'i18n', 'nl.json'), 'utf8'));
+const nl = (key) => key.split('.').reduce((o, k) => o[k], NL);
+function toDutch(doc) {   // the shipped applyI18n(), which every language change runs over the whole page
+  doc.querySelectorAll = (q) => { const a = q.slice(1, -1), hit = []; (function walk(n) { if (a in n.attrs) hit.push(n); n.children.forEach(walk); })(doc.body); return hit; };
+  new Function('document', 't', 'i18nLang', extractFunction(SRC, 'applyI18n') + '\napplyI18n(document);')(doc, nl, 'nl');
+}
+const CONSENT = ['rtel.title', 'rtel.dlg_intro', 'rtel.dlg_sent', 'rtel.dlg_where', 'rtel.dlg_choice'];
+test('an open question follows a language change, stays open and sends nothing', async () => {
+  const sb = telSandbox(settings());
+  sb.api.maybeTelAsk();
+  const chip = sb.doc.getElementById('telAsk'), pop = sb.doc.getElementById('telAskPop');
+  const no = find(chip, (n) => n.textContent === t('rtel.no')), yes = find(chip, (n) => n.textContent === t('rtel.yes')), line = find(chip, (n) => n.className === 'rtel-reg');
+  chip.children[0].click();   // open
+  toDutch(sb.doc); await flush();
+  assert.deepEqual([no.textContent, yes.textContent, line.textContent], [nl('rtel.no'), nl('rtel.yes'), nl('rtel.registers')]);
+  assert.notEqual(no.textContent, t('rtel.no'), 'the sample differs from English');
+  for (const k of CONSENT) assert.ok(allText(pop).includes(t(k)), k + ' stays English');
+  assert.equal(sb.doc.getElementById('telAsk'), chip, 'the same question');
+  assert.match(pop.getAttribute('style'), /display:block$/, 'still open');
+  assert.deepEqual(sb.posts, [], 'no answer sent');
+});
+test('the consent dialog of the Settings switch follows it too, with the guide link', () => {
+  const doc = makeDoc(); let yesses = 0;
+  const fns = ['showRtelConsent', 'telInfoNodes', 'telParas', 'telRegLine', 'telGuideLink'];
+  new Function('document', 't', 'onYes', TEL_VARS().join('\n') + '\n' + extractLine(SRC, '  var TEL_GUIDE_URL = ') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') + '\nshowRtelConsent(onYes);')(doc, t, () => { yesses++; });
+  toDutch(doc);
+  assert.deepEqual(['rtelConsentNo', 'rtelConsentYes', 'rtelGuide'].map((i) => doc.getElementById(i).textContent), ['rtel.no', 'rtel.yes', 'rtel.guide_link'].map(nl));
+  const all = allText(doc.getElementById('rtelBackdrop'));
+  for (const k of CONSENT) assert.ok(all.includes(t(k)), k + ' stays English');
+  assert.equal(yesses, 0);
+});
+
 // ---------------- first-time wizard ----------------
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];

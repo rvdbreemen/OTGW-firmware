@@ -12009,13 +12009,13 @@
     return frag;
   }
   // ADR-429: that Yes also registers. Beside the consent text and not in it: that text has a version that the firmware checks.
-  function telRegLine() { var p = document.createElement('p'); p.className = 'rtel-reg'; p.textContent = t('rtel.registers'); return p; }
+  function telRegLine() { var p = document.createElement('p'); p.className = 'rtel-reg'; p.textContent = t('rtel.registers'); p.setAttribute('data-i18n', 'rtel.registers'); return p; }
   function telOnText(e, ok) { return ok ? (ok.reg ? '' : t('reg.tel_on_wait')) : e.reg ? t('reg.tel_failed') : t('rtel.save_failed', { reason: rtelReason(e) }); }
   // TASK-3136: both dialogs end with a link to the guide, under the approved text and outside it (the consent text itself is unchanged).
   var TEL_GUIDE_URL = 'https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/guides/remote-telemetry.md#what-is-sent';
   function telGuideLink() {
     var p = document.createElement('p'); p.className = 'rtel-guide';
-    var a = document.createElement('a'); a.id = 'rtelGuide'; a.href = TEL_GUIDE_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t('rtel.guide_link');
+    var a = document.createElement('a'); a.id = 'rtelGuide'; a.href = TEL_GUIDE_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t('rtel.guide_link'); a.setAttribute('data-i18n', 'rtel.guide_link');
     p.appendChild(a); return p;
   }
   function telPost(on) {
@@ -12036,15 +12036,15 @@
     if (!grp) return;
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'telAsk';
     box.setAttribute('style', 'position:relative;z-index:61;opacity:1');
-    var q = document.createElement('button'); q.type = 'button'; q.textContent = t('rtel.step');   // short: fits a 390 px header; full title in the popover
+    var q = document.createElement('button'); q.type = 'button'; q.textContent = t('rtel.step'); q.setAttribute('data-i18n', 'rtel.step');   // short: fits a 390 px header; full title in the popover
     q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'telAskPop'); q.className = 'tel-q';
     q.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit');
     var pop = document.createElement('div'); pop.id = 'telAskPop'; pop.className = 'sim-modal';
     pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'telAskTitle');   // not modal: the page behind stays usable
     pop.setAttribute('style', POP_STYLE + 'display:none');
     var acts = document.createElement('div'); acts.className = 'acts';
-    var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no');
-    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes');   // same style as No (Robert 2026-11-21)
+    var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no'); no.setAttribute('data-i18n', 'rtel.no');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes'); yes.setAttribute('data-i18n', 'rtel.yes');   // same style as No (Robert 2026-11-21)
     var open = false;
     function show(on) {
       open = on;
@@ -12080,7 +12080,7 @@
     acts.appendChild(no); acts.appendChild(yes);
     var h = document.createElement('h3'); h.id = 'telAskTitle'; h.textContent = t('rtel.title');
     pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(telRegLine()); pop.appendChild(acts);
-    if (telNeedsLoc()) { var lh = document.createElement('p'); lh.className = 'cat-desc'; lh.textContent = t('rtel.loc_hint'); pop.appendChild(lh); }
+    if (telNeedsLoc()) { var lh = document.createElement('p'); lh.className = 'cat-desc'; lh.textContent = t('rtel.loc_hint'); lh.setAttribute('data-i18n', 'rtel.loc_hint'); pop.appendChild(lh); }
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
   }
@@ -12585,8 +12585,8 @@
     var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes()); body.appendChild(telRegLine()); body.appendChild(telGuideLink());
     var acts = document.createElement('div'); acts.className = 'acts';
     function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var sw = document.getElementById('rtelSwitch'); if (sw && sw.focus) sw.focus(); }
-    var no = document.createElement('button'); no.type = 'button'; no.id = 'rtelConsentNo'; no.textContent = t('rtel.no');
-    var yes = document.createElement('button'); yes.type = 'button'; yes.id = 'rtelConsentYes'; yes.textContent = t('rtel.yes');   // same style as No
+    var no = document.createElement('button'); no.type = 'button'; no.id = 'rtelConsentNo'; no.textContent = t('rtel.no'); no.setAttribute('data-i18n', 'rtel.no');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.id = 'rtelConsentYes'; yes.textContent = t('rtel.yes'); yes.setAttribute('data-i18n', 'rtel.yes');   // same style as No
     no.addEventListener('click', closeDlg);
     yes.addEventListener('click', function () { closeDlg(); onYes(); });
     m.addEventListener('keydown', function (e) {

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.5-beta.8
+**  Version  : v2.0.5-beta.9
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
