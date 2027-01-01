@@ -9,6 +9,13 @@ Rule "settle,move[,win]":
   settle 1 = the rule of today stays (ADR-412: wait until within 0.3 C, at most 4 h); 0 = it is switched off.
   move X  = a tick does not count while the room error changed more than X C per hour: the mean error of the last full
             15 minutes against the 15 minutes one hour before it. 0 = off. Until one hour of data exists it does not count.
+  near N  = (4th field, optional) a tick does not count while the room is more than N C from the target. 0 = off.
+  min, cap = (5th and 6th field, optional) the hours of the ADR-412 rule, default 2 and 4.
+  Added after the first screening, on Robert's request, to try what other controllers do:
+    "Alex-like"   1,0,0.2,0.5,0.5  samples only within 0.2 C of the target and 30 minutes after a change (Alex Wijn's SAT develop,
+                  HeatingCurveAdvisor: |error| <= 0.2 C, 1800 s after a target change; its night-only and multi-day rules are not modelled).
+    "VTherm-like" 1,0,0,4.5,18 and 1,0,0,9,36  wait 3 closed-loop times and until within 0.3 C, forced after 12 (Versatile Thermostat
+                  Auto-TPI, _is_settled_for_kext); the closed-loop time there is learned per house, 30 to 180 minutes: here 90 and 180.
 Sensor "quant,noise": the room sensor rounds to quant C after adding uniform noise of +-noise C. 0,0 = exact.
 
 CRITERION, written down before the first run. Per house and sensor; reference R = the fixed target runs of the comfort temperature
@@ -33,8 +40,10 @@ RULES, TAUS, SEEDS = arg(2, "1,0").split(";"), [int(x) for x in arg(3, "40,100,2
 DAYS, SENSOR, STARTS = int(arg(5, "28")), arg(6, "0,0"), (0.8, 0.4, 2.0)
 NAMES = ["constant 20", "constant 21", "night 20/17", "4 points mild", "4 points presets", "8 points"]
 
-C = r"""
-static int g_sSettle = 1; static float g_sMove = 0.0f, g_sQuant = 0.0f, g_sNoise = 0.0f; static uint32_t g_sRng = 12345u;
+C = r"""#include <cstdint>
+#include <cmath>
+using std::isfinite;
+static int g_sSettle = 1; static float g_sNear = 0.0f, g_sMin = 2.0f, g_sCap = 4.0f; static float g_sMove = 0.0f, g_sQuant = 0.0f, g_sNoise = 0.0f; static uint32_t g_sRng = 12345u;
 static float simNoise() { g_sRng = g_sRng * 1664525u + 1013904223u; return ((float)(g_sRng >> 8) / 8388608.0f) - 1.0f; }
 static bool simMoving(float error, uint32_t nowMs)
 {
@@ -55,10 +64,12 @@ def program():
     s = S.program()
     s = S.N.patch(s, "  if (t.satActive && !t.dhw) t.settling = satTuneSettling(_sat_tune, t.target, t.error, t.nowMs, satTuneHourMs());\n",
                   "  if (t.satActive && !t.dhw) { const bool st = satTuneSettling(_sat_tune, t.target, t.error, t.nowMs, satTuneHourMs());\n"
-                  "    const bool mv = g_sMove > 0.0f && simMoving(t.error, t.nowMs); t.settling = (g_sSettle && st) || mv; }\n")
+                  "    const bool mv = g_sMove > 0.0f && simMoving(t.error, t.nowMs); t.settling = (g_sSettle && st) || mv || (g_sNear > 0.0f && isfinite(t.error) && fabsf(t.error) > g_sNear); }\n")
+    s = S.N.patch(s, "age >= SAT_CT_SETTLE_MIN_HOURS * hourMs) || age >= SAT_CT_SETTLE_MAX_HOURS * hourMs", "age >= (uint32_t)(g_sMin * (float)hourMs)) || age >= (uint32_t)(g_sCap * (float)hourMs)")
     s = S.N.patch(s, "  bo.roomC = g_room;\n", "  bo.roomC = g_sQuant > 0.0f ? roundf((g_room + g_sNoise * simNoise()) / g_sQuant) * g_sQuant : g_room;\n")
     s = S.N.patch(s, '    else if (!strcmp(cmd, "dow0")) g_dow0 = atoll(a);\n', '    else if (!strcmp(cmd, "dow0")) g_dow0 = atoll(a);\n'
                   '    else if (!strcmp(cmd, "ssettle")) g_sSettle = (int)v;\n    else if (!strcmp(cmd, "smove")) g_sMove = (float)v;\n'
+                  '    else if (!strcmp(cmd, "snear")) g_sNear = (float)v;\n    else if (!strcmp(cmd, "smin")) g_sMin = (float)v;\n    else if (!strcmp(cmd, "scap")) g_sCap = (float)v;\n'
                   '    else if (!strcmp(cmd, "squant")) g_sQuant = (float)v;\n    else if (!strcmp(cmd, "snoise")) g_sNoise = (float)v;\n')
     return C + s
 
@@ -66,9 +77,9 @@ def program():
 def one(job):
     exe, rule, name, tau, start, seed = job
     comfort, pts = S.SCHEDULES[name]
-    settle, move = rule.split(","); quant, noise = SENSOR.split(",")
+    q = rule.split(","); settle, move, near, mn, cap = q + ["1", "0", "0", "2", "4"][len(q):]; quant, noise = SENSOR.split(",")
     rng, off = random.Random("3948|%d" % seed), 0.0
-    cmds = ["house", "ssettle " + settle, "smove " + move, "squant " + quant, "snoise " + noise, "clock %d" % S.N.START, "dow0 %d" % (S.N.START // 86400 * 1440)]
+    cmds = ["house", "ssettle " + settle, "smove " + move, "snear " + near, "smin " + mn, "scap " + cap, "squant " + quant, "snoise " + noise, "clock %d" % S.N.START, "dow0 %d" % (S.N.START // 86400 * 1440)]
     cmds += ["point %d %.1f" % (d * 1440 + m, t) for d, m, t in pts]
     cmds += ["loadk 0.2", "croom %.0f" % (tau * 3600 * 0.15), "coeff %.2f" % start, "qmin 30", "room %d" % comfort]
     for d in range(DAYS):
