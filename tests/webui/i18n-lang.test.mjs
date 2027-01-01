@@ -159,7 +159,9 @@ test('i18n packs cover the English keys with the same placeholders', () => {
     }
     // TASK-2927: settings.help.<key> texts translate settingsHelp.h (English lives in the firmware, not in I18N_EN);
     // tests/webui/settings-help-pack-keys-2927.test.mjs checks those keys against settingsHelp.h.
-    for (const key of Object.keys(pack)) assert.ok(key in en || key.startsWith('settings.help.'), file + ' has ' + key + ', English does not');
+    // A language may have plural forms that English lacks (sk _few, ga _two): t() picks them with Intl.PluralRules.
+    const plural = (key) => /_(zero|two|few|many)$/.test(key) && key.replace(/_[a-z]+$/, '_other') in en;
+    for (const key of Object.keys(pack)) assert.ok(key in en || plural(key) || key.startsWith('settings.help.'), file + ' has ' + key + ', English does not');
   }
 });
 

@@ -6,7 +6,7 @@ In beta.813 otdOwnFirstFrameMs() read the timing statistics. Those exist only wh
 not compile. They also count a frame of the thermostat, so a thermostat that spoke first and left could end the silence of SAT too early.
 
 REAL CODE, from src/OTGW-firmware/OTDirect.ino: the "RMT frame count" block with otdBootSend(), the send part of sendMasterRequestAsync(),
-otdThermostatServed() and otdOwnFirstFrameMs(); version.h as it is and as the release flow leaves it. The stubs (line, clock, frame bridge)
+otdThermostatServed() and otdOwnFirstFrameMs(); version.h as on dev and as the release flow leaves it. The stubs (line, clock, frame bridge)
 are those of tests/test_ot_timing_rmt_frames_3522.py; the timing variables stand behind the same guard as in the firmware.
 LIMIT: only these pieces are compiled without the define, not a whole stable image.
 
@@ -19,9 +19,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_ot_timing_rmt_frames_3522 as R  # noqa: E402
-from test_ot_timing_stable_route_3522 import stable_version  # noqa: E402
+from test_ot_timing_stable_route_3522 import prerelease_version, stable_version  # noqa: E402
 
-VERSION = (R.FW / "version.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+VERSION = prerelease_version((R.FW / "version.h").read_text(encoding="utf-8").replace("\r\n", "\n"))
 RMT = "#define OPENTHERM_TX_RMT\n"
 
 

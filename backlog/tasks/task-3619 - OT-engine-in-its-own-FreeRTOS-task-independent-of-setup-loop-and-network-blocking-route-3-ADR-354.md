@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-31T20:56:00Z'
 labels:
   - opentherm
   - architecture
   - reliability
 milestone: 2.1.0
 dependencies:
-  - TASK-3522
+  - TASK-3920
 priority: medium
 ordinal: 3612000
 ---
@@ -28,4 +28,6 @@ Robert, 2026-12-20 (cloud session, interactive, 18:48 UTC): "En route 38: dan vo
 
 <!-- SECTION:NOTES:BEGIN -->
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+2026-12-31 20:56 Q45=A (Robert): depends on TASK-3920 (measure first). Milestone 2.1.0 kept but this task is probably not in the first 2.1.0 beta (TASK-3920 goes first).
 <!-- SECTION:NOTES:END -->

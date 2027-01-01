@@ -289,7 +289,9 @@ void BoundaryResponse::_respond(AsyncWebServerRequest* req) {
 
 #include "webServerCompat.h"
 void webNoteCut(size_t, const WebHeapNow&) {}  // restAPI.ino counts them there; no answer is cut in this test (TASK-3710)
+#if defined(_VERSION_PRERELEASE)  // a stable build gets its own inline version from webServerCompat.h
 bool webForcedCut(size_t) { return false; }
+#endif
 AsyncWebServer server;
 AsyncWebServerRequest* currentRequest = nullptr;
 decltype(g_restStream) g_restStream = nullptr;  // the type the header declares (TASK-3710)

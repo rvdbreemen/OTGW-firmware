@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-31T09:54:00Z'
-updated_date: '2026-12-31T10:20:00Z'
+updated_date: '2026-12-31T19:38:00Z'
 labels:
   - webui
   - ux
@@ -38,4 +38,6 @@ Follow-up ideas from the TASK-3999 UX review (2026-12-31, OMP-Coordinator), not 
 2026-12-31 10:12 Claude-webui: also role=status for screen readers on the update bar; and the bar appears ~30 s after load and shifts the page down. TASK-3999 test on e2f853639 not run yet (only same lines and node --check); diyless-power-cut-3709 22/22 green.
 
 2026-12-31 10:20 ACs from Claude-ux-designer VOORSTEL.md added. Note: at publication check that releases/v2.0.3/i18n/ is on gh-pages (the web UI looks first in the folder of its own version). Robert's choice: checking stays optional (the question stays).
+
+2026-12-31 19:36 new small UI points for later (2.1.0): At a glance 375 px German (flex:none dot/badge own line), 'measured' at deltaT (also TASK-4009), '35%' instead of '35.00 %'.
 <!-- SECTION:NOTES:END -->

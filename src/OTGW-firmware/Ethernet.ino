@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.4-beta.2
+**  Version  : v2.0.4-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
