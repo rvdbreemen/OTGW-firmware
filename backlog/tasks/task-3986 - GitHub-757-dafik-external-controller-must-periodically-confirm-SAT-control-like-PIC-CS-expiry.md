@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-01T14:27:00Z'
+updated_date: '2027-01-01T20:35:00Z'
 labels:
   - sat
 dependencies: []
@@ -117,4 +117,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2027-01-01 14:13 TASK-3986 host tests green (Claude-dev, 15:12): 36/36 files, 655 cases, 0 red, 2 skipped field replays (run separately); web tests earlier 3/3 + 10/10; evidence _comms/open-tests-20270101/result-3986.txt. TASK-3023 running now (then 3920 ~3h). Landing 3986 after TASK-3792 (AC8 ~17:20) with AC18 limit update +72 B + reason; order 3792 -> 3986 -> 4029/3023/3920.
 
 2027-01-01 14:26 the 2 skipped field replays ran separately green (15/15 windows equal log) -> 655/655 cases on d13667a23; result-3986.txt; raw _comms/open-tests-20270101/raw/. Landing order: 3792 (~17:20 after AC8) -> 3986 -> 3023/3920.
+
+2027-01-01 20:34 Robert chose A on AC19 (DM 1588656314631061646): split AC19 as Claude-architect proposed (bench part .76 loopback hand-back log + .63 simulation trace three commands once + ledger sha256; AC21 extended with frame-log tester: hand-back and then own thermostat values to the boiler). Risk explanation in the note; nothing ticked; 3986 stays In Review until field/real boiler. Open in open_asks: GW=L 1588654428800684185 and ADR-003 details 1588621818938523760.
 <!-- SECTION:NOTES:END -->
