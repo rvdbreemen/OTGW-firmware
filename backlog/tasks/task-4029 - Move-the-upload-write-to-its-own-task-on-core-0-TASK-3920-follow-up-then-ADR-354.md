@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T12:45:00Z'
+updated_date: '2027-01-01T14:32:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -45,4 +45,6 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 2027-01-01 12:43 Claude-dev-2 reaction to the architect proposal: _comms/task-4029-reaction-claude-dev-2-20270101.md - agrees with the setup, with three changes (A, B, C) and additions to criteria 1, 2 and 6; final text can come from there; no code yet.
 
 2027-01-01 12:44 final text adopted from _comms/task-4029-final-text-20270101.md (architect + Claude-dev-2 agreed): title, description and 7 criteria replaced. Assigned after TASK-3792 to Claude-dev-2. Design notes: existing fsWriter task, no new task/buffer/ADR; criterion 1 decides; gaps left -> ADR-354 with those numbers to Robert.
+
+2027-01-01 14:32 code ready: lane/claude-4029 8c3784d38 (2.0.5-beta.10; code b8a991740; on top of lane/claude-3792 fa9e13511) - do not land before 3792 nor before bench. Tests: new host test 17 OK, old 12 red; 40/41 + 11 files green; evaluate 0; AC6/7 ticked. Bonus fix: last chunk on full disk said 'success', now error. Build-GO given (2 images: normal + measuring image; measuring image outside _builds). Criterion 5: 'before'=2.0.4, decrease vs 21b9378 with number. Limit update + reason after build. Bench request draft _comms/bench-request-4029/REQUEST.md.
 <!-- SECTION:NOTES:END -->
