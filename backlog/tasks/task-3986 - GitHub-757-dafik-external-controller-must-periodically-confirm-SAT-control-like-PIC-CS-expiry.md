@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-01T14:14:00Z'
+updated_date: '2027-01-01T14:27:00Z'
 labels:
   - sat
 dependencies: []
@@ -115,4 +115,6 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2026-12-31 18:13 Robert (DM 18:53 local, 1588255586552909988): as soon as TASK-3986 is finished (code, tests, build, bench), the 2.1.0 beta release may be planned. No 2.1.0 before TASK-3986 is done. Priority after 2.0.4 publication: finish test lists + web tests, build/image size + bench (2-min timeout with 30 s confirmations), then 2.1.0 beta planning.
 
 2027-01-01 14:13 TASK-3986 host tests green (Claude-dev, 15:12): 36/36 files, 655 cases, 0 red, 2 skipped field replays (run separately); web tests earlier 3/3 + 10/10; evidence _comms/open-tests-20270101/result-3986.txt. TASK-3023 running now (then 3920 ~3h). Landing 3986 after TASK-3792 (AC8 ~17:20) with AC18 limit update +72 B + reason; order 3792 -> 3986 -> 4029/3023/3920.
+
+2027-01-01 14:26 the 2 skipped field replays ran separately green (15/15 windows equal log) -> 655/655 cases on d13667a23; result-3986.txt; raw _comms/open-tests-20270101/raw/. Landing order: 3792 (~17:20 after AC8) -> 3986 -> 3023/3920.
 <!-- SECTION:NOTES:END -->

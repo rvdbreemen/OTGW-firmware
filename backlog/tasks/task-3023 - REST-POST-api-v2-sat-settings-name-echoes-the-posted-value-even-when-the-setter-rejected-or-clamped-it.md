@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-31T13:48:00Z'
+updated_date: '2027-01-01T14:27:00Z'
 labels:
   - rest
   - sat
@@ -87,4 +87,6 @@ Open before coding, for the architect: is room_source answered as the stored num
 2026-12-31 13:12 TASK-3023 @ d7c751825 read and agreed by Claude-architect; land after 2.0.3 and after the two builds for AC4.
 
 2026-12-31 13:47 TASK-3023 lane agreed, lands after 2.0.3 + two builds; merges with lane/claude-3986-code later (restAPI.ino, MQTTstuff.ino conflicts).
+
+2027-01-01 14:26 host tests green (Claude-dev 15:23): 17/17 files, 202 cases, 0 red, 0 skipped; 0a9a612b4 equals build 3 (5d31a885d) except .wolf/task file; evidence result-3023.txt. Landing after 3792 -> 3986 -> 3023/3920.
 <!-- SECTION:NOTES:END -->
