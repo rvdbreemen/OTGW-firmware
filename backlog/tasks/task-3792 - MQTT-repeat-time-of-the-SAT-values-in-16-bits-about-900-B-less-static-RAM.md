@@ -1,11 +1,14 @@
 ---
 id: TASK-3792
 title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static RAM'
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2027-01-01T10:25:00Z'
+updated_date: '2027-01-01T12:37:05Z'
+field_updated_at:
+  content: '2027-01-01T12:37:05.965Z'
+  status: '2027-01-01T12:37:05.965Z'
 labels:
   - heap
   - mqtt
@@ -19,12 +22,14 @@ references:
   - ADR-111
 priority: low
 ordinal: 3748000
-field_updated_at:
-  content: '2026-12-29T23:26:31.641Z'
 workflow_history:
   - at: '2026-12-23T23:50:52Z'
     status: To Do
+  - at: '2027-01-01T12:37:05Z'
+    from: To Do
+    status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -52,6 +57,12 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 - [ ] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. SATmqttPublish.h: the repeat time of the four records to 16 bits in whole seconds, with a static_assert per size. 2. SATmqttPublish.cpp: one due check and one plan function for all nine typed helpers, by the rule of ADR-384. The JSON blobs keep 32 bits. 3. Host test with the real helpers and three mutants; the size test red on the old code. 4. evaluate.py, prerelease bump, commit. 5. Count the records in the elf of the dev build b6d2736ce, write the expected saving down, then one build and check_static_ram.py before and after; lower the baseline in the same change. 6. One hour of MQTT on a bench unit.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -60,4 +71,6 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
 
 2027-01-01 10:24 OMP-Coordinator: assigned to Claude-dev-2 (after build 4, before TASK-3986; 2.1.0; ADR-384 Accepted; ~900 B).
+
+2027-01-01 13:35 Claude-dev-2: claimed. Lane claude-3792 from dev 504725788. Code and tests were written during the bench window of TASK-3920, when nothing could run; the tests run now. Before number for criterion 6: dev b6d2736ce, 198632 B static internal RAM (limit 198576 B); src, scripts and platformio.ini are the same there and on this base.
 <!-- SECTION:NOTES:END -->
