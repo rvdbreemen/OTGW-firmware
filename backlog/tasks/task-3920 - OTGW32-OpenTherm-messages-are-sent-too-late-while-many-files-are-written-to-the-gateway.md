@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2027-01-01T08:58:00Z'
+updated_date: '2027-01-01T10:32:00Z'
 labels:
   - ot-direct
   - bug
@@ -89,4 +89,6 @@ What this changes here: the acceptance criteria stay as they are, none of them n
 Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), but not in full. One test was skipped: test_saved_files_of_real_units needs settings files of real units, and those stay local.
 
 2027-01-01 08:57 OMP-Coordinator decision: leave the accidental lane-tip merge c135cc322 on dev (code reviewers OK; without -DOTGW_HOLD_TRACE only an empty include + version texts; v2.0.4 tag untouched). Code is on dev but NOT built yet (dormant behind #ifdef). First dev build without the flag counts as control build for TASK-3920; 3920 test files stay on the list (11 green, ~80 to run). Task notes from a lane: git checkout <sha> -- <task file>, NEVER merge the lane tip.
+
+2027-01-01 10:32 build 4 (image T) PASS 11:28: 2.0.5-beta.7+b6d2736 with -DOTGW_HOLD_TRACE, .ino.bin 2328816 B, sha256 fcea0558c411ce054e5b5774536d0ab0ab31317b7551fab4bb1deab24767786d; in _evidence/task-3920/image-T-b6d2736-holdtrace/, NOT in _builds; build1 ledger intact; check_static_ram refuses T as intended (+10532 B static RAM vs A0); wrapproof PROVEN after script fix (OMP-dev + Claude-dev to review). Bench unit 2 waits for review + coordinator GO. Silence window lifted.
 <!-- SECTION:NOTES:END -->
