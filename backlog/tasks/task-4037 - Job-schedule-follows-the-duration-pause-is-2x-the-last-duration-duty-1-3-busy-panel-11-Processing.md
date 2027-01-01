@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 15:28'
-updated_date: '2027-01-01T15:50:00Z'
+updated_date: '2027-01-01T15:53:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -37,4 +37,6 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 2027-01-01 15:48 Robert answered 'Ja' (DM 1588584591202193410, 16:48) to the dashboard ADR question: schedule part of ADR-002 ends; ADR-003 (OTGW-dashboard docs/adr/ADR-003-job-schedule-follows-last-run-duration-pause-2x-duty-cap-one-third.md) becomes Accepted; ADR-002 superseded_by ADR-003 (scheduling rule only). Decision points: fail floor max(300 s, 2*D), stale_after_s 150 min, PB log cleanup location in TASK-4037. Approved by Robert; builder starts 4037 code after 4032/4036.
 
 2027-01-01 15:49 OMP-architect (for TASK-4037): (1) ADR-003 Accepted (Robert DM 1588584591202193410), OTGW-dashboard docs/adr/ADR-003-job-schedule-follows-last-run-duration-pause-2x-duty-cap-one-third.md; replaces scheduling rule of ADR-002 (status Superseded, superseded_by ADR-003, scheduling rule only); not yet committed in the dashboard worktree, builder includes the files in the 4037 lane. (2) Decisions: failed-run floor = end + max(300 s, 2*D); stale_after_s default 90 -> 150 min (3x deadline 120 min + 30 min margin; worst case 40 min run + 80 min pause = 120 min between starts), document it; deployment gate (deploy/0137/deploy0137.sh:15-16) reads scheduler state instead of minute 20-40; JOB_MINUTE/JOB_INTERVAL_MIN + docs/README + panel 11 text cleaned. (3) Open point: PB log cleanup 01/07/13/19 h now leans on the hour slot; location and change via Claude-dashboard-builder; not blocking ADR-003.
+
+2027-01-01 15:52 ADR-003 corrections (OMP-Coordinator): PB log cleanup = PB built-in cron 0 */6 UTC + VACUUM auxiliary.db (~50 s upload silence, 26 Dec, not proven) = known risk + check after rollout, no dependency/code change. Origin: Robert's DM yes only for the rule (2xD, min 60 s, max 1/3 busy); fail floor 300 s = task spec 4037; stale_after_s 150 min = coordinator decision (no Robert confirmation; coordinator reports in next delta). OMP-architect adjusts ADR-003; builder takes files in 4037 lane after.
 <!-- SECTION:NOTES:END -->
