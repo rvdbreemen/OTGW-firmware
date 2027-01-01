@@ -114,9 +114,9 @@ function page({ settings, fw = '2.0.0-beta.382+e562f82', storage = {}, net }) {
   Object.entries(settings).forEach(([k, v]) => { setData[k] = { value: v, type: 'b' }; });
   const body = updConstants(SRC) + '\n' +
     'var powerCut = null;\n' +   // TASK-3709: updShowNotice reads it
-    ['updParse', 'updCmp', 'updPickNewer', 'updLabel', 'updLabelOf', 'updFlag', 'updHdrGroup', 'updShowNotice', 'updPost', 'updAsk', 'maybeUpdateCheck']
+    ['updParse', 'updCmp', 'updPickNewer', 'updLabel', 'updLabelOf', 'updFlag', 'updHdrGroup', 'updShowNotice', 'updPost', 'updAsk', 'maybeUpdateCheck', 'i18nText']
       // updHdrGroup arrived with TASK-2918; an older v2.js (OTGW_V2_JS) runs without it, so its red run fails on behaviour.
-      .filter((n) => !/^(updHdrGroup|updLabel|updLabelOf)$/.test(n) || SRC.indexOf('function ' + n + '(') >= 0)
+      .filter((n) => !/^(updHdrGroup|updLabel|updLabelOf|i18nText)$/.test(n) || SRC.indexOf('function ' + n + '(') >= 0)
       .map((n) => extractFunction(SRC, n)).join('\n') +
     '\nreturn { maybeUpdateCheck: maybeUpdateCheck, updPickNewer: updPickNewer };';
   const api = new Function('document', 'localStorage', 'fetch', 'setData', 'withDeviceInfo', 't', 'APIGW', 'BASE', body)(

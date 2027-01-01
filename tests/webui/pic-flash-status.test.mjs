@@ -90,6 +90,7 @@ function load(statuses) {
     'function fetchPic(done) { log("fetchPic devInfoTs=" + devInfoTs); if (typeof done === "function") Promise.resolve().then(done); }\n' +
     'function picUpdatePoll(done) { log("picUpdatePoll"); if (typeof done === "function") Promise.resolve().then(done); }\n' +
     'function fetchPicSettings(full) { log("fetchPicSettings full=" + (full === true)); }\n' +
+    'var i18nAgain = {};\n' + (extractFunction(src, 'picSay') || '') + '\n' +   // TASK-4024: the progress text goes through it; an older v2.js has none
     (outcome || '') + '\n' + (after || '') + '\n' + poll + '\n' +
     'return { poll: pollPicFlash, outcome: ' + (outcome ? 'picFlashOutcome' : 'null') + ', busy: function () { return picBusy; } };';
   const { t, setT } = i18nEn(src);
@@ -260,7 +261,7 @@ function runPoll(failures) {
     return Promise.resolve({ ok: true, json: () => Promise.resolve({ pic_update: { status: 'ready', current: '6.8', latest: '6.8', update_available: false } }) });
   };
   const body = 'var APIGW = "/api/";\n' +
-    'function renderPicBanner(u) { log.push("render " + (u.status || "")); if (u.status === "ready") banner.textContent = "up to date " + u.current; }\n' +
+    'function renderPicBanner(u) { log.push("render " + (u.status || "")); if (u.failed) banner.textContent = t("adv.pic_update_failed"); if (u.status === "ready") banner.textContent = "up to date " + u.current; }\n' +
     poll + '\nreturn picUpdatePoll;';
   const { t, setT } = i18nEn(src);
   const fn = new Function('document', 'fetch', 'setTimeout', 'log', 'banner', 't', 'setT', body)(

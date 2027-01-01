@@ -2484,13 +2484,24 @@
 
   // Text that JS builds once (theme button, view label, connection strip and map, tables, settings,
   // SAT and override panels) is rebuilt in the new language; each renderer keeps its own state.
+  // TASK-4024: a draw that happens once, from an answer of the gateway, keeps itself in i18nAgain under its own name (the last one wins).
+  // A language change, or a pack that comes in after the answer, then draws the same answer again, without a request.
+  var i18nAgain = {};
+  // Fixed text on an element that JS fills or changes: applyI18n() follows it. Without a key the text is not ours to
+  // translate; the key then goes away, else applyI18n() puts the first text of the markup back.
+  function i18nText(el, key, text) {
+    if (key) el.setAttribute('data-i18n', key); else el.removeAttribute('data-i18n');
+    el.textContent = key ? t(key) : text;
+  }
   function i18nRerender() {
+    Object.keys(i18nAgain).forEach(function (k) { try { i18nAgain[k](); } catch (e) { } });   // first: the connection map below reads the texts of the last health answer
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
          function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
-         locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderStatsOvr, renderSupport, renderValues,
+         locRerenderAll, setLiveLink, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderConnDetail, renderStats, renderStatsOvr, renderSupport, renderValues,
          renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
          function () { if (document.getElementById('regNote')) regNoteDraw(regNoteGet().split(' ')[1]); },
          syncSatBetaNotice,   // TASK-3861: the SAT beta notice text follows the language
+         satRedraw, renderUpdNotice, showBleDiscoverGroup, drawLogPause, function () { if (dialOffShown) applyDialMode(); },   // TASK-4024
          function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
         ].forEach(function (f) { try { f(); } catch (e) { } });
   }
@@ -2783,6 +2794,10 @@
     powerCut = on;
     if (was !== (on === true)) renderPowerCut();
   }
+  function renderUpdNotice() {   // the chip that names a newer version, when it is there
+    var chip = document.getElementById('hdrUpd');
+    if (chip) updShowNotice(chip.getAttribute('data-tag'), chip.getAttribute('data-label'));
+  }
   function renderPowerCut() {
     [['act_update_desc', 'act_update_desc_usb'], ['act_reboot_desc', 'act_reboot_desc_powercut'],
      ['act_resetwifi_desc', 'act_resetwifi_desc_powercut']].forEach(function (p) {
@@ -2791,8 +2806,7 @@
       var key = 'h_set.' + (powerCut ? p[1] : p[0]);
       el.setAttribute('data-i18n', key); el.textContent = t(key);
     });
-    var chip = document.getElementById('hdrUpd');
-    if (chip) updShowNotice(chip.getAttribute('data-tag'), chip.getAttribute('data-label'));
+    renderUpdNotice();
     renderFsBanner();
     if (document.getElementById('setRail') && setData && Object.keys(setData).length) renderSettings();
   }
@@ -3080,7 +3094,7 @@
       var hn = ('' + (d.hostname || '')).trim();
       var ver = ('' + (d.fwversion || '')).split('+')[0];   // drop +buildmetadata for a compact chip
       host.textContent = '';
-      host.appendChild(document.createTextNode(hn || t('conn.hostname_fallback')));
+      var hs = document.createElement('span'); i18nText(hs, hn ? '' : 'conn.hostname_fallback', hn); host.appendChild(hs);
       var sm = document.createElement('small'); sm.textContent = '.local';
       host.appendChild(sm);
       host.appendChild(document.createTextNode(' · ' + (ver ? 'v' + ver : '—')));
@@ -3691,6 +3705,9 @@
     logAutoScroll = !!on;
     var cs = document.getElementById('chipScroll'); if (cs) cs.classList.toggle('on', logAutoScroll);
     if (logAutoScroll && isMonitorLogVisible()) renderLog();   // catch up with the lines that arrived meanwhile
+  }
+  function drawLogPause() {
+    var lp = document.getElementById('logPause'); if (lp) lp.textContent = logPaused ? '▶ ' + t('sat.log_resume') : '⏸ ' + t('sat.log_pause');
   }
   function renderLogCounts() {
     var cnt = document.getElementById('logCount'); if (cnt) cnt.textContent = logBuf.length;
@@ -5074,7 +5091,6 @@
       CONN.boiler.s = isPic ? otLinkState(boilerOk, boilerAge) : st5ok(boilerOk);
       CONN.therm.seen = thermAge; CONN.boiler.seen = boilerAge;
       // OpenTherm command interface row (PIC link vs OT-Direct)
-      CONN.ot.name = isPic ? t('graph.conn_pic_link') : (iface === 'OT-Direct' ? 'OT-Direct' : t('graph.conn_ot_interface'));
       CONN.ot.detail = iface || 'none';
       CONN.ot.s = (iface && iface !== 'None') ? 'st-ok' : 'st-down';
       // TASK-981: command-bar prompt reflects the live interface — 'OT ›' on OT-Direct,
@@ -5107,11 +5123,14 @@
       var mqttKnown = Object.prototype.hasOwnProperty.call(setData, 'mqttenable');
       var mqttEnabled = !mqttKnown || ('' + setData.mqttenable.value) === 'true';
       CONN.mqtt.s = h.mqttconnected ? 'st-ok' : (!mqttKnown ? 'st-unknown' : (mqttEnabled ? 'st-down' : 'st-off'));
-      CONN.mqtt.detail = h.mqttconnected ? t('graph.conn_connected') : (!mqttKnown ? t('graph.conn_checking') : (mqttEnabled ? t('graph.conn_not_connected') : t('graph.conn_disabled_in_settings')));
       // NTP from ntpenable
       var ntpEnabled = (h.ntpenable === undefined) ? true : !!h.ntpenable;
       CONN.ntp.s = !ntpEnabled ? 'st-off' : 'st-ok';
-      CONN.ntp.detail = ntpEnabled ? t('graph.conn_time_syncing') : t('graph.conn_disabled');
+      (i18nAgain.conn = function () {   // the texts of this answer in one place, so a language change makes them again
+        CONN.ot.name = isPic ? t('graph.conn_pic_link') : (iface === 'OT-Direct' ? 'OT-Direct' : t('graph.conn_ot_interface'));
+        CONN.mqtt.detail = h.mqttconnected ? t('graph.conn_connected') : (!mqttKnown ? t('graph.conn_checking') : (mqttEnabled ? t('graph.conn_not_connected') : t('graph.conn_disabled_in_settings')));
+        CONN.ntp.detail = ntpEnabled ? t('graph.conn_time_syncing') : t('graph.conn_disabled');
+      })();
       // Live link (WS) + REST API — this browser session
       setLiveLink();
       CONN.api.s = 'st-ok';
@@ -5200,6 +5219,7 @@
   }
   function renderOtdStatus(s) {
     var host = document.getElementById('otdStatusRows'); if (!host) return;
+    i18nAgain.otdStatus = function () { renderOtdStatus(s); };
     function onoff(b, yes, no) { return (b ? '● ' : '○ ') + (b ? yes : no); }
     var rows = [
       [t('graph.otd_row_mode'), (s.mode || '—').toUpperCase(), null],
@@ -5291,6 +5311,7 @@
   }
   function renderOtdOvr(ov) {
     var el = document.getElementById('otdOvrList'); if (!el) return;
+    i18nAgain.otdOvr = function () { renderOtdOvr(ov); };
     el.textContent = ''; var any = false;
     if (ov.remote) { any = true; el.appendChild(otdRemoteRow(ov.remote, ov.sat_owns === true)); }
     (ov.write || []).forEach(function (e) { any = true; el.appendChild(otdWriteRow(e, ov.sat_owns === true)); });
@@ -7233,7 +7254,7 @@
   // sequential chain and shown as the option text; the option value stays the raw
   // address, because that is what the setting stores.
   function populateAreaSensorChoices() {
-    var opts = [['', t('values.none_option')]];
+    var opts = [['', enumLabel('values.none_option')]];
     loadDallasLabels()
       .then(function () { return fetchWithRetry(APIGW + 'v2/sensors', undefined, 2); })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -8013,12 +8034,14 @@
     renderStatsOvr();
     if (ovrIface !== null) fetchOverrides(ovrIface);   // null: the first health answer names the board and asks for the list (fetchConn)
     fetchWithRetry(APIGW + 'v2/otgw/boiler-support', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      var el = document.getElementById('boilerUnsupList'); if (!el) return; el.textContent = '';
-      var rd = (j && Array.isArray(j.unsupported_read)) ? j.unsupported_read : [];
-      var wr = (j && Array.isArray(j.unsupported_write)) ? j.unsupported_write : [];
-      if (!rd.length && !wr.length) { el.appendChild(statMuted(t('sensors.boiler_unsupported_none'))); return; }
-      function add(arr, mode) { arr.forEach(function (e) { var name = (e.friendly && e.friendly.length) ? e.friendly : (e.label || t('sensors.unknown')); el.appendChild(statRow(t('sensors.msgid_title', { id: e.id, name: name }), mode)); }); }
-      add(rd, t('sensors.mode_read')); add(wr, t('sensors.mode_write'));
+      (i18nAgain.boilerUnsup = function () {
+        var el = document.getElementById('boilerUnsupList'); if (!el) return; el.textContent = '';
+        var rd = (j && Array.isArray(j.unsupported_read)) ? j.unsupported_read : [];
+        var wr = (j && Array.isArray(j.unsupported_write)) ? j.unsupported_write : [];
+        if (!rd.length && !wr.length) { el.appendChild(statMuted(t('sensors.boiler_unsupported_none'))); return; }
+        function add(arr, mode) { arr.forEach(function (e) { var name = (e.friendly && e.friendly.length) ? e.friendly : (e.label || t('sensors.unknown')); el.appendChild(statRow(t('sensors.msgid_title', { id: e.id, name: name }), mode)); }); }
+        add(rd, t('sensors.mode_read')); add(wr, t('sensors.mode_write'));
+      })();
     }).catch(function () { });
   }
 
@@ -8064,18 +8087,18 @@
       var c = (j && j.crashlog) || {};
       var ok = document.getElementById('dbgCrashOk'), pre = document.getElementById('dbgCrash');
       if (!c.available) { if (ok) ok.style.display = ''; if (pre) pre.style.display = 'none'; }
-      else { if (ok) ok.style.display = 'none'; if (pre) { pre.style.display = ''; pre.textContent = ((c.summary || '') + '\n\n' + (c.details || '')).trim() || t('sensors.crash_no_detail'); } }
+      else { if (ok) ok.style.display = 'none'; if (pre) { pre.style.display = ''; var ct = ((c.summary || '') + '\n\n' + (c.details || '')).trim(); i18nText(pre, ct ? '' : 'sensors.crash_no_detail', ct); } }
     }).catch(function () {
       var ok = document.getElementById('dbgCrashOk'), pre = document.getElementById('dbgCrash');
-      if (ok) ok.style.display = 'none'; if (pre) { pre.style.display = ''; pre.textContent = '—'; }
+      if (ok) ok.style.display = 'none'; if (pre) { pre.style.display = ''; i18nText(pre, '', '—'); }
     });
     // Raw /api/v2/debug dump preserved behind the collapsible (nothing lost from the old tab).
     fetchWithRetry(APIGW + 'v2/debug', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var el = document.getElementById('dbgInfo'); if (!el) return;
       var d = (j && j.debug) || j || {};
       var keys = Object.keys(d);
-      el.textContent = keys.length ? keys.map(function (k) { return k + '  =  ' + d[k]; }).join('\n') : t('sensors.debug_none');
-    }).catch(function () { var el = document.getElementById('dbgInfo'); if (el) el.textContent = t('sensors.debug_load_failed'); })
+      i18nText(el, keys.length ? '' : 'sensors.debug_none', keys.map(function (k) { return k + '  =  ' + d[k]; }).join('\n'));
+    }).catch(function () { var el = document.getElementById('dbgInfo'); if (el) i18nText(el, 'sensors.debug_load_failed'); })
       // The recording status goes after the two reads above, so this panel keeps ADR-165's two calls in flight.
       .then(function () { diagRecCall('GET', '/status'); });
   }
@@ -8092,6 +8115,7 @@
     var st = document.getElementById('diagRecStatus'), start = document.getElementById('diagRecStart');
     var stop = document.getElementById('diagRecStop'), dl = document.getElementById('diagRecDownload');
     if (!st) return;
+    i18nAgain.diagRec = function () { renderDiagRec(r, note); };
     var text;
     if (!r) text = t('sensors.rec_status_unavailable');
     else if (r.state === 'recording') {
@@ -8103,7 +8127,8 @@
     } else if (r.psram === false) text = t('sensors.rec_needs_psram');   // TASK-3350: no PSRAM, the recorder is unavailable; Start stays disabled below
     else if (r.state === 'refused') text = t('sensors.rec_refused', { reason: r.reason || t('sensors.rec_refused_default') });
     else text = t(r.has_data ? 'sensors.rec_stopped_data' : 'sensors.rec_stopped_empty');
-    st.textContent = note ? text + ' — ' + note : text;
+    var extra = note ? note() : '';   // a function, so this part follows the language too
+    st.textContent = extra ? text + ' — ' + extra : text;
     var active = !!(r && r.active);
     if (start) start.disabled = diagRecBusy || active || !!(r && r.psram === false);
     if (stop) stop.disabled = diagRecBusy || !active;
@@ -8123,9 +8148,9 @@
     var opts = method === 'POST' ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' } : undefined;
     fetchWithRetry(APIGW + 'v2/diag/recording' + path, opts, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       diagRecBusy = false;
-      var note = (j && j.ok === false && j.result === 'refused') ? '' : (j && j.ok === false ? (j.result || t('sensors.rec_not_done')) : '');
+      var note = (j && j.ok === false && j.result !== 'refused') ? function () { return j.result || t('sensors.rec_not_done'); } : null;
       renderDiagRec((j && j.recording) || null, note);
-    }).catch(function () { diagRecBusy = false; renderDiagRec(null, t('sensors.rec_request_failed')); });
+    }).catch(function () { diagRecBusy = false; renderDiagRec(null, function () { return t('sensors.rec_request_failed'); }); });
   }
   function wireDiagRec() {
     if (diagRecWired) return;
@@ -8137,6 +8162,7 @@
   }
   function renderDebugGroups(d) {
     var host = document.getElementById('dbgGroups'); if (!host) return;
+    i18nAgain.dbgGroups = function () { renderDebugGroups(d); };
     host.textContent = '';
     var mqttEn;
     if (Object.prototype.hasOwnProperty.call(setData, 'mqttenable')) mqttEn = (('' + setData.mqttenable.value) === 'true') ? t('sensors.yes') : t('sensors.no');
@@ -8228,7 +8254,7 @@
         // conclude "No PIC" from a missing answer. Show a neutral checking state
         // and re-poll a few times; only a successful snapshot decides the card.
         if (wrap) wrap.style.display = 'none';
-        if (none) { none.style.display = ''; none.textContent = t('adv.pic_checking_caps'); }
+        if (none) { none.style.display = ''; i18nText(none, 'adv.pic_checking_caps'); }
         if (picGateRetries < 5) { picGateRetries++; setTimeout(function () { fetchPic(done); }, 2000); }
         else fin();
         return;
@@ -8237,7 +8263,7 @@
       var isPic = (d.otcommandinterface || '') === 'PIC';
       applyPicTabGate(isPic);
       if (wrap) wrap.style.display = isPic ? '' : 'none';      // hidden on OTGW32 / OT-Direct
-      if (none) { none.style.display = isPic ? 'none' : ''; if (!isPic) none.textContent = t('adv.pic_none'); }
+      if (none) { none.style.display = isPic ? 'none' : ''; if (!isPic) i18nText(none, 'adv.pic_none'); }
       var ssim = document.getElementById('sysSim'); if (ssim) ssim.classList.toggle('hidden', !simActive);
       if (!isPic) { fin(); return; }
       picDevVer = ('' + (d.picfwversion || '')).trim();        // for the .newer highlight
@@ -8273,6 +8299,7 @@
   }
   function renderPicFiles(files) {
     var el = document.getElementById('picFiles'); if (!el) return; el.textContent = '';
+    i18nAgain.picFiles = function () { renderPicFiles(files); };
     if (!files.length) {
       var em = document.createElement('div'); em.className = 'picempty';
       em.textContent = t('adv.pic_no_files');
@@ -8303,7 +8330,9 @@
   // PIC-tab open (picUpdatePoll) reads the cached result without re-triggering.
   function renderPicBanner(u) {
     var b = document.getElementById('picBanner'); if (!b) return;
+    i18nAgain.picBanner = function () { renderPicBanner(u); };
     b.className = 'pic-banner';
+    if (u.failed) { b.textContent = t('adv.pic_update_failed'); return; }
     if (u.status === 'checking') { b.style.display = ''; b.textContent = t('adv.pic_banner_checking'); return; }
     if (u.update_available) { b.style.display = ''; b.classList.add('warn'); b.textContent = t('adv.pic_update_available', { current: u.current || '?', latest: u.latest || '?' }); }
     else if (u.status === 'ready' || u.current) { b.style.display = ''; b.classList.add('ok'); b.textContent = t('adv.pic_up_to_date', { current: u.current || '?' }); }
@@ -8322,17 +8351,17 @@
       fin();
     }).catch(function () {
       if (tries < 3) { setTimeout(function () { picUpdatePoll(done, recheck, tries + 1); }, 2500); return; }
-      var b = document.getElementById('picBanner'); if (b) { b.className = 'pic-banner'; b.textContent = t('adv.pic_update_failed'); }
+      renderPicBanner({ failed: true });
       fin();
     });
   }
   function checkPicUpdate() {
-    var b = document.getElementById('picBanner'); if (b) { b.className = 'pic-banner'; b.style.display = ''; b.textContent = t('adv.pic_banner_checking'); }
+    renderPicBanner({ status: 'checking' });
     fetch(APIGW + 'v2/pic/update-check?recheck=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var u = (j && j.pic_update) || {};
       if (u.status === 'checking') { setTimeout(picUpdatePoll, 2500); return; }
       renderPicBanner(u);
-    }).catch(function () { if (b) { b.className = 'pic-banner'; b.textContent = t('adv.pic_update_failed'); } });
+    }).catch(function () { renderPicBanner({ failed: true }); });
   }
   // Gateway settings · PR= values (TASK-1223.17, gap audit row 35). Renders every field
   // of /api/v2/pic/settings (restAPI.ino sendPICsettings) with the former classic
@@ -8404,6 +8433,7 @@
   // Renders and returns how many PR= fields are still missing.
   function renderPicSettings(s, d) {
     var el = document.getElementById('picPrTable'); if (!el) return 0;
+    i18nAgain.picSettings = function () { renderPicSettings(s, d); };
     el.textContent = '';
     var missing = 0, shown = 0;
     PIC_SET_GROUPS.forEach(function (g) {
@@ -8453,10 +8483,15 @@
     stopPicSettingsPoll();
     picSetIter = 0;
     var el = document.getElementById('picPrTable'); if (!el) return;
-    el.textContent = '';
-    var ld = document.createElement('span'); ld.className = 'prk'; ld.textContent = t('adv.pic_reading'); el.appendChild(ld);
+    picSettingsNote('adv.pic_reading');
     // device/info once per tab open (cached 8 s); the re-reads below reuse this snapshot.
     withDeviceInfo(function (d) { readPicSettings(d || {}, full); });
+  }
+  function picSettingsNote(key) {   // one line in place of the table
+    var el = document.getElementById('picPrTable'); if (!el) return;
+    i18nAgain.picSettings = function () { picSettingsNote(key); };
+    el.textContent = '';
+    var e = document.createElement('span'); e.className = 'prk'; e.textContent = t(key); el.appendChild(e);
   }
   function readPicSettings(d, full) {
     picSetTimer = null;
@@ -8468,10 +8503,7 @@
       if ((missing || full) && picSetIter < (full ? PICSET_MAX_ITER + 3 : PICSET_MAX_ITER) && !document.hidden) {
         picSetTimer = setTimeout(function () { picSetTimer = null; if (isAdvVisible('pic')) readPicSettings(d, full); }, PICSET_POLL_MS);
       }
-    }).catch(function () {
-      var el = document.getElementById('picPrTable'); if (!el) return;
-      el.textContent = ''; var e = document.createElement('span'); e.className = 'prk'; e.textContent = t('adv.pic_read_failed'); el.appendChild(e);
-    });
+    }).catch(function () { picSettingsNote('adv.pic_read_failed'); });
   }
   // Outcome of one /api/v2/pic/flash-status answer (TASK-1255): 'running', 'success',
   // 'error' or 'pending' (not started yet: the firmware starts the flash from loop()
@@ -8503,31 +8535,36 @@
   // gate) under their own, longer cap, so a gated burst during a real flash does not
   // end as "the flash did not start".
   var picPendingPolls = 0, PIC_PENDING_MAX = 10, picNoStatusPolls = 0, PIC_NOSTATUS_MAX = 60, picSawRunning = false;
+  // The line under the progress bar. The text is a function, so a language change keeps the progress (TASK-4024).
+  function picSay(text) {
+    i18nAgain.picProg = function () { var e = document.getElementById('picProgTxt'); if (e) e.textContent = text(); };
+    i18nAgain.picProg();
+  }
   function startPicFlash(name) {
     picBusy = true;
     picPendingPolls = 0; picNoStatusPolls = 0; picSawRunning = false;
-    var prog = document.getElementById('picProg'), txt = document.getElementById('picProgTxt'), bar = document.getElementById('picProgBar');
+    var prog = document.getElementById('picProg'), bar = document.getElementById('picProgBar');
     if (prog) prog.style.display = '';
     if (bar) { bar.style.width = '0%'; bar.style.background = 'var(--accent)'; }
-    if (txt) txt.textContent = t('adv.pic_flash_starting', { name: name });
+    picSay(function () { return t('adv.pic_flash_starting', { name: name }); });
     fetch(PICBASE + 'pic?action=upgrade&name=' + encodeURIComponent(name)).then(function (r) {
       if (!r.ok) throw 0;
       pollPicFlash();
-    }).catch(function () { if (txt) txt.textContent = t('adv.pic_flash_start_failed'); picBusy = false; });
+    }).catch(function () { picSay(function () { return t('adv.pic_flash_start_failed'); }); picBusy = false; });
   }
   function pollPicFlash() {
     if (picPollTimer) clearTimeout(picPollTimer);
     fetch(APIGW + 'v2/pic/flash-status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      var bar = document.getElementById('picProgBar'), txt = document.getElementById('picProgTxt');
+      var bar = document.getElementById('picProgBar');
       if (!j || !j.flashstatus) {
         if (picNoStatusPolls < PIC_NOSTATUS_MAX) {
           picNoStatusPolls++;
-          if (txt) txt.textContent = t('adv.pic_flash_nostatus_poll');
+          picSay(function () { return t('adv.pic_flash_nostatus_poll'); });
           picPollTimer = setTimeout(pollPicFlash, 1000);
           return;
         }
         picNoStatusPolls = 0; picSawRunning = false; picBusy = false;
-        if (txt) txt.textContent = t('adv.pic_flash_nostatus');
+        picSay(function () { return t('adv.pic_flash_nostatus'); });
         setTimeout(fetchPic, 2500);
         return;
       }
@@ -8538,13 +8575,13 @@
       if (o === 'running') {
         picPendingPolls = 0; picSawRunning = true;
         if (bar) bar.style.width = Math.max(0, Math.min(100, p)) + '%';
-        if (txt) txt.textContent = t('adv.pic_flash_progress', { name: s.filename || '', percent: p });
+        picSay(function () { return t('adv.pic_flash_progress', { name: s.filename || '', percent: p }); });
         picPollTimer = setTimeout(pollPicFlash, 1000);
         return;
       }
       if (o === 'pending' && picPendingPolls < PIC_PENDING_MAX) {
         picPendingPolls++;
-        if (txt) txt.textContent = t('adv.pic_flash_waiting');
+        picSay(function () { return t('adv.pic_flash_waiting'); });
         picPollTimer = setTimeout(pollPicFlash, 1000);
         return;
       }
@@ -8552,20 +8589,20 @@
       picBusy = false;
       if (o === 'success') {
         if (bar) { bar.style.width = '100%'; bar.style.background = 'var(--accent)'; }
-        if (txt) txt.textContent = s.filename ? t('adv.pic_flash_complete_file', { name: s.filename }) : t('adv.pic_flash_complete');
+        picSay(function () { return s.filename ? t('adv.pic_flash_complete_file', { name: s.filename }) : t('adv.pic_flash_complete'); });
         // The PIC restarts after the flash; give its banner time to report the new version.
         setTimeout(picAfterFlash, 2500);
       } else {
         var err = (s.error === undefined || s.error === null) ? '' : ('' + s.error).trim();
         if (err === PIC_FLASH_LEGACY_OK) err = '';   // a previous flash's result, never this one's error
         if (bar) { bar.style.width = '100%'; bar.style.background = 'var(--hot,#c33)'; }   // progress is -1 on failure
-        if (txt) txt.textContent = t('adv.pic_flash_error', { reason: err || t(o === 'pending' ? 'adv.pic_flash_not_started' : 'adv.pic_flash_failed') });
+        picSay(function () { return t('adv.pic_flash_error', { reason: err || t(o === 'pending' ? 'adv.pic_flash_not_started' : 'adv.pic_flash_failed') }); });
         setTimeout(fetchPic, 2500);
       }
-    }).catch(function () { picBusy = false; var txt = document.getElementById('picProgTxt'); if (txt) txt.textContent = t('adv.pic_flash_lost'); });
+    }).catch(function () { picBusy = false; picSay(function () { return t('adv.pic_flash_lost'); }); });
   }
   function picRefresh(name, version) {
-    var b = document.getElementById('picBanner'); if (b) b.textContent = t('adv.pic_downloading', { name: name });
+    (i18nAgain.picBanner = function () { var b = document.getElementById('picBanner'); if (b) b.textContent = t('adv.pic_downloading', { name: name }); })();
     fetch(PICBASE + 'pic?action=refresh&name=' + encodeURIComponent(name) + '&version=' + encodeURIComponent(version || '')).then(function () { setTimeout(fetchPicFiles, 2000); }).catch(function () { });
   }
   function picDelete(name) {
@@ -8596,7 +8633,7 @@
     fetchWithRetry(APIGW + 'v2/filesystem/files?path=' + encodeURIComponent(fsCurrentPath))
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (json) {
-        if (!Array.isArray(json)) { renderFsError(t('adv.fs_read_failed')); return; }
+        if (!Array.isArray(json)) { renderFsError(); return; }
         var summary = json.length ? json[json.length - 1] : null;
         var files = json.slice(0, -1);
         // LittleFS drops empty directories; if this one vanished, fall back to root.
@@ -8608,13 +8645,14 @@
         });
         renderFsList(files, summary);
       })
-      .catch(function () { renderFsError(t('adv.fs_read_failed')); });
+      .catch(function () { renderFsError(); });
   }
-  function renderFsError(msg) {
+  function renderFsError() {
     var body = document.getElementById('fsTableBody'); if (!body) return;
+    i18nAgain.fsList = renderFsError;
     body.textContent = '';
     var tr = document.createElement('tr'); var td = document.createElement('td');
-    td.colSpan = 4; td.style.color = 'var(--muted)'; td.style.padding = '12px'; td.textContent = msg + ' ';
+    td.colSpan = 4; td.style.color = 'var(--muted)'; td.style.padding = '12px'; td.textContent = t('adv.fs_read_failed') + ' ';
     var retry = document.createElement('button'); retry.className = 'tbtn'; retry.textContent = t('adv.fs_retry');
     retry.addEventListener('click', function () { fetchFsList(); });
     td.appendChild(retry);
@@ -8622,6 +8660,7 @@
   }
   function renderFsList(files, summary) {
     var body = document.getElementById('fsTableBody'); if (!body) return;
+    i18nAgain.fsList = function () { renderFsList(files, summary); };
     body.textContent = '';
     var crumb = document.getElementById('fsCrumb');
     if (crumb) crumb.textContent = t(summary && summary.truncated ? 'adv.fs_crumb_truncated' : 'adv.fs_crumb', { path: fsCurrentPath });
@@ -8794,7 +8833,7 @@
     // response. Restore the Pause button label exactly like its own click handler.
     if (logPaused) {
       logPaused = false;
-      var lp = document.getElementById('logPause'); if (lp) lp.textContent = t('tools.log_pause');
+      drawLogPause();
       if (isMonitorLogVisible()) renderLog();
     }
     fetch(APIGW + 'v2/otgw/commands', {
@@ -8918,7 +8957,7 @@
       // Reachable through a stale localStorage page restore, or by staying put
       // while the PIC is reflashed back to gateway.
       banner.style.display = diagAvailable ? 'none' : '';
-      if (!diagAvailable) banner.textContent = t('tools.diag_not_available');
+      if (!diagAvailable) i18nText(banner, 'tools.diag_not_available');
     }
     if (!diagAvailable) return;
     requestDiagnoseMenu();
@@ -9184,9 +9223,9 @@
           // load-shed 503: the latter self-heals on the 5 s poll, so say so.
           if (nd) {
             var nm = document.getElementById('satNoDataMsg') || nd;
-            nm.textContent = (res.status === 404)
-              ? t('tools.sat_status_unavailable')
-              : t(res.lowHeap ? 'tools.sat_status_lowheap' : 'tools.sat_status_retrying');
+            i18nText(nm, (res.status === 404)
+              ? 'tools.sat_status_unavailable'
+              : (res.lowHeap ? 'tools.sat_status_lowheap' : 'tools.sat_status_retrying'));
             nd.style.display = '';
           }
           if (body) body.style.display = 'none';
@@ -9209,7 +9248,7 @@
         if (!satLastData) {
           var nd = document.getElementById('satNoData'), body = document.getElementById('satBody');
           var nm2 = document.getElementById('satNoDataMsg');
-          if (nm2) nm2.textContent = t('tools.sat_status_retrying');   // the markup text says "unavailable on this device": not true for a device that does not answer now
+          if (nm2) i18nText(nm2, 'tools.sat_status_retrying');   // the markup text says "unavailable on this device": not true for a device that does not answer now
           if (nd) nd.style.display = ''; if (body) body.style.display = 'none';
           satRenderNoStatusLoc();
         }
@@ -9258,8 +9297,10 @@
         var hi = ok ? Math.min(ub, SAT_DHW_SETPOINT_MAX) : SAT_DHW_SETPOINT_MAX;
         if (lo > hi) { lo = SAT_DHW_SETPOINT_MIN; hi = SAT_DHW_SETPOINT_MAX; }
         s.min = lo; s.max = hi;
-        s.title = ok ? t('tools.sat_dhw_range_boiler', { lb: lb, ub: ub, lo: lo, hi: hi })
-                     : t('tools.sat_dhw_range_default', { min: SAT_DHW_SETPOINT_MIN, max: SAT_DHW_SETPOINT_MAX });
+        (i18nAgain.satDhwRange = function () {
+          s.title = ok ? t('tools.sat_dhw_range_boiler', { lb: lb, ub: ub, lo: lo, hi: hi })
+                       : t('tools.sat_dhw_range_default', { min: SAT_DHW_SETPOINT_MIN, max: SAT_DHW_SETPOINT_MAX });
+        })();
         if (satLastData) satRenderDhw(satLastData);
       })
       .catch(function () { });
@@ -9399,8 +9440,10 @@
         var ok = raw > 0 && ub > lb && ub <= 100;
         var lo = ok ? lb : SAT_MAXTSET_MIN, hi = ok ? ub : SAT_MAXTSET_MAX;
         s.min = lo; s.max = hi;
-        s.title = ok ? t('tools.sat_max_range_boiler', { lb: lb, ub: ub })
-                     : t('tools.sat_max_range_default', { min: SAT_MAXTSET_MIN, max: SAT_MAXTSET_MAX });
+        (i18nAgain.satMaxRange = function () {
+          s.title = ok ? t('tools.sat_max_range_boiler', { lb: lb, ub: ub })
+                       : t('tools.sat_max_range_default', { min: SAT_MAXTSET_MIN, max: SAT_MAXTSET_MAX });
+        })();
         if (satLastData) satRenderMaxTSet(satLastData);
       })
       .catch(function () { });
@@ -9660,7 +9703,15 @@
     box.appendChild(tbl);
   }
 
-  function renderSatPage(d) {
+  // TASK-4024: the SAT page again from the answers it already has; nothing is asked and no point is added to the chart.
+  function satRedraw() {
+    if (satLastWeather) renderSatWeather(satLastWeather); else satRenderNoStatusLoc();
+    if (!satLastData) return;
+    renderSatPage(satLastData, true);
+    satUpdateLocHint();
+  }
+  // redraw: the same answer again, which can be an old one. It changes text only: no new point in the chart, nothing in sat.*
+  function renderSatPage(d, redraw) {
     // `active` means the SAT control loop is engaged; it does NOT mean the burner is
     // running. Deriving "heating" from it made the pill read Heating with a cold boiler.
     var userEnabled = !!d.enabled, takeover = !userEnabled && !!d.fallback_active;
@@ -9701,7 +9752,7 @@
     var cnd = document.getElementById('satCsNotDelivered'); if (cnd) cnd.hidden = !(enabled && d.cs_not_delivered);   // TASK-3601
     var rl = document.getElementById('satRoomLost'); if (rl) rl.hidden = !(enabled && d.room_temp_lost);
     var ro = document.getElementById('satRoomOld'); if (ro) ro.hidden = !d.external_temp_expired;   // TASK-3771: also with SAT off, the frost guard uses this temperature
-    sat.roomLost = !!(userEnabled && d.room_temp_lost);   // TASK-1546: the graph reads it
+    if (!redraw) sat.roomLost = !!(userEnabled && d.room_temp_lost);   // TASK-1546: the graph reads it, and Home
     // TASK-3012: in PAUSED_OT / PAUSED_OUTSIDE the headline and sub-line say it; the hint stays for a state that does not cover it (STOPPED, ...)
     var ol = document.getElementById('satOtLost'); if (ol) ol.hidden = !(enabled && d.ot_link_lost) || state === 'paused_ot';
     var om = document.getElementById('satOutsideMissing'); if (om) om.hidden = !(enabled && d.outside_temp_missing) || state === 'paused_outside';
@@ -9709,7 +9760,8 @@
     satRenderPresets(d);
 
     // L2 — history + tiles + dhw + burner cycle + curve + control status
-    satHistPush(d); satDrawHistory(); satRenderHistEmpty(state);
+    if (!redraw) satHistPush(d);
+    satDrawHistory(); satRenderHistEmpty(state);
     txt('satOut', satFmt(d.outside_temp, 1, '°'));
     txt('satFlowSet', satFmt(d.final_setpoint, 1, '°'));
     txt('satRoom', satFmt(d.room_temp, 1, '°'));
@@ -10019,6 +10071,7 @@
 
   function satRenderMarkerList() {
     var list = document.getElementById('satMarkerList'); if (!list) return;
+    i18nAgain.satMarkers = satRenderMarkerList;
     list.textContent = '';
     if (!satMarkers.length) {
       var li0 = document.createElement('li'); li0.textContent = t('tools.sat_marker_none'); li0.style.color = 'var(--muted)';
@@ -10071,7 +10124,7 @@
     var msgBtn = document.getElementById('satMsgBtn');
     if (msgBtn) msgBtn.addEventListener('click', function () {
       satMsgUserOpen = !satMsgUserOpen;
-      if (satLastData) renderSatPage(satLastData);
+      if (satLastData) renderSatPage(satLastData, true);
     });
     document.querySelectorAll('.satview-btn').forEach(function (b) {
       b.addEventListener('click', function () { satShowView(b.dataset.sv); });
@@ -10174,7 +10227,7 @@
       var pre = document.getElementById('satRawJson'); if (!pre) return;
       var open = pre.style.display === 'none';
       pre.style.display = open ? 'block' : 'none';
-      rt.textContent = (open ? '▾ ' : '▸ ') + t('tools.sat_raw_data');
+      rt.firstChild.nodeValue = open ? '▾ ' : '▸ ';   // only the arrow: the text beside it keeps its data-i18n
       rt.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open && satLastData) pre.textContent = JSON.stringify(satLastData, null, 2);
     });
@@ -10270,7 +10323,7 @@
     markDiscoverSeen(mac);
     if (card && card.parentNode) card.parentNode.removeChild(card);
   }
-  // o = { id, bus:'ble'|'dallas', title, sub }. Bus-agnostic so BLE and 1-Wire
+  // o = { id, bus:'ble'|'dallas', titleKey, sub }. Bus-agnostic so BLE and 1-Wire
   // (Dallas) both surface through the same card, colour-coded by CSS (.ble/.dallas).
   // TASK-2959 F15: MAC and 1-Wire addresses inside a discovery hint render as <code>, the rest as text.
   function discoverSub(el, text) {
@@ -10291,19 +10344,19 @@
     card.setAttribute('data-mac', id);
     var ic = document.createElement('span'); ic.className = 'discover-ic';
     var bd = document.createElement('div'); bd.className = 'discover-bd';
-    var tt = document.createElement('div'); tt.className = 't'; tt.textContent = o.title;
+    var tt = document.createElement('div'); tt.className = 't'; i18nText(tt, o.titleKey);
     var ss = document.createElement('div'); ss.className = 's'; discoverSub(ss, o.sub);
     var act = document.createElement('div'); act.className = 'discover-act';
-    var assign = document.createElement('button'); assign.className = 'primary'; assign.textContent = t('sat.discover_assign');
+    var assign = document.createElement('button'); assign.className = 'primary'; i18nText(assign, 'sat.discover_assign');
     assign.addEventListener('click', function () {
       dropDiscoverCard(card, id);
       openSettingsGroup('sensors');
     });
-    var ign = document.createElement('button'); ign.textContent = t('sat.discover_ignore');
+    var ign = document.createElement('button'); i18nText(ign, 'sat.discover_ignore');
     ign.addEventListener('click', function () { dropDiscoverCard(card, id); });
     act.appendChild(assign); act.appendChild(ign);
     bd.appendChild(tt); bd.appendChild(ss); bd.appendChild(act);
-    var x = document.createElement('button'); x.className = 'discover-x'; x.setAttribute('aria-label', t('sat.discover_dismiss')); x.textContent = '×';
+    var x = document.createElement('button'); x.className = 'discover-x'; x.setAttribute('aria-label', t('sat.discover_dismiss')); x.setAttribute('data-i18n-aria-label', 'sat.discover_dismiss'); x.textContent = '×';
     x.addEventListener('click', function () { dropDiscoverCard(card, id); });
     card.appendChild(ic); card.appendChild(bd); card.appendChild(x);
     stack.appendChild(card);
@@ -10339,11 +10392,11 @@
       var tt = document.createElement('div'); tt.className = 't';
       var ss = document.createElement('div'); ss.className = 's';
       var act = document.createElement('div'); act.className = 'discover-act';
-      var view = document.createElement('button'); view.className = 'primary'; view.textContent = t('sat.discover_view');
+      var view = document.createElement('button'); view.className = 'primary'; i18nText(view, 'sat.discover_view');
       view.addEventListener('click', function () { bleDiscoverDismiss(); goToSensorRoster(); });
       act.appendChild(view);
       bd.appendChild(tt); bd.appendChild(ss); bd.appendChild(act);
-      var x = document.createElement('button'); x.className = 'discover-x'; x.setAttribute('aria-label', t('sat.discover_dismiss')); x.textContent = '×';
+      var x = document.createElement('button'); x.className = 'discover-x'; x.setAttribute('aria-label', t('sat.discover_dismiss')); x.setAttribute('data-i18n-aria-label', 'sat.discover_dismiss'); x.textContent = '×';
       x.addEventListener('click', bleDiscoverDismiss);
       card.appendChild(ic); card.appendChild(bd); card.appendChild(x);
       stack.appendChild(card);
@@ -10412,7 +10465,7 @@
           var s = d[addr] || {}; if (!addr || seen[addr]) return;
           var sub = 'DS18B20 · ' + addr;
           if (typeof s.temp === 'number') sub += ' · ' + s.temp.toFixed(1) + '°C';
-          showDiscoverCard({ id: addr, bus: 'dallas', title: t('sat.discover_onewire_title'), sub: sub });
+          showDiscoverCard({ id: addr, bus: 'dallas', titleKey: 'sat.discover_onewire_title', sub: sub });
         });
       })
       .catch(function () { if ((retriesLeft | 0) > 0) setTimeout(function () { pollDallasDiscovery(retriesLeft - 1); }, 4000); });
@@ -11805,15 +11858,15 @@
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'updAsk';
     // z-index + opacity:1: .hdr-id has opacity .95, a stacking context that would trap the popover under the next chips.
     box.setAttribute('style', 'position:relative;z-index:61;opacity:1');
-    var q = document.createElement('button'); q.type = 'button'; q.textContent = t('conn.upd_ask_title');
+    var q = document.createElement('button'); q.type = 'button'; i18nText(q, 'conn.upd_ask_title');
     q.setAttribute('aria-expanded', 'false');
     q.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit');
     var pop = document.createElement('div'); pop.id = 'updAskPop'; pop.className = 'sim-modal';
     pop.setAttribute('style', POP_STYLE + 'display:none');
-    var p = document.createElement('p'); p.textContent = t('conn.upd_ask_body');
+    var p = document.createElement('p'); i18nText(p, 'conn.upd_ask_body');
     var acts = document.createElement('div'); acts.className = 'acts';
-    var no = document.createElement('button'); no.type = 'button'; no.textContent = t('conn.upd_ask_no');
-    var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'primary'; yes.textContent = t('conn.upd_ask_yes');
+    var no = document.createElement('button'); no.type = 'button'; i18nText(no, 'conn.upd_ask_no');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'primary'; i18nText(yes, 'conn.upd_ask_yes');
     var open = false;
     function show(on) {
       open = on;
@@ -12718,7 +12771,7 @@
 
     // Monitor > Log controls
     var lp = document.getElementById('logPause');
-    if (lp) lp.addEventListener('click', function () { logPaused = !logPaused; lp.textContent = logPaused ? '▶ ' + t('sat.log_resume') : '⏸ ' + t('sat.log_pause'); });
+    if (lp) lp.addEventListener('click', function () { logPaused = !logPaused; drawLogPause(); });
     var ls = document.getElementById('logSearch');
     if (ls) ls.addEventListener('input', function () { logSearch = ls.value; if (isMonitorLogVisible()) renderLog(); });
     // TASK-965: send raw OTGW command (button + Enter key)

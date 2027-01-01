@@ -26,6 +26,8 @@ async function rows(lang, stored) {
     assert.ok(await h.until('window.OTGWv2', 40000), 'page');
     await h.evalJs(`document.querySelector('button.seg[data-page="advanced"]').click(); document.querySelector('.subtab[data-adv="debug"]').click(); 1`);
     assert.ok(await h.until(`/otgw-test/.test(document.getElementById('dbgGroups').textContent)`, 40000), 'the debug groups');
+    // TASK-4024: the pack can come in after the answer; the page sets lang in the same step as it draws the rows again.
+    assert.ok(await h.until(`document.documentElement.lang === '${lang}'`, 40000), 'the language pack');
     const r = await h.evalJs(`Array.from(document.querySelectorAll('#dbgGroups .devinfo-group')).map(function (g) { return Array.from(g.children).map(function (c) { return c.innerText || c.textContent; }).join('\\n'); })`);
     if (process.env.OTGW_SHOT) { await h.evalJs(`document.getElementById('dbgGroups').scrollIntoView(); 1`); await h.shot(process.env.OTGW_SHOT + '/' + lang + '-' + stored + '.png'); }
     assert.deepEqual(h.exceptions, []);
