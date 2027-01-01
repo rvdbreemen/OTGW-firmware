@@ -1,0 +1,30 @@
+---
+id: TASK-4037
+title: >-
+  Job schedule follows the duration: pause is 2x the last duration, duty <= 1/3
+  busy (panel 11 Processing)
+status: To Do
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2027-01-01 15:28'
+updated_date: '2027-01-01T15:28:00Z'
+labels:
+  - feature
+milestone: 0.17.0
+dependencies: []
+priority: high
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert (terminal, screenshot panel 11 Processing): make the job schedule depend on the duration figures; useful schedule with >50% idle time and always a minimum pause at least as long as the last duration; proposal and implementation. Approved spec: (1) no hour slots (JOB_MINUTE/JOB_INTERVAL_MIN anchor gone); after each run with duration D (ended-started) the next run is due at end + max(60 s, 2*D) (pause 2x last duration, always >= last duration and min 60 s). (2) Extra duty limit: over runs since process start (window_start first start, busy=sum durations) next >= window_start + 3*busy (<= 1/3 busy, >= 2/3 idle; >50% guaranteed also with varying duration). (3) Failed run: same formula with floor 300 s. (4) One run at a time, start attempt at container start, 40 min deadline, skipped counter stay; request_run still does not make a run due itself. (5) service next_update_at and panel 11 Schedule line (stats.js:114) show the new rule with last duration and expected next run. (6) Config/docs/README cleanup; tests in test_job_schedule.py etc.: red on old hour rule, green new (pause 2*D, floor, duty 1/3, next_update_at, panel text). (7) Example: avg 284 s -> cycle ~14.2 min, idle 67%; longest 501 s -> cycle ~25 min; last 177 s -> pause 354 s; ~4x more than now (25 runs/24h). Owner @claude-dashboard-builder; milestone 0.17.0.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 After a run with duration D the next run is due at end + max(60 s, 2*D); a failed run uses the same formula with floor 300 s.
+- [ ] #2 Duty limit: next >= window_start + 3*busy over runs since process start.
+- [ ] #3 Service next_update_at and the panel 11 Schedule line show last duration and expected next run.
+- [ ] #4 Tests are red on the old hour rule and green for pause 2*D, floor, duty 1/3, next_update_at and panel text; config/docs/README cleaned.
+<!-- AC:END -->
