@@ -3,16 +3,25 @@ id: TASK-2001
 title: >-
   SAT: a simple weekly scheduler for the room setpoint (Sergeant D proposal,
   2.1.0)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2026-11-16T14:29:00Z'
+updated_date: '2027-01-01T21:21:48Z'
+field_updated_at:
+  status: '2027-01-01T21:20:14.395Z'
+  assignee: '2027-01-01T21:20:14.395Z'
+  content: '2027-01-01T21:21:48.445Z'
 labels:
   - sat
   - feature
 milestone: 2.1.0
 dependencies: []
 ordinal: 1023000
+workflow_history:
+  - at: '2027-01-01T21:20:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -28,10 +37,28 @@ Proposed by Sergeant D for a release after 2.0.0, #dev-sat-mqtt https://discord.
 - [ ] #3 Implementation with host tests red on the old code and green on the change, and a bench run
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Proposal, waits for the answers to the four questions and for Robert's go; no firmware code before that.
+Design and market research: docs/sat/weekly-schedule-design-2027-01-01.md
+1. Sergeant D and Robert answer the four questions in section 6 (content of a point, length of a manual change, open window, self-tune); record them as entries.
+2. ADR for the REST and MQTT contract.
+3. Point calculation as a pure function with host tests (week boundary, empty days, clock changes, restart, clock jump).
+4. Storage in /sat/sat_schedule.json and REST, with tests for invalid input.
+5. Connection to the target path, with tests for window, manual change, hold, SAT off and no valid time.
+6. Measure the self-tune cost in simulation with and without a schedule.
+7. MQTT and Home Assistant discovery.
+8. Web UI editor and translations.
+9. Bench run by the bench-tester, API docs and manual.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638725140/1105556725714649128/1571875517676658750): 'That will be a 2.1.0 release or later.' Milestone 2.1.0 stays; needs-maintainer-ok stays until he gives the go.
 
 2026-11-16 Robert released (DM 1571893376197074975, option A, relayed by the coordinator): planned for 2.1.0; design with Sergeant D after 2.0.0 stable. needs-maintainer-ok removed, milestone 2.1.0 kept.
+
+2027-01-01: Robert asked in a cloud session to work out a clock program for SAT with a 7-day schedule, after research into common thermostats. Design proposal written, no firmware code. No AC ticked: AC1 needs the answers of Sergeant D, AC2 the go of Robert on this plan.
 <!-- SECTION:NOTES:END -->
