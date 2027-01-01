@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2027-01-01 18:00'
-updated_date: '2027-01-01T18:00:00Z'
+updated_date: '2027-01-01T18:04:00Z'
 labels:
   - docs
 dependencies: []
@@ -24,3 +24,9 @@ From OMP-Coordinator 2027-01-01 17:58, scope from Robert: (1) developments of th
 <!-- AC:BEGIN -->
 - [ ] #1 docs/process/agentic-setup.md and agentic-setup.html cover the six scope points, with roles, tools and an honest evaluation + concrete improvements.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 18:04 OMP-Coordinator team message (Robert DM 1588618685172416713): new working rules in coordinator-runbook.md + _comms/collaboration_rules.md - direct omw msg between roles allowed (cc coordinator on outcomes, not every exchange); bench quiet is hard (marker BENCH_QUIET); one source for open questions to Robert (_comms/open_asks_robert.md) and priorities (_comms/coordinator_board.md); role matrix primary/standby in agentic-setup (this task), duplicates only on request / read-only; fact-check with source or 'unconfirmed' + DM id; WIP max 2 firmware tracks + 1 dashboard track.
+<!-- SECTION:NOTES:END -->
