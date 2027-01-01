@@ -34,4 +34,6 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 2027-01-01 15:00 builder approach (approved by OMP-Coordinator): shared fullscreen.js; commit 1 Home card (mapzoom.js) + Device graphs (device.js) on it; commit 2 button on all 12 Statistics cards via panel() in stats.js; commit 3 graphs redraw on full space; card 7 (138 IDs) blocks under each other; raster as layer. Research: C:/Users/rvdbr/.claude/agent-restart/claude-legacy/handoff/onderzoek-statistics-volledig-scherm.md.
 
 2027-01-01 15:02 UX criteria (OMP-ux-designer, design owner for AC3; Claude-ux-designer aligns): 6 points - redraw survival; draw at screen size / min 12 px; AC2 row growth + panel 7 bands no sideways scroll + honest gateway limits; button/aria 'Full screen' 44 px; Esc/focus/Tab trap/iPhone without requestFullscreen; advice full unit id / gap count. Images needed: 12 at 1280 light; heat/7/8/Processing 375 + dark; >100 IDs; page 375.
+
+2027-01-01 15:02 Claude-ux-designer: design with review points (section 5, usable as ACs) in OTGW-field-data/_comms/ux/spec_dashboard_stats_fullscreen_2027-01-01.md.
 <!-- SECTION:NOTES:END -->
