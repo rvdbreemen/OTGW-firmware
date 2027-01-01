@@ -1,26 +1,25 @@
 ---
 id: TASK-4024
 title: 'SAT page: texts from sat/status follow the language at once'
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2027-01-01T06:09:00Z'
-updated_date: '2027-01-01T13:44:28Z'
-field_updated_at:
-  status: '2027-01-01T13:44:28.384Z'
-  content: '2027-01-01T13:44:28.384Z'
+updated_date: '2027-01-01T13:49:00Z'
 labels:
   - webui
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T13:44:28.384Z'
+  content: '2027-01-01T13:44:28.384Z'
 workflow_history:
   - at: '2027-01-01T13:44:28Z'
     from: To Do
     status: In Progress
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -51,3 +50,9 @@ sat-zones-status-3019 and wifi-stored-3791 were red or green on the old code dep
 
 Limit, accepted for 2.0.5 by Claude-ux-designer: a dialog that is open while a language pack arrives keeps the old language until it is opened again; building it again in place could wipe what the user typed. Not verified: a real gateway, browsers other than Chrome.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on dev 9edf9bb55 (c67138f99, 2.0.5-beta.8, bumped beta.10): values/lists drawn once (SAT status, Advanced Debug, etc.) redraw after a language change via i18nAgain closures + applyI18n. Chrome language switch 14/14 blocks new in target language, old 14/14 different; rule test 18/18 (17 red old); 83 neighbour tests 82 green 1 skipped; stack 75 web test files 646/646, evaluate 119/0 failed. Not verified: real gateway, other browsers, build. Push-gate skip: pre-existing em dash in moved i18nText text.
+<!-- SECTION:FINAL_SUMMARY:END -->

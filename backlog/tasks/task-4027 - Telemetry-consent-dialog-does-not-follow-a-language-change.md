@@ -1,26 +1,25 @@
 ---
 id: TASK-4027
 title: Telemetry consent dialog does not follow a language change
-status: In Progress
+status: Done
 assignee:
   - '@claude-webui'
 created_date: '2027-01-01T09:37:00Z'
-updated_date: '2027-01-01T13:44:59Z'
-field_updated_at:
-  status: '2027-01-01T13:44:59.485Z'
-  content: '2027-01-01T13:44:59.485Z'
+updated_date: '2027-01-01T13:49:00Z'
 labels:
   - webui
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T13:44:59.485Z'
+  content: '2027-01-01T13:44:59.485Z'
 workflow_history:
   - at: '2027-01-01T13:44:59Z'
     from: To Do
     status: In Progress
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -47,3 +46,9 @@ From OMP-Coordinator 2027-01-01 09:37 (found by OMP-ux-designer during the TASK-
 
 Evidence: two new tests in tests/webui/remote-telemetry-optin.test.mjs; with i18n-telemetry-consent-sync 83/83 green, on the old v2.js exactly the two new ones red. They check that the question stays open, sends nothing and keeps the English title and consent text. Chrome: the five telemetry test files 35/35. Not verified: a language change with the question open in a real browser, a real gateway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on dev 9edf9bb55 (eab0ba2ae, 2.0.5-beta.9): buttons, guide link, registration line, location hint and chip of the telemetry question follow a language change at once; title and consent text stay English (ADR-302 decision 9, ADR-309). 2 new tests red on old; 5 telemetry files Chrome 35/35. Not verified: language switch with the question open in a real browser, gateway, build.
+<!-- SECTION:FINAL_SUMMARY:END -->
