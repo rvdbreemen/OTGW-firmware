@@ -8,17 +8,17 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2026-12-31T10:42:46Z'
-field_updated_at:
-  status: '2026-12-30T23:40:57.983Z'
-  assignee: '2026-12-30T23:40:57.983Z'
-  content: '2026-12-31T10:42:46.153Z'
+updated_date: '2027-01-01T04:20:00Z'
 labels:
   - registration
   - tooling
 milestone: m-4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:40:57.983Z'
+  assignee: '2026-12-30T23:40:57.983Z'
+  content: '2026-12-31T10:42:46.153Z'
 workflow_history:
   - at: '2026-12-30T23:40:57Z'
     from: To Do
@@ -26,7 +26,6 @@ workflow_history:
   - at: '2026-12-31T08:38:13Z'
     checked: {ac: [1, 2, 3, 5]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -106,4 +105,6 @@ Robert accepted ADR-431 (interactive 2026-12-30 15:22, 'Akkoord met ADR-431') an
 Live since 31 December 2026 08:51 in dashboard 0.15.0 (image d0e9609, OTGW-dashboard lane/claude-release-next 7a683f7, not pushed yet). Robert's yes: Q36 and Q37 in his own direct messages, 08:08 to 08:11. Counts and times: docs/DEPLOY-0.15.0.md. Full copy of the database first (COPY GOOD), then the field and the hooks (PocketBase stopped 33 s). Before and after the fill: 66 rows, 25 gateways, 22 telemetry devices, telemetry not changed. 59 rows have 2027-02-01, 7 rows of 2.0.2 and later have 24 months. AC3 is proven by the tests with a real PocketBase; a new report that replaces old rows was not yet seen live. AC4 stays open: the daily job (03:47 UTC) has not run live yet; look for its log line on 1 January.
 
 Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward from 9dff48d, seen with git ls-remote on 2026-12-31 after 11:40). Robert's yes: Q40, Discord message 1588135249177485426. The image with this work (d0e9609) has been live since 2026-12-31 08:51. AC4 stays open: the daily job has not run live yet; first check on 1 January 2027.
+
+2027-01-01 05:19 Claude-dashboard-builder AC4 interim: daily task ran 04:47:01 local, log line deleted {expired:0,undated:0,by_date:{},left:33} -> 0 rows deleted; still 33 registration rows (yesterday 09:36: 66 of 25 gateways; 33 disappeared in between, not by this task). Likely (NOT proven): new 2.0.2+ registrations replace older rows per gateway; dashboard counts 12 gateways 2.0.2+ (yesterday 6 incl. test units) and 23 gateways with registration without test units. Read-view script 4x refused (load ~11, limit 6), retry every 4 min; then outcome + task note. AC4 NOT yet done. Read only, nothing changed (branch 7a683f7).
 <!-- SECTION:NOTES:END -->
