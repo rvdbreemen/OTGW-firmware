@@ -3,9 +3,9 @@ id: TASK-4022
 title: ESP32-S3FH4R2 is taken for a LOLIN module; OT-Direct does not start by itself
 status: To Do
 assignee:
-  - '@claude-dev-2'
+  - '@claude-dev'
 created_date: '2027-01-01 01:39'
-updated_date: '2027-01-01T01:40:00Z'
+updated_date: '2027-01-01T16:12:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -23,3 +23,9 @@ From Q53 (OMP-Coordinator 2027-01-01 01:30/33): an ESP32-S3FH4R2 has flash and P
 <!-- AC:BEGIN -->
 - [ ] #1 A board with an ESP32-S3FH4R2 is detected correctly or OT-Direct is started; a test is red on the old code.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-01 16:12 assigned to Claude-dev after TASK-4019.
+<!-- SECTION:NOTES:END -->

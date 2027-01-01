@@ -4,9 +4,10 @@ title: >-
   flash_otgw menu choice 1 on a gateway with a fixed IP in its own settings:
   DHCP after the write, the tool cannot find the old address
 status: To Do
-assignee: []
+assignee:
+  - '@claude-webui'
 created_date: '2026-12-31 21:57'
-updated_date: '2026-12-31T21:59:00Z'
+updated_date: '2027-01-01T16:12:00Z'
 labels:
   - flash-tools
 milestone: 2.0.5

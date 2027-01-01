@@ -4,9 +4,10 @@ title: >-
   readSettings() recurses forever when LittleFS does not mount or has no
   settings.ini
 status: To Do
-assignee: []
+assignee:
+  - '@claude-dev'
 created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T08:53:00Z'
+updated_date: '2027-01-01T16:12:00Z'
 labels:
   - bug
 milestone: 2.0.5
