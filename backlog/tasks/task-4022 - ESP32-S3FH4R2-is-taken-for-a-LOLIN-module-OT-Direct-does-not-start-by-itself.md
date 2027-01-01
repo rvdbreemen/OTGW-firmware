@@ -1,0 +1,25 @@
+---
+id: TASK-4022
+title: ESP32-S3FH4R2 is taken for a LOLIN module; OT-Direct does not start by itself
+status: To Do
+assignee:
+  - '@claude-dev-2'
+created_date: '2027-01-01 01:39'
+updated_date: '2027-01-01T01:40:00Z'
+labels:
+  - bug
+milestone: 2.0.5
+dependencies: []
+priority: low
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From Q53 (OMP-Coordinator 2027-01-01 01:30/33): an ESP32-S3FH4R2 has flash and PSRAM in the chip and the firmware sees the board as LOLIN (isLolinModule), so with Hardware board on Auto-detect OT-Direct does not start by itself. Read in the code; not tested on a board. Related: TASK-4017 ch11 11.4/start-up paragraph.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A board with an ESP32-S3FH4R2 is detected correctly or OT-Direct is started; a test is red on the old code.
+<!-- AC:END -->
