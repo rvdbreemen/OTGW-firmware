@@ -4,13 +4,18 @@ title: Small UI polish from 2.0.4 UX review (3976/3992)
 status: In Progress
 assignee:
   - '@claude-ux-designer'
-created_date: '2026-12-31 19:32'
-updated_date: '2027-01-01T07:39:00Z'
+created_date: '2026-12-31T19:32:00Z'
+updated_date: '2027-01-01T09:03:16Z'
+field_updated_at:
+  content: '2027-01-01T09:03:16.855Z'
 labels:
   - bug
 milestone: 2.0.5
 dependencies: []
 priority: low
+workflow_history:
+  - at: '2027-01-01T09:03:16Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -22,7 +27,7 @@ From Claude-ux-designer2 review 2026-12-31 19:24 (not blocking 2.0.4): deltaT sh
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 At a glance, German, 375 px and 320 px, with the override badge shown: the status dot stays round and the badge moves to its own line when it does not fit next to the status text. Evidence: before and after screenshots.
-- [ ] #2 In the override panel and in Monitor > Statistics a temperature has one decimal (60.0°), as on Home; MsgID 58 keeps two; a test is red on the old v2.js.
+- [x] #2 In the override panel and in Monitor > Statistics a temperature has one decimal (60.0°), as on Home; MsgID 58 keeps two; a test is red on the old v2.js.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -43,4 +48,6 @@ AC1: lane/claude-4010 bba76211e. .g-status in v2.css: flex:none on the dot, flex
 2027-01-01 07:39 Claude-ux-designer2 AC1 result on lane/claude-4010 bba76211e: old CSS 31 green 2 red (375 px 'Kein Kessel verbunden' wraps 2 lines, 320 px dot 7x10 px); new 33/33 green; evaluate 117/0 FAIL/1 warning (w5500 header guard). Evidence: _evidence/task-4010-ac1/voor-na-4010-ac1.png + voor/ na/ logs. Not verified: real phone/gateway, only German light. Land after the 2.0.5 stack, rebase + new beta bump, before or with TASK-4009; AC1 tick after OMP-ux-designer approval.
 
 2027-01-01 07:39 OMP-ux-designer approved AC1 on bba76211e (old 31 green 2 red = the two AC1 tests; new 33/33; evaluate 0 FAIL; dot round, text beside, badge not off screen at 320 px); evidence _evidence/task-4010-ac1/ (voor-na-4010-ac1.png, oud.txt, nieuw.txt, evaluate.txt). Not seen: real phone/gateway. Task not Done: commit not landed.
+
+2026-12-31 23:17 Claude-webui, AC2 only: ovrFmt() in v2.js writes every value in °C with one decimal and without the C, as on Home (60.0°), except MsgID 58, the heat curve ratio, which keeps two decimals. override-rule-3976 with the real functions and the real table of units: red on the old code ('60.00 °C'), 12 of 12 green with the change; bar and L/min did not change. Not looked at in a browser or on a real gateway yet. AC1 (the status line of At a glance) is the work of Claude-ux-designer2 in lane/claude-4010 and is not in this commit.
 <!-- SECTION:NOTES:END -->

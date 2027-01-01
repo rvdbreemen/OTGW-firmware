@@ -71,7 +71,7 @@ test('the own value comes from the boiler or the thermostat, never from the gate
 });
 
 // TASK-4013: 'Boiler gets 35.00 %' on the panel and Statistics, which both take this text from ovrMeta(). The table of units is the real one.
-test('a percentage has no trailing zeros and no space, other units keep two decimals', () => {
+test('a percentage and a temperature are written as on Home, other units keep two decimals', () => {
   const meta = new Function(`${line(/^  var OVR_HOME = \{[^]*?\};/m)}\n${line(/^  var OTMSG = \[[^]*?^  \];/m)}
     function t(k, p) { return k + ' ' + p.value; } function ovrOwnText() { return ''; }
     ${fn('fmt')}\n${fn('ovrFmt')}\n${fn('ovrMeta')}
@@ -82,7 +82,13 @@ test('a percentage has no trailing zeros and no space, other units keep two deci
   assert.equal(meta(7, 100), 'settings.ovr_gets 100%');
   assert.equal(meta(38, 45.3 + 1 / 256, 'answer'), 'settings.ovr_sees 45.3%');
   assert.equal(meta(17, 35), 'settings.ovr_gets 35%', 'modulation, as on Home');
-  assert.equal(meta(57, 60), 'settings.ovr_gets 60.00 °C');
+  // TASK-4010: a temperature is written as on Home, with one decimal and without the C; MsgID 58 is a ratio
+  assert.equal(meta(57, 60), 'settings.ovr_gets 60.0°');
+  assert.equal(meta(56, 52.5), 'settings.ovr_gets 52.5°');
+  assert.equal(meta(33, 85, 'answer'), 'settings.ovr_sees 85.0°');
+  assert.equal(meta(18, 1.55), 'settings.ovr_gets 1.55 bar');
+  assert.equal(meta(19, 12), 'settings.ovr_gets 12.00 L/min');
+  assert.match(meta(58, 1.55), /^settings\.ovr_gets 1\.55/, 'the heat curve ratio keeps two decimals');
   assert.equal(meta(1, 45), 'settings.ovr_gets 45.0°');
 });
 
