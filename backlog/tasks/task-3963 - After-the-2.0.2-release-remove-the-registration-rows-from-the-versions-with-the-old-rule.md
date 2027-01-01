@@ -8,17 +8,17 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-30T14:22:00Z'
-updated_date: '2027-01-01T06:07:45Z'
-field_updated_at:
-  status: '2026-12-30T23:40:57.983Z'
-  assignee: '2026-12-30T23:40:57.983Z'
-  content: '2027-01-01T06:07:45.605Z'
+updated_date: '2027-01-01T06:09:00Z'
 labels:
   - registration
   - tooling
 milestone: m-4
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-30T23:40:57.983Z'
+  assignee: '2026-12-30T23:40:57.983Z'
+  content: '2027-01-01T06:07:45.605Z'
 workflow_history:
   - at: '2026-12-30T23:40:57Z'
     from: To Do
@@ -26,7 +26,6 @@ workflow_history:
   - at: '2026-12-31T08:38:13Z'
     checked: {ac: [1, 2, 3, 5]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -115,4 +114,6 @@ Dashboard 0.15.0 is on GitHub: master of OTGW-dashboard = 7a683f7 (fast-forward 
 - Fewer rows by replacement, not by the daily job: 14 gateways reported with 2.0.2 or later, each has exactly 1 row and no older row left (Q7 = A, Q25 = A). All 14 rows were received since the count of 31 December. The audit log holds no deletion on request since 30 December. 13 gateways have only older rows.
 - Remote telemetry: 24 devices (was 22), newest batch 4326656 (was 4191448).
 - Not proven: a deletion of an expired row on the live server; that can first be seen on 2 February 2027 (18 rows have that date now, no longer 59; the number changes with every new report). AC4 stays open; the coordinator decides whether the run plus the tests are enough to tick it.
+
+2027-01-01 06:08 (OMP-Coordinator): AC4 stays OPEN until 2 February (decision; removing an expired row not yet seen live; no error). Noted via 5cae3d6eb (Claude-dashboard-builder lane 9760067d4): 32 rows/27 gateways, 18 on 2027-02-01 + 14 24 months, 14 gateways 2.0.2+ each 1 row, no removal on request since 30 Dec, daily task deleted 0; telemetry 24 devices; NOT proven: removing an expired row, only 2 Feb.
 <!-- SECTION:NOTES:END -->
