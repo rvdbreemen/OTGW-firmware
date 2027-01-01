@@ -7,14 +7,18 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2026-12-31T14:33:00Z'
-updated_date: '2027-01-01T01:18:00Z'
+updated_date: '2027-01-01T01:21:19Z'
+field_updated_at:
+  content: '2027-01-01T01:21:19.719Z'
 labels:
   - docs
 dependencies: []
 priority: medium
-field_updated_at:
-  content: '2026-12-31T16:19:14.590Z'
+workflow_history:
+  - at: '2027-01-01T01:21:19Z'
+    checked: {ac: [1, 2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -23,8 +27,8 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 README Hardware Support and manual ch12 match the proven OTGW32 state.
-- [ ] #2 The graph-history statement matches the clarified facts (PSRAM 7 days / no PSRAM 1 hour unless Robert says otherwise).
+- [x] #1 README Hardware Support and manual ch12 match the proven OTGW32 state.
+- [x] #2 The graph-history statement matches the clarified facts (PSRAM 7 days / no PSRAM 1 hour unless Robert says otherwise).
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +49,6 @@ From Robert's hardware correction to BlueFlame (2026-12-31, public correction 15
 2026-12-31 17:51 tjfs (hardware) DM 18:35 local (1588250121869467649): 'This only applies to boards sold direct by nodo shop.' Limitation for part 2: earlier hardware info (bypass/PSRAM/OLED/Ethernet) holds only for boards sold direct via NodoShop; do not use it generally in public texts without that nuance; no public post without Robert's words.
 
 2026-01-01 01:18 (OMP-Coordinator) neutral public text: no tjfs DM statements about designers/sellers; write 'Some OTGW32 boards have PSRAM, others do not.'; drop or neutralise 'sold directly by the shop' (no shop/sales claim without Robert's words). Claude-docs adjusts the docs.
+
+2027-01-01 Claude-docs, part 2 (README, ch07, ch11, ch12, EN and NL). AC 2: up to 7 days of graph history with PSRAM, up to 1 hour without (Robert, DM 1588318966235791595: 'Q49: A'; graphHistoryStuff.h:19-22). AC 1: some OTGW32 boards have PSRAM, others do not; the relay, Ethernet and OLED are options. Corrected against the code: the module type decides at start-up, not PSRAM (isLolinModule(), TASK-3528); no diagnostic recorder and no remote telemetry without PSRAM (TASK-3350); up to 4 REST requests (ADR-300); the MQTT line says what mqttHasRoom() does (TASK-3703). The image can use quad PSRAM only (ADR-357). Checks: evaluate.py --quick 0 failed, test_manual_generated and test_flash_menu_label_matches_docs_3374 OK. Not verified: an OTGW32 with PSRAM, quad or octal, and which module the new boards have.
 <!-- SECTION:NOTES:END -->
