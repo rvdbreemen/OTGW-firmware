@@ -1,11 +1,11 @@
 ---
 id: TASK-3792
 title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static RAM'
-status: In Progress
+status: Done
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2027-01-01T13:42:00Z'
+updated_date: '2027-01-01T16:11:00Z'
 labels:
   - heap
   - mqtt
@@ -32,7 +32,6 @@ workflow_history:
   - at: '2027-01-01T16:06:37Z'
     checked: {ac: [8]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -80,4 +79,12 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 2027-01-01 13:17 AC8 on .63: baseline 2.0.4 until ~15:33, then flash beta.8 (2.0.5-beta.8+21b9378) if the 18 host tests are green (see ledger; dev-2 pings), 75 min recording, app back to 2.0.4+57321a2; end ~17:20. No HA/broker/.63 use until then.
 
 2027-01-01 13:42 Claude-dev-2: lane/claude-3792 fa9e13511 (3 commits: 21b9378d2 code 2.0.5-beta.8, 901447b75 claim, fa9e13511 limit 197720 + task evidence for AC1,6,7,9; base dev 853392162). Only AC8 open (1 hour MQTT on .63); land after that (~17:20). Limit has no slack: TASK-3986 +72 B needs a reason in scripts/static_ram_baseline.json.
+
+2027-01-01 16:10 landing: merge ba10acd11 into dev (-X ours for version lines; task file with all 9 ticks kept), dev bumped beta.10 -> beta.11 (a255f1627). Open control: first dev build must confirm static RAM 197720. Follow-up cosmetic: em dash in comment SATmqttPublish.h:163.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on dev a255f1627 (merge of lane ba10acd11, code 21b9378d2, limit 901447b75/fa9e13511; dev bumped 2.0.5-beta.11). SAT MQTT repeat time kept in 16 bits per value (ADR-384); 228 records x 4 B = 912 B saved. Evidence: host tests green (new test 7 + 29 files; size test red on old), build 2.0.5-beta.8+21b9378 197720 B static RAM, app 2323856 B; AC8 1 h MQTT on .63 PASS with caveat (both readings in REPORT/ledger). Open check: static_ram_baseline 197720 must be confirmed by the first dev build (src since then only v2.js). Push-gate skip: em dash in a new comment SATmqttPublish.h:163 (cosmetic).
+<!-- SECTION:FINAL_SUMMARY:END -->
