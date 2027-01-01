@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.1044+4526820.elf",
-  "note": "beta.1044, RC5: 204360 -> 198576 B (-5784 B) against RC4. The saving is TASK-3755; TASK-3905 and TASK-3906 were taken out again because of their speed",
+  "image": "OTGW-firmware-esp32-combo-2.0.5-beta.8+21b9378.elf",
+  "note": "2.0.5-beta.8: 198632 -> 197720 B (-912 B) against the build of dev b6d2736 before it. The saving is TASK-3792: 4 B in each of the 228 records of SAT values on MQTT. The limit is the exact number of this build, without room",
   "sections": {
     ".iram0.text": 92868,
-    ".dram0.data": 30548,
-    ".dram0.bss": 75160
+    ".dram0.data": 30564,
+    ".dram0.bss": 74288
   },
-  "total": 198576
+  "total": 197720
 }

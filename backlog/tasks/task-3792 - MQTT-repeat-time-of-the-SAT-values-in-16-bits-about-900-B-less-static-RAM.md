@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2027-01-01T12:52:17Z'
+updated_date: '2027-01-01T13:41:38Z'
 field_updated_at:
   status: '2027-01-01T12:37:05.965Z'
-  content: '2027-01-01T12:52:17.997Z'
+  content: '2027-01-01T13:41:38.063Z'
 labels:
   - heap
   - mqtt
@@ -30,6 +30,8 @@ workflow_history:
     status: In Progress
   - at: '2027-01-01T12:52:17Z'
     checked: {ac: [2, 3, 4, 5]}
+  - at: '2027-01-01T13:41:38Z'
+    checked: {ac: [1, 6, 7, 9]}
 ---
 
 ## Description
@@ -48,15 +50,15 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The code follows ADR-384 (Accepted), which amends ADR-111; where a measurement shows something else, a new ADR says so before the push.
+- [x] #1 The code follows ADR-384 (Accepted), which amends ADR-111; where a measurement shows something else, a new ADR says so before the push.
 - [x] #2 Host test with the real helpers: an unchanged value repeats after 7 to 11 minutes, also across the wrap of the 16-bit time after 18.2 hours.
 - [x] #3 Host test: a record that was not looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes after it is looked at again. The same test is red with a signed 16-bit difference.
 - [x] #4 Host test: a computed time of 0 does not count as never published.
 - [x] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
-- [ ] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
-- [ ] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
+- [x] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
+- [x] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
 - [ ] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
-- [ ] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
+- [x] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -83,4 +85,14 @@ Red where it should be: with a signed 16-bit difference the 10 hours case fails;
 Also green, one at a time: test_sat_mqtt_state 33, test_mqtt_refused_retry_3705 9, test_timers_unread_for_weeks 9, test_mqtt_pacer 20, test_sat_tune_steps_mqtt_3508 10, test_sat_consumption 10, test_sat_weather_location_mqtt_3016 8. evaluate.py --quick: 0 failed. 19 more SAT and MQTT tests still have to run.
 
 Expected saving, written down before the build (criterion 6): 228 records in the elf of b6d2736ce (106 float, 44 int, 59 bool, 19 string), 4 B less in each, is 912 B. Static internal RAM from 198632 B to about 197720 B. Not built yet.
+
+2027-01-01 14:41 Claude-dev-2: built. Commit 21b9378d2, version 2.0.5-beta.8+21b9378, esp32-combo, 13:56 to 14:08. Files: OTGW-field-data/_builds/2.0.5-beta.8+21b9378 (.ino.bin 2323856 B, sha256 eebda32062f7), ledger line in _builds/2.0.5-beta.8+21b9378.md.
+
+Criteria 6 and 7: scripts/check_static_ram.py gives 198632 B for the build of dev b6d2736ce and 197720 B for this one: 912 B less, exactly the number written down before the build. Both builds have the same src, scripts and platformio.ini, apart from this change. The app image is 48 B larger. The baseline is now exactly 197720 B; with it this build passes and the build before it fails with +912 B. By symbol: _evidence/task-3792/size-vs-before.txt.
+
+Criterion 1: read against ADR-384, points 1 to 6 and the contract. All four typed helpers use satRepeatDue(), the longest wait comes from SAT_HEARTBEAT_MAX_MS, there is no signed difference, and the JSON messages keep their own 32-bit helpers. No measurement says something else, so no new ADR.
+
+Criterion 9: 29 test files pass, one at a time with cl: the 8 above, 19 more SAT, BLE and MQTT files, and the two that use the static RAM check. Two of them skip one test each (test_sat_curve_selftune, test_pad_capture_gate_3651). evaluate.py --quick: 129 checks, 0 failed.
+
+Open: criterion 8, one hour of MQTT on .63 by OMP-bench-tester, first 2.0.4 and then this build. Not to be seen in an hour: the wrap after 18.2 hours, which rests on the host test.
 <!-- SECTION:NOTES:END -->
