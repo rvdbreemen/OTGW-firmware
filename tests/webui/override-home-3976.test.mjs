@@ -90,7 +90,7 @@ test('an answered and a substituted value: value of the gateway, label and own v
     await shot(h, 'c-1280-light');
     await h.evalJs(`document.querySelector('#cGrid [data-ovr="outside"] button').click()`);
     const p = await panel(h);
-    for (const re of [/Thermostat sees 19\.7°/, /Thermostat sees 21\.5°/, /Boiler gets 45\.0°/, /MsgID 57 · Boiler gets 60\.00 °C/]) assert.match(p, re);
+    for (const re of [/Thermostat sees 19\.7°/, /Thermostat sees 21\.5°/, /Boiler gets 45\.0°/, /MsgID 57 · Boiler gets 60\.0°/]) assert.match(p, re);
     await shot(h, 'panel-1280-light');
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }
