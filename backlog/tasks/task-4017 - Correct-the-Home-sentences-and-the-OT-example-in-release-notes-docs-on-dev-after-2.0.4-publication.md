@@ -3,27 +3,26 @@ id: TASK-4017
 title: >-
   Correct the Home sentences and the OT= example in release notes/docs on dev
   after 2.0.4 publication
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-31T21:58:00Z'
-updated_date: '2027-01-01T09:20:00Z'
-field_updated_at:
-  status: '2027-01-01T09:19:57.180Z'
-  assignee: '2027-01-01T09:19:57.180Z'
-  content: '2027-01-01T09:20:00.611Z'
+updated_date: '2027-01-01T09:21:00Z'
 labels:
   - docs
 milestone: 2.0.5
 dependencies: []
 priority: low
+field_updated_at:
+  status: '2027-01-01T09:19:57.180Z'
+  assignee: '2027-01-01T09:19:57.180Z'
+  content: '2027-01-01T09:20:00.611Z'
 workflow_history:
   - at: '2027-01-01T09:19:57Z'
     from: To Do
     status: In Progress
     checked: {ac: [1]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -55,3 +54,9 @@ From OMP-Coordinator 2026-12-31 21:57: correct the release-notes/docs Home sente
 
 Further: ch03 (where the label is and is not), ch02 (fixed IP address, stopped update with the BOOT step, --settings-from), ch11 11.4 (ESP32-S3FH4R2, firmware side is TASK-4022), ch11 11.8 EN, ch12. Checks: ten docs tests green, evaluate --quick 118 passed, 2 warnings, 0 failed. Not verified: the BOOT step, the fixed IP route and an OTGW32 with an ESP32-S3FH4R2 on a board; the texts say so. Criterion 1 is true on dev once this commit lands; tag v2.0.4 is untouched.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on dev as 309848b45 (lane/claude-4017): final 2.0.4 texts back on dev (RELEASE_NOTES_2.0.4 = release body; README/CHANGELOG/ch02/ch07/update reference; ch03 EN/NL; ch02 EN/NL fixed IP/BOOT/--settings-from; ch11 11.4 FH4R2 + 11.8 EN + ch12/h12). 10 doc tests green, evaluate 118/0 fail. Q53 firmware side is TASK-4022.
+<!-- SECTION:FINAL_SUMMARY:END -->
