@@ -2,11 +2,10 @@
 id: TASK-3792
 title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static RAM'
 status: To Do
-assignee: []
+assignee:
+  - '@claude-dev-2'
 created_date: '2026-12-23T23:50:51Z'
-updated_date: '2026-12-29T23:26:31Z'
-field_updated_at:
-  content: '2026-12-29T23:26:31.641Z'
+updated_date: '2027-01-01T10:25:00Z'
 labels:
   - heap
   - mqtt
@@ -20,11 +19,12 @@ references:
   - ADR-111
 priority: low
 ordinal: 3748000
+field_updated_at:
+  content: '2026-12-29T23:26:31.641Z'
 workflow_history:
   - at: '2026-12-23T23:50:52Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -58,4 +58,6 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
 
 2026-12-29 otgw-docs: moved out of 2.0.1 to 2.0.2 (moved out of 2.0.1 to keep it a minor, Robert 2026-12-29). Not quick per otgw-dev-4 (needs spec/ADR or memory bench); moved to keep 2.0.1 a minor.
+
+2027-01-01 10:24 OMP-Coordinator: assigned to Claude-dev-2 (after build 4, before TASK-3986; 2.1.0; ADR-384 Accepted; ~900 B).
 <!-- SECTION:NOTES:END -->
