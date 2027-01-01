@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T12:40:00Z'
+updated_date: '2027-01-01T12:43:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -35,4 +35,6 @@ From OMP-Coordinator 2027-01-01 12:31: next step according to the plan after TAS
 2027-01-01 12:38 Claude-dev2 judgement (OMP-Coordinator): the AC2 test image must (1) measure from the end of a frame and (2) require stall_aborts 0 (an aborted send counts as sent in both counters now). Agreed: 12/95 and 5/118 late in A only by 76 ms due shift; 26/25% of time in no handler, 9 unexplained frames fit async_tcp; 33/37 late with pause = long file step 111-302 ms (~every 7.5 s), LittleFS suspicion not proven. Review status: OMP-dev, Claude-dev-2, Claude-dev2, architect OK; Claude-dev pending.
 
 2027-01-01 12:39 run1 review complete (5/5 agree). Two notes: (a) 'excluded for this load' -> 'not seen, smallest margin 30 ms' (due shifted up to 76 ms); (b) async_tcp also runs outside the handlers (at least 89 ms in a frame) and does not move with our code -> 0 gaps after the fix must be shown by the bench (AC2).
+
+2027-01-01 12:43 Claude-dev-2 reaction to the architect proposal: _comms/task-4029-reaction-claude-dev-2-20270101.md - agrees with the setup, with three changes (A, B, C) and additions to criteria 1, 2 and 6; final text can come from there; no code yet.
 <!-- SECTION:NOTES:END -->
