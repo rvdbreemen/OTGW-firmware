@@ -39,6 +39,9 @@ it is given for.
 | `otgw-dev-2` | One bounded package from `otgw-dev` in its own worktree (temporary, now remote telemetry) | Work on a part that `otgw-dev` has open | As `otgw-dev` |
 | `otgw-webui` | Web UI: `v2.js`, CSS, pages, texts, page tests | Decide alone about text or layout; change REST, MQTT or settings | `otgw-ux-designer` for design, `otgw-dev` for data |
 | `otgw-bench-tester` | All hardware units, every flash (USB and OTA), the choice of bench tests, the bench ACs | Repair code, flash the PIC without Robert's yes | The one who asked, with the evidence |
+| `otgw-bench-unit2` | Flashing and testing one unit: its own OTGW32 (since 2026-12-24) | Touch another unit, repair code, flash the PIC without Robert's yes | The coordinator, who also gives the work |
+| `otgw-bench-63` | Flashing and testing one unit: its own Original OTGW with an ESP32-S3 module (since 2026-12-24) | Touch another unit, repair code, flash the PIC without Robert's yes | The coordinator, who also gives the work |
+| `otgw-reviewer` | Review of changes to firmware, web UI and dashboard, in a separate pass per aspect, each with its own findings | Change code, commit, push, merge, build or flash; start a review that the coordinator did not assign | The coordinator, with the findings |
 | `otgw-docs` | Manual, API docs, release text checks, build ledger lines, alpha zip posts, backlog notes; repo tools and gates (`.githooks/`, `scripts/check_*.py`) | Change firmware or an Accepted ADR | The coordinator |
 | `dashboard-builder` | The remote telemetry dashboard and its back end on the NAS (own repository) | Deploy, migrate live data or change a container without Robert's yes | The coordinator |
 

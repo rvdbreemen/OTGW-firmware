@@ -569,7 +569,7 @@ flowchart LR
 - **Eén laptop.** Staat die uit, dan staat het hele team stil.
 - **Die laptop kan vol raken.** Met 27 sessies is er weinig ruimte over. Zwaar werk gaat daarom om de beurt.
 - **Afspraken zijn geen sloten.** Dat alleen 🔬 de Bench-testers kastjes bijwerken, is een regel. Technisch wordt een ander niet tegengehouden.
-- **De teamlijst staat op Roberts laptop.** In de openbare projectbestanden staat een [kopie](../guides/session-roles.md). Die loopt nu achter: de reviewer en de twee extra keurmeesters staan er nog niet in.
+- **De teamlijst staat op Roberts laptop.** In de openbare projectbestanden staat een [kopie](../guides/session-roles.md). Die wordt met de hand bijgewerkt en kan dus achterlopen.
 
 ---
 
@@ -676,7 +676,6 @@ Het team verandert sneller dan de regels op papier. Bij het schrijven vielen dez
 | Wie vraagt de reviewer om een review? | Alleen de Coordinator (`roles.json`) | De bouwer rechtstreeks (afspraak van 1 januari) |
 | Loopt een overdracht via de Coordinator? | Ja, bijvoorbeeld van Architect naar Dev (`docs/guides/session-roles.md`) | Nee, rechtstreeks mag (afspraak van 1 januari) |
 | Wie voegt werk toe aan de gedeelde code? | De bouwer, na de keuring (`CLAUDE.md:23`) | Alleen Docs in OMP (`docs/guides/agent-build-and-bench.md:7`) |
-| Wie werkt een taak bij? | Iedereen zijn eigen taak, met de `backlog`-opdracht (`CLAUDE.md:20`) | Alleen Docs in OMP schrijft in de takenlijst (teambericht van 1 januari) |
 | Hoe lang draait een beta proef? | Een kwartier (`.claude/skills/beta-release-2x/SKILL.md:68-74`) | Een uur (werkafspraken van 30 december) |
 | Wie deelt een alpha? | De Coordinator schrijft het bericht (`.claude/rules/discord.md:30`) | Docs plaatst de versie (`docs/guides/session-roles.md`) |
 | Waar krijgt Sergeant D zijn SAT-vragen? | `#alpha-testing` (`docs/guides/discord-mcp-server.md:42`) | `#dev-sat-mqtt` (overdracht van BlueFlame, 21 december) |
