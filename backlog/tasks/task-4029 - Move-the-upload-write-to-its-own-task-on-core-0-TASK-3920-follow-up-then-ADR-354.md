@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T15:31:00Z'
+updated_date: '2027-01-01T18:01:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -51,4 +51,6 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 2027-01-01 15:28 AC5 baseline corrected -> 2.0.5-beta.7+b6d2736 (not published 2.0.4; it lacks 2516 B beta diagnostics in static RAM, making N look ~1.8 kB less heap; outside this task). Lane tip 4db6b6649 (limit 197744 + reason, flash_allowances TASK-4029.json 720 B ADR-390); bench request ~3h, slot 17:15-~20:15 mind the 21:00 snapshot.
 
 2027-01-01 15:30 bench: start 17:15, expected end ~19:20 (at latest 20:15). Criterion 5 rule: PASS only if the difference N-B is larger than the spread between 2 starts of the same image; otherwise undecided (+ an extra start fits).
+
+2027-01-01 17:58 BENCH NOT GOOD (do not land): criterion 1 RED (1,2,1 late + 2,1,1 aborts; old 73), criterion 4 RED (413/543 = 76%, requirement 90%), criteria 2/3/5 PASS. Diagnosis at Claude-dev-2.
 <!-- SECTION:NOTES:END -->
