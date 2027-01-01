@@ -3,7 +3,8 @@
 
 The real route code (the start of handleDebugDump in restAPI.ino, up to the snapshot of the full debug dump) is compiled twice: with the real
 version.h as it is on dev, and with version.h after the edit that the release flow makes (.claude/skills/release-2x/SKILL.md: the
-_VERSION_PRERELEASE define becomes a comment). The handler block of OTDirect.ino goes through the preprocessor with the same two headers.
+_VERSION_PRERELEASE define becomes a comment). On a release commit, where that edit is done already, the first header is made by undoing it.
+The handler block of OTDirect.ino goes through the preprocessor with the same two headers.
 
 What a stable build answers: a GET falls through to the general debug dump (as for any unknown word behind /debug/), a POST gets 405.
 The stubs only record what was called. Not covered: a complete stable firmware image. Needs MSVC (same vcvars lookup as the other host tests).
@@ -65,6 +66,14 @@ def read(p: Path) -> str:
     return p.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
+def prerelease_version(header: str) -> str:
+    """version.h as on dev. On a release commit the define is a comment already: undo that, so that both builds are tested there too."""
+    out, n = re.subn(r"(?m)^(?://)?#define _VERSION_PRERELEASE (?=\S)", "#define _VERSION_PRERELEASE ", header)
+    if n != 1:
+        raise AssertionError(f"_VERSION_PRERELEASE is in {n} define lines of version.h, in use or as a comment")
+    return out
+
+
 def stable_version(header: str) -> str:
     """The edit of the release flow: the define becomes a comment."""
     out, n = re.subn(r"(?m)^#define _VERSION_PRERELEASE ", "//#define _VERSION_PRERELEASE ", header)
@@ -92,7 +101,7 @@ class StableRoute(unittest.TestCase):
             raise unittest.SkipTest("no host compiler")
         cls.d = Path(tempfile.mkdtemp(prefix="ottiming_route_"))
         cls.addClassCleanup(shutil.rmtree, cls.d, True)
-        cls.rest, cls.otd, cls.version = read(FW / "restAPI.ino"), read(FW / "OTDirect.ino"), read(FW / "version.h")
+        cls.rest, cls.otd, cls.version = read(FW / "restAPI.ino"), read(FW / "OTDirect.ino"), prerelease_version(read(FW / "version.h"))
         cls.n = 0
         cls.pre = cls.build(cls.version, cls.rest)
         cls.stable = cls.build(stable_version(cls.version), cls.rest)
