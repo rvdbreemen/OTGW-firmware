@@ -340,7 +340,7 @@ class Wiring(unittest.TestCase):
 
     def test_the_upload_handler_goes_through_the_temp_file(self):
         i = FS.index("void handleFileUpload(")
-        body = FS[i:i + 3600]
+        body = FS[i:FS.index("\n}\n", i)]   # the whole function: a counted window breaks on every line that is added
         a = body.index("if (fsIsSettingsPath(fullname.c_str())) fullname = SETTINGS_UPLOAD_FILE;")
         b = body.index("fsEnsureParentDirs(fullname.c_str());")
         c = body.index('LittleFS.open(fullname, "w")')

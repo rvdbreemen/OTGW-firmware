@@ -406,13 +406,31 @@ class MutantGate(unittest.TestCase):
                 print(f"  {name}: red in {', '.join(red)}", flush=True)
 
 
+def flag_blocks(text):
+    """(the text without the OTGW_HOLD_TRACE blocks, those blocks). Counts nested #if lines, as the compiler does."""
+    rest, blocks, depth = [], [], 0
+    for line in text.splitlines(keepends=True):
+        if depth:
+            blocks[-1] += line
+            depth += 1 if re.match(r"\s*#\s*if", line) else -1 if re.match(r"\s*#\s*endif", line) else 0
+        elif line.startswith("#if defined(OTGW_HOLD_TRACE)"):
+            blocks.append(line)
+            depth = 1
+        else:
+            rest.append(line)
+    return "".join(rest), blocks
+
+
 class OtHoldWiring(unittest.TestCase):
+    def test_flag_blocks_counts_nested_blocks(self):
+        flag, inner = "#if defined(OTGW_HOLD_TRACE)\n", "#if defined(X)\n  b();\n#endif\n"
+        self.assertEqual(flag_blocks("a();\n" + flag + inner + "  c();\n#endif\nd();\n"), ("a();\nd();\n", [flag + inner + "  c();\n#endif\n"]))
+
     def test_nothing_is_left_without_the_flag(self):
-        guard = re.compile(r"^#if defined\(OTGW_HOLD_TRACE\)\n.*?^#endif[^\n]*\n", re.M | re.S)
         used = 0
         for f in sorted(SRC.glob("*.ino")) + [SRC / "OTHoldTraceHook.cpp", SRC / "OTHoldTraceHook.h"]:
             text = f.read_text(encoding="utf-8")
-            rest = guard.sub("", text).replace("OT_HOLD_TRACE_HOOK_H", "")   # the include guard of the header
+            rest = flag_blocks(text)[0].replace("OT_HOLD_TRACE_HOOK_H", "")   # the include guard of the header
             used += text != rest
             rest = re.sub(r"//.*|/\*.*?\*/", "", rest, flags=re.S) if f.suffix != ".ino" else rest
             self.assertIsNone(re.search(r"otHold|OtHold|OT_HOLD_[A-GI-Z]|OTDHold|otdHold", rest), f.name)
@@ -423,7 +441,7 @@ class OtHoldWiring(unittest.TestCase):
         body = text[text.index("const uint32_t holdBeforeUs = otHoldSending()"):]
         self.assertLess(body.index("otMaster.sendRequestAsync(request)"), body.index("otdHoldSent(holdEndUs, holdBeforeUs, holdDone)"))
         self.assertEqual(text.count("otHoldSending()"), 1)
-        for block in re.findall(r"^#if defined\(OTGW_HOLD_TRACE\)\n.*?^#endif", text, re.M | re.S):
+        for block in flag_blocks(text)[1]:
             self.assertNotIn("otdSentUs", block)                          # that one only exists in a prerelease
 
     def test_no_environment_sets_the_flag(self):

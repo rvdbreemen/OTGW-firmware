@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.4-beta.7
+**  Version  : v2.0.4-beta.8
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3337,11 +3337,11 @@ static void diagCaptureRest(uint8_t routeIdx, const char words[][API_WORD_LEN], 
 
 void processAPI(AsyncWebServerRequest *request)
 {
+  // TASK-1450: first, before the 503 gates: a request that gets a busy reply still crossed the LAN.
+  g_lastRestRequestMs = millis();
 #if defined(OTGW_HOLD_TRACE)
   OtHoldHandlerScope holdScope(OT_HOLD_H_API);   // TASK-3920, bench build only
 #endif
-  // TASK-1450: first, before the 503 gates: a request that gets a busy reply still crossed the LAN.
-  g_lastRestRequestMs = millis();
 
   // Bind the per-request context. processAPI is reached from the /api route AND
   // the onNotFound catch-all (which already bound it); rebinding is idempotent.

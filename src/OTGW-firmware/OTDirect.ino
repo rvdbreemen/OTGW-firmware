@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.4-beta.7
+**  Version  : v2.0.4-beta.8
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -496,7 +496,9 @@ static void otdHoldSent(uint32_t endUs, uint32_t beforeSendUs, uint32_t doneBefo
   const bool haveStart = otMaster.rmtTxFramesDone() == doneBefore;
   if (!haveStart) startUs = beforeSendUs;
   if (otHoldFrame(endUs, startUs, haveStart)) {
-    otdTimingClear();
+#if defined(_VERSION_PRERELEASE)
+    otdTimingClear();   // a stable build has no ottiming counters
+#endif
     state.heapdiag.iMaxLoopGapMs = 0;
   }
 }
@@ -2933,11 +2935,11 @@ static void handleMasterResponse() {
   // A timeout does not: the bus has been quiet since our own frame (about 1 s), and an extra 100 ms would push the
   // next status request past the spec's 1.15 s master interval (v4.2 :1101) while the boiler is offline.
   if (status != OpenThermResponseStatus::TIMEOUT) otdLastConvEndMs = millis();
-#if defined(OTGW_HOLD_TRACE)
-  if (status != OpenThermResponseStatus::TIMEOUT) otHoldAnswer(OTDHoldAccess::answerUs(otMaster));
-#endif
   otMasterRequestActive = false;
   otLastRequestOrigin = OT_DIRECT_ORIGIN_GATEWAY;
+#if defined(OTGW_HOLD_TRACE)
+  if (status != OpenThermResponseStatus::TIMEOUT) otHoldAnswer(OTDHoldAccess::answerUs(otMaster));   // TASK-3920, bench build only
+#endif
 }
 
 // ---------------------------------------------------------------------------
