@@ -2933,7 +2933,7 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 - **The PIC firmware tab is missing and PIC commands do nothing.** That is expected: there is no PIC on this board.
 - **The unit runs in master mode after a start.** In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs as master. As soon as the thermostat sends its first valid message, the unit changes to gateway mode by itself; no restart is needed. If it stays in master mode, the unit does not hear the thermostat: check the wiring and the power of the thermostat, and check that **Enable slave (thermostat) passthrough** is on.
 - **Dallas sensors do not start.** The default pin (GPIO 10) is used by the board itself and is refused. Choose a free pin in the settings. The same goes for the S0 counter and the GPIO output, whose defaults clash with pins the board uses.
-- **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
+- **Bluetooth cannot be switched on.** It needs PSRAM that the firmware can use, and not every OTGW32 has that: look at Advanced, Debug Information, Hardware, PSRAM (chapter 11).
 - **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.
 - **Opening the USB port from OTmonitor can reset the unit.** USB is not an OTmonitor connection on this board; whether it resets depends on how the program sets the USB control lines and was not tested with OTmonitor. Use TCP port 25238 over the network (off by default, see section 6.7).
 - **Start-up takes a few seconds longer with Hardware board Auto-detect.** The unit probes for a PIC up to 3 times. Set Hardware board to OTGW32 to probe once.
@@ -5997,7 +5997,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 1. **The Original OTGW with an ESP32-S3 module.** The traditional gateway with the PIC co-processor and a LOLIN S3 Mini in the module socket (chapter 2).
 2. **The OpenTherm Gateway OTGW32.** A board with an ESP32-S3 that speaks OpenTherm itself, with its own connections to the boiler and to the thermostat. There is no PIC on this board. This chapter describes it. Chapter 12 compares the two.
 
-**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
+**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, remote telemetry, bigger buffers) need PSRAM (extra working memory). Some OTGW32 boards have PSRAM, others do not. Without PSRAM the graph keeps up to 1 hour instead of up to 7 days, and Bluetooth is off. The firmware is the same for every board and looks for PSRAM by itself. It can use quad PSRAM (the 2 MB type), not octal PSRAM (the 8 MB type). We expect a board with octal PSRAM to work like a board without PSRAM, but have not tested it. We have not tested an OTGW32 with quad PSRAM either. To see whether the firmware uses PSRAM on your board, look in the web UI (Advanced, Debug Information, Hardware, PSRAM) or at `psram_found` in `/api/v2/device/info`.
 
 **Also not on the OTGW32:** a working bypass mode (bypass needs a relay on the board, and that relay is optional: board version 1.0 has no option for it, on 1.1 it is a modification afterwards, newer boards support it, still as an option. Also with the relay fitted, this release does not offer bypass: the firmware only drives GPIO47 for normal pass-through), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
@@ -6007,9 +6007,9 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 ### 11.1 What it is
 
-- **Processor and memory:** an ESP32-S3 with 4 MB of flash and no PSRAM (extra working memory; the LOLIN S3 Mini module has it). The firmware checks for PSRAM while it runs.
+- **Processor and memory:** an ESP32-S3. Our test board has 4 MB of flash and no PSRAM (extra working memory). Other boards can have PSRAM, see above. The firmware looks for PSRAM at start-up.
 - **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Original OTGW). There is no PIC, so there is no PIC firmware to update.
-- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. Ethernet and the OLED display have been proven in use on the OTGW32; they are not part of our own bench tests.
+- **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. The Ethernet and OLED modules are optional extras and are not on every board. Ethernet and the OLED display have been proven in use on the OTGW32; they are not part of our own bench tests.
 - **Power:** 5 V over the USB-C socket, from a supply of at least 500 mA (Nodo Shop manual). The OpenTherm wires do not power the board.
 - **Connector:** the 10 way terminal block (J4) is not fitted at the factory; you fit it yourself. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground. Terminals 6 to 10 carry power, ground and the 1-wire line, but we do not know their order yet. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins.
 - **What the unit reports:** `GET /api/v2/device/info` shows `hardware_type` `otgw32` and the hardware mode `OT-Direct`. MQTT publishes the same as `otgw-firmware/hardware_type` and `otgw-firmware/hardware_mode`.
@@ -6047,7 +6047,7 @@ If you choose master mode while a thermostat is connected, the choice is stored 
 
 ### 11.4 How the unit finds out it is an OTGW32
 
-The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an Original OTGW and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
+The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an Original OTGW and that is remembered. If none answers and the module is not a LOLIN S3 Mini or S3 Mini Pro, it starts OT-Direct. On a LOLIN module without an answering PIC, OT-Direct does not start: the unit stays in a degraded state with the PIC link open.
 
 You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
@@ -6063,13 +6063,13 @@ The web UI follows what the unit reports (`otcommandinterface`), not the board n
 
 ### 11.6 Optional extras that need PSRAM, and other limits
 
-The core of the gateway does not depend on PSRAM. The list below is what is different on a board with 4 MB of flash and no PSRAM.
+The core of the gateway does not depend on PSRAM. The points about the graph history, Bluetooth, the diagnostic recorder, remote telemetry and MQTT are for a board without PSRAM that the firmware can use (`psram_found` is `0` in `/api/v2/device/info`). The points about REST and the pins are for every OTGW32.
 
-- **Graph history** keeps 1 hour on this board. Units with PSRAM keep a longer history (up to 7 days).
-- **Bluetooth (BLE) is off on this board** because it needs PSRAM: the setting is visible but refused. A Bluetooth room sensor therefore cannot feed SAT on an OTGW32.
-- **REST:** for now, at most 2 requests are answered at the same time. A third gets HTTP 503 `Retry-After: 1`. The limit was not measured for this board class.
-- **Diagnostic recorder:** a small buffer of about 2 minutes instead of the large one.
-- **MQTT:** a unit without extra memory sends bursts in steps; the limits are not calibrated for it yet (see Known issues in the release notes).
+- **Graph history** (Monitor, Graph) keeps up to 1 hour. With PSRAM it keeps up to 7 days. It starts empty after a restart.
+- **Bluetooth (BLE) is off** because it needs PSRAM: the setting is visible but refused. A Bluetooth room sensor therefore cannot feed SAT on an OTGW32 without PSRAM.
+- **REST:** up to 4 requests are answered at the same time while enough memory is free. When memory is short, a request that comes in next to a running one gets HTTP 503 `Retry-After: 1`. `rest_max_inflight` in `/api/v2/health` shows the present number. The memory rule was measured on an Original OTGW with PSRAM.
+- **Diagnostic recorder and remote telemetry:** not available. Use the capture script from the flash zip (chapter 7).
+- **MQTT:** the unit sends a message only while enough memory is free. When memory is short, a message can be left out.
 - **Pins:** wired Ethernet (W5500) uses SPI on GPIO 11, 12, 13, 14 and 15, and the 1-Wire input for Dallas sensors is on GPIO 4 (hardware information from an OTGW32 owner, matching the pin table in `docs/hardware/PINOUT.md`). On an OTGW32 the Dallas pin starts at GPIO 4: an installation that still holds the old default (GPIO 10, a pin the board uses itself) is moved to 4 once, and a pin you chose yourself is never changed. S0 energy meter counting stays available and needs an input pin. Pin 5 (DI) of the terminal block is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground, and is a general purpose digital input; the 1-wire line (GPIO 4, with a 3.3 k pull-up and a 470 pF capacitor to ground) is intended for DS18x20 temperature sensors. The old S0 default (GPIO 12) is a W5500 pin, so on an OTGW32 the S0 pin starts at GPIO 5, the DI pad; an installation that still holds the old default is moved to 5 once, and a pin you chose yourself is never changed. Counting pulses on the DI pad has not been tested with an S0 meter yet. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). The S0 counter does not start on a pin the enabled 1-wire sensors use. The GPIO output is not available on an OTGW32: there is no pad for it, so the setting is hidden in the web UI and refused (the `has_output_pin` field of `GET /api/v2/device/info` is false on this board). The ESP32-S3 module itself has unused pins that are not routed to a connector.
 
 ### 11.7 What is the same as on the Original OTGW
@@ -6106,9 +6106,9 @@ Firmware 2.0 supports two hardware configurations: the **Original OTGW with an E
 | **Serial bridge, port 25238** | Passes the PIC's serial stream. Off by default. While SAT is on it filters control commands. | Emulated line by line. Off by default. Not tested with OTmonitor on an OTGW32. |
 | **OTmonitor** | OTmonitor (a PC program for the OpenTherm Gateway) connects over port 25238. | USB is not an OTmonitor connection. Opening the USB port from a program can reset the unit, depending on how the program sets the USB control lines; this was not tested with OTmonitor. |
 | **Operating modes** | The PIC decides (gateway behaviour). You steer it with PIC commands. | Gateway (default), monitor, master, loopback (chapter 11.2). |
-| **Graph history** | Up to 7 days on a module with PSRAM. | 1 hour. |
-| **Bluetooth (BLE) room sensor** | Yes, on a module with PSRAM. | Off on this board (needs PSRAM). |
-| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are options, both proven in use. |
+| **Graph history** | Up to 7 days on a module with PSRAM. | Up to 1 hour. Up to 7 days on a board with PSRAM that the firmware can use (chapter 11). |
+| **Bluetooth (BLE) room sensor** | Yes, on a module with PSRAM. | Only on a board with PSRAM that the firmware can use; not tested on an OTGW32. |
+| **Ethernet and OLED** | OLED optional. No Ethernet. | Ethernet (W5500) and OLED are optional extras, both proven in use. |
 | **Updating over WiFi** | The PIC keeps passing messages (not measured on a bench). | The thermostat to boiler link is interrupted for 1 to 2 minutes; the boiler runs on its own settings. |
 | **Field experience** | Alpha and beta runs on several units. | New device, well past version 1.0; used at home by a small number of testers. |
 
@@ -6118,8 +6118,8 @@ Technical rows: you do not need these to choose or to use your unit.
 
 | | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
-| **Flash and memory** | 4 MB flash. The LOLIN S3 Mini have extra memory (PSRAM). | 4 MB flash, no PSRAM. |
-| **REST requests at the same time** | At most 2 for now. | At most 2 for now; not measured for this board. |
+| **Flash and memory** | 4 MB flash. The LOLIN S3 Mini has extra memory (PSRAM). | Our test board: 4 MB flash, no PSRAM. Newer boards can have PSRAM (chapter 11). |
+| **REST requests at the same time** | Up to 4, fewer when memory is short. | The same rule (chapter 11.6). |
 | **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
 | **Free header pins** | As on the Original OTGW board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
 

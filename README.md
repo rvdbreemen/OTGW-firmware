@@ -146,7 +146,7 @@ Both use the same release zip: download the file whose name contains `esp32-comb
 | Port 25238 (lets the PC program OTmonitor connect) | Yes, off by default | Imitated by the firmware, off by default |
 | Field experience | Alpha and beta runs on several units | New device, well past version 1.0; used at home by a small number of testers |
 
-**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
+**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, remote telemetry, bigger buffers) need PSRAM (extra working memory). Some OTGW32 boards have PSRAM, others do not. Without PSRAM the graph keeps up to 1 hour instead of up to 7 days, and Bluetooth is off. The firmware is the same for every board and looks for PSRAM by itself. It can use quad PSRAM (the 2 MB type), not octal PSRAM (the 8 MB type). We expect a board with octal PSRAM to work like a board without PSRAM, but have not tested it. We have not tested an OTGW32 with quad PSRAM either. To see whether the firmware uses PSRAM on your board, look in the web UI (Advanced, Debug Information, Hardware, PSRAM) or at `psram_found` in `/api/v2/device/info`.
 
 **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) of the OTGW32 are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner).
 
