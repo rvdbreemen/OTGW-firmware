@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01 01:21'
-updated_date: '2027-01-01T17:01:00Z'
+updated_date: '2027-01-01T18:23:00Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -25,6 +25,7 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 <!-- AC:BEGIN -->
 - [ ] #1 readSettings() returns on a failed writeSettings() (same guard as 1.x); a host test is red on the old code and green on the fix.
 - [ ] #2 When settings.ini cannot be made, the MQTT unique id is filled if it is empty, and an id already in RAM stays; a host test is red on the old code and green on the fix.
+- [ ] #3 When settings.ini was not read at start-up and the filesystem mounts later in the same boot, settings.ini is not overwritten, not sent to anyone and not lost in a filesystem upload until the next start, and a settings change gets a 409. Without a settings.ini, saving works as before. The host test is red on the first version of the fix and green on the final one.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -35,4 +36,8 @@ Found by Claude-architect 2026-01-01 01:18 (old, also in 2.0.3): readSettings() 
 2027-01-01 16:20 code+host test written (wt-claude-4019, lane/task-4019, base 9f2cf2281; not tested/committed yet); approach agreed: guard as 1.x + fill unique ID; consequence documented: without FS starts on defaults (also no web password; same as 1.x, LAN trusted; not proven on unit); flush every 2 s when dirty already exists (outside task). Post-bench order Claude-dev: 4019 -> 4022 -> 3920 row; Claude-webui: 4008/4015; then landings.
 
 2027-01-01 17:00 AC2 added (approved by coordinator 17:20). AC/test list: _evidence/task-4019/AC-TESTS.md; nothing run yet (after bench klaar). Claude-dev writes the notes/ticks in its lane; leave the task file alone until landing.
+
+2027-01-01 18:19 AC3 added from _evidence/task-4019/docs-voorstel.md (Claude-dev). Docs after landing: release notes 2.0.5, ch07 7.6 point 3 EN + MANUAL.md, h07 NL (UX2 still reads the text). Two follow-up tasks: option B NVS password; settings.ini upload + filesystem update without restart loses the file.
+
+2027-01-01 18:20 TASK-4019 v2 (Claude-dev): host test 10/10 on fix, red on old and v1; 5 mutants red; 45 core + 45 neighbour tests; reviewers Claude-dev22/architect2/dev2 read again; not committed; larger than the 1.x guard: no overwrite, no serving, 409 on change, fs upload refused while not read. No separate build slot; joint 2.0.5 build after landings.
 <!-- SECTION:NOTES:END -->
