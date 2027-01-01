@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:28:00Z'
-updated_date: '2027-01-01T16:27:00Z'
+updated_date: '2027-01-01T16:32:00Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -49,4 +49,6 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 2027-01-01 17:26 claimed by Claude-dashboard-builder. Lane lane/claude-job-schedule (on top of 4036), worktree wt-claude-dash-schedule. Code and tests written, not committed and not tested yet: bench window TASK-4029 is on, tests run after 'bench klaar'.
 
 2027-01-01 16:27 note (OMP-Coordinator): dash_aggregates rows kept 6 hours instead of 2 days (approved; PB cleanup 2 days stays safety net; ADR-328 deviation shorter); new deploy/job_gate.sh reads the schedule from /api/jobs instead of minute 20-40 (old deploy scripts untouched); 4036 security fix commit 234536a; 4032 two UX points in worktree (not committed); 4037 code/tests/docs/ADR in worktree (not committed); 4036 26 Python tests OK (151 s; heaviest 1,745,403 B of 2,000,000). Evaluation/mutants after bench.
+
+2027-01-01 16:31 decisions: stale_after_s 180 min (corrected from 150: 40+80+40=160 + 20 margin); dash_aggregates kept 6 hours with transactional delete (PB 2 days safety net; ADR-328 shorter); job_gate.sh requires 20 s room to next run (shortest pause 60 s; run just before stop); branch tips: 4032 6d2ee28, 4037 8a30f32 (merged into 4036/4037); locally NOT tested (bench window). Architect updates ADR-003.
 <!-- SECTION:NOTES:END -->
