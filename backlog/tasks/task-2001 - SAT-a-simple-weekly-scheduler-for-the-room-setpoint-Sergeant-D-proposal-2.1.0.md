@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-01T21:21:48Z'
+updated_date: '2027-01-01T21:27:33Z'
 field_updated_at:
   status: '2027-01-01T21:20:14.395Z'
   assignee: '2027-01-01T21:20:14.395Z'
-  content: '2027-01-01T21:21:48.445Z'
+  content: '2027-01-01T21:27:33.939Z'
 labels:
   - sat
   - feature
@@ -61,4 +61,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2026-11-16 Robert released (DM 1571893376197074975, option A, relayed by the coordinator): planned for 2.1.0; design with Sergeant D after 2.0.0 stable. needs-maintainer-ok removed, milestone 2.1.0 kept.
 
 2027-01-01: Robert asked in a cloud session to work out a clock program for SAT with a 7-day schedule, after research into common thermostats. Design proposal written, no firmware code. No AC ticked: AC1 needs the answers of Sergeant D, AC2 the go of Robert on this plan.
+
+2027-01-01: Robert answered in the cloud session, asked whether the four recommendations may go to Sergeant D as proposals: "Ja akkoord". This is not yet his go to build (AC2 stays open). Draft questions: docs/sat/research/2027-01-01-weekly-schedule-questions-draft.md. Not posted: the cloud session has no Discord and the comms session posts after the OK of the coordinator. Question 4 waits for the simulation result.
 <!-- SECTION:NOTES:END -->
