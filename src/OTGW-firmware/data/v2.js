@@ -8030,14 +8030,18 @@
     if (!list.length) { el.appendChild(statMuted(t('sensors.overrides_none'))); return; }
     list.forEach(function (o) { el.appendChild(statRow(t('sensors.msgid_title', { id: o.id, name: ovrName(o) }), ovrMeta(o))); });
   }
+  // The last list the gateway gave. An error answer says nothing about the boiler, so it keeps the rows; without a list yet the
+  // answer is unknown, not "None" (TASK-4008).
+  var boilerUnsup = null;
   function fetchStatsPanels() {
     renderStatsOvr();
     if (ovrIface !== null) fetchOverrides(ovrIface);   // null: the first health answer names the board and asks for the list (fetchConn)
-    fetchWithRetry(APIGW + 'v2/otgw/boiler-support', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchWithRetry(APIGW + 'v2/otgw/boiler-support', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+      if (j && Array.isArray(j.unsupported_read) && Array.isArray(j.unsupported_write)) boilerUnsup = j;
       (i18nAgain.boilerUnsup = function () {
         var el = document.getElementById('boilerUnsupList'); if (!el) return; el.textContent = '';
-        var rd = (j && Array.isArray(j.unsupported_read)) ? j.unsupported_read : [];
-        var wr = (j && Array.isArray(j.unsupported_write)) ? j.unsupported_write : [];
+        if (!boilerUnsup) { el.appendChild(statMuted(t('sensors.unknown'))); return; }
+        var rd = boilerUnsup.unsupported_read, wr = boilerUnsup.unsupported_write;
         if (!rd.length && !wr.length) { el.appendChild(statMuted(t('sensors.boiler_unsupported_none'))); return; }
         function add(arr, mode) { arr.forEach(function (e) { var name = (e.friendly && e.friendly.length) ? e.friendly : (e.label || t('sensors.unknown')); el.appendChild(statRow(t('sensors.msgid_title', { id: e.id, name: name }), mode)); }); }
         add(rd, t('sensors.mode_read')); add(wr, t('sensors.mode_write'));

@@ -53,7 +53,7 @@ function el(tag) {
 const walk = (e, f) => { f(e); e.children.forEach((c) => walk(c, f)); };
 const seen = (e) => { const out = []; walk(e, (n) => out.push([n._text, n.title, n.attrs['aria-label'] || ''].join('|'))); return out.join('\n'); };
 
-const DECLS = ['I18N_EN', 'PIC_SET_GROUPS', 'SAT_MODE_LABELS', 'SAT_BOILER_LABELS', 'SAT_PRESET_NAMES', 'SAT_CYCLE_LABELS', 'SAT_STALE_STATES', 'FS_PROTECTED', 'satHist', 'PIC_FLASH_LEGACY_OK', 'picPendingPolls'];
+const DECLS = ['I18N_EN', 'PIC_SET_GROUPS', 'SAT_MODE_LABELS', 'SAT_BOILER_LABELS', 'SAT_PRESET_NAMES', 'SAT_CYCLE_LABELS', 'SAT_STALE_STATES', 'FS_PROTECTED', 'satHist', 'PIC_FLASH_LEGACY_OK', 'picPendingPolls', 'boilerUnsup'];
 const FNS = ['i18nLookup', 'i18nString', 't', 'applyI18n', 'i18nText', 'i18nRerender', 'txt', 'statMuted', 'statRow', 'yesno',
   'satRedraw', 'renderSatPage', 'renderSatWeather', 'satHistPush', 'satNum', 'satFmt', 'satLbl', 'satKv', 'satRenderZones', 'satRenderMarkerList',
   'fetchDhwBounds', 'fetchMaxTSetBounds', 'renderDebugGroups', 'renderDiagRec', 'diagRecSize', 'renderOtdStatus', 'renderOtdOvr', 'fetchStatsPanels',
