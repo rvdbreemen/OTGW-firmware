@@ -9,15 +9,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **SAT confirmation timeout** (`SATconfirmtimeout`, 0 = off by default, 2 to 240 minutes): with an outside controller that sets the target, SAT switches itself off and hands the boiler back to the thermostat when that controller no longer confirms over MQTT `sat/confirm` or `POST /api/v2/sat/confirm`. The SAT page shows the reason and a button to switch SAT on; MQTT gets `sat/confirm_state` and `sat/stop_reason`, Home Assistant a problem sensor (GH #757, ADR-439).
 
-## [2.0.4] - not released yet
+## [2.0.4] - 2027-01-01
 
-Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages and the flash tools only. See `docs/releases/RELEASE_NOTES_2.0.4.md`.
+Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages, the flash tools and the capture tool; the firmware itself behaves as in 2.0.3. See `docs/releases/RELEASE_NOTES_2.0.4.md`.
 
 ### Added
 
 - **Web UI Home**: an overridden value has the label "Override", with the real value under it when that is known and different. An override not seen for 5 minutes is shown as "last seen" and the normal value comes back.
 - **Flash tools** (`flash_otgw.bat`, `flash_otgw.sh`): an update that stopped half way can be finished with the settings saved before it; `--settings-from saved|unit` chooses which settings to keep.
-- **Flash tools**: a factory reset names the USB port and the MAC address of the board first, and stops when more than one board is connected and `--port` is not given (also `flash_esp.py`).
+- **Flash tools**: a factory reset names the USB port and the MAC address of the board first, and stops when more than one board is connected and `--port` is not given. `flash_esp.py` does the same, unless you choose the port from its list.
 - **Flash tools and capture tool**: four things to try after a failed write over USB; the capture tool offers to open the folder with the file to upload.
 
 ### Changed

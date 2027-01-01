@@ -1,4 +1,4 @@
-# OTGW-firmware v2.0.3
+# OTGW-firmware v2.0.4
 
 [![Join the Discord chat](https://img.shields.io/discord/812969634638725140.svg?style=flat-square)](https://discord.gg/zjW3ju7vGQ)
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
@@ -8,7 +8,7 @@
 
 - Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0), the latest stable 1.x release, and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/release/1.x) (the `release/1.x` branch; `otgw-1.x.x` is the 1.x maintenance line).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.3 is the current stable release (v2.0.3); read the [release notes of v2.0.3](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.3).
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.4 is the current stable release (v2.0.4); read the [release notes of v2.0.4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4).
 
 > **v2.0.0 is the first stable release of the 2.x firmware.** It runs on the ESP32-S3 only. It has had alpha and beta testing on a group of units, a full evaluation of the release candidate and, before the publication, a 75-minute soak on the release binary and field proof on beta.1044. Save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) first, including the known issues. The release notes are also in [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md), and the whole 2.0.0 line is in [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md).
 >
@@ -37,9 +37,11 @@ Choose the route that fits your unit:
   ./flash_otgw.sh           # Linux/macOS
   ```
 
+  In the menu, choose 4 (Factory reset) and type `ERASE`.
+
   Use the USB port of the S3 module; it has built-in USB and normally needs no extra driver. The tool finds the port by itself. If it does not, or more than one S3 is connected, name the port: `flash_otgw.bat --port COM5` (Windows) or `./flash_otgw.sh --port /dev/ttyACM0` (Linux). More in [Flashing the Firmware](docs/manuals/en/ch02-hardware-setup.md#flashing-the-firmware).
 
-- **Unit already on 2.0.0:** update over WiFi: open `http://<device-ip>/update` and choose the files from the release zip; your settings stay (save them first anyway: a power cut during the update can still reset them). During the update the gateway does nothing for your heating for 1 to 2 minutes, so pick a quiet moment. Over USB with the flash tool menu: Option 1 keeps your WiFi login and your settings: it saves them from the unit first (it asks for the unit's IP address) and puts them back. Option 2 updates the firmware only: your settings stay, but the web pages stay old and the web UI shows "The web files do not match the firmware" until you repair them on its update page. A unit with the old memory layout (an early 2.0.0 alpha) needs a one-time USB step first, which changes how the unit's flash memory is divided. See [docs/guides/WIFI_FIRMWARE_UPDATE.md](docs/guides/WIFI_FIRMWARE_UPDATE.md).
+- **Unit already on 2.0.0:** update over WiFi: open `http://<device-ip>/update` and choose the files from the release zip; your settings stay (save them first anyway: a power cut during the update can still reset them). During the update the gateway does nothing for your heating for 1 to 2 minutes, so pick a quiet moment. Over USB with the flash tool menu: Option 1 keeps your WiFi login and your settings: it saves them from the unit first (it asks for the unit's IP address) and puts them back. With a fixed IP address in the unit's own settings, update via `/update` instead: after Option 1 the tool may not find the unit again. If the unit has a password, start the tool with `--password <password>`. Option 2 updates the firmware only: your settings stay, but the web pages stay old and the web UI shows "The web files do not match the firmware" until you repair them on its update page. A unit with the old memory layout (an early 2.0.0 alpha) needs a one-time USB step first, which changes how the unit's flash memory is divided. See [docs/guides/WIFI_FIRMWARE_UPDATE.md](docs/guides/WIFI_FIRMWARE_UPDATE.md).
 
 To build from source, see [docs/guides/BUILD.md](docs/guides/BUILD.md).
 
@@ -62,6 +64,14 @@ MQTT is how the gateway talks to Home Assistant. The "broker" is the add-on in H
 Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with its entities already created and ready to use.
 
 ---
+
+## What's New in v2.0.4
+
+Version 2.0.4 is a patch release on top of v2.0.3: the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep your settings by default. See [docs/releases/RELEASE_NOTES_2.0.4.md](docs/releases/RELEASE_NOTES_2.0.4.md).
+
+- **Web UI**: an overridden value on Home has the label "Override", with the real value under it when that is known; the panel with the overrides opens next to the label that you clicked, and the list on Statistics is refreshed while the page is open.
+- **USB flash tools**: choice 1 in the menu saves your settings and puts them back. The factory reset is now choice 4 (it was 2).
+- **USB flash tools**: an update that stopped half way can be finished with the settings that were saved before it.
 
 ## What's New in v2.0.3
 
@@ -146,7 +156,7 @@ Both use the same release zip: download the file whose name contains `esp32-comb
 | Port 25238 (lets the PC program OTmonitor connect) | Yes, off by default | Imitated by the firmware, off by default |
 | Field experience | Alpha and beta runs on several units | New device, well past version 1.0; used at home by a small number of testers |
 
-**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
+**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, remote telemetry, bigger buffers) need PSRAM (extra working memory). Some OTGW32 boards have PSRAM, others do not. Without PSRAM the graph keeps up to 1 hour instead of up to 7 days, and Bluetooth is off. The firmware is the same for every board and looks for PSRAM by itself. It can use quad PSRAM (the 2 MB type), not octal PSRAM (the 8 MB type). We expect a board with octal PSRAM to work like a board without PSRAM, but have not tested it. We have not tested an OTGW32 with quad PSRAM either. To see whether the firmware uses PSRAM on your board, look in the web UI (Advanced, Debug Information, Hardware, PSRAM) or at `psram_found` in `/api/v2/device/info`.
 
 **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) of the OTGW32 are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner).
 
@@ -361,6 +371,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
+| Release notes 2.0.4 | [docs/releases/RELEASE_NOTES_2.0.4.md](docs/releases/RELEASE_NOTES_2.0.4.md) and [release v2.0.4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4) |
 | Release notes 2.0.3 | [docs/releases/RELEASE_NOTES_2.0.3.md](docs/releases/RELEASE_NOTES_2.0.3.md) and [release v2.0.3](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.3) |
 | Release notes 2.0.2 | [docs/releases/RELEASE_NOTES_2.0.2.md](docs/releases/RELEASE_NOTES_2.0.2.md) and [release v2.0.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) |
 | Release notes 2.0.1 | [docs/releases/RELEASE_NOTES_2.0.1.md](docs/releases/RELEASE_NOTES_2.0.1.md) and [release v2.0.1](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.1) |

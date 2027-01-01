@@ -29,14 +29,14 @@ test('Statistics opened before the first override shows it, keeps it on 503 and 
     await h.evalJs(`document.querySelector('.seg[data-page="monitor"]').click(); document.querySelector('#page-monitor .subtab[data-tab="mstats"]').click()`);
     assert.ok(await h.until(`/No active gateway overrides/.test(${TEXT})`), 'the list starts empty');
     dev.rows = [row(1, 'Control setpoint', 42), row(14, 'Maximum relative modulation level setting', 35)];
-    const came = await h.until(`/Control setpoint/.test(${TEXT}) && /Maximum relative modulation/.test(${TEXT})`, 10000);
+    const came = await h.until(`/Control setpoint/i.test(${TEXT}) && /Max\\. Rel\\. Modulation/.test(${TEXT})`, 10000);
     await shot('rows');
     assert.ok(came, 'the overrides appear without a click: ' + await h.evalJs(TEXT));
     for (const status of [503, 500]) {
       dev.status = status; const n = asked;
       for (let i = 0; i < 150 && asked < n + 4; i++) await h.sleep(100);
       assert.ok(asked >= n + 4, 'the page asked while the gateway answered ' + status); await h.sleep(300);
-      assert.match(await h.evalJs(TEXT), /Control setpoint/, 'the rows stay on ' + status);
+      assert.match(await h.evalJs(TEXT), /Control setpoint/i, 'the rows stay on ' + status);
     }
     dev.status = 0; dev.rows = [];
     assert.ok(await h.until(`/No active gateway overrides/.test(${TEXT})`, 10000), 'an ended override goes away');

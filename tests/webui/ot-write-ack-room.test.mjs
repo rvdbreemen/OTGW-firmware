@@ -20,7 +20,9 @@ function page() {
   const a = SRC.indexOf('  function f88('), b = SRC.indexOf('  // Column offsets mirror parseLogLine');
   assert.ok(a > 0 && b > a, 'f88() and applyFrame() found');
   const clock = { now: 1000000 }, model = { room: null, outside: null, wxValid: false }, calls = { n: 0 };
-  const apply = new Function('model', 'Date', 'pushSample', 'scheduleRender', SRC.slice(a, b) + '\nreturn applyFrame;')(
+  // TASK-3976: applyFrame() also keeps the own value of an overridden message; the two declarations come from the page itself.
+  const OVR_VARS = (SRC.match(/^  var (?:busOwn|OVR_HOME) = [^\n]*$/gm) || []).join('\n') + '\n';
+  const apply = new Function('model', 'Date', 'pushSample', 'scheduleRender', OVR_VARS + SRC.slice(a, b) + '\nreturn applyFrame;')(
     model, { now: () => clock.now }, () => { calls.n++; }, () => {});
   return { model, calls, frame: (raw) => { clock.now += 1000; apply(raw); return clock.now; } };
 }

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.4-beta.5
+**  Version  : v2.0.5-beta.8
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -434,6 +434,9 @@ void apifirmwarefilelist() {
 // Parameterless: reads the already-bound currentRequest (see apifirmwarefilelist).
 void apilistfiles()
 {
+#if defined(OTGW_HOLD_TRACE)
+  OtHoldHandlerScope holdScope(OT_HOLD_H_LIST);   // TASK-3920, bench build only
+#endif
   // Heap floor (mirrors processAPI's pre-check at restAPI.ino:2221). Deprecated
   // route registered directly on the async server -> bypasses that guard; replicate
   // it so the throwing beginResponseStream() on the listing path can never be
@@ -796,8 +799,14 @@ static void noteUploadedBoardMode()
 void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
                       size_t index, uint8_t *data, size_t len, bool final)
 {
+#if defined(OTGW_HOLD_TRACE)
+  OtHoldHandlerScope holdScope(OT_HOLD_H_UPLOAD);   // TASK-3920, bench build only
+#endif
   if (index == 0)
   {
+#if defined(OTGW_HOLD_TRACE)
+    otHoldUploadStart();   // TASK-3920, bench build only
+#endif
     s_uploadOk = false;   // static: reset per upload or a stale result carries over
     s_uploadUnreadable = false;
 
@@ -839,6 +848,9 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
     // impl returns 0). lfs_file_write returns the full count on success and the
     // wrapper returns 0 on error, so there are no benign short writes to tolerate.
     if (request->_tempFile.write(data, len) != len) s_uploadOk = false;
+#if defined(OTGW_HOLD_TRACE)
+    otHoldPause();   // TASK-3920, bench build only
+#endif
   }
 
   if (final)

@@ -7,20 +7,19 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-31T09:21:00Z'
-updated_date: '2026-12-31T21:36:31Z'
-field_updated_at:
-  status: '2026-12-31T10:58:31.597Z'
-  content: '2026-12-31T21:36:31.202Z'
+updated_date: '2027-01-01T03:36:00Z'
 labels:
   - ux
 dependencies: []
 priority: medium
+field_updated_at:
+  status: '2026-12-31T10:58:31.597Z'
+  content: '2026-12-31T21:36:31.202Z'
 workflow_history:
   - at: '2026-12-31T10:58:31Z'
     from: To Do
     status: In Progress
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -46,4 +45,10 @@ From OMP-Coordinator 2026-12-31 (UX review of dashboard 0.15.0, REVIEW.md points
 2026-12-31 Claude-dashboard-builder: built in OTGW-dashboard f56de77, part of version 0.16.0 (8f1a577, lane/claude-last-data, not pushed, not live). AC4: the Home tile has the words of Q43=A; the Statistics sentence is unchanged, because the question to Robert named only the Home tile. NOT run yet: browser tests, mutants, before/after images (test slot). No AC ticked.
 
 2026-12-31 22:35 Claude-dashboard-builder: AC4 is limited to the Home tile, decided by OMP-Coordinator (22:32): Q43=A of Robert was about the Home tile only. The words on Statistics become a separate question later and do not hold 0.16.0. Evidence so far (synthetic data, test slot 17:41 to 18:30): the 38 tests of the five changed modules are green on 8cbb5e5, 14 of them red on the 0.15.0 code; review 7a683f7..8cbb5e5 APPROVE (12:59). NOT run yet: 27 mutants, after images at 1280 and 375, full suite; they wait for the slot on 1 January. No AC ticked, not live.
+
+2026-01-01 01:03 Robert: dashboard 0.16.0 may go out now, before the 2.0.4 publication (Q46=Ja, rollback d0e9609).
+
+2027-01-01 01:53 dashboard 0.16.0 test round GREEN; DEPLOY-GO given (Q46=Ja, container only, rollback d0e9609).
+
+2027-01-01 04:35 dashboard 0.16.0 rollout waits on NAS gate (load 6.3-18.5, limit 3.5; Plex transcoders); live stays 0.15.0 d0e9609; watcher every 4 min to ~10:35.
 <!-- SECTION:NOTES:END -->

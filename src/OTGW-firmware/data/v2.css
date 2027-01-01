@@ -277,8 +277,9 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
 
   /* ================= DESIGN B — at a glance ================= */
   .glance{max-width:430px;margin:0 auto}
-  .g-status{display:flex;align-items:center;gap:8px;font-size:.92rem;margin:4px 2px 10px;color:var(--muted)}
-  .g-status .dot{width:10px;height:10px;border-radius:50%;background:var(--tile-off)}
+  .g-status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:.92rem;margin:4px 2px 10px;color:var(--muted)}
+  .g-status .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tile-off)}
+  .g-status .dot + span{max-width:calc(100% - 18px)}   /* TASK-4010: a long text stays beside the dot; what does not fit (link, badge) goes to the next line */
   .g-status.heating .dot{background:var(--hot);box-shadow:0 0 8px var(--hot)}
   .hero{background:linear-gradient(160deg,var(--panel),var(--panel-2));border:1px solid var(--border);
     border-radius:var(--radius-2xl);box-shadow:var(--shadow);padding:18px 14px 16px;text-align:center}

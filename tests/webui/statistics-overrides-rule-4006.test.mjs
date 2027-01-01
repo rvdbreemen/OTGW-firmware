@@ -31,9 +31,9 @@ function page(answer, { iface = 'PIC', open = true } = {}) {
       return Promise.resolve({ ok: a.status === 200, status: a.status, json: function () { return Promise.resolve({ overrides: a.rows }); } });
     }
     function isMonitorVisible(id) { return OPEN && id === 'mstats'; }
-    function updateCnOvr() {} function scheduleRender() {} function ovrOwnText() { return ''; } function ovrFmt(id, v) { return String(v); }
+    function updateCnOvr() {} function scheduleRender() {} function ovrOwnText() { return ''; } function ovrFmt(id, v) { return String(v); } function ovrName(o) { return o.name; }
     ${cut(/^  var OVR_ACTIVE_S = \d+;/m)}\n${cut(/^  var OVR_HOME = \{[^]*?\};/m)}\n${cut(/^  var OVR_ZERO_IS_NONE = [^\n]*;/m)}\n${cut(/^  var ovrRows = [^\n]*/m)}
-    ${['statMuted', 'statRow', 'f88', 'otdHex', 'normPicOvr', 'normOtdOvr', 'ovrView', 'ovrNow', 'ovrName', 'ovrMeta', 'fetchOverrides', 'renderStatsOvr', 'fetchStatsPanels'].map(fn).join('\n')}
+    ${['statMuted', 'statRow', 'f88', 'otdHex', 'normPicOvr', 'normOtdOvr', 'ovrView', 'ovrNow', 'ovrMeta', 'fetchOverrides', 'renderStatsOvr', 'fetchStatsPanels'].map(fn).join('\n')}
     return { openTab: fetchStatsPanels, poll: fetchOverrides, text: function () { return lists.ovStatList.textContent; }, asked: asked };`)(answer, asked, open);
   const settle = () => new Promise((r) => setTimeout(r, 20));
   return { asked, text: p.text, poll: async () => { p.poll(iface); await settle(); }, openTab: async () => { p.openTab(); await settle(); } };

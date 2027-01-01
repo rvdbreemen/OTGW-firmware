@@ -110,9 +110,18 @@ feed(19.8);
 check(await until(`document.getElementById('aRoom').textContent === '19.8°'`, 8000), `a room temperature from a MsgID 24 frame is shown (${await roomText()})`);
 
 // a: the value ends (no frame for more than 270 s on the page clock): Home shows no value, with no extra request
+// TASK-4011: the page asks otmonitor once by itself, 2 s after it opened. Count only after that request, or a slow start is
+// taken for an extra one. otmonTick() runs every 2 s, for the first time 2 to 4 s after the start, and notices the end only when
+// an earlier tick saw the value: so wait for one tick before the clock jumps, and count for one whole tick after the value went.
+for (let i = 0; i < 150 && otmonGets === 0; i++) await sleep(100);
+check(otmonGets > 0, 'the page made its own otmonitor request at the start');
+await sleep(2500);
+check(await roomText() === '19.8°', `the room temperature is still shown just before it ends (${await roomText()})`);
 const otmonBefore = otmonGets;
 await evalJs(`window.__skew = 280000`);
+for (const s of wsSocks) wsText(s, '{"type":"keepalive"}');   // as the gateway does every 30 s; the page closes a link that is silent for 90 s
 check(await until(`document.getElementById('aRoom').textContent === '—'`, 8000), `ended room temperature: Home shows no value without a reload (${await roomText()})`);
+await sleep(2500);
 check(otmonGets === otmonBefore, `ended room temperature: no extra otmonitor request (${otmonGets - otmonBefore})`);
 await evalJs(`document.querySelector('.vp-item[data-design="b"]').click()`); await sleep(500);
 check(await until(`document.getElementById('bRoom').textContent === '—'`, 3000), `design b also shows no value (${await roomText('bRoom')})`);

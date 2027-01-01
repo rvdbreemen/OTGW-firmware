@@ -5296,5 +5296,55 @@
     ],
     "occurrences": 1,
     "last_seen": "2027-01-01T01:04:20"
+  },
+  {
+    "id": "bug-8735",
+    "timestamp": "2027-01-01T00:03:44+01:00",
+    "error_message": "Hold trace (TASK-3920): the longest gap of the logs was counted as unexplained, loop_ready stopped at 255 and async_run was 0",
+    "file": "src/OTGW-firmware/OTHoldTraceHook.cpp",
+    "root_cause": "The ring had 128 places for about 355 flash operations, the counters of the loop state were uint8_t and counted from the last frame on, and the run time of async_tcp was only sampled in the last 100 ms before a frame was due.",
+    "fix": "Rings of 512/256/32, uint16_t counters that start 1000 ms after the last frame, a sample every 10 ms from 100 ms after it. Each has a host test that was red first (test_the_longest_hold_of_the_logs_fits, test_run_time_when_the_loop_stood_still_long_before_due).",
+    "tags": [
+      "ot-direct",
+      "trace",
+      "ring-buffer",
+      "bench"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T00:03:44+01:00"
+  },
+  {
+    "id": "bug-8736",
+    "timestamp": "2027-01-01T01:45:00",
+    "error_message": "test_migrate_settings_upload_guard and test_ot_timing_stats_3522 red after a bench-only #if block was added: 'substring not found', 'a relay stamp survives a send that did not happen'",
+    "file": "tests/test_migrate_settings_upload_guard.py, tests/test_ot_timing_stats_3522.py",
+    "root_cause": "Both tests looked for a line within a counted number of characters (3600 and 300) after an anchor. The new lines moved it just out of that.",
+    "fix": "They look to the end of the function. A round over all source checks with subprocess blocked found three more places in the trace code itself, one of them a real fault: otdTimingClear() exists in a prerelease only.",
+    "tags": [
+      "host-test",
+      "text-window",
+      "_VERSION_PRERELEASE"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T01:45:00"
+  },
+  {
+    "id": "bug-8737",
+    "timestamp": "2027-01-01T02:25:00",
+    "error_message": "A load script for a bench run stopped saving settings after one network error and still ended with exit 0",
+    "file": "OTGW-field-data/_comms/bench-request-3920/window3920.py",
+    "root_cause": "The save thread called a helper that catches HTTPError only. A closed connection ended the thread without a word, so the run became another arm of the measurement.",
+    "fix": "Errors are counted and the load goes on; a save counts only at answer 200; too few saves and the window does not count; the setting always goes back. Tried against a fake unit: old 7 of 13 cases wrong, new 0.",
+    "tags": [
+      "bench",
+      "measurement",
+      "threads",
+      "network-error"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-01T02:25:00"
   }
 ]

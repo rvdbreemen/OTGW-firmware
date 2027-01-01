@@ -99,7 +99,7 @@ class Image(unittest.TestCase):
     def test_beta704_image_is_red(self):
         r = run_gate(ELF_704)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn("bench-only pad capture symbols", r.stdout)
+        self.assertIn("bench-only symbols", r.stdout)
 
     @unittest.skipUnless(os.environ.get("OTGW_STATIC_RAM_ELF"), "set OTGW_STATIC_RAM_ELF to a release image")
     def test_release_image_is_green(self):

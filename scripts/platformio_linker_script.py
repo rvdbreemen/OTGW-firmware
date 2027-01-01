@@ -1,5 +1,6 @@
 """PlatformIO post script: link with our generated copy of sections.ld (ADR-373, TASK-3743, scripts/ble_iram_ld.py), and keep
 framework code out of internal memory that needs no place there (ADR-392, TASK-3745, scripts/iram_trim.py).
+A bench build with -DOTGW_HOLD_TRACE also gets a wrapper around the two IDF functions that turn the flash cache off and on (TASK-3920).
 
 A post script, because the framework sets LINKFLAGS after the pre scripts ran.
 """
@@ -29,3 +30,9 @@ try:
 except iram_trim.TrimError as _err:
     print(f"platformio_linker_script: FAILED (ADR-392): {_err}")
     env.Exit(1)
+
+# TASK-3920: the wrappers are in src/OTGW-firmware/OTHoldTraceHook.cpp. The define can come from build_flags or from PLATFORMIO_BUILD_FLAGS.
+if any((d[0] if isinstance(d, (list, tuple)) else d) == "OTGW_HOLD_TRACE" for d in env.get("CPPDEFINES", [])):
+    env.Append(LINKFLAGS=[f"-Wl,--wrap={name}" for name in ("spi_flash_disable_interrupts_caches_and_other_cpu",
+                                                            "spi_flash_enable_interrupts_caches_and_other_cpu")])
+    print("platformio_linker_script: BENCH BUILD, hold trace around the flash cache functions (TASK-3920)")

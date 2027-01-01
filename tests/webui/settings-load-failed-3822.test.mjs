@@ -94,6 +94,9 @@ test('L4 Settings again asks again after a failed load', { skip, timeout: 120000
 test('L5 a failed reload leaves the values and the unsaved edit alone', { skip, timeout: 120000 }, () => using({ fail: null }, async (h, dev) => {
   await open(h); await openHost(h);
   await h.evalJs(`(function(){ var i = ${HOST}; i.value = 'my-edit'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  // the page asks at its start and when Settings opens: both must be in, or the second one counts as an extra try
+  for (let i = 0; i < 300 && dev.gets < 2; i++) await sleep(100);
+  assert.equal(dev.gets, 2, 'the start and the opening of Settings');
   dev.fail = { __status: 503 }; const n = dev.gets;
   await h.evalJs(`document.querySelector('button.seg[data-page="home"]').click()`);
   await open(h);

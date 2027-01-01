@@ -17,9 +17,9 @@ Firmware 2.0 ondersteunt twee hardwareconfiguraties: de **Original OTGW met een 
 | **Seriële brug, poort 25238** | Geeft de seriële stroom van de PIC door. Standaard uit. Zolang SAT aan staat, filtert hij besturingscommando's. | Regel voor regel nagebootst. Standaard uit. Op een OTGW32 niet met OTmonitor getest. |
 | **OTmonitor** | OTmonitor (een pc-programma voor de OpenTherm Gateway) verbindt via poort 25238. | USB is geen OTmonitor-verbinding. Als een programma de USB-poort opent, kan het apparaat herstarten, afhankelijk van hoe het programma de USB-besturingslijnen zet; dit is niet met OTmonitor getest. |
 | **Werkstanden** | De PIC bepaalt (gatewaygedrag). U stuurt hem met PIC-commando's. | Gateway (standaard), monitor, master, loopback (hoofdstuk 11.2). |
-| **Grafiekgeschiedenis** | Tot 7 dagen op een module met PSRAM. | 1 uur. |
-| **Bluetooth (BLE) kamersensor** | Ja, op een module met PSRAM. | Uit op deze print (heeft PSRAM nodig). |
-| **Ethernet en OLED** | OLED optioneel. Geen Ethernet. | Ethernet (W5500) en OLED zijn opties, beide in gebruik bewezen. |
+| **Grafiekgeschiedenis** | Tot 7 dagen op een module met PSRAM. | Tot 1 uur. Tot 7 dagen op een print met PSRAM dat de firmware kan gebruiken (hoofdstuk 11). |
+| **Bluetooth (BLE) kamersensor** | Ja, op een module met PSRAM. | Alleen op een print met PSRAM dat de firmware kan gebruiken; niet getest op een OTGW32. |
+| **Ethernet en OLED** | OLED optioneel. Geen Ethernet. | Ethernet (W5500) en OLED zijn optionele extra's, beide in gebruik bewezen. |
 | **Bijwerken via WiFi** | De PIC blijft berichten doorgeven (niet op een testapparaat gemeten). | De verbinding thermostaat naar ketel is 1 tot 2 minuten onderbroken; de ketel draait op zijn eigen instellingen. |
 | **Ervaring in het veld** | Alpha- en betatests op meerdere apparaten. | Nieuw apparaat, versie 1.0 ruim voorbij; thuis in gebruik bij een klein aantal testers. |
 
@@ -29,8 +29,8 @@ Technische rijen: u hebt ze niet nodig om te kiezen of om uw apparaat te gebruik
 
 | | Original OTGW met een ESP32-S3-module | OpenTherm Gateway OTGW32 |
 |---|---|---|
-| **Flash en geheugen** | 4 MB flash. De LOLIN S3 Mini hebben extra geheugen (PSRAM). | 4 MB flash, geen PSRAM. |
-| **REST-verzoeken tegelijk** | Voorlopig maximaal 2. | Voorlopig maximaal 2; voor deze print niet gemeten. |
+| **Flash en geheugen** | 4 MB flash. De LOLIN S3 Mini heeft extra geheugen (PSRAM). | Onze testprint: 4 MB flash, geen PSRAM. Sommige printen hebben PSRAM (hoofdstuk 11). |
+| **REST-verzoeken tegelijk** | Tot 4, minder als het geheugen krap is. | Dezelfde regel (hoofdstuk 11.6). |
 | **Detectie bij het opstarten** | Vindt de PIC en onthoudt dat. | Vindt geen PIC en start OT-Direct. Tot 3 PIC-zoekpogingen bij elke start zolang Hardwarebord op Automatisch herkennen staat. |
 | **Vrije headerpinnen** | Zoals op de print van de Original OTGW. | Op de OTGW32 beginnen de Dallas-sensoren op GPIO 4 (de 1-wire-lijn) en de S0-teller op GPIO 5 (klem 5, DI); beide kunt u in de instellingen wijzigen, en het tellen van S0-pulsen is op een OTGW32 niet getest. De GPIO-uitgang heeft op deze print geen pad (hoofdstuk 11.6). Het DI-pad (GPIO 5, de S0-standaard) en het 1-wire-pad (GPIO 4) zijn 3,3 V-ingangen en niet 5 V-tolerant: sluit geen S0-meter of sensor aan die ze op 5 V of 12 V aanstuurt. |
 

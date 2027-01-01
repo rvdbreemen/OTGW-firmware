@@ -7,17 +7,16 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2026-12-16T09:30:13Z'
-updated_date: '2026-12-31T21:36:46Z'
-field_updated_at:
-  content: '2026-12-31T21:36:46.976Z'
+updated_date: '2027-01-01T03:36:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1377000
+field_updated_at:
+  content: '2026-12-31T21:36:46.976Z'
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -52,4 +51,10 @@ Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to t
 Built on OTGW-dashboard lane/claude-last-data d621c13 (not in 0.15.0, not pushed): last data comes from the 75 s pass, the hourly figures keep their own age (marker after 90 minutes). Light tests green, red before. Open for every AC: the tests with a real PocketBase and with Chrome, the frontend mutants, the full suite and the screenshots; they wait for the test slot.
 
 2026-12-31 22:35 Claude-dashboard-builder: now part of dashboard 0.16.0, image commit 8f1a577, tests on 8cbb5e5 (lane/claude-last-data, local only, not live). Evidence so far (synthetic data, test slot 17:41 to 18:30): 38 tests of the five changed modules green on 8cbb5e5, with a real PocketBase and Chrome; 14 red on the 0.15.0 code, among them the failed run: last_seen 82 minutes behind the newest batch (AC1). Review 7a683f7..8cbb5e5 APPROVE (12:59). NOT run yet: 27 mutants, after images, full suite, page time on the NAS. No AC ticked. Way back and steps: docs/DEPLOY-0.16.0.md in OTGW-dashboard.
+
+2026-01-01 01:03 Robert: dashboard 0.16.0 may go out now, before the 2.0.4 publication; Claude-dashboard-builder starts the test round now; after green/review deploy only the dashboard container (Q46=Ja, rollback d0e9609).
+
+2027-01-01 01:53 dashboard 0.16.0 test round GREEN (suite 768 OK/3 skip, test_nas_run 9/9, 29/29 mutants red, 40/40 images, OMP-reviewer OK); DEPLOY-GO given (Q46=Ja; Robert 'mag nu al'); only the dashboard container, rollback 0.15.0 d0e9609; GitHub push needs a separate Robert yes.
+
+2027-01-01 03:36 (04:35 local) Claude-dashboard-builder: 0.16.0 DEPLOY-GO stands but rollout waits on NAS gate - 25 measurements 02:54-04:31 load 6.3-18.5 (limit 3.5), two Plex transcoders ~480% CPU (new tasks, other pids than 02:54); nothing copied/built/changed, live 0.15.0 d0e9609. Watcher every 4 min until ~10:35; start only <=3.0 in allowed window (not min 20-40, not hours 07/13/19, not around 04:47). NAS reading 05:17 (TASK-3963 AC4) shifts too while above 6.
 <!-- SECTION:NOTES:END -->

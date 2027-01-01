@@ -3909,6 +3909,13 @@
   var ovrTiles = {};   // field of model -> row, made once per render
   function ovrOn(field) {
     if (field === 'outside' && (outsidePending() || (outsideFromSat() ? sat.outsideWx : model.wxValid))) return null;
+    // TASK-4018: while SAT owns the temperature the tile shows what SAT uses. The override is on it only when that is the value SAT uses
+    // (the OT= value on the bus). sat/status does not name the source, so the values are compared; 0.25 because a sensor on the
+    // gateway moves, and the list (15 s) and sat/status (30 s) are not asked at the same time.
+    if (field === 'outside' && outsideFromSat()) {
+      var so = ovrTiles.outside;
+      return so && so.value !== null && sat.outside !== null && Math.abs(so.value - sat.outside) < 0.25 ? so : null;
+    }
     if (field === 'room' && roomDiffers()) return null;
     return ovrTiles[field] || null;
   }
@@ -3918,6 +3925,8 @@
   function ovrFmt(id, v) {
     var f = OVR_HOME[id], unit = OTMSG[id] && OTMSG[id].unit;
     if (f) return f === 'mod' ? Math.round(v) + '%' : f === 'pressure' ? fmt(v, 2, ' bar') : fmt(v, 1, '°');
+    if (unit === '%') return Math.round(v * 10) / 10 + '%';   // TASK-4013
+    if (unit === '°C' && id !== 58) return fmt(v, 1, '°');   // TASK-4010; 58 is a ratio
     return v.toFixed(2) + (unit ? ' ' + unit : '');
   }
   // "measured 7.2°" or, for a setpoint, "thermostat asks 20.0°"; empty without a recent own value or when it is the same
@@ -5436,7 +5445,17 @@
     if (tx) { tx.textContent = old ? t('home.ovr_badge_old') : n + ' ' + t('h_home.ovr_badge_suffix', { count: n }); capSvgText(tx, 86); }   // the box is 96 wide
   }
   // One row in plain words, for the panel and Statistics: who sees which value, and when it was last seen.
-  function ovrName(o) { return typeof o.name === 'function' ? o.name() : o.name; }
+  // TASK-4014: the gateway sends its names in English, so a value that a command can override has its name of Monitor > Values here (25: the name of its tile).
+  // Any other id can only come from an SR= answer; it keeps the name of the gateway.
+  var OVR_TEXT = { 1: 'controlsetpoint', 7: 'graph.otd_what_cooling', 8: 'graph.otd_what_ch2', 9: 'remoteroomsetpoint', 14: 'maxrelmodlvl', 16: 'roomsetpoint', 17: 'relmodlvl',
+    18: 'chwaterpressure', 24: 'roomtemperature', 25: 'home.chip_flow', 26: 'dhwtemperature', 27: 'outsidetemperature', 28: 'returnwatertemperature', 56: 'dhwsetpoint', 57: 'maxchwatersetpoint' };
+  function ovrName(o) {
+    var k = OVR_TEXT[o.id], s;
+    if (typeof o.name === 'function') return o.name();
+    if (!k) return o.name;
+    s = k.indexOf('.') < 0 ? valDisplayName(k) : t(k);
+    return s.charAt(0).toLocaleUpperCase() + s.slice(1);   // the graph texts are written for the middle of a line
+  }
   function ovrMeta(o) {
     var v = o.value !== null ? ovrFmt(o.id, o.value) : o.raw, parts = [];
     if (o.side && v) parts.push(!o.active ? v : t(o.side === 'answer' ? 'settings.ovr_sees' : 'settings.ovr_gets', { value: v }));   // an old one: who sees it now is not known

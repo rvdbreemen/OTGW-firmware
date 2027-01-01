@@ -79,7 +79,7 @@ Lost (start fresh), because they are not in the image and the firmware does not 
 
 Download `settings.ini` first anyway if you want a safety net: the page has a separate **Download a settings backup** link. It is not part of the update.
 
-Writing the filesystem over USB (`flash_otgw --update`) does reset the settings, because no firmware runs during a USB flash to write them back.
+Writing the filesystem over USB (`flash_otgw --update` without `--host`) does reset the settings, because no firmware runs during a USB flash to write them back. With `--host <ip>` the tool saves the settings from the unit first and puts them back.
 
 When an admin password is set, safeboot asks for it too (user `admin`).
 

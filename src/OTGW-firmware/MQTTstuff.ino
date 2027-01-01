@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.4-beta.5
+**  Version  : v2.0.5-beta.8
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1367,6 +1367,9 @@ void loopSlowestStep(uint8_t* from, uint8_t* to, uint32_t* ms) {
 }
 
 void connProbe(uint8_t tag) {
+#if defined(OTGW_HOLD_TRACE)
+  otHoldStep(tag);   // TASK-3920, bench build only
+#endif
   loopStepProbe(sLoopSteps, tag, millis(), CPROBE_LOOP_TOP);   // TASK-1989: before the trace gate, so it runs after boot too
   if (!sConnTraceOn && !sSatTraceOn) return;
   const uint32_t now = millis();

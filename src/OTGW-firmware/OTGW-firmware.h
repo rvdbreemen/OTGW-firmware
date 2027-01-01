@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.4-beta.5
+**  Version  : v2.0.5-beta.8
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1440,6 +1440,7 @@ void maybeWarnFlashMismatch();                     // one-shot flash-config sani
 #include "tcpRingDiag.h"         // TASK-3119: 1 Hz lwIP / heap ring for the stall after a memory emergency, prerelease builds only (empty in a stable build)
 #include "heapMapDiag.h"         // TASK-3329: telnet key M, internal heap block map (what pins the largest free block), prerelease builds only
 #include "restGateDiag.h"        // TASK-3104: REST admission gate switches and statistics, prerelease builds only (empty in a stable build)
+#include "OTHoldTraceHook.h"     // TASK-3920: what held an OpenTherm frame that goes out late, bench builds with -DOTGW_HOLD_TRACE only (empty otherwise)
 #if defined(_VERSION_PRERELEASE)
 void restGateLogTick();          // TASK-3104: one telnet line per second while restlog = 1 (restAPI.ino)
 #endif

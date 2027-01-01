@@ -12,7 +12,8 @@ Usage:
   python scripts/check_static_ram.py <image.elf> --record NOTE    write the image's numbers as the new baseline
 
 Exit 0 = within the baseline, 1 = over it or a bench-only symbol is linked in, 2 = usage or tool error.
-The gate also fails when a symbol of the pad capture (a bench tool, -DOTGW_PAD_CAPTURE) is in the image.
+The gate also fails when a symbol of a bench tool is in the image: the pad capture (-DOTGW_PAD_CAPTURE) or the hold trace
+(-DOTGW_HOLD_TRACE, TASK-3920).
 Limit: the sum is a proxy. The largest free block also depends on what the boot allocates; only a unit shows it.
 """
 import json
@@ -25,8 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "static_ram_baseline.json"
 SECTIONS = (".iram0.text", ".dram0.data", ".dram0.bss")
-# Linked only by the pad capture: its own statics and the RMT RX driver interrupt path.
-BENCH_ONLY_SYMBOLS = ("otdPadSym", "otdPadRxDone", "rmt_isr_handle_rx_done", "rmt_rx_default_isr")
+# Linked only by the pad capture: its own statics and the RMT RX driver interrupt path. The last one is of the hold trace.
+BENCH_ONLY_SYMBOLS = ("otdPadSym", "otdPadRxDone", "rmt_isr_handle_rx_done", "rmt_rx_default_isr",
+                      "__wrap_spi_flash_disable_interrupts_caches_and_other_cpu")
 
 
 def _tool(name):
@@ -95,7 +97,7 @@ def main(argv):
     print("static internal RAM: total=%d %s; baseline %d (%s); delta %+d" % (total, detail, limit, base["image"],
                                                                          total - limit))
     if syms:
-        print("FAIL: bench-only pad capture symbols in the image: " + ", ".join(syms))
+        print("FAIL: bench-only symbols in the image: " + ", ".join(syms))
     elif total > limit:
         print("FAIL: over the baseline by %d B" % (total - limit))
     else:

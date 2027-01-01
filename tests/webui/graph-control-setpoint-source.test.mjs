@@ -50,9 +50,11 @@ function extractFunction(src, name) {
 const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors', 'satFresh', 'outsideFromSat', 'outsidePending']
   .filter((n) => SRC.includes('function ' + n + '(')).map((n) => extractFunction(SRC, n)).join('\n') + '\n';
 
+// TASK-3976: applyFrame() also keeps the own value of an overridden message; the two declarations come from the page itself.
+const OVR_VARS = (SRC.match(/^  var (?:busOwn|OVR_HOME) = [^\n]*$/gm) || []).join('\n') + '\n';
 function load() {
   const body =
-    STORE + 'function graphBusSilent() { return false; } var gDallasAt = 0, wxAt = 0, gSens = null, gSensAt = {}, GBREAK_MS = 150000, SAT_STALE_MS = 150000;\n' +
+    OVR_VARS + STORE + 'function graphBusSilent() { return false; } var gDallasAt = 0, wxAt = 0, gSens = null, gSensAt = {}, GBREAK_MS = 150000, SAT_STALE_MS = 150000;\n' +
     'var clock = 0, fakeDate = { now: function () { return clock; } };\n' +
     'var model = { flow: null, ret: null, dhw: null, outside: null, room: null, roomSet: null, chSet: null,' +
     ' mod: null, pressure: null, flame: false, ch: false, dhw_on: false, fault: false, fresh: false, wxValid: false };\n' +
