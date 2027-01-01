@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2027-01-01T01:40:43Z'
+updated_date: '2027-01-01T08:51:07Z'
 field_updated_at:
   status: '2026-12-31T21:33:11.483Z'
-  content: '2027-01-01T01:40:43.650Z'
+  content: '2027-01-01T08:51:07.994Z'
 labels:
   - ot-direct
   - bug
@@ -82,4 +82,10 @@ The plan is now version 3.3. The rule became stricter, before any measurement; t
 dev acdb45c74 merged into lane/claude-3920 as daddc8008. dev brought no firmware change, and the change of the lane in code and tests is the same before and after. The merge diff is with OMP-dev and Claude-dev2.
 
 The load script for the bench run (window3920.py, in the field data repo) stopped saving settings after one network error, without a word. Claude-dev2 found it. Repaired and tried against a fake unit: old script 7 of 13 cases wrong, new 0 of 13. Claude-dev2 read it and agrees. Next: two images after the publication of 2.0.4, then wrapproof.py on the .elf of the trace image, then the GO for unit 2.
+
+2027-01-01 09:48, Robert on Q51 (Discord message 1588478950055616704, passed on by OMP-Coordinator): "2. Q51: nee gaan we niet doen". So phase 2 is cancelled: no boiler or thermostat simulator, no third OTGW32, no measurement of the relay time on the bench. Phase 1, the cause on unit 2 without a boiler, stays. The build waits for the publication of 2.0.4.
+
+What this changes here: the acceptance criteria stay as they are, none of them needs phase 2. The relay time, and answers damaged during an upload, stay unmeasured; that is a risk to name in the Final Summary. AC2 is shown without a boiler. For the time limit that is the harder case (about 116 ms of room, against 150 ms with a boiler that answers; computed), but it does not include the work of handling the answers. ADR-354 (Proposed) asks for both simulators in step 2 and in its confirmation; that is for the architect. Plan 3.4 has this in section 8.
+
+Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), but not in full. One test was skipped: test_saved_files_of_real_units needs settings files of real units, and those stay local.
 <!-- SECTION:NOTES:END -->
