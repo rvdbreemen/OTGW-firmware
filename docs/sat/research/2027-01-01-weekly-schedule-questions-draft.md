@@ -4,6 +4,16 @@ Status on 2027-01-02: questions 1 to 3 are answered, and Early Stop (his own pro
 
 Order for the open ones: one question per message, the next one when he has answered. The comms session posts, after the coordinator has approved the text. Each answer is recorded in the decision register before code follows.
 
+## Where the open questions stand (checked 2027-01-02, 21:20 local)
+
+Read from #dev-sat-mqtt, the decision register and the tasks on origin/dev. None of questions 4 to 6 has been posted.
+
+- **He was told everything is answered.** BlueFlame wrote at 12:59 UTC that all weekly schedule questions for 2.2.0 are answered, and at 15:51 UTC the same for Early Stop. Questions 4 to 6 arrive as new questions and should say so.
+- **Question 4 is WS4 in the register and is on hold.** It has no row yet; the note in open-questions says it waits for a week of field data from 2.0.2 and newer (architect review of PR #759, 2027-01-02). Robert's word that the self-tune problem must be solved before the schedule ships stands next to that hold. When to ask is for Robert and the coordinator.
+- **Question 4 changes a rule he chose a week ago.** The settle rule (2 hours and within 0.3 C, at most 4 hours) is Q-SETTLE1 option B, chosen by Sergeant D and Robert on 2026-12-26 (entry 707, TASK-3575, ADR-412), after a first answer A, no gate (entry 706). The question should name that.
+- **Question 5 names a tester.** The architect review asks to ask that person first, before the house is named in a public question.
+- **Question 6 has no row in the register.** Its point 3 (the period with the schedule off) is the scope of the time limit, which the register leaves to Robert (row Q-WS2) and which is AC1 of TASK-3510. One question per message: five points are five messages, or fewer points.
+
 ## Answered by Sergeant D on 2027-01-02
 
 | # | Question | His answer | We had advised |
