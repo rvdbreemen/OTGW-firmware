@@ -1,7 +1,5 @@
 # OTGW-firmware v2.1.0
 
-<!-- DRAFT, not released. BEFORE PUBLICATION: (1) check the scope again; (2) fill "Tested" and "Not tested" from the build that is released; (3) remove this comment. -->
-
 **OTGW-firmware v2.1.0** is a minor release on top of v2.0.4 (ESP32-S3 only). New is remote SAT control: when another controller decides for SAT, SAT can switch itself off when that controller goes silent. This is off by default. There are also corrections in the web pages, a fix for a gateway that cannot read its filesystem, and less memory use for SAT over MQTT. When you leave the new setting at 0, SAT controls the heating as in v2.0.4. Existing MQTT topics and the flash tools work as before. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
 ## New: remote SAT control
@@ -86,14 +84,17 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 - The changes in the web pages, in Chrome with a simulated gateway. The change in Boiler unsupported messages was tested without a browser.
 - The smaller bookkeeping for SAT values over MQTT: 77 minutes on an Original OTGW with an ESP32-S3 module, with a test version of the firmware and SAT in simulation. Unchanged values came again after 7 to 11 minutes. Only the first repeat of a new value can come sooner, by design.
-- Remote SAT control: with tests on a computer that run the real source code, and the SAT page in Chrome with a simulated gateway.
-- The start on the default settings: only with tests on a computer that run the real source code.
+- Remote SAT control: with tests on a computer that run the real source code, and the SAT page in Chrome with a simulated gateway. On two bench boards (one with an ESP32-S3 module, one OTGW32): the stop 120 s after the last confirmation, the hand-back of the thermostat and the silent period PASS; the restart check PASS (longest time to an accepted confirmation 26.5 s and 48.5 s, limit 90 s).
+- The start on the default settings: with tests on a computer that run the real source code.
+- This build (2.1.0-beta.2+2ca9524) on two bench boards: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 76 minutes on each board, 301 of 301 samples good, no restart, no crash log, MQTT connected, lowest free heap 63892 and 109864 bytes.
 
 ## Not tested
 
 - A release build of this version on a real gateway.
 - Remote SAT control on a real gateway, with a real controller and a real thermostat.
-- A real thermostat, a real boiler, and commands to a real PIC.
+- The field part of remote SAT control (a public beta on a real gateway): still open.
+- The web pages and the Home Assistant sensor of remote SAT control on a real unit (seen in Chrome with a simulated gateway only).
+- A real thermostat, a real boiler, and commands to a real PIC (the SAT simulation and loopback were used on the bench boards).
 - A real gateway whose filesystem does not mount.
 - Other browsers than Chrome.
 - The translations: no native speaker has read them.
