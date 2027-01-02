@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T18:29:00Z'
+updated_date: '2027-01-02T18:39:00Z'
 labels:
   - firmware
   - otgw32
@@ -62,4 +62,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 19:25-19:26 Robert DMs: (1) 1588986607891910768: full intent for 93/94/95 + 2/126 + 3/127 (safe passive phase -> active read; everything in MQTT/HA, REST, Remote Telemetry; after reboot 'Unknown, not seen.'; recognition in WebUI + backend dashboard; complete proposal first 2/126+3/127 then 93/94+95; PIC and OTGW32; temporary Master mode allowed); (2) 1588986768068448538: carry out the dashboard rollout now.
 
 2027-01-02 19:27 Robert DM 1588987125553168659: serial number 95 plus the expansion of brand/version/serial in the statistics belong in the dashboard plan, as part of the read of 93/94/95, 2/126, 3/127.
+
+2027-01-02 19:38 Robert DM 1588989828299624550: points 1-5 approved (complete proposal; 15 min passive; cost of brand table in firmware or LittleFS known first; thermostat passive, boiler ID active, heuristic default ON; bus takeover quietly); points 6-8 missing in the DM and must be resent.
 <!-- SECTION:NOTES:END -->
