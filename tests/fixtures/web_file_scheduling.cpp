@@ -338,6 +338,9 @@ static const char* fsHashValue = "abc1234";
 const char* getFilesystemHash() { return fsHashValue; }
 static bool httpAuthOk = true;   // TASK-1926: false = the request fails the admin password check
 bool checkHttpAuth() { return httpAuthOk; }
+// TASK-4019: settings.ini was read at start-up; the refusal is tested by test_read_settings_no_filesystem_4019.py
+bool settingsNotReadYet() { return false; }
+bool settingsFileUnread() { return false; }
 static int strcasecmp_P(const char* a, const char* b) {
   for (; *a && *b; ++a, ++b) if (std::tolower((unsigned char)*a) != std::tolower((unsigned char)*b)) break;
   return std::tolower((unsigned char)*a) - std::tolower((unsigned char)*b);

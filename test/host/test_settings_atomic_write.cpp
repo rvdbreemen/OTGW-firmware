@@ -140,6 +140,7 @@ struct { struct { bool bFsImageWriting = false; } flash; } state;
 struct { char sHostname[32] = "otgw"; char sHTTPpasswd[32] = ""; } settings;
 static bool settingsJsonFirstEntry = true;
 static bool settingsWriteBlocked() { return false; }   // TASK-3195 guard of settingStuff.ino: no upload is pending in this test; the guard itself is tested by tests/test_migrate_settings_upload_guard.py
+static bool settingsNotRead = false;   // TASK-4019: cleared after a good write; tested by tests/test_read_settings_no_filesystem_4019.py
 static void safebootSyncNvs(const char *, const char *) {}
 
 #include "defines.inc"

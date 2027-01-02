@@ -73,6 +73,7 @@ static bool g_probeOk = true;   // the write probe result (TASK-2020: no longer 
 static bool updateLittleFSStatus(const __FlashStringHelper*) { g_probes++; LittleFSmounted = g_probeOk; return g_probeOk; }
 static bool g_flashing = false, g_running = false;                 // TASK-1995: OTA in progress; the fsWriter task runs
 static bool isFlashing() { return g_flashing; }
+static bool settingsFileUnread() { return false; }           // TASK-4019: one flag test on a unit that read its settings; the real one: test_read_settings_no_filesystem_4019.py
 static char g_seq[64]; static int g_seqN = 0;               // TASK-1995: order of the loop-side FS steps and requests
 static void seq(char c) { if (g_seqN < 63) { g_seq[g_seqN++] = c; g_seq[g_seqN] = 0; } }
 static bool fsWriterRunning() { seq('R'); return g_running; }   // called by fsHealthRequest(): R = a request

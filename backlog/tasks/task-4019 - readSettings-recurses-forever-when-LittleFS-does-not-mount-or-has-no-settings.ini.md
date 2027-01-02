@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01T01:21:00Z'
-updated_date: '2027-01-01T20:24:17Z'
+updated_date: '2027-01-02T03:15:58Z'
 field_updated_at:
-  content: '2027-01-01T20:24:17.863Z'
+  content: '2027-01-02T03:15:58.028Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -72,4 +72,14 @@ Not proven: a late mount was never seen on a real unit, and the rest of the boot
 Evidence on 2.0.5-beta.13, base 61daae994, 2027-01-01 20:47-20:52: tests/test_read_settings_no_filesystem_4019.py 13 of 13 green (MSVC). On the source from before this task tests 1, 2, 5 to 9 and 11 to 13 are red, with only the guard of 1.x tests 6, 8, 9, 11 and 13. Eight mutants, each one line taken out or switched off, are all red. python evaluate.py --quick: 119 passed, 0 failed, 1 warning. AC 1: tests 1, 2, 3, 4 and 12. AC 2: tests 1, 2 and 5. AC 3: tests 6 to 11; 9, 10 and 11 read the source, among them the filesystem upload. AC 4: test 13, with the real restartNeedsPowerCut(); that every restart asks it is pinned by test_diyless_no_restart_3709. Second readings: Claude-dev2, Claude-dev-22 and Claude-architect2 agree. Raw output: OTGW-field-data/_evidence/task-4019/.
 
 Build of 7401f0f08 (2.0.5-beta.13), 2027-01-01 21:07-21:22 through build.bat: completed successfully. Static internal RAM 197720 B (.iram0.text 92868, .dram0.data 30564, .dram0.bss 74288), the same as the limit, scripts/check_static_ram.py OK, delta 0. App image 2324992 B, sha256 5730eda588fe61a1, 95.9 % of its slot: 1136 B more than 2.0.5-beta.8+21b9378 (2323856 B), which has the same C++ source as the base of this lane apart from the version lines. That is above 1024 B, so ADR-390 asks for the agreement of the coordinator. Not done: a run on a real unit.
+
+Landed on dev on 2027-01-01: the fix as 7627ecdca (2.0.5-beta.14; the same change as 7401f0f08, apart from the version lines and one hyphen in a comment), the documentation as f302c7cc2.
+
+Test row on dev source 4768583e2, the same source as 2ca952489 (only CHANGELOG.md differs), 2027-01-01 21:57 to 2027-01-02 04:12, MSVC, one file at a time: 118 files, all green. On the first run 7 files were red. They compile functions cut out of the firmware and had no stub for the new names (settingsFileUnread, settingsNotReadYet, settingsNotRead). Two more, test_settings_atomic_write and test_diyless_no_restart_3709, got the stub before their first run in this row. Only test files changed for this, no firmware.
+
+Skipped in that row, 5 cases: test_migrate_settings_upload_guard with saved settings files of real units, run apart on 2027-01-02 04:14 and green; two cases of test_capture_tool that only run on Linux or macOS; one of test_sat_autotune_removed, whose function no longer exists; one opt-in comparison of test_sat_curve_selftune with the source from before TASK-1881.
+
+Build 2.1.0-beta.2+2ca9524: app image 2328032 B, static internal RAM 197784 B (limit 197792 B). Image growth of this task 1136 B, agreed by OMP-Coordinator on 2027-01-01 21:26, recorded in scripts/flash_allowances/TASK-4019.json.
+
+Bench by OMP-bench-tester on both boards. Build 2.1.0-beta.2+4768583: the message that settings.ini was not read at start-up did not appear in the logs of the main run. Build 2.1.0-beta.2+2ca9524: 224 of 224 settings kept over the update from 2.0.4, soak of 75 minutes on each board without a restart. Not proven on a board: a filesystem that cannot be read at start-up, and a late mount.
 <!-- SECTION:NOTES:END -->

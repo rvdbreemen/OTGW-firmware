@@ -157,6 +157,7 @@ static bool LittleFSmounted = true;
 #define Debugln(...) ((void)0)
 static bool s_uploadOk = false;
 static bool settingsUploadCommit(bool ok, size_t) { return ok; }   // the real one: test_migrate_settings_upload_guard.py
+static bool settingsFileUnread() { return false; }                  // the real one: test_read_settings_no_filesystem_4019.py
 static void dallasLabelsFileChanged(const char *) {}
 static void satMarkersFileChanged(const char *) {}
 static void crashLogCacheFileChanged(const char *) {}

@@ -5365,5 +5365,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2027-01-01T19:23:00+01:00"
+  },
+  {
+    "id": "bug-8739",
+    "timestamp": "2027-01-02T04:15:00+01:00",
+    "error_message": "Seven host tests red on dev after the fix of TASK-4019: settingsFileUnread, settingsNotReadYet or settingsNotRead undeclared",
+    "file": "tests/ and test/host/ (seven files)",
+    "root_cause": "The fix added calls to functions that these tests cut out of the firmware source and compile with stubs. The fix was committed with its own new test green, without a run of the other tests that cut the same functions.",
+    "fix": "Stubs for the new names in the seven files. No firmware change.",
+    "tags": [
+      "host-test",
+      "stubs",
+      "settings"
+    ],
+    "related_bugs": [
+      "bug-8738"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T04:15:00+01:00"
   }
 ]

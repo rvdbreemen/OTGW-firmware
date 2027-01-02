@@ -76,6 +76,10 @@ struct { int v = 0; struct { bool bEnable = true; } mqtt; struct { float fLat = 
 static void locationChangedApply(float, float, bool) {}   // TASK-3341: the location hook is not what this test is about
 static int nMdns, nMqtt, nNtp, nStream, nTelnet, nWrites, fileV, timerArms, satRearm;
 static bool failWrite = false;
+// TASK-4019: the cut code looks for settings.ini only while it was not read; here it always was. the real one: test_read_settings_no_filesystem_4019.py
+#define SETTINGS_FILE "/settings.ini"
+static struct { bool exists(const char*) { return true; } } LittleFS;
+static void noteUploadedBoardMode() {}
 static std::function<void()> hookInWrite, hookInMqtt, betweenHook, afterChangeHook;
 #define RESTART_TIMER(t) (timerArms++)
 static void satEchoRearm() { satRearm++; }

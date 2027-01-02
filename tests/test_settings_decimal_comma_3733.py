@@ -109,6 +109,7 @@ static void dbgf(const char* fmt, ...) { char b[400]; va_list ap; va_start(ap, f
 #define RESTDebugTf(...) dbgf(__VA_ARGS__)
 #define DebugTln(x) dbgf("%s", reinterpret_cast<const char*>(x))
 static bool settingsRebootPending() { return false; }
+static bool settingsNotReadYet() { return false; }   // TASK-4019, the real one: test_read_settings_no_filesystem_4019.py
 static bool restartNeedsPowerCut() { return false; }
 static bool psramFound() { return true; }
 static bool postStatistics(const char*, const char*, const char*) { return false; }   // TASK-3835, has its own test

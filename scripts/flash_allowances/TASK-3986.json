@@ -1,6 +1,6 @@
 {
   "task": "TASK-3986",
-  "bytes": 72,
-  "reason": "Confirmation state of an outside SAT controller (ADR-439, Remote SAT control): s_core_confirm_state 32 B, s_core_stop_reason 32 B, _sat_confirm 8 B in SATcontrol.ino. Measured: build 2.0.5-beta.8+d13667a 197792 B static RAM against 2.0.5-beta.8+21b9378 197720 B (TASK-3792).",
-  "agreed": "OMP-Coordinator 2027-01-01; TASK-3986 AC18 limit update with reason"
+  "bytes": 3040,
+  "reason": "Remote SAT control (ADR-439): the setting, the REST and MQTT calls, the Home Assistant sensor, the web page texts and the settings help. Measured: build 2.1.0-beta.2+4768583, app image 2328032 B, against 2.0.5-beta.13+7401f0f, 2324992 B; every C++ commit between the two belongs to TASK-3986, apart from version lines and one comment. Static RAM: 72 B. Confirmation state of an outside SAT controller (ADR-439, Remote SAT control): s_core_confirm_state 32 B, s_core_stop_reason 32 B, _sat_confirm 8 B in SATcontrol.ino. Measured: build 2.0.5-beta.8+d13667a 197792 B static RAM against 2.0.5-beta.8+21b9378 197720 B (TASK-3792).",
+  "agreed": "OMP-Coordinator, 2027-01-01 21:59: \"Akkoord: 3040 B groei voor TASK-3986 (Remote SAT control: instelling, REST, MQTT, HA-sensor, webpagina, handleiding), naast 1136 B voor TASK-4019; totaal 4176 B boven 2.0.5-beta.8+21b9378, gemeten in 2.1.0-beta.2+4768583.\" Static RAM: OMP-Coordinator 2027-01-01; TASK-3986 AC18 limit update with reason"
 }
