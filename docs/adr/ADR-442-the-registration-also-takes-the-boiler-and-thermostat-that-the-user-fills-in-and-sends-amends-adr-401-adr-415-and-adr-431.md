@@ -108,12 +108,12 @@ The points below work the decision out. They are by Agent: Claude (otgw-architec
 - Typing stores nothing and sends nothing. Nothing is filled in beforehand.
 - Before the button the card shows the whole record that goes out, not only the four fields.
 - "Send" stores the four values on the gateway and then sends one complete record, in the same way as every registration: by the browser, from the `data:` worker. Every press gives a report, also when nothing changed.
-- **The gateway keeps a number with the values.** Each press raises it, and makes the gateway forget which version it reported (`statisticsreported`). So a record that did not arrive is due again, at the waits of ADR-415 and at the next visit.
-- **The browser works with that number.** It remembers an accepted report by ID, version and number, and names the number when it tells the gateway that the version is registered. When that is not the current number, another browser sent older values. The gateway then does not store the version and raises the number once more, so that every browser sends the current values again.
+- **The gateway keeps a number with the values.** Only a press raises it, and a press makes the gateway forget which version it reported (`statisticsreported`). So a record that did not arrive is due again, at the waits of ADR-415 and at the next visit.
+- **The browser works with that number.** It remembers an accepted report by ID, version and number, and names the number when it tells the gateway that the version is registered. When that is not the current number, that browser sent older values: the gateway then stores nothing and changes nothing, so the report stays due and goes out again with the current values.
 - After that the card says one of four things: it arrived; the server received too many registrations from this connection (code 429, at most 10 per hour) and the page tries again by itself while it is open; the server refuses the text (code 400), change it; or it did not arrive and the page tries again while it is open.
 - **Later reports repeat the values,** after an update and after a change of remote telemetry (ADR-429). A report replaces the older ones, so without them the server would lose them. The card says so.
 - Emptying a field and pressing "Send" removes the value on the gateway and, with the next accepted record, on the server.
-- A new telemetry ID (ADR-302) clears the four values on the gateway. Otherwise the same free text would tie the old ID to the new one. The text beside that button says so.
+- A new telemetry ID (ADR-302) clears the four values on the gateway and counts as a press, so an attempt that still runs with the old ID cannot mark the new ID as registered. Otherwise the same free text would tie the old ID to the new one. The text beside that button says so.
 
 ### 3. With the registration off
 
@@ -188,9 +188,10 @@ Nothing is built yet. TASK-4081 and TASK-4082 hold the full list. Each test is r
 - A browser that had already registered this version presses "Send": one record goes out, with the values. Red with the key of today.
 - A gateway without values registers, and its record is accepted.
 - Browser 1 sends A, browser 2 sends B, browser 1 goes back to A: the server ends with A. Red with a key of ID, version and values.
-- Browser 2 is still sending the old values while browser 1 sends new ones, and the old record arrives last: after the next attempt the server holds the new values.
+- Browser 2 reads the old values, browser 1 presses "Send", and browser 2 then says that the version is registered: the gateway does not store it, and the new values go out.
+- Two browsers with attempts that overlap come to rest: no more reports after the version is stored.
 - "Send" during an attempt under way: the new values go out.
-- A new telemetry ID: the four values are empty.
+- A new telemetry ID: the four values are empty. Also during an attempt under way the new ID gets registered.
 - A capture, `/api/v2/settings`, the debug log and a recording hold none of the texts, also not a name of digits only.
 - "Send" fails, the page is closed and another browser opens it: the record still goes out.
 - Typing, leaving the field and closing the page: no request to the gateway or the server.
@@ -224,6 +225,10 @@ This follows the rule of ADR-401 to the letter. Rejected: it asks every user abo
 
 Unknown devices stay unknown, and boards without PSRAM tell nothing about the boiler. Rejected by the request itself.
 
+### F. Raise the number also when a browser names an old one
+
+The next report would then repair the case of two browsers that is named under the trade-offs. Raising it every time can go on without end when two browsers keep overlapping. Claude-dev-2 found this by working out every order of steps in a small model of the rule, and found a form that does stop, with a second number on the gateway. In the same model the single number always stops too. Rejected: a second number and a third case in the code, for something that takes two browsers in the same few seconds and is over at the next update.
+
 ## Consequences
 
 **Benefits**
@@ -238,7 +243,7 @@ Unknown devices stay unknown, and boards without PSRAM tell nothing about the bo
 - A full erase of the flash loses the values on the gateway.
 - The limit of 10 per hour counts per connection, so several gateways in one home share it.
 
-- When a browser sends old values last and is closed before it tells the gateway, the server keeps those old values until the next press or update.
+- When a second browser is just sending the old values while the user presses "Send", and its record arrives last, the server keeps the old values until the next press or update. This takes two browsers in the same few seconds. See alternative F.
 - NVS has 20 KB on every board and is shared. Four texts of 40 accented letters take about 320 bytes. How much is free has not been measured yet; TASK-4082 has to do that.
 
 **Risks and mitigations**
