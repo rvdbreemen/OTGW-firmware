@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T18:04:00Z'
+updated_date: '2027-01-02T18:06:00Z'
 labels:
   - firmware
   - otgw32
@@ -54,4 +54,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 16:46 Robert DM 1588961258282029240 (17:46 local): 'Lees de specificatie van OpenTherm en kijk hoe je de 95 moet uitlezen. Doe me een voorstel voordat je ook maar iets doet.' Read the OpenTherm specification and propose how to read ID 95 before doing anything (ID 95 changes on hold).
 
 2027-01-02 18:03 Robert DM 1588980988887830570 (19:03 local): 'Akkoord met deze verdeelregel. Je mag er ook langer dan 30min over doen. Het proces moet na 30min van de reboot starten.' Agreed with the distribution rule; the read may take longer than 30 minutes; the process must START within 30 minutes after the reboot.
+
+2027-01-02 19:04 Robert DMs (BlueFlame): (1) 1588981284300922914: 'De uitkomsten van 93 + 94 MOET wel degelijk in remote telemetry, home assitant, etc. komen.' (93/94 do go into remote telemetry, HA, etc.; 95 never); (2) 1588981319067639866 'Ja, dat klopt.' (process starts within 30 min after reboot; reading may take longer); (3) 1588981418057400351 'Ja, mee eens.' (cache answer route for the 2 of 7 without a free turn, only for this read after start).
 <!-- SECTION:NOTES:END -->
