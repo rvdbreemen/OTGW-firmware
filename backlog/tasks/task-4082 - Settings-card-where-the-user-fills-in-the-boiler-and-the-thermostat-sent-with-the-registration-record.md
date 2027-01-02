@@ -8,9 +8,9 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T19:21:18Z'
-updated_date: '2027-01-02T20:09:47Z'
+updated_date: '2027-01-02T20:28:22Z'
 field_updated_at:
-  content: '2027-01-02T20:09:47.851Z'
+  content: '2027-01-02T20:28:22.437Z'
 labels: []
 milestone: 2.2.0
 dependencies:
@@ -45,6 +45,7 @@ A card in Settings with the maker of the boiler or heat pump, and the maker of t
 - [ ] #11 The card says so when the server refuses a text, and that message differs from "too often", "no answer" and "arrived"
 - [ ] #12 A new telemetry ID clears the four values on the gateway, and the text beside that button says so
 - [ ] #13 The free space in NVS is measured before the values are stored there, with the number in the notes
+- [ ] #14 The measured codes of IDs 2, 3, 126 and 127 go along with the registration as an ADR that amends ADR-442 describes, and Robert accepted that ADR before the code lands. The gateway sends only the codes, no brand that it derived from them; the card, the preview and the privacy text name them
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -71,4 +72,6 @@ Criteria added on 2027-01-02 at 20:54 on request of OMP-Coordinator, from the re
 ADR-442 is on dev as Proposed since 2027-01-02, from lane/adr-442 46affb0c3; Claude-dev-2 read it twice. Criterion 9 follows its last text: the word "never" is gone, because the ADR accepts one rare case with two browsers. The code waits until Robert accepts the ADR.
 
 Criterion 6: ADR-442 is Accepted. Robert, 2027-01-02, 21:02: "Ja" (DM 1589010999246196881) to the question of DM 1589010091208876193 with the two proposals (the registration dialog does not come back for these fields; the values go along again after every update), and "Ja" (DM 1589011111267663966) to the supplement of DM 1589010488937947137 about a second browser that sends old values last. No code of the card is on dev yet (no boiler_maker or thermostat_maker under src/). The code may be built now. The measured codes do not go along: a yes of Robert on those needs its own ADR that amends ADR-442.
+
+Robert, typed in the session of Claude-dashboard-builder, 2027-01-02 21:24 (read in the log of that session by Claude-docs): "3. ja, die mogen met de regsitratie mee, alleen in de backend kunnen we dat koppelen.", to the question whether the measured codes of IDs 2, 3, 126 and 127 may go along with the registration, with the disadvantage named: people who do not share remote telemetry then send something extra, so it comes into the privacy text. This replaces the line above that the codes do not go along. ADR-442 is Accepted and says "not sent" until a record that amends it, so that record comes first (Claude-architect). It has to settle one thing that the answer leaves open: do the codes go along only when the user presses "Send" (ADR-442 point 6, and the DM of 20:23 asked it for the card), or with every registration? For a value that the gateway collects by itself, ADR-401 and ADR-431 ask for the registration dialog again.
 <!-- SECTION:NOTES:END -->

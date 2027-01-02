@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T18:53:45Z'
-updated_date: '2027-01-02T19:47:04Z'
+updated_date: '2027-01-02T20:27:50Z'
 field_updated_at:
-  content: '2027-01-02T19:47:04.768Z'
+  content: '2027-01-02T20:27:50.299Z'
 labels:
   - dashboard
   - privacy
@@ -52,4 +52,6 @@ Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
 Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 5 is changed for that; the estimate is TASK-4080.
 
 Criterion 9 added on 2027-01-02 at 20:36 on request of OMP-Coordinator.
+
+Robert, typed in the session of Claude-dashboard-builder, 2027-01-02 21:24 (read in the log of that session by Claude-docs): "1. ja akkoord met de tegels, ga ze bouwen en uitrollen." The proposal that he agreed to: two tiles on Statistics, one for boilers and one for thermostats, that open full screen. Each shows the number recognised and unknown, a bar per brand, and the model only when it is certain; a click on a brand shows the units; a code with more than one brand shows them all, for example "Intergas / MHG". The tiles go first, apart from the rest. The serial number follows after the firmware of TASK-4071 with version 2 of the consent text.
 <!-- SECTION:NOTES:END -->

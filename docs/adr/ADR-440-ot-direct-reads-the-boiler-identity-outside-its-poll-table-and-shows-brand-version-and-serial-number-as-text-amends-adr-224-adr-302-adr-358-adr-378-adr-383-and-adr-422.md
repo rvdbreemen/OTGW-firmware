@@ -203,7 +203,7 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 
 ## Open Questions
 
-- [x] **Remote telemetry and consent.** DECIDED: A, by Robert on 2027-01-02, 21:20 (DM 1589015673135435971, "A", to the question in DM 1589012446469685328). ADR-302 says that the telemetry ID is the only identity in the collection point, and the consent text named temperatures, setpoints and flame, not a serial number. The consent text now names the serial number of the boiler and its version goes from 1 to 2. Everybody who said yes before is asked once more, and that gateway sends nothing until the answer. Brand and version (93 and 94) were not part of the question. Not chosen: (B) change the text without a new version, so that existing users do not hear it; (C) keep the serial number out of remote telemetry.
+- [x] **Remote telemetry and consent.** DECIDED: A, by Robert on 2027-01-02, 21:20 (DM 1589015673135435971, "A", to the question in DM 1589012446469685328). ADR-302 says that the telemetry ID is the only identity in the collection point, and the consent text named temperatures, setpoints and flame, not a serial number. The consent text now names the serial number of the boiler and its version goes from 1 to 2. Everybody who said yes before is asked once more, and that gateway sends nothing until the answer. Brand and version (93 and 94) fall outside the question, as it said itself; the recorder keeps recording them as now. Not chosen: (B) change the text without a new version, so that existing users do not hear it; (C) keep the serial number out of remote telemetry.
 
 ## Related Decisions
 

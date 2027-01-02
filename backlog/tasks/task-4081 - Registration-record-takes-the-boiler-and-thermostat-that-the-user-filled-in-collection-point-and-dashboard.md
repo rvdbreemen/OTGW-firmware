@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T19:21:15Z'
-updated_date: '2027-01-02T19:55:27Z'
+updated_date: '2027-01-02T20:27:58Z'
 field_updated_at:
-  content: '2027-01-02T19:55:27.307Z'
+  content: '2027-01-02T20:27:58.194Z'
 labels: []
 milestone: 2.2.0
 dependencies: []
@@ -35,6 +35,7 @@ The user can fill in the boiler and the thermostat on a Settings card of the gat
 - [ ] #6 Robert said yes to the change of the live database before it ran, and it is live before the firmware that sends the fields
 - [ ] #7 Tests are red on the old code and green on the change
 - [ ] #8 The rule of the server for these texts is written down as "later only wider, never stricter", with a test that holds the texts that are accepted today: a text that is refused later would stop every report of that gateway
+- [ ] #9 The registration record also takes the measured codes of IDs 2, 3, 126 and 127 (member ID and product code of boiler and thermostat), all optional. Only the backend links them to a brand; the dashboard keeps them apart from what the user filled in
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +52,6 @@ Robert, Discord DM 1589000487108087960, 2027-01-02 20:20: "Aanvullende specs voo
 This answers the open question above: taking part means that the registration is on. It no longer blocks this task. New open question, asked to Robert at 20:23 (DM 1589001193181421795): may the record also hold the measured codes of IDs 2, 3, 126 and 127, so that an unknown device can be added to the maker table? These are extra data of users who do not share remote telemetry. Without his yes the codes are not sent; with his yes the card, the ADR and the privacy text name them.
 
 Criteria added on 2027-01-02 at 20:54 on request of OMP-Coordinator, from the review of ADR-442 (9bed11a58 on lane/adr-442, Proposed). Robert has not accepted that ADR yet; when it changes, these criteria follow. Two choices in it are for him: the registration dialog does not come back for these fields, and the values go along after every update without a new press on "Send".
+
+Robert, typed in the session of Claude-dashboard-builder, 2027-01-02 21:24 (read in the log of that session by Claude-docs): "2. akkoord met bouwen" and "3. ja, die mogen met de regsitratie mee, alleen in de backend kunnen we dat koppelen.", to the question whether the measured codes of IDs 2, 3, 126 and 127 may go along with the registration, with the disadvantage named: people who do not share remote telemetry then send something extra, so it comes into the privacy text. The change of the live database still needs its own yes of Robert (criterion 6). Criterion 9 is new.
 <!-- SECTION:NOTES:END -->
