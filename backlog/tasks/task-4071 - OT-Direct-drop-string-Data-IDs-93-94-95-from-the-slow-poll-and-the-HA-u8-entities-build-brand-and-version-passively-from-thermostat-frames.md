@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T19:45:18Z'
+updated_date: '2027-01-02T19:47:02Z'
 field_updated_at:
-  content: '2027-01-02T19:45:18.848Z'
+  content: '2027-01-02T19:47:02.990Z'
 labels:
   - firmware
   - otgw32
@@ -27,19 +27,19 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 / OT-Direct identity + strings; no WebUI table, no bus takeover, no PIC in this task). After a reboot everything shows Unknown, not seen / not_read_yet (no old values). 15 min passive (no own questions) with passive capture of ID 2/126 (T WRITE-DATA) and 3/127 and 93/94/95 (request-answer pairing); then active: read missing 3/127; 2/126 passive only, never forced (not in master mode); strings 93 then 94 then 95 conform OpenTherm spec v4.2 5.3.2 (index 0 -> length -> end probes L+1 and L -> missing 1..L-1; cap 50; min 93>=2 94>=2 95>=1; printable ASCII; counter boiler reject; both end probes before publishing; retries 10/20/40/80 max 5; cap 160; statuses; PM= manual). Active read starts ~15 min after boot (<=30 min; duration free). Gateway fair-turn rule + cache answer route (one-time MsgID 28/25 sec <=30 s) and master 1/10s after the first round behind commands/MsgID 0/25. No estimate of the thermostat from its pattern of IDs: that is TASK-4080. Outputs: REST (identity + /api/v2/messages/93|94|95 text/text_status), MQTT decoded + raw otmessage (all frames), HA 3 diagnostic text sensors Boiler Brand/Brand Version/Brand Serial Number + identity, remote telemetry all frames unchanged incl. 95 (no masking/skipping, contiguous sequence), local OT log; initial state Unknown, not seen; tests red/green; docs MQTT/HA/openapi/privacy. Owner @claude-dev; milestone 2.2.0.
+Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 / OT-Direct identity + strings; no WebUI table, no bus takeover, no PIC in this task). After a reboot everything shows Unknown, not seen / not_read_yet (no old values). ID 3 is asked directly after the start. 15 min passive (no other own questions) with passive capture of ID 2/126 (T WRITE-DATA) and 3/127 and 93/94/95 (request-answer pairing); then active: read 127 when missing; 3 and 127 again once a day; 2/126 passive only, never forced (not in master mode); strings 93 then 94 then 95 conform OpenTherm spec v4.2 5.3.2 (index 0 -> length -> end probes L+1 and L -> missing 1..L-1; cap 50; min 93>=2 94>=2 95>=1; printable ASCII; counter boiler reject; both end probes before publishing; retries 10/20/40/80 max 5; cap 160; statuses; PM= manual). Active read starts ~15 min after boot (<=30 min; duration free). Gateway fair-turn rule + cache answer route (one-time MsgID 28/25 sec <=30 s) and master 1/10s after the first round behind commands/MsgID 0/25. No estimate of the thermostat from its pattern of IDs: that is TASK-4080. Outputs: REST (identity + /api/v2/messages/93|94|95 text/text_status), MQTT decoded + raw otmessage (all frames), HA 3 diagnostic text sensors Boiler Brand/Brand Version/Brand Serial Number + identity, remote telemetry all frames unchanged incl. 95 (no masking/skipping, contiguous sequence), local OT log; initial state Unknown, not seen; tests red/green; docs MQTT/HA/openapi/privacy. Owner @claude-dev; milestone 2.2.0.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 After a reboot identity shows Unknown, not seen / not_read_yet; no old values are shown.
-- [ ] #2 15 min passive phase (no own questions) captures ID 2/126 (T WRITE-DATA), 3/127 and 93/94/95 by request-answer pairing.
-- [ ] #3 Active phase starts within 30 min after boot. It reads 3 and 127 when they were not seen yet, in the way of criterion 8; 2/126 is never forced.
+- [ ] #2 15 min passive phase (the only own question is ID 3) captures ID 2/126 (T WRITE-DATA), 3/127 and 93/94/95 by request-answer pairing.
+- [ ] #3 ID 3 is asked directly after the start. The active phase starts after the 15 minutes and within 30 min after boot, and reads 127 when it was not seen yet. Both follow criterion 8; 2/126 is never forced.
 - [ ] #4 Strings 93, 94, 95 are read conform OpenTherm spec v4.2 5.3.2 (index 0 length, end probes L+1 and L, cap 50, printable ASCII, counter boiler reject, max 5 retries, cap 160, statuses).
 - [ ] #5 Gateway fair turns and cache answer route (one-time MsgID 28/25 sec <=30 s); master 1/10s after first round. No estimate of the thermostat is built.
 - [ ] #6 REST, MQTT (decoded + raw otmessage), HA 3 diagnostic text sensors, remote telemetry (all frames incl. 95, contiguous) and local OT log show brand, version and serial.
 - [ ] #7 Tests red on old code and green on the change; docs MQTT/HA/openapi/privacy updated.
-- [ ] #8 IDs 3 and 127 are out of the 10-minute OT-Direct table. In each boot the gateway asks each one until two answers are equal, so that one damaged frame never becomes a brand. Unknown-DataID counts as an answer, Data-Invalid does not. While the boiler is silent or the answers differ, the wait between two tries doubles from 10 s up to at most 600 s. After that it asks again once a week, after a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers, and when a later answer differs from the kept one. What used the repeated answer before is listed in the notes, and it still works.
+- [ ] #8 IDs 3 and 127 are out of the 10-minute OT-Direct table. In each boot the gateway asks each one until two answers are equal, so that one damaged frame never becomes a brand. Unknown-DataID counts as an answer, Data-Invalid does not. While the boiler is silent or the answers differ, the wait between two tries doubles from 10 s up to at most 600 s. After that it asks again once a day, after a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers, and when a later answer differs from the kept one. What used the repeated answer before is listed in the notes, and it still works.
 - [ ] #9 The MQTT values of 3 and 127 are not retained. They are published again when MQTT connects for the first time after a start of the gateway, when Home Assistant reports "online", and after a long outage of the broker together with the announcement of the entities.
 <!-- AC:END -->
 
@@ -81,4 +81,6 @@ Waits for the yes of Robert, criteria 2 and 3 not changed. Proposal of Claude-de
 Criterion 8, second change on 2027-01-02 at 20:38, from Claude-dashboard-builder and Claude-dev through OMP-Coordinator: two equal answers, and a weekly repeat so that the value on the dashboard does not run out after the 30 days of ADR-302. The weekly repeat is their reading of "alleen handhaven als het zinvol is" (Robert, 20:07); Robert has been told "once after the start" and has not seen the weekly repeat yet.
 
 Claude-dev, 2027-01-02 20:44: answers on the two open points, now in criteria 8 and 9 (criterion 9 is split off from 8). Criterion 3 no longer says "once per boot", so that it agrees with criterion 8. The wait before ID 3 is a fixed number in the code; it stays at 15 minutes until Robert has answered.
+
+Robert, Discord DMs of 2027-01-02, 20:44 and 20:45, on the question about ID 3 and the weekly repeat (DM 1589006052047720619). 1589006474678509770: "het mag vaker dan 1x per week, 1x per dag is just fine." 1589006565078339840: "en ja, de gatway mag ID 3 direct naar de start gelijk opvragen." 1589006649530646720: "zodat je zo snel mogelijk de ketel kan herkennen." So criteria 2, 3 and 8 and the description now say: ID 3 directly after the start, 127 after the 15 minutes, and both again once a day. This closes the point that waited for him.
 <!-- SECTION:NOTES:END -->

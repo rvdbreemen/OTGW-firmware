@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T19:40:41Z'
+updated_date: '2027-01-02T19:47:09Z'
 field_updated_at:
-  content: '2027-01-02T19:40:41.772Z'
+  content: '2027-01-02T19:47:09.508Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -81,4 +81,6 @@ Fill, +171 ms, cause not found: each block of 4 KB takes about 10 ms longer. It 
 2027-01-02 01:33 measure plan: folder bench-request-4029-speed2, script sha256 53408c89c5817689ef05049e365ca2f76a769c9ae636f1db469b02a385776ff3, RULES sha256 4d5332d2cc27f95ce38267c56f1f89fe4ed206b5224fd5bda986e5103a482885; slot 1u-1u20; M=3b5a58dd5 local.
 
 Criterion 1 changed on 2027-01-02. Robert, Discord DM 1588997904452821003, 20:10: "A", a reply to DM 1588995593584382097, which proposes: "criterium 1 aanpassen naar hoogstens 1 gat boven 1,15 s per 10 minuten, geen boven 1,25 s, 0 afgebroken; en als je A kiest eerst die run doen op het image dat landt". That message describes the official run as measured from end to end as well, so that part stays in the criterion with the same limits. Criteria 4 and 5 are not changed: they wait for his answer to DM 1588999360212115601.
+
+Robert, Discord DM 1589006273590861867, 2027-01-02 20:43: "ja", to the question of DM 1589005634421137493 whether Claude-dev-2 may do the whole visit to unit 2: three flashes (beta.12 as control, the candidate, and the old image back), the two upload windows of 10 minutes, six short file tests with a stack measurement, and uploads during a filesystem update, with the settings saved before and put back after. Criteria 4 and 5, and the question about the chance that the run fails (DM 1589004836077047879), still wait for his answer.
 <!-- SECTION:NOTES:END -->

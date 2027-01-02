@@ -7,10 +7,10 @@ status: To Do
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T18:53:22Z'
-updated_date: '2027-01-02T19:11:48Z'
+updated_date: '2027-01-02T19:47:06Z'
 field_updated_at:
   assignee: '2027-01-02T19:07:38.374Z'
-  content: '2027-01-02T19:11:48.438Z'
+  content: '2027-01-02T19:47:06.908Z'
 labels:
   - firmware
   - pic
@@ -48,4 +48,6 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 Milestone 2.2.0 and owner set by OMP-Coordinator, 2027-01-02 19:58.
 
 Robert, typed in the coordinator session on 2027-01-02 at 20:07: "De werkwijze van hoe 3 en 127 uitgelezen worden in de OTGW32 modus is overgenomen van een ander. Dat patroon mag je alleen handhaven als het zinvol is, het lijkt mij overbodig om statische gegevens elke 10minuten opnieuw uit te lezen overigens." Criterion 2 now says so for the original OTGW too.
+
+Robert, Discord DMs of 2027-01-02, 20:44 and 20:45, on the question about ID 3 and the weekly repeat (DM 1589006052047720619). 1589006474678509770: "het mag vaker dan 1x per week, 1x per dag is just fine." 1589006565078339840: "en ja, de gatway mag ID 3 direct naar de start gelijk opvragen." 1589006649530646720: "zodat je zo snel mogelijk de ketel kan herkennen." The criteria of this task are not changed: criterion 1 still asks nothing in the first 15 minutes and criterion 2 has no repeat. Open, with OMP-Coordinator: does this answer also hold for the original OTGW, where SAT uses ID 3 in the same way?
 <!-- SECTION:NOTES:END -->
