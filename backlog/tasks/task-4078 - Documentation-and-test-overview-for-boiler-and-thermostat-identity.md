@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2027-01-02T18:54:06Z'
-updated_date: '2027-01-02T19:07:44Z'
+updated_date: '2027-01-02T19:21:14Z'
 field_updated_at:
-  content: '2027-01-02T19:07:44.368Z'
+  content: '2027-01-02T19:21:14.630Z'
 labels:
   - docs
   - privacy
@@ -34,7 +34,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 <!-- AC:BEGIN -->
 - [ ] #1 docs/api/MQTT.md, docs/api/openapi.yaml and the Home Assistant text describe the topics, routes, statuses and sensors as they are in the landed code
 - [ ] #2 The privacy text for remote telemetry says that brand, version and serial number of the boiler are recorded, and where they are visible
-- [ ] #3 The manual (English and Dutch) explains the recognition, "Unknown, not seen", the 15 minutes of listening, the estimate and how to turn it off, and the limits of the original OTGW per PIC version
+- [ ] #3 The manual (English and Dutch) explains the recognition, "Unknown, not seen", the 15 minutes of listening, and the limits of the original OTGW per PIC version
 - [ ] #4 The C4 documents name the new parts, and the CHANGELOG has the lines for users
 - [ ] #5 A table in the notes names, per decision of the plan, the test that covers it, and says which decisions have no test
 - [ ] #6 evaluate.py --quick shows no new failure and the link check finds no broken links
@@ -44,4 +44,6 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
+
+Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 3 is changed for that; the estimate is TASK-4080.
 <!-- SECTION:NOTES:END -->

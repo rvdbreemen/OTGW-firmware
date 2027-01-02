@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T18:53:45Z'
-updated_date: '2027-01-02T19:07:41Z'
+updated_date: '2027-01-02T19:21:10Z'
 field_updated_at:
-  content: '2027-01-02T19:07:41.351Z'
+  content: '2027-01-02T19:21:10.608Z'
 labels:
   - dashboard
   - privacy
@@ -37,7 +37,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #2 Statistics show brand, version and serial number of the boiler per unit, next to the identity of boiler and thermostat
 - [ ] #3 There is an extra tile with boiler statistics and an extra tile with thermostat statistics, the second with the number of recognised and unknown thermostats
 - [ ] #4 Without data the pages say "Unknown, not seen"
-- [ ] #5 A thermostat named from the pattern estimate is marked as an estimate
+- [ ] #5 A thermostat that sends neither ID 2 nor 126 shows as unknown; no name comes from an estimate
 - [ ] #6 Deleting a unit, a day or all data also removes the serial number from the day rows and the aggregates
 - [ ] #7 Tests with recorded frames are red on the old code and green on the change; the full suite is green
 <!-- AC:END -->
@@ -46,4 +46,6 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
+
+Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 5 is changed for that; the estimate is TASK-4080.
 <!-- SECTION:NOTES:END -->

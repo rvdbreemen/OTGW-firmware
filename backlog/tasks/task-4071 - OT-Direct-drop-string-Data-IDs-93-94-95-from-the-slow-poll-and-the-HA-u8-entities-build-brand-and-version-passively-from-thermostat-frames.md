@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T19:11:43Z'
+updated_date: '2027-01-02T19:21:00Z'
 field_updated_at:
-  content: '2027-01-02T19:11:43.037Z'
+  content: '2027-01-02T19:21:00.125Z'
 labels:
   - firmware
   - otgw32
@@ -27,7 +27,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 / OT-Direct identity + strings; no WebUI table, no bus takeover, no PIC in this task). After a reboot everything shows Unknown, not seen / not_read_yet (no old values). 15 min passive (no own questions) with passive capture of ID 2/126 (T WRITE-DATA) and 3/127 and 93/94/95 (request-answer pairing); then active: read missing 3/127; 2/126 passive only, never forced (not in master mode); strings 93 then 94 then 95 conform OpenTherm spec v4.2 5.3.2 (index 0 -> length -> end probes L+1 and L -> missing 1..L-1; cap 50; min 93>=2 94>=2 95>=1; printable ASCII; counter boiler reject; both end probes before publishing; retries 10/20/40/80 max 5; cap 160; statuses; PM= manual). Active read starts ~15 min after boot (<=30 min; duration free). Gateway fair-turn rule + cache answer route (one-time MsgID 28/25 sec <=30 s) and master 1/10s after the first round behind commands/MsgID 0/25. Heuristic default ON, labelled as estimate (possible make (pattern)), can be turned off. Outputs: REST (identity + /api/v2/messages/93|94|95 text/text_status), MQTT decoded + raw otmessage (all frames), HA 3 diagnostic text sensors Boiler Brand/Brand Version/Brand Serial Number + identity, remote telemetry all frames unchanged incl. 95 (no masking/skipping, contiguous sequence), local OT log; initial state Unknown, not seen; tests red/green; docs MQTT/HA/openapi/privacy. Owner @claude-dev; milestone 2.2.0.
+Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 / OT-Direct identity + strings; no WebUI table, no bus takeover, no PIC in this task). After a reboot everything shows Unknown, not seen / not_read_yet (no old values). 15 min passive (no own questions) with passive capture of ID 2/126 (T WRITE-DATA) and 3/127 and 93/94/95 (request-answer pairing); then active: read missing 3/127; 2/126 passive only, never forced (not in master mode); strings 93 then 94 then 95 conform OpenTherm spec v4.2 5.3.2 (index 0 -> length -> end probes L+1 and L -> missing 1..L-1; cap 50; min 93>=2 94>=2 95>=1; printable ASCII; counter boiler reject; both end probes before publishing; retries 10/20/40/80 max 5; cap 160; statuses; PM= manual). Active read starts ~15 min after boot (<=30 min; duration free). Gateway fair-turn rule + cache answer route (one-time MsgID 28/25 sec <=30 s) and master 1/10s after the first round behind commands/MsgID 0/25. No estimate of the thermostat from its pattern of IDs: that is TASK-4080. Outputs: REST (identity + /api/v2/messages/93|94|95 text/text_status), MQTT decoded + raw otmessage (all frames), HA 3 diagnostic text sensors Boiler Brand/Brand Version/Brand Serial Number + identity, remote telemetry all frames unchanged incl. 95 (no masking/skipping, contiguous sequence), local OT log; initial state Unknown, not seen; tests red/green; docs MQTT/HA/openapi/privacy. Owner @claude-dev; milestone 2.2.0.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -36,7 +36,7 @@ Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 
 - [ ] #2 15 min passive phase (no own questions) captures ID 2/126 (T WRITE-DATA), 3/127 and 93/94/95 by request-answer pairing.
 - [ ] #3 Active phase starts within 30 min after boot and reads 3 and 127 once per boot, only when they were not seen yet; 2/126 is never forced.
 - [ ] #4 Strings 93, 94, 95 are read conform OpenTherm spec v4.2 5.3.2 (index 0 length, end probes L+1 and L, cap 50, printable ASCII, counter boiler reject, max 5 retries, cap 160, statuses).
-- [ ] #5 Gateway fair turns and cache answer route (one-time MsgID 28/25 sec <=30 s); master 1/10s after first round; heuristic default ON labelled as estimate and can be turned off.
+- [ ] #5 Gateway fair turns and cache answer route (one-time MsgID 28/25 sec <=30 s); master 1/10s after first round. No estimate of the thermostat is built.
 - [ ] #6 REST, MQTT (decoded + raw otmessage), HA 3 diagnostic text sensors, remote telemetry (all frames incl. 95, contiguous) and local OT log show brand, version and serial.
 - [ ] #7 Tests red on old code and green on the change; docs MQTT/HA/openapi/privacy updated.
 - [ ] #8 IDs 3 and 127 are out of the periodic OT-Direct table: after the one read the gateway does not ask them again in that boot. What used the repeated answer before is listed in the notes, and it still works.
@@ -70,4 +70,6 @@ Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 
 Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58: the field still said 2.1.0.
 
 Robert, typed in the coordinator session on 2027-01-02 at 20:07: "De werkwijze van hoe 3 en 127 uitgelezen worden in de OTGW32 modus is overgenomen van een ander. Dat patroon mag je alleen handhaven als het zinvol is, het lijkt mij overbodig om statische gegevens elke 10minuten opnieuw uit te lezen overigens." So criterion 3 now says once per boot, and criterion 8 is new. OMP-Coordinator made it: once after the start, and out of the periodic table. To check while building: every user of the cached answers of 3 and 127, and the turn times of ADR-378, because the table gets shorter.
+
+Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. The estimate is out of the description and of criterion 5; it is now TASK-4080.
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,51 @@
+---
+id: TASK-4082
+title: >-
+  Settings card where the user fills in the boiler and the thermostat, sent with
+  the registration record
+status: To Do
+assignee:
+  - '@claude-dev'
+  - '@claude-webui'
+created_date: '2027-01-02T19:21:18Z'
+updated_date: '2027-01-02T19:21:53Z'
+field_updated_at:
+  content: '2027-01-02T19:21:53.237Z'
+labels: []
+milestone: 2.2.0
+dependencies:
+  - TASK-4081
+  - TASK-4075
+ordinal: 3927000
+workflow_history:
+  - at: '2027-01-02T19:21:39Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A card in Settings where the user picks the maker of the boiler and types a free name for it, and the same for the thermostat. What the user fills in goes to the collection point with the registration record, only when the user takes part in sharing data. The gateway reports now after the first setup and after a change of firmware, so a change of these fields needs a report of its own.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Settings has one card with, for the boiler and for the thermostat, a list of makers from the table of TASK-4075 plus "other", and a free text field for the name
+- [ ] #2 The values stay after a restart and after an update, and nothing is filled in beforehand
+- [ ] #3 The name is at most 40 characters with the same pattern as the server; the card says what is sent and where it shows, and asks not to enter a name of a person, an address or a serial number
+- [ ] #4 Nothing of this leaves the gateway when the user does not take part; what taking part means follows the answer of Robert in the notes
+- [ ] #5 A change sends one complete registration record, several changes together stay under the limit of 10 registrations per hour per sender, and emptying a field is sent too
+- [ ] #6 An ADR that amends ADR-401 records the new fields, and Robert accepted it before the code lands
+- [ ] #7 The texts are in every language of the web UI; the manual, the privacy text and docs/api/openapi.yaml describe the card and the fields
+- [ ] #8 Tests are red on the old code and green on the change, and a bench run shows the record that is sent
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "Aanvullend, maak op de settings een kaart waar de gebruiker zelf het type ketel cq. fabrikant, en een vrije tekstveld met ketel naam. Doe het zelfde voor de thermostaat. Die gegevens als de gebruiker ze zelf invult, worden dan doorgegeven via een registratie record naar de backend. Dit alles kan dus alleen als de gebruiker ook meedoet met het leveren van gegevens." The other half is TASK-4081.
+
+Open, asked to Robert by OMP-Coordinator: does "meedoet" mean that the registration is on, or only that remote telemetry is on? Also open: without taking part, is the card hidden, or can the user still fill it in for the gateway alone? Do not build this part before his answer.
+
+Design points from Claude-dashboard-builder, passed on by OMP-Coordinator on 2027-01-02 at 20:19, not decided by Robert one by one. (1) New fields need a database migration, with a yes from Robert, and the collection point goes first. (2) The gateway reports only after the first setup and after a change of firmware, so a change needs an extra report; the limit is 10 registrations per hour per sender. (3) A report replaces the older rows of the gateway, so it always holds the complete record. (4) Anyone can write to the free text without a login: at most 40 characters, a safe pattern, always escaped. (5) Maker is a list from the maker table plus "other". (6) The dashboard keeps filled in and measured apart. (7) Kept 24 months (ADR-437); emptying really removes the text.
+<!-- SECTION:NOTES:END -->

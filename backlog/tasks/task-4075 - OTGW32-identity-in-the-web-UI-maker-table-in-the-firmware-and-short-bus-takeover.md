@@ -8,10 +8,10 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T18:52:53Z'
-updated_date: '2027-01-02T19:07:09Z'
+updated_date: '2027-01-02T19:21:06Z'
 field_updated_at:
   assignee: '2027-01-02T19:07:09.622Z'
-  content: '2027-01-02T19:07:09.622Z'
+  content: '2027-01-02T19:21:06.087Z'
 labels:
   - firmware
   - otgw32
@@ -36,7 +36,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 <!-- AC:BEGIN -->
 - [ ] #1 The size of the maker table is measured in a build for both places, firmware flash and LittleFS, and the choice is recorded with the numbers
 - [ ] #2 The web UI names the boiler (maker, brand, product, and the texts of 93, 94 and 95) and the thermostat (maker, brand, product); after a reboot both start at "Unknown, not seen"
-- [ ] #3 A name that comes from the pattern estimate is clearly marked as an estimate and never looks like a name confirmed by ID 2 or 126
+- [ ] #3 No name comes from an estimate: a thermostat that sends neither ID 2 nor 126 shows "Unknown, not seen"
 - [ ] #4 Member ID 0 and an unknown code give no name
 - [ ] #5 In gateway mode the takeover starts only when the read does not start or does not progress, on an idle bus, with at most 10 questions or 1 second per burst and then at least 500 ms listening
 - [ ] #6 A thermostat frame during a takeover stops it at once, and the interrupted question is asked again later
@@ -49,4 +49,6 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 
 <!-- SECTION:NOTES:BEGIN -->
 Milestone 2.2.0 and owner set by OMP-Coordinator, 2027-01-02 19:58. Claude-webui does the web UI part. Criterion 8 stays: the bus takeover does not land before Robert has accepted its ADR.
+
+Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 3 is changed for that; the estimate is TASK-4080.
 <!-- SECTION:NOTES:END -->
