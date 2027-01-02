@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T16:43:00Z'
+updated_date: '2027-01-02T16:46:00Z'
 labels:
   - firmware
   - otgw32
@@ -47,4 +47,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 (coordinator 16:20): HA discovery gets two diagnostic text sensors Boiler Brand and Boiler Brand Version, announced only when the complete text arrived; AC2/AC3 updated.
 
 2027-01-02 16:43 Robert DM 1588960385300561994 (17:41 local): 'Taak 4071: goed dat je het omgebouwd hebt naar passief. Echter: het moet tenminste 1x en na de reboot binnen 30minuten uitgelezen worden.' Addition to TASK-4071 (ADR-440, passive 93/94): read brand and version at least once, and within 30 minutes after a reboot.
+
+2027-01-02 16:46 Robert DM 1588961258282029240 (17:46 local): 'Lees de specificatie van OpenTherm en kijk hoe je de 95 moet uitlezen. Doe me een voorstel voordat je ook maar iets doet.' Read the OpenTherm specification and propose how to read ID 95 before doing anything.
 <!-- SECTION:NOTES:END -->
