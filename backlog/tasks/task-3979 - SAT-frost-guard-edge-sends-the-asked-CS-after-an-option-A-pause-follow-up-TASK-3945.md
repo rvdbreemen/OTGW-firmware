@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:09:00Z'
-updated_date: '2027-01-02T13:24:10Z'
+updated_date: '2027-01-02T17:23:03Z'
 field_updated_at:
   status: '2026-12-31T00:49:57.108Z'
   assignee: '2026-12-31T00:49:57.108Z'
-  content: '2027-01-02T13:24:10.205Z'
+  content: '2027-01-02T17:23:03.885Z'
 labels:
   - sat
 milestone: none
@@ -61,4 +61,6 @@ Follow-up on TASK-3945 (Claude-dev, after the OMP-reviewer APPROVE on f30a40938,
 2027-01-02 14:25, Claude-dev-2: put on dev e6a06807d as 78e42ee9b, 2.1.0-beta.12 (beta.8 was used by a measuring image). The added and removed lines are those of f36a94c42. Run again on this source: test_sat_pwm_pause_cs_3945 17 OK, test_sat_cs_delivery 18 (1 skipped, needs a recording), test_sat_cmd_cache 31 OK, test_sat_cold_cut_min_burn 51 OK; evaluate.py --quick 120 passed, 1 warning, 0 failed. Raw output: OTGW-field-data/_evidence/task-3979/beta12/.
 
 Review of f36a94c42 by OMP-architect, 2027-01-02 11:27, in place of OMP-reviewer: approved, two remarks that do not block. (1) The new branch of satFrostSatEdge() sends the setpoint without satCapRepeatCS(); the control tick does the same in this pause. (2) When the flow temperature reads 0 between two ticks, the edge takes the old branch and sends 10; the next tick would decide the same. Still to do: the wide test run and a build, both with the next candidate. Not run on a unit, as agreed on 31 December.
+
+2 January 2027, 18:20, found by the wide test run on 248e3a05e (the source of 2.1.0-beta.12): tests/test_sat_ceiling_paths.py was red, 1 of 9 tests, test_inventory_of_cs_senders_is_the_audited_list. That test holds the audited list of every place that sends a CS value to the boiler, and 2e7a6375d added one in satFrostSatEdge() (SATcontrol.ino:3431) without an entry. This file was not in the set of SAT tests that ran before the landing. Audit of the sender: it sends fminf(fmaxf(request, SAT_MIN_SETPOINT), satEffectiveMaxSetpoint()), so never more than the ceiling, and it is the same ceiling as in the control tick (SATcontrol.ino:9977 and 10180). So the behaviour of 2.1.0-beta.12 does not change and only the list in the test was behind; this is read from the code, not measured on a unit. The entry is added with its reason. Proof: red without the entry, 9 of 9 green with it, red again when the ceiling is taken out of the new sender (OTGW-field-data/_evidence/task-3979/ceiling-list). A search for the changed functions in tests/ found 14 more SAT test files that did not run for this task before the landing; they run directly after the wide run and their result follows here.
 <!-- SECTION:NOTES:END -->
