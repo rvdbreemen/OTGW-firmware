@@ -8,7 +8,7 @@ assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
 created_date: '2027-01-02T13:48:00Z'
-updated_date: '2027-01-02T18:28:00Z'
+updated_date: '2027-01-02T18:29:00Z'
 labels:
   - firmware
 milestone: 2.2.0
@@ -51,4 +51,6 @@ Same rule on unit and dashboard for a complete text (agreed with Claude-dev 16:2
 2027-01-02 19:10 Robert DM 1588982883031449832: 'Het moet ook in het dashboard zichtbaar worden, in de statistieken en ook per unit.' Brand/version must also be visible in the dashboard, in the statistics and per unit.
 
 2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
+
+2027-01-02 19:27 Robert DM 1588987125553168659: serial number 95 + extension of brand/version/serial in the statistics must be in the dashboard plan (after elaboration, part of reading 93/94/95, 2/126, 3/127).
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T18:27:00Z'
+updated_date: '2027-01-02T18:29:00Z'
 labels:
   - firmware
   - otgw32
@@ -60,4 +60,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 19:05-19:07 Robert DMs (BlueFlame): (1) 1588981634592538737: design for reading 93/94/95 as a whole conform the OpenTherm spec requested; (2) 1588981804784816212: 'Je mag niets coden rond msgid 93/94/95 zonder mijn go. Ik wil eerst een duidelijk plan.' Nothing may be coded around 93/94/95 without his go; plan first; (3) 1588981855338893444: 'Ja, ik wil 95, ook in remote telemetry, home assistant en MQTT.' 95 IS wanted everywhere; '95 never' is withdrawn; (4) 1588982126886391871: OTGW32 first; taking over the bus as Master to speed up is allowed.
 
 2027-01-02 19:25-19:26 Robert DMs: (1) 1588986607891910768: full intent for 93/94/95 + 2/126 + 3/127 (safe passive phase -> active read; everything in MQTT/HA, REST, Remote Telemetry; after reboot 'Unknown, not seen.'; recognition in WebUI + backend dashboard; complete proposal first 2/126+3/127 then 93/94+95; PIC and OTGW32; temporary Master mode allowed); (2) 1588986768068448538: carry out the dashboard rollout now.
+
+2027-01-02 19:27 Robert DM 1588987125553168659: serial number 95 plus the expansion of brand/version/serial in the statistics belong in the dashboard plan, as part of the read of 93/94/95, 2/126, 3/127.
 <!-- SECTION:NOTES:END -->
