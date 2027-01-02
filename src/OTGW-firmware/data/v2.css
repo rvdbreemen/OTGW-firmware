@@ -660,6 +660,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .ovr-note[hidden]{display:none}
   .ovr-own{font-size:.74rem;color:var(--muted)}
   .ovr-own:empty{display:none}
+  .mc-cell>.ovr-own{margin-top:6px}
   .b-ovr{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px}
   .mc-ovr{margin:0 4px 10px}
   .schem-wrap{position:relative;container-type:inline-size}

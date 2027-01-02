@@ -3956,6 +3956,14 @@
     var own = ovrFmt(id, g.v);
     return own === ovrFmt(id, o.value) ? '' : t(field === 'chSet' || field === 'roomSet' ? 'home.ovr_thermostat_asks' : 'home.ovr_measured', { value: own });
   }
+  // TASK-4009: ΔT is made from the values of the boiler, also while Flow or Return shows an override; this word next to it says so. Only when
+  // it is true: the boiler itself gave the value that ΔT uses. Without an answer of the boiler model.flow can hold the value of the gateway.
+  function dtOwnWord() {
+    if (model.flow === null || model.ret === null) return '';
+    var over = ['flow', 'ret'].filter(ovrActive);
+    var known = over.every(function (f) { var g = busOwn[OVR_OWN[f]]; return !!g && Date.now() - g.t <= 600000 && Math.abs(model[f] - g.v) < 0.05; });
+    return over.length && known ? t('home.ovr_measured', { value: '' }).replace(/[\s:]+$/, '') : '';   // "measured {{value}}"; Hungarian has a colon
+  }
   function ovrSetText(el, s) { if (el.textContent !== s) el.textContent = s; }   // an unchanged node keeps the focus and a tap that is under way
   function renderOvrNotes() {
     var satLine = sat.active && satFresh() && sat.target !== null && !isNaN(sat.target);   // System view: this line then shows the target of SAT
@@ -4119,6 +4127,7 @@
     var pressShown = ovrVal('pressure', model.pressure);
     txt('aPress', fmt(pressShown, 2, ' bar'));
     txt('aDt', 'ΔT ' + (model.flow !== null && model.ret !== null ? fmt(model.flow - model.ret, 1, '°') : '—'));
+    txt('aDtOwn', dtOwnWord());
     // radiator bars tint from the flow temperature (cool track → hot), but only
     // while CH is actually heating — residual boiler heat must not paint them red.
     var rads = document.querySelectorAll('#schem .rad-bar');
@@ -4217,6 +4226,7 @@
     txt('bFlow', fmt(ovrVal('flow', model.flow), 1, '°'));
     txt('bRet', fmt(ovrVal('ret', model.ret), 1, '°'));
     txt('bDt', 'ΔT ' + (model.flow !== null && model.ret !== null ? fmt(model.flow - model.ret, 1, '°') : '—'));
+    txt('bDtOwn', dtOwnWord());
     txt('bPress', fmt(press, 2, ' bar'));
     txt('bMod', mod === null ? '—' : Math.round(mod) + '%');
     txt('bDhw', dhwText(0));
@@ -4267,7 +4277,7 @@
     var cells = [
       [t('home.cell_flow'), fmt(ovrVal('flow', model.flow), 1, '°'), 'hot', 'flow'],
       [t('home.cell_return'), fmt(ovrVal('ret', model.ret), 1, '°'), 'cold', 'ret'],
-      ['ΔT', (model.flow !== null && model.ret !== null) ? fmt(model.flow - model.ret, 1, '°') : '—', ''],
+      ['ΔT', (model.flow !== null && model.ret !== null) ? fmt(model.flow - model.ret, 1, '°') : '—', '', '', dtOwnWord()],
       [t('home.cell_room'), fmt(ovrVal('room', roomShown()), 1, '°'), '', 'room'],
       [t('home.cell_room_set'), fmt(ovrVal('roomSet', model.roomSet), 1, '°'), '', 'roomSet'],
       [t('home.cell_outside'), fmt(ovrVal('outside', outsideShown()), 1, '°'), '', 'outside'],
@@ -4286,12 +4296,14 @@
         var l = document.createElement('div'); l.className = 'lbl'; d.appendChild(l);
         d.appendChild(document.createElement('div'));
         if (c[3]) { var n = document.createElement('div'); n.className = 'ovr-note'; n.setAttribute('data-ovr', c[3]); n.hidden = true; d.appendChild(n); }
+        if (c.length > 4) { var w = document.createElement('div'); w.className = 'ovr-own'; d.appendChild(w); }   // TASK-4009
         grid.appendChild(d);
       });
     }
     cells.forEach(function (c, i) {
       var d = grid.children[i];
       ovrSetText(d.children[0], c[0]); ovrSetText(d.children[1], c[1]); d.children[1].className = 'val ' + (c[2] || '');
+      if (c.length > 4) ovrSetText(d.children[2], c[4]);
     });
   }
   function renderTicker() {
