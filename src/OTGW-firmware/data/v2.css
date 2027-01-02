@@ -424,13 +424,12 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .matrix{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;background:var(--panel);
     border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
   .mcellq{aspect-ratio:1;border-radius:5px;background:var(--gauge-track);position:relative;
-    font-size:.55rem;display:flex;align-items:center;justify-content:center;color:var(--text);line-height:1;overflow:hidden}   /* TASK-3488: the id is always readable (it was transparent until hover or pin) */
+    font-size:.75rem;display:flex;align-items:center;justify-content:center;color:var(--text);line-height:1;overflow:hidden}   /* TASK-3488: the id is always readable (it was transparent until hover or pin); TASK-3624: 12 px at every width */
   .mcellq:hover{outline:2px solid var(--accent);z-index:1}
   .mcellq.both{background:var(--zone-ok);color:var(--on-fill)}
   .mcellq.tonly{background:var(--accent);color:var(--on-accent)}
   .mcellq.bonly{background:var(--zone-warn);color:var(--on-fill)}
   .mcellq.sel{outline:3px solid var(--needle);outline-offset:1px;z-index:2}
-  @media (max-width:480px){.mcellq{font-size:.5rem;letter-spacing:-.02em}}
   .supwrap{display:grid;grid-template-columns:1fr 312px;gap:14px;align-items:start}
   @media(max-width:899px){.supwrap{grid-template-columns:1fr}}
   /* 16 columns × ~17px cells are below the 24px AA tap target on a phone.

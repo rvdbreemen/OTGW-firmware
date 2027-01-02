@@ -4,6 +4,7 @@
 //       4.5:1 against the cell fill, in the light and in the dark theme
 //   S2  every one of the 128 ids is shown as its own number and fits its cell at 375 px (three-digit ids are not clipped)
 //   S3  the pinned cell keeps its outline (the selection ring is not lost)
+//   S4  TASK-3624: at 320, 375, 720, 900 and 1280 px every id is at least 11 px and its text stays inside its cell
 //
 // Real v2.html/v2.js/v2.css in headless Chrome against a fake device (synthetic support map, no real unit data).
 //
@@ -11,6 +12,7 @@
 // Old-vs-fix: OTGW_DATA_DIR=<an older copy of data/> shows S1 and S2 red on the old v2.css (transparent id).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { startPage, CHROME } from './lib/page-harness.mjs';
 
 const skip = !CHROME && 'no Chrome';
@@ -93,3 +95,30 @@ T('S3 the pinned cell keeps its selection ring', async () => {
   const o = await h.evalJs(`getComputedStyle(document.querySelector('#supMatrix .mcellq.sel')).outlineStyle + '|' + getComputedStyle(document.querySelector('#supMatrix .mcellq.sel')).outlineWidth`);
   assert.equal(o, 'solid|3px');
 });
+
+// TASK-3624: 11 px is the smallest readable size. The text is measured with a Range: a centred text that is too wide sticks out on
+// both sides, and scrollWidth only counts the right side. 320 px is the narrowest phone; 720 and 900 px have the narrowest cells of
+// the 16-column layout, without and with the detail panel beside it.
+for (const width of [320, 375, 720, 900, 1280]) {
+  T(`S4 ${width} px: every id is at least 11 px and stays inside its cell`, async () => {
+    const h = await open(width);
+    const r = JSON.parse(await h.evalJs(`(function () {
+      var cells = document.querySelectorAll('#supMatrix .mcellq'), out = [], textW = 0;
+      for (var i = 0; i < cells.length; i++) {
+        var g = document.createRange(); g.selectNodeContents(cells[i]);
+        var t = g.getBoundingClientRect(), c = cells[i].getBoundingClientRect();
+        textW = Math.max(textW, t.width);
+        if (t.left < c.left + 1 || t.right > c.right - 1 || t.top < c.top || t.bottom > c.bottom) out.push(i + ': text ' + t.width.toFixed(1) + ' in cell ' + c.width.toFixed(1));
+      }
+      return JSON.stringify({ out: out, fs: parseFloat(getComputedStyle(cells[100]).fontSize), cell: cells[100].getBoundingClientRect().width, textW: textW,
+        page: document.documentElement.scrollWidth <= document.documentElement.clientWidth }); })()`));
+    console.log(`# ${width} px: id ${r.fs} px, widest id ${r.textW.toFixed(1)} px, cell ${r.cell.toFixed(1)} px`);
+    if (process.env.OTGW_SHOT_DIR) {
+      await h.evalJs(`document.getElementById('supMatrix').scrollIntoView({ block: 'start' })`);
+      await h.shot(path.join(process.env.OTGW_SHOT_DIR, `matrix-${width}.png`));
+    }
+    assert.deepEqual(r.out, [], 'no id leaves its cell');
+    assert.ok(r.fs >= 11, `the id is ${r.fs} px`);
+    assert.ok(r.page, 'the page does not scroll sideways');
+  });
+}
