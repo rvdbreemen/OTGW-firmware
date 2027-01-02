@@ -3,17 +3,17 @@ id: TASK-3528
 title: >-
   OTGW32 with an ESP32-S3-WROOM-1 N8R8 module: board detection by module type,
   GPIO33-37 safety and one image vs a separate OPI image
-status: Done
+status: In Progress
 assignee:
-  - '@claude'
+  - '@claude-architect'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-21T13:01:15Z'
+updated_date: '2027-01-02T09:02:00Z'
 labels:
   - combo
   - hardware
   - otgw32
   - needs-maintainer-ok
-milestone: 2.0.0
+milestone: 2.2.0
 dependencies:
   - TASK-3529
 priority: high
@@ -32,6 +32,8 @@ Robert 2026-12-17 (interactive, 21:51 UTC): 'Ja er staat een otgw32 met N8P8 in 
 - [x] #2 Module-type helper in the Platform library reads PSRAM mode/size and flash size independent of sdkconfig (eFuse or chip ID), with the source cited
 - [x] #3 No GPIO33-37 access before the module type is known; host test
 - [x] #4 Decision by Robert: one combo image without N8R8 PSRAM, or a separate OPI image, recorded in an ADR
+- [ ] #5 Bench: the current combo image starts on a real N8R8 module and OT-Direct works (or the reason is recorded).
+- [ ] #6 Decision recorded: one image or a separate N8R8/OPI image with its own 8 MB partition table and PSRAM configuration.
 <!-- AC:END -->
 
 ## Implementation Plan
