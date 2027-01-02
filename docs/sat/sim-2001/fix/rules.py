@@ -25,7 +25,7 @@ with the rule of today and a start of 0.8. A cell is one schedule and one start:
   C2 start 0.4 and 2.0 (a curve that is wrong): the median distance to the median of R at the end is at most 0.2 more than
      with a fixed target, the rule of today and the same start. So learning with a schedule may not be much worse than without.
   C3 fixed target, every start: the median end value is within 0.2 of that with the rule of today.
-A rule passes when no cell fails. Screening: seeds 1 and 2, 28 days. Final: seeds 6 to 10, 42 days.
+A rule passes when no cell fails. Screening: seeds 1 and 2, 28 days. Final: seeds 6 to 8, 42 days.
 Run: python docs/sat/sim-2001/fix/rules.py OUT.csv RULE[;RULE...] [taus] [seeds] [days] [sensor]
 """
 import csv, math, os, random, statistics as st, subprocess, sys, tempfile

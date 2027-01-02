@@ -77,7 +77,7 @@ today 22, room moving 0.03: 13, 0.05: 16, 0.1: 16, 0.02: 16, Alex-like 14, VTher
 Alex-like passes every cell of the 40 h house and fails in the 100 and 200 h houses. With a sensor that rounds to 0.1 C
 and has 0.05 C noise (`fix/sensor.csv`) the room-moving rule behaves the same.
 
-**Final run** (houses 20, 40, 100, 200 h; seeds 6 to 8, not used before; 42 days; 72 cells; `fix/final.csv`):
+**Final run** (houses 20, 40, 100, 200 h; seeds 6 to 8, new for the room-moving rule; the rule of today ran seeds 6 to 10 before in the settle-rule study; 42 days; 72 cells; `fix/final.csv`):
 
 | | today | room moving 0.03 |
 |---|---|---|
@@ -94,6 +94,8 @@ is left to learn from (8 points: none). A curve that starts too low (0.4) still 
 of today a start of 2.0 does come down in the faster houses, but the hours that do it are the same tainted hours after
 a drop that cause the drift, so that is no proof of sound learning. In the 20 h house a start of 2.0 is not corrected
 reliably even with a fixed target, under either rule.
+
+Of the 9 drift cells of today, 2 are in the 20 h house and drift down (night 20/17 to a median of 0.40). The C3 failure of the room-moving rule is the 20 h house at a fixed 20 C from a start of 2.0: 1.4, 2.0, 2.0 against 0.60 to 0.78 today. The 0.9 counted hours for 4 points is the median over the three starts; the three runs from 0.8 counted 0.76, 1.0 and 1.67.
 
 **What limits the numbers.** One-mass model house without wall mass, sun or hot water; a boiler that runs PWM most of the
 time; 2 to 3 seeds per cell, so a single cell can flip; the 0.2 C criterion on a coefficient with steps of up to 0.2.

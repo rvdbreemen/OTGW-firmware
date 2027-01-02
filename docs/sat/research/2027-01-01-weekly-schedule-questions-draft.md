@@ -1,38 +1,22 @@
 # Questions for Sergeant D: SAT weekly schedule (TASK-2001)
 
-Status: draft, not posted. Design: [weekly-schedule-design-2027-01-01.md](../weekly-schedule-design-2027-01-01.md), section 6.
-Robert agreed on 2027-01-01 that the four recommendations go to Sergeant D as proposals ("Ja akkoord"). That is not yet his go to build.
+Status on 2027-01-02: questions 1 to 3 are answered, and Early Stop (his own proposal) is worked out; questions 4 to 6 are open and not posted from this draft. Design: [weekly-schedule-design-2027-01-01.md](../weekly-schedule-design-2027-01-01.md), sections 4.6 and 6. The register entries named there hold his words.
 
-Order: one question per message, the next one when he has answered. The comms session posts, after the coordinator has approved the text, queued the questions and set the "questions left" line and the question ids. Each answer is recorded in the decision register before code follows.
+Order for the open ones: one question per message, the next one when he has answered. The comms session posts, after the coordinator has approved the text. Each answer is recorded in the decision register before code follows.
 
-## Question 1: what a switch point holds
+## Answered by Sergeant D on 2027-01-02
 
-> @sergeantd (real mention when posted): N questions left (this one included), all for 2.2.0.
->
-> You proposed a weekly scheduler for the room setpoint. We have a design: 7 days, up to 8 switch points per day, steps of 15 minutes, copy a day to other days. What should a switch point set?
->
-> A) A preset only (Comfort, Eco, Sleep ...). Change the Comfort temperature once and the whole week follows.
-> B) A preset or its own temperature, for example Comfort at 06:30 and 20.5 at 17:00.
->
-> We recommend B. Which one?
+| # | Question | His answer | We had advised |
+|---|---|---|---|
+| 1 | What does a switch point hold? | B: a preset (Comfort, Eco, Sleep, Home, Away) or its own temperature (entry 729). Activity is left out on our advice, because the window pause uses it | B |
+| 2 | How long does a manual change last? | His own model (entries 730 and 732): a checkbox "Keep manual override until next schedule change"; unchecked, a slider "Manual override period" from 15 minutes to 12 hours in steps of 15 minutes, 0 hours not possible | A (until the next point, plus a Hold button) |
+| 3 | A switch point during an open-window pause? | A: the pause stays; at closing SAT uses the temperature of the new point (entry 733) | A |
 
-## Question 2: a manual change while the schedule runs
+## Early Stop (proposed by Sergeant D on 2027-01-02, entries 735 to 742)
 
-> The schedule is on and somebody changes the temperature by hand, on the thermostat, in the web UI or in Home Assistant. How long does that stay?
->
-> A) Until the next switch point. A Hold button keeps it longer.
-> B) Until the user presses Resume schedule.
->
-> We recommend A. Remeha eTwist and Plugwise Anna do this, and tado and Honeywell offer it. Which one?
+A checkbox, off by default (Robert, entry 742). In the last duty cycle before a scheduled switch point to a lower setpoint (15 minutes at 4 cycles per hour, 20 at 3 for a gas boiler; a heat pump or hybrid uses its own cycle period), SAT starts no new heating cycle when the heating flame is off, and holds until the switch point. It works only in PWM mode, a running cycle is not cut short, and a hot-water burn is not a heating flame. A skipped cycle counts as a no-heat cycle and starts the self-tune settling wait of ADR-412. The full rule set is in the design, section 4.6. No Early Stop question is open.
 
-## Question 3: a switch point while the window is open
-
-> SAT has paused heating because a window is open, and the schedule reaches a switch point, for example Comfort at 06:30. What should happen?
->
-> A) The pause stays. When the window closes, SAT takes the temperature of the new switch point.
-> B) The switch point ends the pause and SAT heats with the window open. This is what a preset chosen by hand does today, and that stays as it is.
->
-> We recommend A. Which one?
+Early Stop touches question 4: each skip starts the same settling wait that question 4 is about, so the rule chosen there also decides what the self-tune does after a skip.
 
 ## Question 4: what the self-tune learns from with a schedule or a night setback
 
@@ -40,7 +24,7 @@ Robert decided on 2027-01-01 that this must be solved before the schedule ships,
 
 > We found why a slow house gets a wrong curve after target changes. The self-tune signal is almost only the P term of the PID: about 20 C of water per C of room error. An hour in which the room is still 0.35 C below the target reads as a curve that is 7 C too low, and 0.2 C above it as 4 C too high. The rule of today lets hours count once the room is within 0.3 C, and a slow house spends hours in that last stretch. In our model a good curve of 0.8 ended as high as 2.6.
 >
-> We tried four kinds of rule on the real control loop, in houses of 20 to 200 hours. A rule that skips the hours in which the room is still moving (the error changed more than 0.03 C in the last hour) stops the drift: 1 of 16 cases against 9 today. It does not make learning work with a busy schedule: hardly any hour is left, and a curve that starts far too high stays there. The rules of Alex's advisor (within 0.2 C, 30 minutes) and of Versatile Thermostat (wait 4.5 to 36 hours) did not pass in the slow houses either.
+> We tried four kinds of rule on the real control loop, in houses of 40 to 200 hours, and the best one also at 20 hours. A rule that skips the hours in which the room is still moving (the error changed more than 0.03 C in the last hour) stops the drift: 1 of 16 cases against 9 today. It does not make learning work with a busy schedule: hardly any hour is left, and a curve that starts far too high stays there. The rules of Alex's advisor (within 0.2 C, 30 minutes) and of Versatile Thermostat (wait 4.5 to 36 hours) did not pass in the slow houses either.
 >
 > A) Add the room-moving rule to the rule of today. The harm stops; with a busy schedule the self-tune mostly pauses.
 > B) A plus a message to the user: "too few steady hours with this schedule", with the advice to tune at a fixed target first.
@@ -52,3 +36,14 @@ Robert decided on 2027-01-01 that this must be solved before the schedule ships,
 ## Question 5: a slow house to test with
 
 > Do you know a house that reacts slowly, for example with underfloor heating, that could make a capture with a night setback and self-tune on? Robert suggests gruijter's house. That would show whether the simulation is right.
+
+## Question 6: the open points of the manual override
+
+> You chose a checkbox "Keep manual override until next schedule change" and a slider "Manual override period". Four details are still open:
+>
+> 1. Default for a new installation: checkbox on (until the next switch point), or off with a period, and which period?
+> 2. A restart during a period: does the rest of the period continue, or does SAT return to the schedule?
+> 3. The schedule is switched off: does the period still end a manual change, and to which temperature does SAT return?
+> 4. Is a separate Hold button (stop switching until Resume) still wanted next to the checkbox and slider?
+>
+> Our proposal: 1 checkbox on; 2 the rest continues; 3 with the schedule off a manual change simply stays; 4 keep Hold, for a day at home or a holiday. Agree, or what would you change?
