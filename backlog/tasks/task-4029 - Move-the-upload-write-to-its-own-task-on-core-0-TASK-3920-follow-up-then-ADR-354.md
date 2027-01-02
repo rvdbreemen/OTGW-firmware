@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T20:50:31Z'
+updated_date: '2027-01-02T21:54:43Z'
 field_updated_at:
-  content: '2027-01-02T20:50:31.148Z'
+  content: '2027-01-02T21:54:43.954Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -112,4 +112,6 @@ Criterion 5 stays open. Two parts are good: the lowest free stack of the writer 
 Criterion 5 changed on 2027-01-02. Robert, Discord DM 1589022142031208561, 21:46: "A", the answer to DM 1589021063151484930 of 21:42, which says: "A (advies): 252 B accepteren; de code blijft zoals hij is gemeten en kan na de hosttests landen." Old text: "scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B."
 
 Criterion 5 ticked with the new text. check_static_ram.py was run again by Claude-docs at 21:50 on the elf of 2.1.0-beta.13+bebef4f: total 197840, baseline 197840, delta +0, OK, exit 0. Lowest free stack of the writer task 1828 B. The 252 B is counted, not measured: single starts differ by 100 to 200 B, so a measurement cannot show it exactly. The measured differences are in the note above.
+
+Robert, Discord DM 1589037511638782013, 2027-01-02 22:47:45, the answer to the question which code becomes 2.1.0 (1589037264015728651; our advice was 2.1.0-beta.12 as it is): "neem datakn 4074 en 4029 mee, en bouw een volgende versie. Push die beta eruit. En informeer Dafik." This task goes along in the next public beta and in 2.1.0. It lands after criteria 6 and 7 and the go of OMP-Coordinator.
 <!-- SECTION:NOTES:END -->

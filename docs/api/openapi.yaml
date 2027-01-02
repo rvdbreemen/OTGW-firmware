@@ -266,7 +266,9 @@ paths:
         samples it collects itself. Dallas sensors are not recorded.
 
         Temperatures are integers, the value times `scale` (10), so `655` is 65.5 C.
-        `mod` is the relative modulation in percent (0..100). `flame`, `dhw_on` and
+        `mod` is the relative modulation in percent, rounded, as the boiler sends it: a whole
+        number from -127 to 127. A value outside 0..100 is not a modulation but means unknown;
+        some boilers send -100, 105 or 126 (TASK-4074). `flame`, `dhw_on` and
         `ch` are 0/1; a slot is 1 when the state was active at any moment of its
         slot. `null` means there is no sample for that slot: the boiler had not
         reported the value, or the loop was stalled (for example during a PIC

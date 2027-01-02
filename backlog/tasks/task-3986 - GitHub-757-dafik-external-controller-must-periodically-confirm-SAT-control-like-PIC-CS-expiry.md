@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-02T21:40:41Z'
+updated_date: '2027-01-02T21:54:38Z'
 field_updated_at:
   status: '2027-01-02T21:04:36.097Z'
   assignee: '2026-12-31T06:48:38.343Z'
-  content: '2027-01-02T21:40:41.236Z'
+  content: '2027-01-02T21:54:38.766Z'
 labels:
   - sat
 dependencies: []
@@ -163,4 +163,6 @@ Open: criterion 21, a real thermostat and boiler. The public beta 2.1.0-beta.12 
 Robert on the stable 2.1.0 and the field test of GitHub #757, Discord DM, 2027-01-02. 21:49, 1589022972511784961: "Indien hij niet reageert binnen 24u naar de eerste beta post van 2.1.0 dan publiceren we de release." 22:33, 1589033877891059754 (BlueFlame reports it as a reply to 1589029553597186090, which says that the reporter was asked to test with beta.12): "Als hij niet binnen 24u reageert, gaan we publiceren, en dan horen we wel wat hij ervan vind." Neither message says from which moment the 24 hours count; BlueFlame asked that in 1589023575422279882 and there is no direct answer to it. These words are about the release. They do not waive criterion 21: it stays open until there is a report from a real thermostat and boiler.
 
 The start of the 24 hours is settled. Robert, Discord DM, 2027-01-02: 22:35:56, 1589034535662657638: "beta.12 van vandaag."; 22:36:29, 1589034675513594011: "Om heel eerlijk te zijn, vanaf de laatste update van het issue van Dafik." That update is comment 8314518909 on GitHub #757, 2027-01-02 19:09:51 UTC, so the 24 hours end on 2027-01-03 at 19:09:51 UTC, 20:09:51 local time. This replaces the sentence above that the start is not known.
+
+Robert, Discord DM 1589037511638782013, 2027-01-02 22:47:45, the answer to the question which code becomes 2.1.0 (1589037264015728651; our advice was 2.1.0-beta.12 as it is): "neem datakn 4074 en 4029 mee, en bouw een volgende versie. Push die beta eruit. En informeer Dafik." The reporter of #757 gets a message when that beta is there. Not settled: whether the 24 hours then count from that new message, because Robert let them count from the last update of the issue.
 <!-- SECTION:NOTES:END -->

@@ -239,7 +239,7 @@ Published when OpenTherm messages are received. The topic name matches the OpenT
 | `controlsetpoint` | C | Control setpoint (CH water temp target) |
 | `roomsetpoint` | C | Room setpoint |
 | `roomtemperature` | C | Current room temperature |
-| `relmodlvl` | % | Relative modulation level |
+| `relmodlvl` | % | Relative modulation level, as the boiler sends it. Some boilers also send a value outside 0 to 100 (seen: -100, 105 and 126); that is not a modulation but means unknown (TASK-4074) |
 | `maxrelmodlvl` | % | Max relative modulation level setting |
 | `boilertemperature` | C | Boiler water temperature |
 | `returnwatertemperature` | C | Return water temperature |
@@ -489,7 +489,7 @@ Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal com
 | `sat/power` | `"12.5"` | no | Estimated boiler power (kW): 0 with the flame off, otherwise minimum + modulation × (maximum - minimum). 0 after SAT stops controlling |
 | `sat/energy_total` | `"234.5"` | yes | Cumulative energy (kWh, retained for HA energy dashboard) |
 | `sat/energy_estimated_kwh` | `"256.1"` | yes | Estimated gas input (kWh, `sat/power` / `satboilerefficiency`, capped by `satboilerratedkw`). Published only when `satboilerratedkw` > 0 |
-| `sat/consumption` | `"1.180"` | no | CH gas consumption (m³/h, 3 decimals): `satminconsumption` + modulation/100 × (`satmaxconsumption` − `satminconsumption`) while the flame is on, the boiler reports CH mode (status bit 1, as `centralheating`) and not hot-water active (status bit 2, as `dhwmode`), else `0`. In simulation the simulated flame stands in for CH mode. Published only when both settings are > 0; with either at 0 (the default) the topic is not published (TASK-1484, split TASK-1506) |
+| `sat/consumption` | `"1.180"` | no | CH gas consumption (m³/h, 3 decimals): `satminconsumption` + modulation/100 × (`satmaxconsumption` − `satminconsumption`) while the flame is on, the boiler reports CH mode (status bit 1, as `centralheating`) and not hot-water active (status bit 2, as `dhwmode`), else `0`. In simulation the simulated flame stands in for CH mode. Published only when both settings are > 0; with either at 0 (the default) the topic is not published (TASK-1484, split TASK-1506). A modulation outside 0 to 100 is not used: the last valid one stays, and 0 % (the minimum) as long as there was none (TASK-4074) |
 | `sat/consumption_dhw` | `"2.500"` | no | DHW gas consumption (m³/h, 3 decimals), the same formula while the flame is on and the boiler reports hot-water active (status bit 2), else `0`. During a hot-water draw `sat/consumption` reads `0` and this topic carries the value. Always `0` in simulation. Published under the same condition as `sat/consumption` (TASK-1506) |
 
 #### Heating Curve Recommendation

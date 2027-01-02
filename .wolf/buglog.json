@@ -5523,5 +5523,41 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2027-01-02T22:45:00+01:00"
+  },
+  {
+    "id": "bug-8750",
+    "timestamp": "2027-01-02T19:33:00+01:00",
+    "error_message": "sat/consumption and sat/consumption_dhw give a negative gas use or more than the maximum when the boiler reports a relative modulation (MsgID 17) of -100 or 126 (GitHub #758)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "The formula used RelModLevel / 100 without a check of the range. f8.8 holds -128 to 128 and some boilers use the values outside 0..100",
+    "fix": "The block keeps the last valid modulation (0..100, also with the flame off) and uses that one; 0 % until there was one. The raw value stays as it is on MQTT, REST, webhook and OLED (TASK-4074)",
+    "tags": [
+      "opentherm",
+      "msgid-17",
+      "gas-consumption",
+      "range"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T19:33:00+01:00"
+  },
+  {
+    "id": "bug-8752",
+    "timestamp": "2027-01-02T20:33:00+01:00",
+    "error_message": "check_static_ram.py: static internal RAM total=197800, FAIL: over the baseline by 8 B",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "TASK-4074 kept the last valid modulation in a static float inside satPublishMQTT(): 4 B of .bss, 8 B with the alignment. build.bat does not run check_static_ram.py, so the build itself was green",
+    "fix": "The value is a uint16 (f8.8) in SATRuntimeSection, in the 3 byte gap after bSlaveLowOffDenied. sizeof stays the same and the static is gone",
+    "tags": [
+      "ram",
+      "static",
+      "alignment",
+      "build"
+    ],
+    "related_bugs": [
+      "bug-8750"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T20:33:00+01:00"
   }
 ]
