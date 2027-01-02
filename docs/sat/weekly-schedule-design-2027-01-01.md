@@ -1,12 +1,12 @@
 # SAT weekly schedule: market research and design proposal (2027-01-01)
 
-**Status: proposal for TASK-2001, nothing decided, no firmware code written.** SAT behaviour is decided by Sergeant D, scope by Robert. Numbers such as "entry 308" refer to the private SAT decision register. Firmware references were opened at commit 2ca9524 (2.1.0-beta.2).
+**Status: proposal for TASK-2001; questions 1 to 3 were answered by Sergeant D on 2027-01-02 (register entries 729, 730, 732 and 733), question 4 (self-tune) is still open; no firmware code written.** SAT behaviour is decided by Sergeant D, scope by Robert. Numbers such as "entry 308" refer to the private SAT decision register. Firmware references were opened at commit 2ca9524 (2.1.0-beta.2). Updated 2027-01-02 by otgw-architect after the review of 2 January and the answers of Sergeant D.
 
 ## 1. Summary
 
 - Common practice is a 7-day program of switch points: a start time plus a temperature or a named preset, valid until the next point.
 - A manual change normally lasts until the next switch point. eTwist, Anna, tado and Honeywell T10 all offer this; evohome asks for an end time. Most also have a longer or permanent hold.
-- Proposal: 7 days, at most 8 switch points per day, steps of 15 minutes, each point a SAT preset or its own temperature, copy a day to other days, and hold until the next point by default.
+- Proposal: 7 days, at most 8 switch points per day, steps of 15 minutes, each point a SAT preset (Comfort, Eco, Sleep, Home, Away) or its own temperature, copy a day to other days. A manual change lasts until the next switch point when the checkbox "Keep manual override until next schedule change" is checked, otherwise for the period of the slider "Manual override period" (15 minutes to 12 hours, steps of 15 minutes; Sergeant D entries 729, 730 and 732).
 - SAT already has six presets and a target path. The schedule is a new caller of that path; the control loop does not change.
 - Two existing mechanisms need care: a preset change ends an open-window pause, and every target change of 0.5 C or more costs the curve self-tune 2 to 4 counted hours.
 
@@ -31,7 +31,7 @@ What we take from it:
 2. **Eight per day is enough.** The stated limits are 4 and 6.
 3. **15 minutes** is the step of Anna and the scheduler card, and the shortest tado block.
 4. **Copying a day is basic equipment.** Without it a 7-day schedule is up to 56 points of typing.
-5. **Presets and temperatures both occur.** With presets, a change of "Comfort" changes the whole week.
+5. **Presets and temperatures both occur.** With presets, a change of "Comfort" changes the whole week. Sergeant D chose both in one schedule (entry 729).
 6. **Holiday must be separate from the schedule.** On Anna the holiday preset ends at the next point unless the user switches the schedule off; the manual has to warn for that [2]. eTwist has a separate holiday period with a start and an end.
 
 ## 3. What SAT has today
@@ -40,13 +40,14 @@ What we take from it:
 - `satHandlePreset()` and `satHandleTargetTemp()` set the target for the web UI, REST and MQTT (`SATcontrol.ino:2505`, `:4506`). A target equal to a preset value selects that preset.
 - The active preset survives a restart in `/sat/sat_preset.json` (`SATcontrol.ino:2432`; entry 308).
 - Local time with daylight saving through AceTime, loop task only (`satLocalClock()`, `SATcontrol.ino:7611`), and `isNTPtimeSet()` (`networkStuff.ino:2518`).
-- No schedule and no expiry of a manual target. The latter is TASK-3510.
+- No schedule and no expiry of a manual target. The timed manual override is TASK-3510; Sergeant D's model (entries 730 and 732) puts that period into this design (section 4.2).
 
 ## 4. Proposal
 
 ### 4.1 Model
 
 - 7 days, 0 to 8 points per day. A point is a local time in minutes plus a preset or a temperature (5 to 30 C).
+- A point holds one of the presets **Comfort, Eco, Sleep, Home or Away**, or its own temperature (5 to 30 C; Sergeant D entry 729, answer B). A point with its own temperature does not follow when a preset temperature changes. **Activity is not allowed**: the window pause uses the Activity preset (`SATcontrol.ino:2523`), so a point with Activity would mix with an open window. Our advice; not part of his answer.
 - Before the first point of a day, the last point of an earlier day applies, across the week boundary too. An empty day is therefore valid. A schedule without any point does nothing.
 - The switch is off by default. The editor starts with an example: workdays 06:30 Comfort, 08:30 Eco, 17:00 Comfort, 22:30 Sleep; weekend 08:00 Comfort, 23:00 Sleep.
 
@@ -56,61 +57,62 @@ Each minute the scheduler determines which point is in force and gives it an id 
 
 | Situation | Result |
 |---|---|
-| Manual change by web UI, MQTT, Home Assistant or thermostat | Stays until the next point, with no hook in those paths |
+| Manual change by web UI, MQTT, Home Assistant or thermostat | With the checkbox "Keep manual override until next schedule change" checked (Sergeant D entry 730): stays until the next point, with no hook in those paths. Unchecked: lasts the period of the slider "Manual override period", 15 minutes to 12 hours in steps of 15 minutes (Sergeant D entry 732, Q-WS2b answer C; 0 hours is not possible); when the period ends SAT takes the switch point that is in force at that moment |
 | Restart within the same point | The stored id is equal: a manual change survives |
 | Power cut across a point | The id differs: the right point is applied as soon as the clock is set |
 | No valid time | Nothing switches, the last target stays, the web UI says so |
 | Schedule saved, switched on, or "Resume schedule" | The stored id is cleared, so the current point applies at once |
-| Clock back in autumn | An id less than 2 hours older than the last one is ignored, so nothing switches twice |
+| Clock back in autumn | An older id is ignored while the local time is less than 2 hours before the last applied id, so nothing switches twice. Comparing two ids by their age is wrong: with points at 22:30 and 02:30 it switched at 03:00 back to 22:30, and at 02:30 once more. Host test case for that night |
 
-"Hold" is a flag that stops switching until the user resumes. The timed hold stays in TASK-3510.
+"Hold" is a flag that stops switching until the user resumes. Sergeant D's model replaces the timed hold of TASK-3510 (entries 730 and 732): the checkbox and the period above are that timed behaviour. Whether the existing Hold button stays next to them, and the other open points of entry 732 (default state of the checkbox and slider, whether the remaining period survives a reboot, what the period does with the schedule off, the REST and MQTT fields for the end), are still open. Our reading, not his answer: the period counts from the manual change and also runs past a switch point.
 
 The scheduler runs only while SAT is enabled, on the loop task. It is called from `doTaskMinuteChanged()` and does not call `minuteChanged()` itself (ADR-086).
 
 ### 4.3 Existing mechanisms it must respect
 
-1. **Open window.** `satHandlePreset()` with any preset other than Activity ends the window pause (`SATcontrol.ino:2519-2528`), which is right for a user's choice (entry 223). A schedule that calls it blindly would start heating with the window open at 06:30. Proposal: during a window pause the scheduler only replaces the values that are restored at closing (`fPreWindowTarget`, `iPreWindowPreset`).
-2. **Curve self-tune.** After a target change of 0.5 C or more, hours do not count until the room has settled: at least 2, at most 4 tuner hours (`SATcurveTune.h:89-92`, ADR-412, entry 707). Four changes a day cost 8 to 16 of the 24 hours. Measured in simulation ([sim-2001](sim-2001/README.md)): in a fast and a normal house the curve stays good and learning is slower; in a slow house (time constant 100 h) a day schedule makes a good curve too steep (0.8 to 1.4 or 1.6 in 42 days). No waiting rule we tried solves this without stopping the learning.
+1. **Open window.** `satHandlePreset()` with any preset other than Activity ends the window pause (`SATcontrol.ino:2519-2528`), which is right for a user's choice (entry 223). **Decided by Sergeant D (entry 733, Q-WS3 answer A):** a switch point during a window pause does not end the pause; the scheduler only replaces the values that are restored at closing (`fPreWindowTarget`, `iPreWindowPreset`), and when the window closes SAT uses the temperature of the new switch point. The code also keeps `fPreActivityTemp` equal to `fPreWindowTarget` (`SATcontrol.ino:2888-2889`), so that value follows too. Add a host test case: a switch point during the pause and the temperature after closing.
+2. **Curve self-tune.** After a target change of 0.5 C or more, hours do not count until the room has settled: at least 2, at most 4 tuner hours (`SATcurveTune.h:89-92`, ADR-412, entry 707). Four changes a day cost 8 to 16 of the 24 hours. Measured in simulation ([sim-2001](sim-2001/README.md)): in a fast and a normal house the curve stays good and learning is slower; in a slow house (time constant 100 h) a day schedule makes a good curve too steep (0.8 to 1.4 or 1.6 in 42 days). No waiting rule we tried solves this without stopping the learning. Still open (question 4).
 3. **PID reset.** A target change resets the control state, as for a manual change today. No new rule.
 4. **Thermostat with its own program.** With Follow thermostat on, its changes reach SAT as manual changes (entry 25), so two programs compete. The web UI advises setting the thermostat to a fixed temperature. With Push setpoint on, the scheduled target goes to the thermostat as any other target does.
 5. **Home Assistant automations** that set the target count as manual changes. Use one of the two schedules, not both.
 
 ### 4.4 Storage and interfaces
 
-- `/sat/sat_schedule.json` for the program and a small state file for the last id and the hold flag, written only on change. About 170 bytes of RAM for the points. Flash cost is unknown until the first build.
+- `/sat/sat_schedule.json` for the program and a small state file for the last id, the hold flag and the end of a timed manual override, written only on change.
+- **RAM.** The recorded static RAM is 197792 bytes (`scripts/static_ram_baseline.json`) and the build check flags growth. Keep only the current point and the next point in RAM (a few bytes) and read the program file when a point passes, when the program changes or when a schedule request arrives; do not hold the full 56 points in RAM (about 170 bytes). Flash cost is unknown until the first build.
 - The JSON scanner for input is flat (ADR-146), so each day is one string: `{"mon":"06:30=comfort;08:30=eco;17:00=20.5", ...}`. A full week fits in the 2560 byte request limit (`webServerCompat.h:94`). An invalid point rejects the whole request with its day and position; the old program stays.
-- REST: `GET` and `PUT /api/v2/sat/schedule`, `POST /api/v2/sat/schedule/mode` with `auto`, `hold` or `off`.
+- REST: `GET` and `PUT /api/v2/sat/schedule`, `POST /api/v2/sat/schedule/mode` with `auto`, `hold` or `off`; the manual override control (checkbox and period) needs its fields here and over MQTT (see the open points of entry 732).
 - MQTT: command and state for the mode, plus state topics for the next switch time and next target, through the ADR-111 helpers, with Home Assistant discovery. Editing the program over MQTT is not in the first version.
-- The flash scripts name `sat_preset.json` explicitly (`flash_otgw.sh`, `flash_otgw.bat`), so check there that the new files survive a filesystem write.
+- **Files that survive a filesystem update.** The flash scripts name `sat_preset.json` explicitly (`flash_otgw.sh`, `flash_otgw.bat`), and the firmware has its own list of files that survive a filesystem update (`OTGW-ModUpdateServer-esp32.h:1016` holds `sat_preset.json`). Add `/sat/sat_schedule.json` and the state file to that list and to both flash scripts, so an update over the web UI or USB does not erase the schedule.
 
 ### 4.5 Web UI
 
-- SAT page: one line with the state, for example "Schedule: Comfort until 22:30, then Sleep", or "Manual until 22:30" with **Resume** and **Hold**.
-- Editor: seven day bars coloured by preset; tapping a day opens its list of points. Buttons: add, delete, copy to workdays, weekend or all days.
+- SAT page: one line with the state, for example "Schedule: Comfort until 22:30, then Sleep", or "Manual until 22:30". Manual override controls (Sergeant D entries 730 and 732): checkbox **Keep manual override until next schedule change**; when unchecked, slider **Manual override period** from 15 minutes to 12 hours in steps of 15 minutes (starts at 15 minutes, 0 hours not possible).
+- Editor: seven day bars coloured by preset; tapping a day opens its list of points: the point editor offers Comfort, Eco, Sleep, Home, Away or its own temperature (5 to 30 C), not Activity. Buttons: add, delete, copy to workdays, weekend or all days.
 - All texts in every language pack.
 
 ## 5. Not in the first version
 
 - Morning preheat: TASK-2002. The scheduler does supply what it needs: time and target of the next point.
-- Timed hold: TASK-3510.
 - Holiday period with start and end, hot-water program, several week programs, separate programs per zone. Holiday is the most useful next step.
+- The timed manual override is no longer outside this design: TASK-3510 is the same subject as the checkbox and period of Sergeant D (entries 730 and 732); align its scope and milestone with the coordinator.
 
 ## 6. Decisions needed
 
-| # | Question | Options | Advice |
+| # | Question | Options | Advice / decision |
 |---|---|---|---|
-| 1 | What does a point hold? | A: preset only. B: preset or own temperature | B: both forms are common, and the extra cost is small |
-| 2 | How long does a manual change last? | A: until the next point, with Hold as a choice. B: until the user resumes | A: matches eTwist, Anna and the standard options of tado and Honeywell |
-| 3 | What does a point do during an open-window pause? | A: change only the target that returns at closing. B: end the pause | A: B heats with the window open |
-| 4 | What should the self-tune do after a scheduled change in a slow house? | A: keep the limit of 4 hours and accept a curve that is too steep. B: learn only after the room has been steady (within 0.1 C for 2 hours). C: another approach | None yet: six waiting rules were tried and none passes both simulations ([sim-2001](sim-2001/README.md)). B is safer than A. Robert decided on 2027-01-01 that this is solved before the schedule ships, in 2.2.0 |
+| 1 | What does a point hold? | A: preset only. B: preset or own temperature | **Decided 2027-01-02, Sergeant D entry 729: B.** A point holds Comfort, Eco, Sleep, Home, Away or its own temperature (5 to 30 C); a point with its own temperature does not follow a preset change. Activity is excluded (our advice, because it is the window-pause preset) |
+| 2 | How long does a manual change last? | Checkbox "Keep manual override until next schedule change"; otherwise slider "Manual override period" | **Decided 2027-01-02, Sergeant D entries 730 and 732 (Q-WS2b answer C):** checked = until the next switch point; unchecked = 15 minutes to 12 hours in steps of 15 minutes, 0 hours not possible. Open: default state, reboot survival, schedule off, REST/MQTT fields (entry 732); Hold button and TASK-3510 alignment |
+| 3 | What does a point do during an open-window pause? | A: change only the target that returns at closing. B: end the pause | **Decided 2027-01-02, Sergeant D entry 733: A.** The pause stays; at closing SAT uses the new switch point's temperature |
+| 4 | What should the self-tune do after a scheduled change in a slow house? | A: keep the limit of 4 hours and accept a curve that is too steep. B: learn only after the room has been steady (within 0.1 C for 2 hours). C: another approach | Still open: six waiting rules were tried and none passes both simulations ([sim-2001](sim-2001/README.md)). B is safer than A. Robert decided on 2027-01-01 that this is solved before the schedule ships, in 2.2.0 |
 
 ## 7. Build order
 
 Each step ends in a checkable state.
 
-1. Point calculation as a pure function with host tests: week boundary, empty days, both clock changes, restart, clock jump.
-2. Storage and REST, with tests for invalid input.
-3. Connection to the target path, with tests for window, manual change, hold, SAT off and no time.
+1. Point calculation as a pure function with host tests: week boundary, empty days, both clock changes (including the autumn night with points at 22:30 and 02:30, where the clock-based rule applies each point once), restart, clock jump.
+2. Storage and REST, with tests for invalid input; the files in the survive lists of section 4.4.
+3. Connection to the target path, with tests for window (a switch point during the pause and the temperature after closing), manual change (checkbox and period), hold, SAT off and no time.
 4. Self-tune: the chosen rule through this simulation (first run done, [sim-2001](sim-2001/README.md)) and the 120-day cases of ADR-412.
 5. MQTT and Home Assistant discovery.
 6. Web UI and translations.
