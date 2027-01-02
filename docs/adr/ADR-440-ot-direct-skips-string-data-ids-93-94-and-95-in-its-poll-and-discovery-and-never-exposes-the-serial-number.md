@@ -9,12 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-related:
-  - "ADR-358"
-  - "ADR-066"
-  - "ADR-068"
-  - "ADR-179"
-  - "ADR-378"
 format: "canonical"
 topics:
   - "opentherm"
@@ -33,6 +27,7 @@ aliases:
   - "Brand Serial Number"
   - "TASK-4069"
   - "TASK-4071"
+  - "TASK-4072"
 components:
   - "OT-Direct poll schedule"
   - "OT-Direct discovery probe"
@@ -61,7 +56,7 @@ status_history:
   - date: 2027-01-02
     status: Proposed
     changed_by: "Agent: Claude (otgw-architect)"
-    reason: Initial proposal on coordinator order (2027-01-02), after the TASK-4069 firmware question
+    reason: Initial proposal on coordinator order (2027-01-02), after the TASK-4069 firmware question; revised the same day after review by Claude-dev and the coordinator (pairing of own requests, recorder masking, manual PM=95, one-shot split to TASK-4072)
     changed_via: adr-kit
 ```
 
@@ -73,16 +68,16 @@ OpenTherm specification v4.2, paragraph 5.3.2 (`docs/opentherm specification/Ope
 
 Firmware facts at origin/dev d1c9ea433:
 
-- The OT-Direct master poll table (used in master mode and, except in monitor mode, in gateway mode too: `OTDirect.ino:3816-3820`, recorded in ADR-179) contains `R_ENTRY(93/94/95, OT_SLOW_INTERVAL_MS)` with the comment "index-based ; will get index 0 only" (`OTDirect.ino:816-819`; `OT_SLOW_INTERVAL_MS` = 600000 ms at `:612`). Every read entry sends data from `otdReadRequestData()`, which returns 0 for every ID except 70 (`:2963-2971`), so only index 0 is asked. Every 10 minutes the OTGW32 therefore sends three frames and receives only the length and the first character.
+- The OT-Direct master poll table (used in master mode and, except in monitor mode, in gateway mode too: `OTDirect.ino:3816-3820`, recorded in ADR-179) contains `R_ENTRY(93/94/95, OT_SLOW_INTERVAL_MS)` with the comment "index-based; will get index 0 only" (`OTDirect.ino:816-819`; `OT_SLOW_INTERVAL_MS` = 600000 ms at `:612`). Every read entry sends data from `otdReadRequestData()`, which returns 0 for every ID except 70 (`:2963-2971`), so only index 0 is asked. Every 10 minutes the OTGW32 therefore sends three frames and receives only the length and the first character.
 - Home Assistant discovery lists 93, 94 and 95 as six u8 entities (`brand_hb_u8`/`brand_lb_u8` and the version and serial counterparts; `MQTTHaDiscovery.cpp:1144-1152`, count table `:1702-1704`), including the serial number of ID 95, a device identifier that has no place in HA.
 - ADR-358 (OT-Direct discovery) is not implemented yet (TASK-3560 is To Do; no `bIdDiscovery` code). Its model is one probe per Data-ID on the acked/unsupported bitmaps; applied to a string ID a single probe at index 0 receives READ-ACK and would mark the ID "supported" while returning only the length and the first character.
 - TASK-4069 asks the dashboard to show brand and version as soon as the unit passes them (from thermostat frames; dashboard work in progress) and asks the firmware side whether the gateway may request 93 and 94 once after start; its AC3 says ID 95 is never shown.
 - The PM= priority message already knows string IDs: `otdPmStringId()` and the chain in `otdPmOnAnswer()` (`OTDirect.ino:2778-2799`) walk index 0 to HB-1; PM= for an ID outside the table still goes through the command queue (`OTDirect.ino:5859-5887`). The chain stops at HB-1 and has no cap of 50.
-- ID 95 is not filtered from the firmware's own outputs: the telemetry recorder and MQTT pass on decoded frames for 95 when a thermostat or a PM=95 request asks it.
+- ID 95 is not filtered from the firmware's own outputs: the telemetry recorder and MQTT pass on decoded frames for 95 when a thermostat or a PM=95 request asks it. The recorder gives every captured OT frame a sequence number even when it cannot hold the frame, so a gap counts as a lost frame on the laptop (`RemoteTelemetryDevice.h:915 ff`); ID 95 must therefore be masked in place or skipped before numbering, never dropped after numbering.
 
 ## Decision
 
-OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candidates, publishes no Home Assistant entities or other structured output for 95, and builds the brand name (93) and brand version (94) passively from the characters the thermostat itself reads on the bus; an optional once-per-boot one-shot read of 93 and 94 only, default off, is put to Robert.
+OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candidates, publishes no Home Assistant entities or other structured output for 95, and builds the brand name (93) and brand version (94) passively from the characters read on the bus; an optional once-per-boot one-shot read of 93 and 94 only, default off, is tracked in TASK-4072 and waits for Robert's answer.
 
 ## Decision Contract
 
@@ -90,32 +85,33 @@ OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table
 
 - The OT-Direct schedule table contains no entry for 93, 94 or 95; the table size constant matches. A host test asserts none of the three is in `otSchedule`; a request log in master and gateway mode with the default configuration shows no own frame for 93, 94 or 95.
 - Home Assistant discovery has no entity for 95 and none of the six `brand_*_hb_u8`/`brand_lb_u8` entities for 93/94/95. Because a broker keeps retained discovery configs, the six entities and their retained state topics are retired on the discovery pass like `kRetiredSatEntities` (`MQTTHaDiscovery.cpp:3953-4013`), so existing installations lose them; 95 is retired on both the entity and the value path.
-- Passive build: a boiler READ-ACK for 93 or 94 is paired with the master request (thermostat read) that carried the character index (request HB); a READ-ACK without its paired request is dropped and never fills a position (host test with a missing request frame). The answer HB is taken as the length; to cover the specification ambiguity, the character carried by a READ-ACK is accepted at the index of its paired request, including position HB when a boiler sends it, capped at 49; DATA-INVALID ends the string. A changed HB restarts the string. The complete text is exposed as brand name (93) and brand version (94) through REST and MQTT for the dashboard and HA; the firmware sends no frame of its own for this.
-- ID 95 is never requested and never exposed: no schedule entry, no one-shot, PM=95 is refused (no-op with a status reply), no HA entity, and no ID 95 character in MQTT decoded topics, REST, the dashboard API or the remote telemetry recorder. Passive thermostat-to-boiler frames are still passed through untouched (ADR-378's gateway rule); the firmware's own outputs never carry the serial number.
+- Passive build: a boiler READ-ACK for 93 or 94 is paired with the master request that carried the character index, whether that request was a thermostat read or the gateway's own request (R-frame, for example PM=93/94); a READ-ACK without its paired request is dropped and never fills a position (host test with a missing request frame). The request HB is the index, the answer HB is the length, the answer LB is the character. To cover the specification ambiguity, the character carried by a READ-ACK is accepted at the index of its paired request, including position HB when a boiler sends it, capped at 49; DATA-INVALID ends the string. A changed HB restarts the string. The complete text is exposed as brand name (93) and brand version (94) through REST and MQTT for the dashboard and, in HA discovery, as two diagnostic text sensors (Boiler Brand, Boiler Brand Version) announced only when the complete text has arrived; the firmware sends no frame of its own for this.
+- ID 95 is never exposed in automatic outputs: no schedule entry, no one-shot request (TASK-4072), no HA entity, and no ID 95 character in MQTT decoded topics, REST, the dashboard API or the remote telemetry recorder. The recorder keeps its frame sequence intact: a 95 frame is masked in place (its data word cleared) or skipped before a sequence number is assigned, never dropped after numbering, so no gap appears on the laptop (`RemoteTelemetryDevice.h:915 ff`); debug lines that reach the recorder through the tee are filtered the same way. Passive thermostat-to-boiler frames are still passed through untouched (ADR-378's gateway rule); the firmware's own outputs never carry the serial number. A manual PM=95 typed by the local user keeps working; its answer appears only in the local log.
 - ADR-358's discovery probe (TASK-3560) excludes 93, 94 and 95 from the probe candidates and from the poll list seeded from the probe results: the probe decision rule never selects them and an own probe never marks them supported; its host test fails if any of 93, 94 or 95 is chosen.
-- PM=93 and PM=94 keep working without a table entry through the command queue (`OTDirect.ino:5859-5887`); `tests/test_otd_pm_chain_tsp.py` stays green and gains cases for 93/94; the chain's stopping point and its missing cap of 50 are either fixed or documented.
-- The optional one-shot read (a setting, default off, only after Robert's go) asks only 93 and 94, never 95, once per boot, only in master mode and in gateway free slots (the `otdAltSlotTaken` rule of TASK-1707; with a thermostat that asks only known IDs it never gets a turn, which is documented): index 0, then up to the length (cap 49), one frame per free turn below MsgID 0, 25 and SAT priority, never in monitor mode; it stops on UNKNOWN-DATAID, DATA-INVALID or timeout and does not repeat periodically.
+- PM=93 and PM=94 keep working without a table entry through the command queue (`OTDirect.ino:5859-5887`) and build the brand text through the pairing above; `tests/test_otd_pm_chain_tsp.py` stays green and gains cases for 93/94; the chain's stopping point and its missing cap of 50 are either fixed or documented. Manual PM=95 keeps working and logs only locally.
+- The optional one-shot read (a setting, default off, only after Robert's go, tracked in TASK-4072) asks only 93 and 94, never 95, once per boot, only in master mode and in gateway free slots (the `otdAltSlotTaken` rule of TASK-1707; with a thermostat that asks only known IDs it never gets a turn, which is documented): index 0, then up to the length (cap 49), one frame per free turn below MsgID 0, 25 and SAT priority, never in monitor mode; it stops on UNKNOWN-DATAID, DATA-INVALID or timeout and does not repeat periodically.
 
 ### Must Not
 
 - No periodic request for 93, 94 or 95, from the schedule table or from the discovery-then-poll path.
-- No request or publication of ID 95 anywhere in the firmware's own outputs (schedule, one-shot, PM=, HA, MQTT, REST, dashboard API, telemetry recorder).
+- No automatic request or publication of ID 95 in the firmware's own outputs (schedule, one-shot, HA, MQTT decoded topics, REST, dashboard API, remote telemetry recorder). The only exception is the manual PM=95 request of a local user, answered in the local log only.
 - No string Data-ID in the ADR-358 probe candidate set; no own probe may mark 93, 94 or 95 as supported.
 - Do not build a character into the text without its paired request frame; a missing or mismatched request drops the character.
+- Do not drop an ID 95 frame after the recorder has assigned its sequence number; mask it or skip it before numbering.
 - Do not pre-empt a thermostat frame in gateway mode: own one-shot requests use free turns and free slots only (ADR-378).
 - No `String` class in hot paths, flat JSON, PIC commands only via `addCommandToQueue()`.
 
 ### Exceptions
 
-- None.
+- A manual PM=95 request typed by the local user keeps working as on the PIC; its answer appears only in the local log, never in structured outputs or the remote telemetry recorder.
 
 ### Verification
 
 Guideline-level (ADR-080): no CI gate of its own; the host tests of TASK-4071, a playback run and a field report are the check.
 
-- Host tests: `otSchedule` has no 93/94/95; HA discovery table has no 95 and no brand u8 entities, and the retirement list holds the six entities and their state topics; passive text build from synthetic frames (out-of-order indices, a missing request frame drops its character, changed HB restarts the string, DATA-INVALID and UNKNOWN-DATAID end it, position HB accepted, cap 49, a 95 frame produces no output); one-shot state machine red on probing 95, repeating, monitor mode or running without the thermostat-ask check; PM=93/94 path and PM=95 refusal in `tests/test_otd_pm_chain_tsp.py`.
+- Host tests: `otSchedule` has no 93/94/95; HA discovery table has no 95 and no brand u8 entities, and the retirement list holds the six entities and their state topics; passive text build from synthetic frames (out-of-order indices, a missing request frame drops its character, the gateway's own R-frame counts as paired request so PM=93 builds a name, changed HB restarts the string, DATA-INVALID and UNKNOWN-DATAID end it, position HB accepted, cap 49, a 95 frame produces no output and keeps the recorder sequence contiguous); PM=93/94 path, PM=95 local-only and the refusal path in `tests/test_otd_pm_chain_tsp.py`.
 - Playback and bench: loopback cannot exercise 93/94 (`otLoopbackData[]` at `OTDirect.ino:2319`, 0xFFFF for those IDs; the PM chain is not run in the loopback reply path around `:2645`); the passive build is tested with a playback file `/otgw_simulation.log` (request 93 index 0, 1, 2 followed by answers with length and character); a request log on an OTGW32 shows no own 93/94/95 frame with the default configuration.
-- Field: a tester with a real boiler that supports 93 reports whether the boiler answers 93/94 and whether the optional one-shot causes refusals or bus-load complaints.
+- Field: a tester with a real boiler that supports 93 reports whether the boiler answers 93/94; for the one-shot (TASK-4072) whether it causes refusals or bus-load complaints.
 - `python scripts/adr_governance.py lint` and `index-check` stay clean.
 
 ## Alternatives Considered
@@ -123,35 +119,37 @@ Guideline-level (ADR-080): no CI gate of its own; the host tests of TASK-4071, a
 - **Alternative A: keep the index-0 slow poll and show HB/LB (current).** Rejected: three frames per 10 minutes per unit yield only the length and the first character, published as misleading numeric u8 entities; it also publishes the ID 95 serial number and its length.
 - **Alternative B: read the full strings periodically in the schedule.** Rejected: up to 50 frames per string per cycle (100 for 93 and 94), which conflicts with ADR-378's one frame per second in fair turns and with the gateway slot rules of ADR-179; the bus load is not acceptable for a brand string.
 - **Alternative C: treat 93, 94 and 95 as ordinary Data-IDs in the ADR-358 discovery probe.** Rejected: the one-probe-per-ID model gets READ-ACK at index 0 and marks the ID supported while returning only the length and first character, and the seeded poll list would then poll them; it does not read the text and burns donor slots.
-- **Alternative D: passive build only, no active read at all.** Rejected as the sole option: zero bus load and no setting, but most thermostats rarely ask 93/94, so brand and version would rarely appear. Kept as the default; the one-shot read of 93/94 is optional and default off.
-- **Alternative E: one-shot read of 93, 94 and 95.** Rejected: the serial number identifies the device and has no user-facing purpose (TASK-4069 AC3); 95 is never requested or exposed.
+- **Alternative D: passive build only, no active read at all.** Rejected as the sole option: zero bus load and no setting, but most thermostats rarely ask 93/94, so brand and version would rarely appear. Kept as the default; the one-shot read of 93/94 is optional, default off, tracked in TASK-4072.
+- **Alternative E: one-shot read of 93, 94 and 95.** Rejected: the serial number identifies the device and has no user-facing purpose (TASK-4069 AC3); 95 is never requested automatically or exposed.
+- **Alternative F: refuse PM=95 entirely.** Rejected on coordinator decision (2027-01-02): PM= is a local diagnostic command; it keeps working for the local user and its answer stays in the local log only.
 
 ## Consequences
 
 **Positive:**
 
 - Removes three own frames per 10 minutes per unit (432/day in master or gateway mode) that returned only the length and the first character.
-- Removes six misleading HA u8 entities and stops publishing the ID 95 serial number and its length in HA, MQTT, REST and telemetry.
+- Removes six misleading HA u8 entities and stops publishing the ID 95 serial number and its length in HA, MQTT, REST, dashboard API and remote telemetry.
 - Keeps ADR-358's one-probe-per-ID discovery model clean and costs zero bus traffic for the default brand text.
 - Reuses an established pattern for removing published entities (`kRetiredSatEntities`).
 
 **Negative:**
 
-- Brand and version stay unavailable on units whose thermostat never reads 93/94 unless the optional one-shot is enabled; the one-shot costs up to 50 frames per string once (max 100 for both, typically 10 to 30) and stops for the rest of the boot if the boiler answers UNKNOWN-DATAID or times out.
+- Brand and version stay unavailable on units whose thermostat never reads 93/94 unless the optional one-shot (TASK-4072) is enabled; the one-shot costs up to 50 frames per string once (max 100 for both, typically 10 to 30) and stops for the rest of the boot if the boiler answers UNKNOWN-DATAID or times out.
 - In gateway mode with a thermostat that asks only known IDs, a free slot never appears, so the one-shot cannot run there; master mode and free slots are the only places it works.
 - The six removed HA entities disappear from existing installations (retained configs cleared); automations using them stop working and must move to the brand/version text or the maker code.
-- Passive accumulation needs both frames: on a path or capture that drops the thermostat request, the character is lost by design.
+- Passive accumulation needs both frames: on a path or capture that drops the request, the character is lost by design. A 95 frame still travels on the OpenTherm wire between thermostat and boiler and in raw bus captures outside the gateway; the gateway itself neither stores nor publishes it in its outputs.
 
 **Risks and mitigations:**
 
 - *Risk*: the one-shot disturbs SAT or thermostat timing. *Mitigation*: free scheduler turns only, below MsgID 0, 25 and SAT priority, one frame per turn, never in monitor mode, stops on the first refusal or timeout.
 - *Risk*: the specification ambiguity on HB mixes characters or drops the last one. *Mitigation*: accept the character at the paired request's index including position HB, cap 49, end the string on DATA-INVALID; host tests cover both readings.
 - *Risk*: a retained broker config keeps showing the serial number after the code stops publishing it. *Mitigation*: the retirement list clears the discovery configs and state topics on the discovery pass; a host test asserts the list.
-- *Risk*: a thermostat or PM=95 request still leaks ID 95 through telemetry or MQTT. *Mitigation*: the firmware's outputs filter 95 (structured data, telemetry recorder, MQTT, HA, REST); the bus frame itself is still forwarded untouched as ADR-378 requires.
+- *Risk*: masking or skipping a 95 frame breaks the recorder sequence count. *Mitigation*: mask in place or skip before the sequence number is assigned; host test asserts contiguous sequence numbers around a 95 frame.
+- *Risk*: a thermostat or PM=95 request still leaks ID 95 through telemetry or MQTT. *Mitigation*: the outputs filter 95 (structured data, telemetry recorder, MQTT, HA, REST, dashboard API); the bus frame itself is still forwarded untouched as ADR-378 requires, and manual PM=95 stays local.
 
 ## Open Questions
 
-- [ ] Does Robert want the optional one-shot read of ID 93 and 94 (setting default off) offered at all, and in which release? Put to Robert by the coordinator on 2027-01-02; the passive default stands meanwhile.
+- [ ] Does Robert want the optional one-shot read of ID 93 and 94 (setting default off) offered at all, and in which release? Put to Robert by the coordinator on 2027-01-02; the passive default stands meanwhile; the implementation, if approved, is tracked in TASK-4072.
 - [ ] Should the Classic/PIC path get an active one-shot later? The PIC firmware 6.6 and 6.8 support StringCharacter for 93/94/95, firmware 5.8 does not (93/94 are ordinary words, index 0 only); the PM= chain (`pmChainTick`/`s_prioSlotAnswered`) treats the first answer as the end, so an active PIC read needs that fixed first. Not in 2.1.0; separate task if Robert asks.
 
 ## Related Decisions
@@ -165,5 +163,6 @@ Guideline-level (ADR-080): no CI gate of its own; the host tests of TASK-4071, a
 - OpenTherm Protocol Specification v4.2, paragraph 5.3.2 (`docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1737-1790`) and the Data-ID table (`:1368-1384`).
 - `src/OTGW-firmware/OTDirect.ino:612` (slow interval), `:816-819` (the three schedule entries), `:2319` and `:2645` (loopback cannot exercise 93/94), `:2778-2799` (PM= string chain, stops at HB-1), `:2963-2971` (`otdReadRequestData`), `:3816-3820` (scheduler also in gateway mode), `:5859-5887` (PM= path through the command queue).
 - `src/OTGW-firmware/MQTTHaDiscovery.cpp:1144-1152`, `:1702-1704` (brand u8 entities and counts), `:3953-4013` (`kRetiredSatEntities` pattern for clearing retained broker configs).
+- `src/OTGW-firmware/RemoteTelemetryDevice.h:915 ff` and `:984-985` (every captured OT frame gets a sequence number; a gap counts as a lost frame).
 - `tests/test_otd_pm_chain_tsp.py`; `data/v2.js`, `scripts/tests/baseline_coverage.json`, `docs/c4/c4-code-otgw-core.md` (other places naming these IDs).
-- Tasks: TASK-4069 (dashboard and firmware question), TASK-4071 (the 2.1.0 fix), TASK-3560 (ADR-358 implementation that carries the exclusion).
+- Tasks: TASK-4069 (dashboard and firmware question), TASK-4071 (the 2.1.0 fix), TASK-4072 (optional one-shot, after Robert's answer), TASK-3560 (ADR-358 implementation that carries the exclusion).
