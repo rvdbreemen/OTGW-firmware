@@ -2,7 +2,7 @@
 
 <!-- DRAFT for the stable release, not released. The public beta has its own file, RELEASE_NOTES_2.1.0-beta.2.md. BEFORE PUBLICATION: (1) check the scope again; (2) fill "Tested" and "Not tested" from the build that is released; (3) remove this comment. -->
 
-**OTGW-firmware v2.1.0** is a minor release on top of v2.0.4 (ESP32-S3 only). New is remote SAT control: when another controller decides for SAT, SAT can switch itself off when that controller goes silent. This is off by default. There are also corrections in the web pages, a fix for a gateway that cannot read its filesystem, and less memory use for SAT over MQTT. When you leave the new setting at 0, SAT controls the heating as in v2.0.4. Existing MQTT topics and the flash tools work as before. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
+**OTGW-firmware v2.1.0** is a minor release on top of v2.0.4 (ESP32-S3 only). New is remote SAT control: when another controller decides for SAT, SAT can switch itself off when that controller goes silent. This is off by default. There are also corrections in the web pages, a fix for a gateway that cannot read its filesystem, and less memory use for SAT over MQTT. When you leave the new setting at 0, SAT controls the heating as in v2.0.4. Existing MQTT topics work as before. Over USB, the flash tool can now follow a gateway that has a fixed IP address. The REST API now answers the value of a SAT setting that is really stored. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
 ## New: remote SAT control
 
@@ -59,6 +59,21 @@ A gateway that cannot read its filesystem no longer restarts without end. It sta
 
 The bookkeeping per SAT value takes less memory on every board. An unchanged value is still sent again after a random 7 to 11 minutes, now rounded to a second. Topics and values are the same.
 
+## Fixed: the flash tool and a fixed IP address
+
+When a gateway has a fixed IP address in its own settings, choice 1 of `flash_otgw` (update over USB, settings kept) could stop with "The unit did not come back". Until its settings are back, such a gateway can be on another address. The tool now also looks at the fixed address and at `otgw2.local`. If it does not find the gateway, it asks you for the address, which you can see in your router. Each time it finds a gateway, it checks the MAC address, so your settings do not go to another gateway. This has been tested only with a simulated gateway. An update via `/update` is still simpler, but not possible on a DIYLESS board.
+
+## Fixed: the answer when a script changes a SAT setting
+
+This is only for your own scripts that use `POST /api/v2/sat/settings/<name>`. The answer repeated the value that you sent, also when the gateway stored another one. Now `value` is the value that is stored:
+
+- A value outside the range is limited: send `99` for `flow_offset`, and the answer is `10.0`. Before, it was `99`.
+- An unknown word for `room_source` or `preset` changes nothing, and the answer shows the value that was already there.
+- The form can differ from what you sent: `5` comes back as `5.0`. Does your script compare the answer with what it sent? Then compare the numbers, not the text.
+- A long text, or a text with a quote, no longer gives broken JSON.
+
+What the gateway stores has not changed, and the web pages do not use this value. More is in the [API description](https://github.com/rvdbreemen/OTGW-firmware/blob/main/docs/api/README.md).
+
 ## Fixed: Statistics after an error answer
 
 After an error answer, **Boiler unsupported messages** in **Monitor > Statistics** keeps the last list, or says Unknown when there was no list yet. Before, it then said that the boiler supports all observed messages, which was not known.
@@ -87,6 +102,8 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - The changes in the web pages, in Chrome with a simulated gateway. The change in Boiler unsupported messages was tested without a browser.
 - The smaller bookkeeping for SAT values over MQTT: 77 minutes on an Original OTGW with an ESP32-S3 module, with a test version of the firmware and SAT in simulation. Unchanged values came again after 7 to 11 minutes. Only the first repeat of a new value can come sooner, by design.
 - Remote SAT control: with tests on a computer that run the real source code, and the SAT page in Chrome with a simulated gateway. On two bench boards (one with an ESP32-S3 module, one OTGW32): the stop 120 s after the last confirmation, the hand-back of the thermostat and the silent period PASS; the restart check PASS (longest time to an accepted confirmation 26.5 s and 48.5 s, limit 90 s).
+- The flash tool with a fixed IP address, on Windows and with the shell script: only with a simulated gateway.
+- The answer when a script changes a SAT setting: only with tests on a computer that run the real source code.
 - The start on the default settings: with tests on a computer that run the real source code.
 - This build (2.1.0-beta.2+2ca9524) on two bench boards: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 76 minutes on each board, 301 of 301 samples good, no restart, no crash log, MQTT connected, lowest free heap 63892 and 109864 bytes.
 
@@ -97,5 +114,6 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - The web pages and the Home Assistant sensor of remote SAT control on a real unit (seen in Chrome with a simulated gateway only).
 - A real thermostat, a real boiler, and commands to a real PIC (the SAT simulation and loopback were used on the bench boards).
 - A real gateway whose filesystem does not mount.
+- The flash tool on a real gateway with a fixed IP address, and the new answer for SAT settings on a real gateway.
 - Other browsers than Chrome.
 - The translations: no native speaker has read them.

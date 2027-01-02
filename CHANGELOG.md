@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Flash tool and a fixed IP address**: choice 1 of `flash_otgw` (update over USB, settings kept) also looks for the gateway at the fixed address from its saved settings and at `otgw2.local`, and asks for the address when it does not find the gateway. It checks the MAC address each time it finds a gateway, so the settings do not go to another one. Tested only with a simulated gateway (TASK-4015).
 - **REST API**: `POST /api/v2/sat/settings/<name>` answers the value that is stored, not the posted text. A value that was limited or ignored is now visible in the answer, and a long text or a text with a quote no longer gives broken JSON (TASK-3023).
 - **Hot water total** (`dhw_water_total`): when the gateway cannot read its filesystem at start-up but can later in the same start, the stored total is no longer lost. The gateway then reads it, adds the water counted since the start, and publishes nothing before that (TASK-4056).
 - **Web server**: an older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before (TASK-4055).
