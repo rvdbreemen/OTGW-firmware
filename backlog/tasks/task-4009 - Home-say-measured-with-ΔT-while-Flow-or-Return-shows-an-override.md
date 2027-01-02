@@ -1,14 +1,14 @@
 ---
 id: TASK-4009
 title: 'Home: say ''measured'' with ΔT while Flow or Return shows an override'
-status: In Progress
+status: Done
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-31T19:30:00Z'
-updated_date: '2027-01-02T10:13:12Z'
+updated_date: '2027-01-02T12:04:01Z'
 field_updated_at:
-  status: '2027-01-02T08:44:24.567Z'
-  content: '2027-01-02T10:13:12.100Z'
+  status: '2027-01-02T12:04:01.593Z'
+  content: '2027-01-02T12:04:01.594Z'
 labels:
   - ux
 milestone: 2.1.0
@@ -20,6 +20,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2027-01-02T12:04:01Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -89,3 +92,9 @@ Review: OMP-architect approved 55009848b on 2027-01-02. Noted for a later UX dec
 
 2027-01-02 11:14 Claude-webui: put on dev ecb9c4ad2 after TASK-3624, now 2.1.0-beta.11; replaces 85d5b1d3a. The web page change is the same. TASK-3624 only changed the CSS of the Monitor matrix, so the Chrome runs were not repeated. On this commit: the test files without a browser 0 red, evaluate.py --quick 0 failed (browserfree3.txt, evaluate3.txt).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on dev as 550273f5f, 2.1.0-beta.11. While Flow or Return shows an override and the boiler itself gave the value, Home says "measured" with ΔT, in System view (from 720 px), At a glance and Mission control. The calculation of ΔT did not change. Evidence: OTGW-field-data/_evidence/task-4009-210 and task-4018-4009. The Chrome runs were on 55009848b; the change in the web page is the same in 550273f5f. AC1, AC2, AC3 and AC6: dt-measured-4009 in Chrome 20 of 20, dt-measured-rule-4009 without a browser 6 of 6. AC4: the same Chrome run at 320, 375, 768 and 1280 px, with TASK-4010 AC1 on dev. AC5: on the old page of fdf505d4b dt-measured-4009 was 13 of 20 red and dt-measured-rule-4009 3 of 5 red (2027-01-01, not repeated on 2.1.0). Around it: override-home-3976 33 of 33, ovr-panel-place-3992 13 of 13, all test files without a browser 800 green, 0 red, 11 skipped, evaluate.py --quick 0 failed. Approved by OMP-ux-designer, OMP-reviewer and OMP-architect. Not verified: a real gateway, a screen reader, browsers other than Chrome. No criterion asks for these and nothing was waived. Later UX decision, not part of this task: aria-hidden on #aDtOwn.
+<!-- SECTION:FINAL_SUMMARY:END -->
