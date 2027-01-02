@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_flash_unfinished_update_3789 as base  # noqa: E402
 
 FIXED, LEASE, NOBODY = "127.0.0.1", "127.0.0.2", "127.0.0.3"     # NOBODY: the unit is never there
+NAME = "localhost"      # a name of two gateways: every request looks it up again
 
 
 def saved(wifi="", eth="", eth_on=False):
@@ -38,8 +39,13 @@ def make_handler(unit, here):
     parent = base.make_handler(unit)
 
     class H(parent):
+        def by_name(self):
+            return unit.shared_name and self.headers.get("Host", "").startswith(NAME)
+
         def gone(self):
             """The unit is not at this address. It moves at a restart, not when settings.ini is uploaded."""
+            if self.by_name():
+                return False
             if self.path == "/__esptool" or unit.at == here or here in unit.strangers:
                 return False
             self.close_connection = True
@@ -48,6 +54,9 @@ def make_handler(unit, here):
         def do_GET(self):
             if self.gone():
                 return None
+            if self.by_name() and self.path == "/ReBoot":
+                unit.stranger_reboots += 1
+                return self.send(200)
             if here in unit.strangers and unit.at != here:
                 unit.stranger_hits += 1
                 unit.stranger_reboots += self.path == "/ReBoot"
@@ -60,13 +69,14 @@ def make_handler(unit, here):
         def do_POST(self):
             if self.gone():
                 return None
-            if here in unit.strangers and unit.at != here and self.path != "/__esptool":
+            if (self.by_name() or here in unit.strangers and unit.at != here) and self.path != "/__esptool":
                 unit.stranger_uploads += 1
                 return self.send(200)
             return super().do_POST()
 
         def send(self, code, body=b""):
-            super().send(code, body.replace(b'"ipaddress": "127.0.0.1"', b'"ipaddress": "%s"' % here.encode()))
+            ip = (unit.lease if unit.shared_name == "with address" else "") if self.by_name() else here
+            super().send(code, body.replace(b'"ipaddress": "127.0.0.1"', b'"ipaddress": "%s"' % ip.encode()))
     return H
 
 
@@ -75,7 +85,7 @@ class Unit(base.Unit):
     strangers = ()
     stranger_uploads = stranger_hits = stranger_reboots = 0
     lease = LEASE
-
+    shared_name = ""        # set: NAME leads to this unit for a read, and to another gateway for a write
     no_mac_after_restore = False    # device/info without a MAC address, once the settings are back
     lost_after_restore = False      # back on its fixed address the unit cannot be reached
 
@@ -197,6 +207,21 @@ class Cases(base.Cases):
         self.assertEqual(self.unit.stranger_uploads, 0, out)
         self.assertEqual(self.unit.stranger_reboots, 0, out)
         self.assertText(["it should be at its fixed address: " + FIXED, "Address of the unit now", "is a different one. Nothing was written to it."], out)
+
+    def test_a_typed_name_of_two_gateways_sends_nothing_to_the_other_one(self):
+        """The MAC address is read from one gateway and the upload would reach the other: only an IP address stays the same."""
+        self.unit.shared_name = "with address"
+        rc, out = self.keep("%s:%s" % (NAME, self.lease.split(":")[1]))
+        self.assertEqual((self.unit.stranger_uploads, self.unit.stranger_reboots), (0, 0), out)
+        self.assertBack(rc, out)
+        self.assertIn("Using %s instead of %s:" % (self.lease, NAME), out)
+
+    def test_a_typed_name_that_gives_no_ip_address_gets_nothing(self):
+        self.unit.shared_name = "without address"
+        rc, out = self.keep("%s:%s" % (NAME, self.lease.split(":")[1]))
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual((self.unit.stranger_uploads, self.unit.stranger_reboots, self.unit.uploads), (0, 0, 0), out)
+        self.assertIn("Could not check which unit is at " + NAME, out)
 
     def test_a_unit_without_a_mac_address_after_the_restore_is_not_called_unrestored(self):
         """No fixed address here: the unit answers where it was, but it cannot be checked. Its settings are on it already."""

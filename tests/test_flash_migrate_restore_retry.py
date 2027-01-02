@@ -258,6 +258,8 @@ class BatMigrateRestore(unittest.TestCase):
         region = text[text.index("\n:migrate_restore\n") + 1:text.index("\n:summary_migrate\n") + 1]
         if "\n:read_host_mac\n" in text:   # TASK-3789: the restore checks which unit answers; that subroutine is elsewhere in the file
             region += "exit /b 0\n" + text[text.index("\n:read_host_mac\n") + 1:text.index("\n:verify_usb_mac\n") + 1]
+        if "call :use_unit_ip" in region:   # TASK-4015: the restore looks up the IP address of a name first; also elsewhere in the file
+            region += "exit /b 0\n" + text[text.index("\n:use_unit_ip\n") + 1:text.index("\n:confirm_erase\n") + 1]
         unit = Unit(scenario)
         unit.flashed = True            # the harness starts after the flash: the unit answers with defaults
         unit.settings = DEFAULTS

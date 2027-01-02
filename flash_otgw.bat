@@ -1453,7 +1453,11 @@ REM that one. Checked every time the unit is found, because a restore can upload
 set "MR_TRY=0"
 :restore_mac
 set /a MR_TRY+=1
-call :read_host_mac
+set "HOST_MAC="
+REM a name is looked up again for every request and two gateways can have the same one: check and write at the IP address
+call :use_unit_ip && call :read_host_mac
+set "SAVE_ERR="
+set "SAVE_ERR2="
 if "!HOST_MAC!"=="" if !MR_TRY! LSS 5 (
     ping -n !RSTEP1! 127.0.0.1 >nul
     goto :restore_mac

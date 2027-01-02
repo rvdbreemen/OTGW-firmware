@@ -947,7 +947,9 @@ settings_restore() {
     check_unit() {
         local now_mac="" n
         for n in 1 2 3 4 5; do
-            now_mac="$(host_mac)"
+            # a name is looked up again for every request and two gateways can have the same one: check and write at the IP address
+            use_unit_ip; SAVE_ERR=""
+            case "$ARG_HOST" in *[!0-9.:]*) ;; *) now_mac="$(host_mac)" ;; esac
             if [ -n "$now_mac" ]; then break; fi
             sleep "$RESTORE_POLL_STEP"
         done
