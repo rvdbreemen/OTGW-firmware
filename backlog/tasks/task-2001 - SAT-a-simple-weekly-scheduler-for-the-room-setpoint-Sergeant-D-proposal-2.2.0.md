@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-02T20:37:56Z'
+updated_date: '2027-01-02T20:46:19Z'
 field_updated_at:
   status: '2027-01-01T21:20:14.395Z'
   assignee: '2027-01-01T21:20:14.395Z'
-  content: '2027-01-02T20:37:56.969Z'
+  content: '2027-01-02T20:46:19.327Z'
 labels:
   - sat
   - feature
@@ -75,4 +75,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2027-01-02 (local session after teleport): the report page source is in docs/sat/sim-2001/page (template taken back from the published page, a rebuild gives the same 639 lines). Question 6 has a fifth point (a period that runs past a switch point, and Early Stop there) and the clock-time note for a restart, following design section 4.2 and section 4.6 rule 4. The public page is not republished with this yet.
 
 2027-01-02 21:35 local, Robert in the session (interactive), three decisions: (1) 'Gruijter: Ja. Akkoord, verander in a tester's house': the report page and question 5 no longer name the tester (page version 1798922116-3c04). (2) 'Taak 3510 in 2.2.0'. (3) 'Vraag 4: Nu stellen volgens R2': question 4 (WS4 in the register) is asked now, the hold for a week of field data is lifted; text to post in docs/sat/research/2027-01-01-weekly-schedule-questions-draft.md, for the coordinator to approve and the comms session to post. Not posted from this session.
+
+2027-01-02 21:45 local, Robert in the session (interactive): 'Zet alles in 2.2.0'. Applied to the tasks around the weekly schedule: TASK-2002 (preheat) 2.1.0 -> 2.2.0; TASK-3510 was moved at 21:35; TASK-2001 and TASK-4070 already had 2.2.0. Not moved: TASK-4053 (self-tune analysis per unit, In Review, 2.1.0), an analysis and no part of the schedule.
 <!-- SECTION:NOTES:END -->

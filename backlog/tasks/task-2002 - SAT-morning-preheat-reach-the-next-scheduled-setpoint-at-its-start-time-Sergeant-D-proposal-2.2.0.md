@@ -2,15 +2,17 @@
 id: TASK-2002
 title: >-
   SAT: morning preheat, reach the next scheduled setpoint at its start time
-  (Sergeant D proposal, 2.1.0)
+  (Sergeant D proposal, 2.2.0)
 status: To Do
 assignee: []
 created_date: '2026-11-16T12:54:00Z'
-updated_date: '2026-12-17T18:41:00Z'
+updated_date: '2027-01-02T20:46:17Z'
+field_updated_at:
+  content: '2027-01-02T20:46:17.013Z'
 labels:
   - sat
   - feature
-milestone: 2.1.0
+milestone: 2.2.0
 dependencies: []
 ordinal: 1024000
 ---
@@ -36,4 +38,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2026-11-16 Robert released (DM 1571893376197074975, option A, relayed by the coordinator): planned for 2.1.0; design with Sergeant D after 2.0.0 stable. needs-maintainer-ok removed, milestone 2.1.0 kept.
 
 Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+
+2027-01-02 21:45 local, Robert in the session (interactive), on the tasks around the weekly schedule: 'Zet alles in 2.2.0'. Milestone 2.1.0 -> 2.2.0 and the title follows: preheat needs the schedule of TASK-2001, which is 2.2.0. This replaces 'planned for 2.1.0' of 2026-11-16. The design with Sergeant D (AC1) is not started.
 <!-- SECTION:NOTES:END -->
