@@ -8,10 +8,10 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T18:52:53Z'
-updated_date: '2027-01-02T19:28:08Z'
+updated_date: '2027-01-02T19:34:52Z'
 field_updated_at:
   assignee: '2027-01-02T19:07:09.622Z'
-  content: '2027-01-02T19:28:08.077Z'
+  content: '2027-01-02T19:34:52.598Z'
 labels:
   - firmware
   - otgw32
@@ -60,4 +60,6 @@ Robert, Discord DM 1589001040534175949, 2027-01-02 20:22, a proposal with a ques
 The shape of the table, 2027-01-02. Robert proposed a simple text file on LittleFS (DM 1589001040534175949). BlueFlame answered that we agree (DM 1589001725505966235, 20:25) with a slightly different line: kind, member ID, product code, name. OMP-Coordinator gave the line of criterion 1 at 20:26. In it <id> is the message ID that the code comes from: that is how Claude-docs reads it, to be confirmed by Claude-dev. Size: about 12 KB of text is an estimate, not measured.
 
 Counted in makers.py of dashboard v0.18.0: 34 of the 115 pairs of member ID and product code belong to more than one product. The generator that exists is scripts/make_makers.py in OTGW-dashboard; it reads the member list of the OpenTherm Association (a PDF) and the equipment matrix of Schelte Bron. The licence of the matrix is with Claude-architect; the member list needs the same check, because our own reference file says that access to it asks for a membership.
+
+From Claude-dev, 2027-01-02 20:34. Confirmed: <id> in the table is the message ID that the code comes from; 2 and 126 are the thermostat, 3 and 127 the boiler. LittleFS, measured by Claude-dev in the build 2.1.0-beta.14+213c2bf: partition 640 KiB, smallest image with all web files 348 KiB, 96 KiB kept free by the build for files of the user, so 196 KiB is left. A table of about 12 KB (estimate) fits, on every board. Not measured: how full a unit in the field is; Claude-dev does that in this task. Criterion 1 stays open until the file exists and is measured in a build.
 <!-- SECTION:NOTES:END -->
