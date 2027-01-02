@@ -5,6 +5,9 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2027-01-02T19:07:53Z'
+updated_date: '2027-01-02T21:36:02Z'
+field_updated_at:
+  content: '2027-01-02T21:36:02.531Z'
 labels:
   - docs
 milestone: 2.1.0
@@ -31,3 +34,9 @@ The texts of the 2.1.0 betas were made under TASK-4025, which is Done. The stabl
 - [ ] #3 The CHANGELOG has a 2.1.0 section and an empty Unreleased section, and the README names 2.1.0 as the stable 2.x release
 - [ ] #4 evaluate.py --quick shows no new failure, and the notes hold no open places, no relative links and no long dashes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert on the stable 2.1.0 and the field test of GitHub #757, Discord DM, 2027-01-02. 21:49, 1589022972511784961: "Indien hij niet reageert binnen 24u naar de eerste beta post van 2.1.0 dan publiceren we de release." 22:33, 1589033877891059754 (BlueFlame reports it as a reply to 1589029553597186090, which says that the reporter was asked to test with beta.12): "Als hij niet binnen 24u reageert, gaan we publiceren, en dan horen we wel wat hij ervan vind." Neither message says from which moment the 24 hours count; BlueFlame asked that in 1589023575422279882 and there is no direct answer to it. For the release notes: under Not tested they say that nobody has yet seen on a real installation that the boiler follows the thermostat after SAT stops because the confirmation is missing (TASK-3986, criterion 21), unless a field report comes in first.
+<!-- SECTION:NOTES:END -->

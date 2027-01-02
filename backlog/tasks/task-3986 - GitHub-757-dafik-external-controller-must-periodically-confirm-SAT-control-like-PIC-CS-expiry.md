@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-02T21:04:36Z'
+updated_date: '2027-01-02T21:35:58Z'
 field_updated_at:
   status: '2027-01-02T21:04:36.097Z'
   assignee: '2026-12-31T06:48:38.343Z'
-  content: '2027-01-02T21:04:34.355Z'
+  content: '2027-01-02T21:35:58.326Z'
 labels:
   - sat
 dependencies: []
@@ -159,4 +159,6 @@ Evidence per criterion, names are test cases unless said otherwise. 1: the cases
 15: the cases of _status, the sensor SAT_Confirmation_Expired in MQTTHaDiscovery.cpp (id 254, problem, diagnostic), openapi.yaml and MQTT.md. 16: the web test, the nine texts counted in all 21 language packs, and screenshots before and after in OTGW-field-data/_evidence/task-3986; the texts are machine translations that no native speaker has read. 17: the section "Confirmation timeout of an outside controller" in the English and the Dutch manual, read point by point. 18: OTGW-field-data/_evidence/size-3986-3023/3986-vs-dev.txt; the RAM limit was raised by these 72 B, from 197720 to 197792 B, with the reason in the allowances file.
 
 Open: criterion 21, a real thermostat and boiler. The public beta 2.1.0-beta.12 carries the code; the reporter of GitHub #757 was asked on 2027-01-02 to test with it. The bench runs of criteria 19 and 20 were with 2.1.0-beta.2 and were not repeated on beta.12. Status In Review until that field report.
+
+Robert on the stable 2.1.0 and the field test of GitHub #757, Discord DM, 2027-01-02. 21:49, 1589022972511784961: "Indien hij niet reageert binnen 24u naar de eerste beta post van 2.1.0 dan publiceren we de release." 22:33, 1589033877891059754 (BlueFlame reports it as a reply to 1589029553597186090, which says that the reporter was asked to test with beta.12): "Als hij niet binnen 24u reageert, gaan we publiceren, en dan horen we wel wat hij ervan vind." Neither message says from which moment the 24 hours count; BlueFlame asked that in 1589023575422279882 and there is no direct answer to it. These words are about the release. They do not waive criterion 21: it stays open until there is a report from a real thermostat and boiler.
 <!-- SECTION:NOTES:END -->
