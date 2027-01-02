@@ -109,7 +109,7 @@ The points below work the decision out. They are by Agent: Claude (otgw-architec
 - Before the button the card shows the whole record that goes out, not only the four fields.
 - "Send" stores the four values on the gateway and then sends one complete record, in the same way as every registration: by the browser, from the `data:` worker. Every press gives a report, also when nothing changed.
 - **The gateway keeps a number with the values.** Only a press raises it, and a press makes the gateway forget which version it reported (`statisticsreported`). So a record that did not arrive is due again, at the waits of ADR-415 and at the next visit.
-- **The browser works with that number.** It remembers an accepted report by ID, version and number, and names the number when it tells the gateway that the version is registered. When that is not the current number, that browser sent older values: the gateway then stores nothing and changes nothing, so the report stays due and goes out again with the current values.
+- **The browser works with that number.** It remembers an accepted report by ID, version and number, and names the number when it tells the gateway that the version is registered. When that is not the current number, that browser sent older values: the gateway then stores nothing and changes nothing. A report that was due stays due and goes out with the current values; the case where it was no longer due is named under the trade-offs.
 - After that the card says one of four things: it arrived; the server received too many registrations from this connection (code 429, at most 10 per hour) and the page tries again by itself while it is open; the server refuses the text (code 400), change it; or it did not arrive and the page tries again while it is open.
 - **Later reports repeat the values,** after an update and after a change of remote telemetry (ADR-429). A report replaces the older ones, so without them the server would lose them. The card says so.
 - Emptying a field and pressing "Send" removes the value on the gateway and, with the next accepted record, on the server.
@@ -243,7 +243,7 @@ The next report would then repair the case of two browsers that is named under t
 - A full erase of the flash loses the values on the gateway.
 - The limit of 10 per hour counts per connection, so several gateways in one home share it.
 
-- When a second browser is just sending the old values while the user presses "Send", and its record arrives last, the server keeps the old values until the next press or update. This takes two browsers in the same few seconds. See alternative F.
+- When a second browser is just sending the old values while the user presses "Send", and its record arrives last, the server keeps the old values until the next press or update, while the card says that the new ones arrived. This takes two browsers in the same few seconds. See alternative F.
 - NVS has 20 KB on every board and is shared. Four texts of 40 accented letters take about 320 bytes. How much is free has not been measured yet; TASK-4082 has to do that.
 
 **Risks and mitigations**
