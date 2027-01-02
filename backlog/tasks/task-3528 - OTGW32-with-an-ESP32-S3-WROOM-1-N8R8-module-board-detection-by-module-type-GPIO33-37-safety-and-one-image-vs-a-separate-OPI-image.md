@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2027-01-02T09:02:00Z'
+updated_date: '2027-01-02T09:17:00Z'
 labels:
   - combo
   - hardware
@@ -68,6 +68,8 @@ AC#4 options: A) one qspi combo image; an N8R8 runs without its PSRAM (like toda
 Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 
 Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+2027-01-02 09:17: the new N8R8 unit has no W5500 Ethernet chip (Robert DM 1588848447988039754: 'Dit board bevat geen W5500 ethernet unit. Helaas.'); the 0x00 reading was right. OTGW32 without wired network; the test runs over WiFi.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
