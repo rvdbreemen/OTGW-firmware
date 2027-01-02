@@ -8,6 +8,8 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 ## [Unreleased]
 
+## [1.8.2] - 2027-01-02
+
 ### Fixed
 
 - **An older admin route makes the same checks as the other admin routes.** Without a web password the admin routes stay open, as before. (TASK-4055)

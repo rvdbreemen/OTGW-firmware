@@ -4,6 +4,10 @@ This document is the cumulative log of breaking changes from **v1.0.0** onwards.
 
 ---
 
+## v1.8.2
+
+**No breaking changes versus v1.8.1.** One fix only: one older admin route now makes the same request checks as the other admin routes.
+
 ## v1.8.1
 
 **No breaking changes versus v1.8.0.** One fix only: the OpenTherm bus liveness in PS=1 summary mode (GH #753).
