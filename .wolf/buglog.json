@@ -5365,5 +5365,24 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2027-01-01T19:23:00+01:00"
+  },
+  {
+    "id": "bug-8739",
+    "timestamp": "2027-01-02T20:58:00+01:00",
+    "error_message": "error: --preload can't be used with this executable because it only runs code that was compiled into it. Rebuild it with --compile-inspector to load other code",
+    "file": "backlog CLI 2.0.5 (node .../backlog.md/cli.js), Windows, shell started under ohmywired",
+    "root_cause": "The shell sets BUN_OPTIONS=--preload=...\\.omp\\agent\\cache\\touch-hook\\...\\_omp_preload.cjs. The backlog CLI is a compiled Bun executable and refuses a preload, so every call fails before it reads its arguments: --version too. NODE_OPTIONS carries the same hook but is not the cause; clearing it alone changes nothing.",
+    "fix": "Clear BUN_OPTIONS for the call: in PowerShell `$env:BUN_OPTIONS=$null; node <npm-prefix>/node_modules/backlog.md/cli.js ...`, in bash `BUN_OPTIONS= node ...`. Then `--version` gives 2.0.5 and `task edit` works.",
+    "tags": [
+      "backlog-cli",
+      "bun",
+      "preload",
+      "omw",
+      "windows",
+      "environment"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T20:58:00+01:00"
   }
 ]
