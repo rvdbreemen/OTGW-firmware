@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T15:25:00Z'
+updated_date: '2027-01-02T16:43:00Z'
 labels:
   - firmware
   - otgw32
@@ -45,4 +45,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 (coordinator + Claude-dev review): AC6 (optional one-shot) split to TASK-4072, waits for Robert's answer; assignee @claude-dev, Claude-dev-22 reviews. Passive pairing counts the gateway's own R-frame request (PM=93/94) as paired request. ID 95 stays out of structured outputs, HA, MQTT decoded, REST, dashboard API and remote telemetry; the recorder keeps its frame sequence: mask the data word or skip before a sequence number is assigned, never drop after numbering (RemoteTelemetryDevice.h:915 ff; debug lines via the tee filtered the same way). Manual PM=95 keeps working for the local user with the answer only in the local log (not refused).
 
 2027-01-02 (coordinator 16:20): HA discovery gets two diagnostic text sensors Boiler Brand and Boiler Brand Version, announced only when the complete text arrived; AC2/AC3 updated.
+
+2027-01-02 16:43 Robert DM 1588960385300561994 (17:41 local): 'Taak 4071: goed dat je het omgebouwd hebt naar passief. Echter: het moet tenminste 1x en na de reboot binnen 30minuten uitgelezen worden.' Addition to TASK-4071 (ADR-440, passive 93/94): read brand and version at least once, and within 30 minutes after a reboot.
 <!-- SECTION:NOTES:END -->
