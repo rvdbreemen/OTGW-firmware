@@ -5419,5 +5419,41 @@
     ],
     "occurrences": 1,
     "last_seen": "2027-01-02T08:28:00+01:00"
+  },
+  {
+    "id": "bug-8742",
+    "timestamp": "2027-01-02T01:00:00+01:00",
+    "error_message": "TASK-4054: the answer to an upload of 60 kB comes up to 600 ms after the unit has received the whole file",
+    "file": "scripts/patches/espasyncwebserver-3.11.2-empty-body-send.patch",
+    "root_cause": "AsyncBasicResponse::write_send_buffs() of ESPAsyncWebServer 3.11.2 queues the headers with add() and then calls write(content, 0). AsyncTCP returns from a write of 0 bytes before send(), so an answer without content (the 303 of an upload) waited for the next poll or acknowledgement.",
+    "fix": "Checked patch on the pinned library: send() once when the content is empty. Upstream main has a repair since 2026-12-06, no release has it yet.",
+    "tags": [
+      "webserver",
+      "espasyncwebserver",
+      "upload",
+      "latency",
+      "library-patch"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T01:00:00+01:00"
+  },
+  {
+    "id": "bug-8743",
+    "timestamp": "2027-01-02T09:45:00+01:00",
+    "error_message": "Firmware build failed in the safeboot step: SyntaxError: source code string cannot contain null bytes",
+    "file": ".build-venv (made by build.bat)",
+    "root_cause": "The PC went down at 09:06, four minutes after build.bat had made the Python environment. Nine files had the right size and date, but only NUL bytes as content: the size was saved, the data was not.",
+    "fix": "Removed .build-venv and .pio of that worktree; the next build makes them again. Checked everything else written between 08:45 and 09:07 for files of only NUL bytes, and the worktrees against git by content.",
+    "tags": [
+      "build",
+      "reboot",
+      "nul-bytes",
+      "venv",
+      "git-status"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T09:45:00+01:00"
   }
 ]
