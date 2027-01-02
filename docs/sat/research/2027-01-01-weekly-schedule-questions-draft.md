@@ -45,7 +45,7 @@ Robert decided on 2027-01-01 that this must be solved before the schedule ships,
 
 ## Question 5: a slow house to test with
 
-> Do you know a house that reacts slowly, for example with underfloor heating, that could make a capture with a night setback and self-tune on? Robert suggests gruijter's house. That would show whether the simulation is right.
+> Do you know a house that reacts slowly, for example with underfloor heating, that could make a capture with a night setback and self-tune on? Robert suggests a tester's house. That would show whether the simulation is right.
 
 ## Question 6: the open points of the manual override
 
