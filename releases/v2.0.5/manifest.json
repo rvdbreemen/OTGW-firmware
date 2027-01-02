@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "version": "2.0.5",
+  "tag": "v2.0.5",
+  "githash": "e6d51e6",
+  "channel": "stable",
+  "prerelease": false,
+  "release_url": "https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.5",
+  "target": "esp32-combo",
+  "partition_layout": "safeboot3",
+  "needs_usb_from": null,
+  "files": [
+    {
+      "name": "app.bin",
+      "role": "app",
+      "size": 2308608,
+      "sha256": "c4f713a41208de8b766ad48bfc865b5f78d6ab42a75e91ba3bfe9173eb6179f7"
+    },
+    {
+      "name": "fs.bin",
+      "role": "fs",
+      "size": 655360,
+      "sha256": "3ff4698ddbe814694bc043d6bc5b0c0671ea7b7e60395267249478cac993763f"
+    }
+  ]
+}
