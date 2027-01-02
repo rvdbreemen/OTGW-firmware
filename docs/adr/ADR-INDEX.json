@@ -20522,6 +20522,86 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-442",
+      "title": "The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431)",
+      "path": "ADR-442-the-registration-also-takes-the-boiler-and-thermostat-that-the-user-fills-in-and-sends-amends-adr-401-adr-415-and-adr-431.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2027-01-02",
+      "decision_summary": "The registration record gets four optional fields, the maker and the name of the boiler or heat pump and of the therm...",
+      "topics": [
+        "boiler and thermostat identity",
+        "privacy",
+        "registration",
+        "statistics",
+        "web-ui"
+      ],
+      "aliases": [
+        "boiler maker",
+        "Insturen",
+        "Send button",
+        "TASK-4081",
+        "TASK-4082"
+      ],
+      "components": [
+        "Collection point",
+        "Settings of the web page"
+      ],
+      "symbols": [
+        "REG_ITEMS",
+        "regAccepted",
+        "regRecord",
+        "regSend",
+        "statisticsreported"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Count a report as accepted only when the ID, the version and these values are equal. With the key of today (regAccepted(), ID and version) the page would skip the sending, store the version and say that it arrived.",
+          "Build the record from the values that are read back from the gateway, and use the same function for the preview.",
+          "Accept the four values over REST only with a source, as ADR-401 asks for the switch, and store them in NVS (non-volatile storage), not in settings.ini: a settings file of another gateway must not bring them along.",
+          "Let the worker pass on the status code, so that the card can tell 429 from no answer. Today it passes only good or not good.",
+          "Ask on the card not to enter a name of a person, an address or a serial number.",
+          "Have the server live before a release carries the card. An older server could accept the record and drop the unknown fields, and the card would then say that they arrived.",
+          "Name the fields in docs/telemetry/registration-fields.md, the privacy text, the manual and docs/api/openapi.yaml in the same change."
+        ],
+        "must_not": [
+          "Send or store because the user typed something, left the field or closed the page.",
+          "Fill in a maker or a name for the user, also not from a measured code.",
+          "Send the measured codes before Robert has said yes.",
+          "Put these values in the recordings of remote telemetry, in MQTT or in Home Assistant.",
+          "Show a free text, or a value per gateway, in public.",
+          "Keep a copy of the four texts in static RAM without measuring what it costs (ADR-390 and the check of static RAM)."
+        ],
+        "exceptions": [
+          "With remote telemetry on, the registration is on (ADR-429), so the card works there too, whatever the own choice is."
+        ],
+        "verification": [
+          "A browser that had already registered this version presses \"Send\": one record goes out, with the values. Red with the key of today.",
+          "\"Send\" fails, the page is closed and another browser opens it: the record still goes out.",
+          "Typing, leaving the field and closing the page: no request to the gateway or the server.",
+          "The preview equals the record that the server gets, field by field.",
+          "Registration off: no record, also after an update. On again: the values go along.",
+          "After an update the record still holds the values. After emptying and sending, the server has no row or derived value with the old text.",
+          "Code 429, no answer and a good answer give three different texts.",
+          "On a real PocketBase: 40 accented characters are accepted and 41 refused; a text with <, @ or a line end is refused; a record without the fields is accepted.",
+          "A settings file of another gateway brings no values along.",
+          "On the bench: an OTGW32 without PSRAM and an Original OTGW (OpenTherm Gateway) send the record."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33306,6 +33386,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-442",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -33612,6 +33698,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-415",
+      "target": "ADR-442",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-416",
       "target": "ADR-105",
       "type": "related",
@@ -33882,6 +33974,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-429",
+      "target": "ADR-442",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-430",
       "target": "ADR-008",
       "type": "related",
@@ -33938,6 +34036,12 @@
     {
       "source": "ADR-431",
       "target": "ADR-437",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-442",
       "type": "related",
       "resolved": true
     },
@@ -34146,6 +34250,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-437",
+      "target": "ADR-442",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-438",
       "target": "ADR-096",
       "type": "related",
@@ -34292,6 +34402,42 @@
     {
       "source": "ADR-441",
       "target": "ADR-420",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-429",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-431",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-437",
       "type": "related",
       "resolved": true
     }

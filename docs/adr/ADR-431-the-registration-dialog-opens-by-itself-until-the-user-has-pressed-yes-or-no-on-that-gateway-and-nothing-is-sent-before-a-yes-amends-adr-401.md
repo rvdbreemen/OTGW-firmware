@@ -13,6 +13,7 @@ related:
   - "ADR-401"
   - "ADR-429"
   - "ADR-437"
+  - "ADR-442"
 topics:
   - "registration"
   - "privacy"

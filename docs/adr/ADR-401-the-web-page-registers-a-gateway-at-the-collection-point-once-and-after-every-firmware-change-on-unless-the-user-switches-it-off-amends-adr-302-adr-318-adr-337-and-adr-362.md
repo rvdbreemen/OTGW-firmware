@@ -21,6 +21,7 @@ related:
   - "ADR-429"
   - "ADR-431"
   - "ADR-437"
+  - "ADR-442"
 topics:
   - "registration"
   - "statistics"

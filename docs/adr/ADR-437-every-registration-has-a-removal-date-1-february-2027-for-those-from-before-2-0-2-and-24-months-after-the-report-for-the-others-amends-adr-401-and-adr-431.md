@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-431"
   - "ADR-401"
+  - "ADR-442"
 topics:
   - "registration"
   - "privacy"

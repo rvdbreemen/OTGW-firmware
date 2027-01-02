@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-401"
   - "ADR-407"
+  - "ADR-442"
 topics:
   - "registration"
   - "statistics"
