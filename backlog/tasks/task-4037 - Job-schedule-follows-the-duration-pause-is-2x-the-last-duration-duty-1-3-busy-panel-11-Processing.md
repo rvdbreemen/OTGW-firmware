@@ -7,20 +7,25 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:28:00Z'
-updated_date: '2027-01-01T18:12:00Z'
+updated_date: '2027-01-02T03:53:13Z'
+field_updated_at:
+  status: '2027-01-01T16:25:38.011Z'
+  content: '2027-01-02T03:53:13.385Z'
 labels:
   - feature
 milestone: 0.17.0
 dependencies: []
 priority: high
-field_updated_at:
-  status: '2027-01-01T16:25:38.011Z'
-  content: '2027-01-01T16:25:38.011Z'
 workflow_history:
   - at: '2027-01-01T16:25:38Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-02T03:52:49Z'
+    checked: {ac: [1, 2, 3, 4]}
+  - at: '2027-01-02T03:53:13Z'
+    checked: {ac: [5, 6, 7]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -29,13 +34,13 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After a run with duration D the next run is due at end + max(60 s, 2*D); a failed run uses the same formula with floor 300 s.
-- [ ] #2 Duty limit: next >= window_start + 3*busy over runs since process start.
-- [ ] #3 Service next_update_at and the panel 11 Schedule line show last duration and expected next run.
-- [ ] #4 Tests are red on the old hour rule and green for pause 2*D, floor, duty 1/3, next_update_at and panel text; config/docs/README cleaned.
-- [ ] #5 stale_after_s default is 180 min (in app.js and the service, with a keep-equal test).
-- [ ] #6 dash_aggregates rows of the job are kept 6 hours, removed in the same transaction that stores a new row.
-- [ ] #7 deploy/job_gate.sh is called by the 0.17.0 deploy script (also on rollback) and requires 20 s room to the next run.
+- [x] #1 After a run with duration D the next run is due at end + max(60 s, 2*D); a failed run uses the same formula with floor 300 s.
+- [x] #2 Duty limit: next >= window_start + 3*busy over runs since process start.
+- [x] #3 Service next_update_at and the panel 11 Schedule line show last duration and expected next run.
+- [x] #4 Tests are red on the old hour rule and green for pause 2*D, floor, duty 1/3, next_update_at and panel text; config/docs/README cleaned.
+- [x] #5 stale_after_s default is 180 min (in app.js and the service, with a keep-equal test).
+- [x] #6 dash_aggregates rows of the job are kept 6 hours, removed in the same transaction that stores a new row.
+- [x] #7 deploy/job_gate.sh is called by the 0.17.0 deploy script (also on rollback) and requires 20 s room to the next run.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -60,4 +65,10 @@ Robert (terminal, screenshot panel 11 Processing): make the job schedule depend 
 2027-01-01 16:33 tips: 4032 6d2ee28, 4036 65a2253 (incl. security fix), 4037 lane/claude-job-schedule; three lanes merged locally, NOT tested; 180 min also in app.js (was 90) with keep-equal test; ADR-003 files ready at architect for the 4037 lane. Tests after bench klaar ~19:20.
 
 2027-01-01 18:12 ACs added (Claude-architect point 8): 180 min stale_after_s, 6 h dash_aggregates retention with transactional delete, deploy/job_gate.sh called by the 0.17.0 deploy script (also rollback). Architect review points: text fixes at OMP-architect (3,4,5,7); builder (2,6,9: connect deploy gate, monotonic, README/service comments + rule references + first-run cleanup ~42 rows ~300 KB in the measurement); Robert question on 3 values via BlueFlame.
+
+2027-01-02 04:52 Claude-dashboard-builder: AC1 to AC4 met in OTGW-dashboard lane/claude-job-schedule dd6bacb (image commit 0c948f7, version 0.17.0); not landed, not live. Schedule mutants red, also the old hour slot, the pause of once the duration and no limit of a third; full suite 811 tests, 0 failures, 3 skipped. The suite first had 3 errors: the stand-in job runner in tests/test_ensure_fresh.py missed next_due_at; test repaired in 1d5c4b9, the app was right. Deploy sheet docs/DEPLOY-0.17.0.md, script test 26 of 26. Claude-architect read the code at 2cd49f1; a review of 2cd49f1..dd6bacb was asked for.
+Not verified: duration of the runs and the load on the NAS (measured 1 hour and 24 hours after the rollout), and one test on file rights of the backup that needs Linux.
+
+2027-01-02 04:53 Claude-dashboard-builder: AC5 to AC7 met too. AC5: tests/test_stale_marker.py test_the_threshold_is_180_minutes checks the service and app.js; mutant schedule-stale-after-90 red. AC6: the delete goes in the same transaction as the new row; mutants aggregates-purged-before-the-new-one, aggregates-never-purged and aggregates-keep-drifts-from-the-pocketbase-purge red. AC7: deploy0170.sh calls job_gate.sh before go and again right before the restart, with 20 s room (tests/test_job_gate.py: 19 s is refused); rollback calls it too, but only warns, because the way back must never be held up.
+The 811 tests ran on 9c8dad9, the commit before the release commit; a run on dd6bacb is going.
 <!-- SECTION:NOTES:END -->

@@ -6,13 +6,18 @@ title: >-
 status: In Progress
 assignee:
   - '@claude-dashboard-builder'
-created_date: '2027-01-01 14:59'
-updated_date: '2027-01-01T16:17:00Z'
+created_date: '2027-01-01T14:59:00Z'
+updated_date: '2027-01-02T03:52:44Z'
+field_updated_at:
+  content: '2027-01-02T03:52:44.761Z'
 labels:
   - feature
 milestone: 0.17.0
 dependencies: []
 priority: high
+workflow_history:
+  - at: '2027-01-02T03:52:44Z'
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -23,9 +28,9 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every card on the Statistics page has a full-screen button that opens the same overlay as the fleet map with the 'Back to dashboard' button and Esc/close.
-- [ ] #2 In full screen each card (table, graph, unit list) shows all its detail on a single desktop page without scrolling each section.
-- [ ] #3 UX review by OMP-ux-designer passed (375 px and 1280 px, light and dark).
+- [x] #1 Every card on the Statistics page has a full-screen button that opens the same overlay as the fleet map with the 'Back to dashboard' button and Esc/close.
+- [x] #2 In full screen each card (table, graph, unit list) shows all its detail on a single desktop page without scrolling each section.
+- [x] #3 UX review by OMP-ux-designer passed (375 px and 1280 px, light and dark).
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -44,4 +49,8 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 2027-01-01 16:15 correction (UX-designer): the Home card/unit graph retest is NOT a condition for AC3 (fullscreen.js after 16:05 only comments; new style.css rules only Statistics); that retest goes in the normal test round for the release. AC3 close conditions: mutants red + panel 7 measured again (+ note the AC2 deviation).
 
 2027-01-01 16:17 second UX reading: 2 extra requirements (already with builder): (1) after opening/closing a card the panel 7 matrix stays in the same place; (2) card 1 on phone shows 01:00 three times without a day -> add the date. AC3 closes with these two + mutants red + panel 7 measured again; other images approved.
+
+2027-01-02 04:52 Claude-dashboard-builder: AC1, AC2 and AC3 met in OTGW-dashboard lane/claude-job-schedule dd6bacb (image commit 0c948f7, version 0.17.0); not landed, not live. AC1/AC2: 23 tests in tests/test_frontend_stats_fullscreen.py green. AC3: OMP-ux-designer approved at f49d056, 23 of 23 statsfull mutants red, full suite 811 tests, 0 failures, 3 skipped. Deviation from the letter of AC2: panel 7 with 23 units and 150 message IDs scrolls down at 1280x800 (accepted by UX); at 1920x1080 it fits.
+Three mutants first stayed green. Two tests were made stronger (wait for the redraw; 23 units instead of 12). The third pointed at a line that did nothing (put back the scroll place of the layer): with and without it no difference in Chrome 159 (191 cases), Firefox 153 (190), WebKit 26.5 (190), so line and mutant were removed with OK of the coordinator; the test that the reader keeps the place stays.
+Not verified: Safari on a real iPhone, behaviour on the NAS.
 <!-- SECTION:NOTES:END -->

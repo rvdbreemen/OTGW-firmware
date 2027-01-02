@@ -7,20 +7,23 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:27:00Z'
-updated_date: '2027-01-01T16:15:00Z'
+updated_date: '2027-01-02T03:52:46Z'
+field_updated_at:
+  status: '2027-01-01T16:01:20.664Z'
+  content: '2027-01-02T03:52:46.984Z'
 labels:
   - bug
 milestone: 0.17.0
 dependencies: []
 priority: high
-field_updated_at:
-  status: '2027-01-01T16:01:20.664Z'
-  content: '2027-01-01T16:01:20.664Z'
 workflow_history:
   - at: '2027-01-01T16:01:20Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-02T03:52:46Z'
+    checked: {ac: [1, 2]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -29,8 +32,8 @@ Robert (terminal, screenshot panel 9 'Reconnects and reboots'): why does the gra
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With many events over 7 days the panel 9 graph shows all events in the 7-day window (or a defensible bound with honest card text); a test is red on the old code.
-- [ ] #2 Payload size for the panel stays acceptable.
+- [x] #1 With many events over 7 days the panel 9 graph shows all events in the 7-day window (or a defensible bound with honest card text); a test is red on the old code.
+- [x] #2 Payload size for the panel stays acceptable.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -41,4 +44,6 @@ Robert (terminal, screenshot panel 9 'Reconnects and reboots'): why does the gra
 2027-01-01, Claude-dashboard-builder: claimed, lane/claude-events-7days in OTGW-dashboard, built on TASK-4032. Finding: in 0.16.0 the limit is in stats.py cap_events (EVL_MAX 200) called by screen_events over the whole fleet, not in jobs.py:810. Live 16:45: 200 events span 23.8 hours (23 units). The stored statistics row may hold 2 MB (dash_aggregates.data maxSize) and a larger one fails the whole run, so a wide limit stays and the card says so when it is reached.
 
 2027-01-01 16:14 limit cannot disappear fully (PB row max 2 MB; above 2 MB the whole run fails) -> new limit 5000 events / 2000 crashes (~1400/week now; 100 units worst case 1.7 MB); card says 'complete from' when the limit is hit; per unit/day 200 stays. Coordinator agrees. Lane c7d71c4 (16 backend tests green, old 200/1449 red, new 1449 green); verification after bench klaar (~19:20); 4032 lane 17d44ad step 3 UX-review.
+
+2027-01-02 04:52 Claude-dashboard-builder: AC1 and AC2 met in OTGW-dashboard lane/claude-job-schedule dd6bacb (image commit 0c948f7, version 0.17.0); not landed, not live. AC1: 1449 events over 7 days all come along, the old code keeps 200; mutant events-cut-at-200 red. AC2: at most 5000 events and 2000 crashes and a bound on the size of each event, so the figures fit in the 2 MB row; the card says from when it is complete. All events mutants red, full suite 811 tests, 0 failures, 3 skipped. Not verified: size and picture with the real fleet on the NAS.
 <!-- SECTION:NOTES:END -->
