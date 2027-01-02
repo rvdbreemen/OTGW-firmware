@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.4
+**  Version  : v2.0.5-beta.2
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -8100,8 +8100,21 @@ void handlePendingPicHttp() {
   }
 }
 
+// The path of a PIC image: a plain file name that ends in .hex, in the folder of this PIC (TASK-4055).
+// false: another name, or one that does not fit whole in pendingPicFile or out.
+static bool picHexPath(const char *name, char *out, size_t cap) {
+  const size_t len = strlen(name);
+  if (len < 5 || len >= sizeof(pendingPicFile) || strcmp_P(name + len - 4, PSTR(".hex")) != 0) return false;
+  for (const char *p = name; *p; p++) {
+    if (*p == '/' || (uint8_t)*p < ' ') return false;
+  }
+  const int n = snprintf_P(out, cap, PSTR("/%s/%s"), state.pic.sDeviceid, name);
+  return n > 0 && (size_t)n < cap;
+}
+
 void upgradepic(AsyncWebServerRequest *request) {
   webBeginRequest(request);
+  if (!checkHttpAuth()) return;
   if (!isPICEnabled()) {
     webSendP(400, PSTR("text/plain"), PSTR("No PIC detected - PIC functions disabled"));
     return;
@@ -8134,6 +8147,13 @@ void upgradepic(AsyncWebServerRequest *request) {
     return; // no pic version found, don't upgrade
   }
 
+  char path[sizeof(pendingUpgradePath)];
+  if (!picHexPath(filename, path, sizeof(path))) {
+    DebugTln(F("ERROR: not the name of a PIC firmware file"));
+    webSendP(400, PSTR("text/plain"), PSTR("Not the name of a PIC firmware file"));
+    return;
+  }
+
   if (strcmp_P(action, PSTR("upgrade")) == 0) {
     DebugTf(PSTR("Upgrade requested for /%s/%s\r\n"), state.pic.sDeviceid, filename);
     // TASK-1255: drop the previous flash's result now, so a status poll that lands
@@ -8147,7 +8167,7 @@ void upgradepic(AsyncWebServerRequest *request) {
     webSendP(200, PSTR("application/json"), PSTR("{\"status\":\"started\"}"));
     DebugTln(F("HTTP response queued"));
 
-    snprintf_P(pendingUpgradePath, sizeof(pendingUpgradePath), PSTR("/%s/%s"), state.pic.sDeviceid, filename);
+    strlcpy(pendingUpgradePath, path, sizeof(pendingUpgradePath));
     DebugTf(PSTR("Pending upgrade queued: [%s]\r\n"), pendingUpgradePath);
     DebugTln(F("=== HTTP handler complete, upgrade will start in main loop ==="));
     return;
@@ -8168,8 +8188,6 @@ void upgradepic(AsyncWebServerRequest *request) {
     return;
   } else if (strcmp_P(action, PSTR("delete")) == 0) {
     DebugTf(PSTR("Delete %s/%s\r\n"), state.pic.sDeviceid, filename);
-    char path[64];
-    snprintf_P(path, sizeof(path), PSTR("/%s/%s"), state.pic.sDeviceid, filename);
     LittleFS.remove(path);
     char *ext = strstr(path, ".hex");
     if (ext) {
