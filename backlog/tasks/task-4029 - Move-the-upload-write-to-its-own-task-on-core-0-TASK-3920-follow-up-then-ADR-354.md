@@ -5,8 +5,10 @@ title: >-
   OpenTherm messages go out in time
 status: To Do
 assignee: []
-created_date: '2027-01-01 12:33'
-updated_date: '2027-01-02T01:33:00Z'
+created_date: '2027-01-01T12:33:00Z'
+updated_date: '2027-01-02T19:40:41Z'
+field_updated_at:
+  content: '2027-01-02T19:40:41.772Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -22,7 +24,7 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice: no gap above 1.15 s from start to start and none from the end of one message to the end of the next, and stall_aborts is 0. The same test on the old code gives gaps above 1.15 s.
+- [ ] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice, on the image that lands: per 10 minutes at most 1 gap above 1.15 s and none above 1.25 s, both from start to start and from the end of one message to the end of the next, and stall_aborts is 0. The same test on the old code gives more than 20 late messages.
 - [ ] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
 - [ ] #3 A settings.ini upload works and its values are there after the restart.
 - [ ] #4 The number of uploads in 10 minutes is at least 90 % of that of the old code on the same day.
@@ -77,4 +79,6 @@ Fill, +171 ms, cause not found: each block of 4 KB takes about 10 ms longer. It 
 2027-01-02 00:49 commit 46fbdb041 ready on lane/claude-4029b (dev 2.1.0 + 4030 + 4054; do NOT land before the R/K measurement). After the 07:00 publication landing order: repair 3 red tests (wt-claude-4019), 4030, 4054, 4052, docs, 4019 test commit, 3023, 4015 when green; 4029 itself only after the measurement/decision. R/K/M plan (3 builds), estimate 82-84%.
 
 2027-01-02 01:33 measure plan: folder bench-request-4029-speed2, script sha256 53408c89c5817689ef05049e365ca2f76a769c9ae636f1db469b02a385776ff3, RULES sha256 4d5332d2cc27f95ce38267c56f1f89fe4ed206b5224fd5bda986e5103a482885; slot 1u-1u20; M=3b5a58dd5 local.
+
+Criterion 1 changed on 2027-01-02. Robert, Discord DM 1588997904452821003, 20:10: "A", a reply to DM 1588995593584382097, which proposes: "criterium 1 aanpassen naar hoogstens 1 gat boven 1,15 s per 10 minuten, geen boven 1,25 s, 0 afgebroken; en als je A kiest eerst die run doen op het image dat landt". That message describes the official run as measured from end to end as well, so that part stays in the criterion with the same limits. Criteria 4 and 5 are not changed: they wait for his answer to DM 1588999360212115601.
 <!-- SECTION:NOTES:END -->

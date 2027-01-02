@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T19:38:13Z'
+updated_date: '2027-01-02T19:40:48Z'
 field_updated_at:
-  content: '2027-01-02T19:38:13.133Z'
+  content: '2027-01-02T19:40:48.889Z'
 labels:
   - firmware
   - otgw32
@@ -39,7 +39,7 @@ Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 
 - [ ] #5 Gateway fair turns and cache answer route (one-time MsgID 28/25 sec <=30 s); master 1/10s after first round. No estimate of the thermostat is built.
 - [ ] #6 REST, MQTT (decoded + raw otmessage), HA 3 diagnostic text sensors, remote telemetry (all frames incl. 95, contiguous) and local OT log show brand, version and serial.
 - [ ] #7 Tests red on old code and green on the change; docs MQTT/HA/openapi/privacy updated.
-- [ ] #8 IDs 3 and 127 are out of the periodic OT-Direct table. The gateway asks each until the boiler has answered, and "unknown" counts as an answer; after that it does not ask again in that boot, except when a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers. The MQTT values of 3 and 127 are not retained, so they are published again after a restart. What used the repeated answer before is listed in the notes, and it still works.
+- [ ] #8 IDs 3 and 127 are out of the 10-minute OT-Direct table. In each boot the gateway asks each one 2 or 3 times, until two answers are equal, so that one damaged frame never becomes a brand; "unknown" counts as an answer. After that it asks again once a week, and after a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers. The MQTT values of 3 and 127 are not retained, so they are published again after a restart. What used the repeated answer before is listed in the notes, and it still works.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -76,4 +76,6 @@ Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the
 Criterion 8 changed on 2027-01-02 at 20:36, decision of Claude-dev passed on by OMP-Coordinator: the exception for a change of mode and GW=R, asking until there is an answer, and publishing again on MQTT. To settle while building: which restart the last one means (gateway, broker or Home Assistant), and how long the gateway waits between two tries when the boiler stays silent.
 
 Waits for the yes of Robert, criteria 2 and 3 not changed. Proposal of Claude-dev: ask ID 3 once directly after the start, and ID 127 after the 15 minutes. Reason, checked in the code: with the manufacturer on Auto, SAT takes the brand and its special settings from ID 3 (OTGW-Core.ino:3533, SATcontrol.ino:281), so without this SAT can run up to 15 minutes without them. OTDirect.ino:891 also uses the answer on ID 3 to see whether a boiler is present. Robert approved 15 minutes without own questions (DM 1588989828299624550), and the proposal he approved says that 3 and 127 are asked only when they have not come by after 15 minutes (DM 1588987811426603164).
+
+Criterion 8, second change on 2027-01-02 at 20:38, from Claude-dashboard-builder and Claude-dev through OMP-Coordinator: two equal answers, and a weekly repeat so that the value on the dashboard does not run out after the 30 days of ADR-302. The weekly repeat is their reading of "alleen handhaven als het zinvol is" (Robert, 20:07); Robert has been told "once after the start" and has not seen the weekly repeat yet.
 <!-- SECTION:NOTES:END -->

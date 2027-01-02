@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T16:07:00Z'
-updated_date: '2027-01-02T19:31:03Z'
+updated_date: '2027-01-02T19:40:35Z'
 field_updated_at:
-  content: '2027-01-02T19:31:03.302Z'
+  content: '2027-01-02T19:40:35.626Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -18,6 +18,8 @@ priority: medium
 workflow_history:
   - at: '2027-01-02T19:26:21Z'
     checked: {ac: [2, 3]}
+  - at: '2027-01-02T19:40:33Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -28,7 +30,7 @@ Found on live 0.17.0 on 2 January 2027: 7 job runs and 1 hot pass failed between
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 hour-stats and commit calls of the dashboard together stay under 100 in any 60 s (test red on the old code).
+- [x] #1 The calls of the job and the hot pass together stay under 100 in any 60 s; what a user clicks and the disk guard do not wait, but count (test red on the old code).
 - [x] #2 a call refused with 429 is tried again after a wait, and the run succeeds (test red on the old code).
 - [x] #3 a failed run is always in /api/jobs, also when its own line was refused at first (test red on the old code).
 - [ ] #4 measured on the NAS after the rollout: 24 h without a job run that failed on 429, counted in the container log.
@@ -48,4 +50,6 @@ Evidence from Claude-dashboard-builder, run again by Claude-docs on 2027-01-02 a
 Criterion 1 is not ticked. test_the_calls_together_stay_under_100_a_minute: old FAIL (150 not less than 100), new OK, but that holds for the background work. What a user clicks (delete, pause) and the guard do not wait and do count, so many clicks can pass 100 in 60 s. PocketBase refuses above 120. The criterion says "any 60 s", so either its text changes or the clicks wait too.
 
 Criterion 1, proposal of Claude-docs and OMP-Coordinator of 2027-01-02, 20:29: limit the text to the background work of the dashboard, because PocketBase refuses only above 120. It makes the criterion less strict after the measurement, so it waits for the yes of Robert. Until then text and tick stay as they are.
+
+Criterion 1: text changed and ticked. Robert, Discord DM 1589004187830714532, 2027-01-02 20:35: "akkoord", a reply to the question with this text (DM 1589003751451132068; the reply was confirmed by OMP-BlueFlame). Evidence: test_the_calls_together_stay_under_100_a_minute, old FAIL (150 not less than 100), new OK, run by the builder and again by Claude-docs. test_two_threads_share_the_limit, old FAIL (150), new OK; that test allows up to 110, so the builder repeated it 15 times at 20:32: highest count 95 in 60 s. test_what_a_user_clicks_does_not_wait_but_counts: new OK. Criterion 4 stays open until 2027-01-03 19:41.
 <!-- SECTION:NOTES:END -->

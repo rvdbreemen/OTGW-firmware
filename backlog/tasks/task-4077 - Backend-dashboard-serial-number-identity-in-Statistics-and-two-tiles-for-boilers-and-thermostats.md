@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T18:53:45Z'
-updated_date: '2027-01-02T19:38:19Z'
+updated_date: '2027-01-02T19:40:54Z'
 field_updated_at:
-  content: '2027-01-02T19:38:19.085Z'
+  content: '2027-01-02T19:40:54.985Z'
 labels:
   - dashboard
   - privacy
@@ -41,7 +41,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #6 Deleting a unit, a day or all data also removes the serial number from the day rows and the aggregates
 - [ ] #7 Tests with recorded frames are red on the old code and green on the change; the full suite is green
 - [ ] #8 The table of makers in the dashboard comes from the same generator and source as the file of TASK-4075
-- [ ] #9 The dashboard keeps the last value of IDs 3 and 127 per gateway, because the firmware of TASK-4071 sends them once per restart; deleting a unit or its data removes the kept value too
+- [ ] #9 The dashboard keeps the last value of IDs 3 and 127 per gateway, because the firmware of TASK-4071 sends them at the start and then once a week. The value goes 30 days after it was last received (ADR-328), and at once when the unit or its data is deleted
 <!-- AC:END -->
 
 ## Implementation Notes
