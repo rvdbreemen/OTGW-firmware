@@ -8,9 +8,9 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T19:21:18Z'
-updated_date: '2027-01-02T19:59:13Z'
+updated_date: '2027-01-02T20:09:47Z'
 field_updated_at:
-  content: '2027-01-02T19:59:13.665Z'
+  content: '2027-01-02T20:09:47.851Z'
 labels: []
 milestone: 2.2.0
 dependencies:
@@ -20,6 +20,8 @@ ordinal: 3927000
 workflow_history:
   - at: '2027-01-02T19:21:39Z'
     status: To Do
+  - at: '2027-01-02T20:09:46Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -35,7 +37,7 @@ A card in Settings with the maker of the boiler or heat pump, and the maker of t
 - [ ] #3 The name is at most 40 characters with the same pattern as the server; the card says what is sent and where it shows, and asks not to enter a name of a person, an address or a serial number
 - [ ] #4 It works on every board, also without PSRAM. With the registration off nothing of this leaves the gateway, and the card says why
 - [ ] #5 A button "Send" on the card sends one complete registration record; nothing is sent by typing alone. Before sending, the card shows exactly what goes out. After sending it says whether it arrived, also when the limit of 10 registrations per hour per sender refuses it. Emptying a field and sending removes it
-- [ ] #6 An ADR that amends ADR-401 records the new fields, and Robert accepted it before the code lands
+- [x] #6 An ADR that amends ADR-401 records the new fields, and Robert accepted it before the code lands
 - [ ] #7 The texts are in every language of the web UI; the manual, the privacy text and docs/api/openapi.yaml describe the card and the fields
 - [ ] #8 Tests are red on the old code and green on the change, and a bench run shows the record that is sent
 - [ ] #9 Only a press on "Send" (or a new telemetry ID) raises a number that the gateway keeps with the values. A browser that sent older values cannot mark the version as registered, so the new values still go out, and two browsers that overlap come to rest (tests with two browsers). ADR-442 names the one case that stays: the old record arrives last at the server
@@ -67,4 +69,6 @@ The ADR of criterion 6, agreed with OMP-Coordinator on 2027-01-02 at 20:29: Clau
 Criteria added on 2027-01-02 at 20:54 on request of OMP-Coordinator, from the review of ADR-442 (9bed11a58 on lane/adr-442, Proposed). Robert has not accepted that ADR yet; when it changes, these criteria follow. Two choices in it are for him: the registration dialog does not come back for these fields, and the values go along after every update without a new press on "Send".
 
 ADR-442 is on dev as Proposed since 2027-01-02, from lane/adr-442 46affb0c3; Claude-dev-2 read it twice. Criterion 9 follows its last text: the word "never" is gone, because the ADR accepts one rare case with two browsers. The code waits until Robert accepts the ADR.
+
+Criterion 6: ADR-442 is Accepted. Robert, 2027-01-02, 21:02: "Ja" (DM 1589010999246196881) to the question of DM 1589010091208876193 with the two proposals (the registration dialog does not come back for these fields; the values go along again after every update), and "Ja" (DM 1589011111267663966) to the supplement of DM 1589010488937947137 about a second browser that sends old values last. No code of the card is on dev yet (no boiler_maker or thermostat_maker under src/). The code may be built now. The measured codes do not go along: a yes of Robert on those needs its own ADR that amends ADR-442.
 <!-- SECTION:NOTES:END -->
