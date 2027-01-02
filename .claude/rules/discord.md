@@ -30,6 +30,10 @@ If Discord calls start failing with "Expected token to be set" or 401, the nativ
 3. The pushing session messages the coordinating 2.0.0 session with tag, commit, tasks and evidence. The coordinator posts the plain-language report in #alpha-testing (several tags may share one message) and keeps the ledger `.claude/alpha-build-ledger.local.md` in the main dev tree (gitignored).
 4. Before every post the coordinator compares the ledger with `git log -G"_VERSION_PRERELEASE" origin/dev -- src/OTGW-firmware/version.h`; any tag that is neither posted nor named as covered is published with the next zip.
 
+## Announcement channels
+
+A link never stands in the short message in an announcement channel (`#firmware-release-updates-en`, `#firmware-release-updates-nl`); every link goes into the thread under it. Robert, DM 1589008270201454627, 2027-01-02: "In de announce kanalen verplaats alle links naar het onderliggende thread. Nooit in het korte bericht daarboven."
+
 ## Boiler and thermostat support questions
 
 Maintainer directive, 2026-11-11: every question about whether a boiler or thermostat works with the gateway, or which OpenTherm messages it supports, is checked against the OpenTherm Gateway equipment matrix first: https://otgw.tclcode.com/matrix.cgi (boilers under `#boilers`, thermostats under `#thermostats`). This applies on Discord, GitHub, Tweakers, in task notes and in capture analyses.

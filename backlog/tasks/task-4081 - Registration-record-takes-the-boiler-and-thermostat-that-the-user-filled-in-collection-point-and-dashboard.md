@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T19:21:15Z'
-updated_date: '2027-01-02T19:26:10Z'
+updated_date: '2027-01-02T19:55:27Z'
 field_updated_at:
-  content: '2027-01-02T19:26:10.321Z'
+  content: '2027-01-02T19:55:27.307Z'
 labels: []
 milestone: 2.2.0
 dependencies: []
@@ -34,6 +34,7 @@ The user can fill in the boiler and the thermostat on a Settings card of the gat
 - [ ] #5 The dashboard shows "filled in by the user" and "measured through OpenTherm" apart and never merges them
 - [ ] #6 Robert said yes to the change of the live database before it ran, and it is live before the firmware that sends the fields
 - [ ] #7 Tests are red on the old code and green on the change
+- [ ] #8 The rule of the server for these texts is written down as "later only wider, never stricter", with a test that holds the texts that are accepted today: a text that is refused later would stop every report of that gateway
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -48,4 +49,6 @@ Design points from Claude-dashboard-builder, passed on by OMP-Coordinator on 202
 Robert, Discord DM 1589000487108087960, 2027-01-02 20:20: "Aanvullende specs voor webui, settings: Ketel/warmtepomp fabrikant en Thermostaat fabrikant. Als wij het niet herkennen, dan een vrij veld geven, waarin de gebruiker het zelf aan ons kan doorgeven. Dat doorgeven gaat dan via de registratie functie, die in principes door ALLE boards wordt ondersteund, mits de gebruiker dat wenst." DM 1589001188819345551, 20:23: "Er moet dus ook een "Insturen" knop op die card zitten voor de gebruiker, zodat deze hem actief kan insturen."
 
 This answers the open question above: taking part means that the registration is on. It no longer blocks this task. New open question, asked to Robert at 20:23 (DM 1589001193181421795): may the record also hold the measured codes of IDs 2, 3, 126 and 127, so that an unknown device can be added to the maker table? These are extra data of users who do not share remote telemetry. Without his yes the codes are not sent; with his yes the card, the ADR and the privacy text name them.
+
+Criteria added on 2027-01-02 at 20:54 on request of OMP-Coordinator, from the review of ADR-442 (9bed11a58 on lane/adr-442, Proposed). Robert has not accepted that ADR yet; when it changes, these criteria follow. Two choices in it are for him: the registration dialog does not come back for these fields, and the values go along after every update without a new press on "Send".
 <!-- SECTION:NOTES:END -->

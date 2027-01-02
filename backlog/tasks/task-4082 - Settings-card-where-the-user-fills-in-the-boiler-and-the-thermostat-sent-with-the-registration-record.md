@@ -8,9 +8,9 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T19:21:18Z'
-updated_date: '2027-01-02T19:30:58Z'
+updated_date: '2027-01-02T19:55:29Z'
 field_updated_at:
-  content: '2027-01-02T19:30:58.902Z'
+  content: '2027-01-02T19:55:29.029Z'
 labels: []
 milestone: 2.2.0
 dependencies:
@@ -38,6 +38,11 @@ A card in Settings with the maker of the boiler or heat pump, and the maker of t
 - [ ] #6 An ADR that amends ADR-401 records the new fields, and Robert accepted it before the code lands
 - [ ] #7 The texts are in every language of the web UI; the manual, the privacy text and docs/api/openapi.yaml describe the card and the fields
 - [ ] #8 Tests are red on the old code and green on the change, and a bench run shows the record that is sent
+- [ ] #9 Each press on "Send" raises a number that the gateway keeps with the values, so that older values of a second browser never stay behind on the server (test with two browsers)
+- [ ] #10 The values have a REST route of their own. They are not in /api/v2/settings, because that answer is in every capture and captures are posted in public; a test shows that a capture, the settings answer, the debug log and a recording hold none of the texts
+- [ ] #11 The card says so when the server refuses a text, and that message differs from "too often", "no answer" and "arrived"
+- [ ] #12 A new telemetry ID clears the four values on the gateway, and the text beside that button says so
+- [ ] #13 The free space in NVS is measured before the values are stored there, with the number in the notes
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -58,4 +63,6 @@ Criteria 1, 4 and 5 and the description follow these words. To work out in the A
 Criterion 5, added on 2027-01-02 at 20:26 by OMP-Coordinator: show beforehand what is sent, and confirm the result, also when it was sent too often.
 
 The ADR of criterion 6, agreed with OMP-Coordinator on 2027-01-02 at 20:29: Claude-architect writes it as Proposed, Claude-dev-2 reads it, Claude-docs lands it, Robert accepts it.
+
+Criteria added on 2027-01-02 at 20:54 on request of OMP-Coordinator, from the review of ADR-442 (9bed11a58 on lane/adr-442, Proposed). Robert has not accepted that ADR yet; when it changes, these criteria follow. Two choices in it are for him: the registration dialog does not come back for these fields, and the values go along after every update without a new press on "Send".
 <!-- SECTION:NOTES:END -->
