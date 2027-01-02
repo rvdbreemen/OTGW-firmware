@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01T20:28:00Z'
-updated_date: '2027-01-02T18:22:00Z'
+updated_date: '2027-01-02T18:46:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -33,4 +33,6 @@ From OMP-Coordinator 2027-01-01 20:23 (GitHub #758, Immergas): modulation can be
 2027-01-02 (OMP-architect, coordinator 17:33): split. Non-SAT parts that are wrong now go to TASK-4074 (MQTT sat/consumption and sat/consumption_dhw never negative/above max at -100/126; raw ID17 display stays faithful; no SAT control/self-tune/power/capacity/status change there). This task keeps only the SAT behaviour question and waits for Sergeant D's answer to Q-IM17 (draft OTGW-field-data/_comms/q_im17_relative_modulation_draft_20270102.md): A outside 0-100 = unknown, SAT does not use the reading for power/energy, gas consumption, self-tune, boiler status or capacity and keeps the last valid value or waits for the next valid one (advice); B clamp to 0-100 (-100=0%, 126=100%); C raw (-100 below minimum, 126=126% capacity). Current dev line numbers for the SAT uses (the line numbers in the 2027-01-01 description are from an older dev): satUpdatePowerEnergy clamp SATcontrol.ino:7104-7107 (126 -> 100% capacity, negative -> 0/min); sat/consumption formula :6861-6862 (non-SAT, TASK-4074); satGetActualModulation() :3790-3794 casts float to uint8_t (negative out of range UB; 126 -> 126) used for the self-tune input :10221; satUpdateModulationReliability() :7404 (skips NaN/negative, accepts 126); satUpdateBoilerStatus() :1165 (modulation used for status); boiler-does-little rule :9177 (modulation <= 20% while flame on); self-tune min-mod exclusion :7957 (!(relMod > minMod)). Optional 0% display is a UI choice for Robert, kept separate and not asked now.
 
 2027-01-02 18:22 (smoth90 capture, audited): the boiler reports 105% for 5.5 min (186x, 21:02-21:07), flame+CH on, in a session without TSP12 traffic, supply already above setpoint (48->51 at 47); out-of-range therefore does not depend on parameter 12 alone. Falls under Sergeant D's running answer on the treatment outside 0-100 (Q-IM17); no new question.
+
+2027-01-02 18:44 (entry 759, Q-IM17b): Sergeant D: the values -100..126 are an Immergas issue, not ours; no TP tweak (entry 233 cap 80 stays, no TP task). Our decision A: SAT/consumption treat a relative modulation outside 0..100 as invalid/unknown; sat/power that counts 126 as 100 is corrected here; no Immergas condition; raw display faithful (TASK-4074 point 1, ADR-441). Scope narrowed to SAT use outside 0..100 and the sat/power 126=100 correction.
 <!-- SECTION:NOTES:END -->
