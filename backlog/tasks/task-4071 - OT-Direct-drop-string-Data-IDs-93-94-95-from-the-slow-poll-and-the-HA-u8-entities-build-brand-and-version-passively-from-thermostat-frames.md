@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T16:48:00Z'
+updated_date: '2027-01-02T18:04:00Z'
 labels:
   - firmware
   - otgw32
@@ -52,4 +52,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 (Robert DM 1588960385300561994, 17:41 local, entry 743): 'Taak 4071: goed dat je het omgebouwd hebt naar passief. Echter: het moet tenminste 1x en na de reboot binnen 30minuten uitgelezen worden.' Requirement: 93 and 94 are read actively at least once per boot and within 30 minutes after every reboot when the complete texts are not already present from passive frames; never 95; free scheduler turns only (master mode and gateway free slots; never pre-empts a thermostat frame); asks index 0..position HB inclusive (cap 49); stops on data-invalid/UNKNOWN-DATAID/timeout; retries until complete or refused; no periodic repeat; status shows not read yet beyond 30 minutes and continues at the first free turn. TASK-4072 (optional one-shot, default off) is folded into this task and can be closed as superseded. Open question in ADR-440: whether pre-empting a thermostat frame is allowed when no free turn appears within 30 minutes (advice: no).
 
 2027-01-02 16:46 Robert DM 1588961258282029240 (17:46 local): 'Lees de specificatie van OpenTherm en kijk hoe je de 95 moet uitlezen. Doe me een voorstel voordat je ook maar iets doet.' Read the OpenTherm specification and propose how to read ID 95 before doing anything (ID 95 changes on hold).
+
+2027-01-02 18:03 Robert DM 1588980988887830570 (19:03 local): 'Akkoord met deze verdeelregel. Je mag er ook langer dan 30min over doen. Het proces moet na 30min van de reboot starten.' Agreed with the distribution rule; the read may take longer than 30 minutes; the process must START within 30 minutes after the reboot.
 <!-- SECTION:NOTES:END -->
