@@ -5,9 +5,13 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2027-01-02T18:54:06Z'
+updated_date: '2027-01-02T19:07:44Z'
+field_updated_at:
+  content: '2027-01-02T19:07:44.368Z'
 labels:
   - docs
   - privacy
+milestone: 2.2.0
 dependencies:
   - TASK-4071
   - TASK-4075
@@ -35,3 +39,9 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #5 A table in the notes names, per decision of the plan, the test that covers it, and says which decisions have no test
 - [ ] #6 evaluate.py --quick shows no new failure and the link check finds no broken links
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
+<!-- SECTION:NOTES:END -->

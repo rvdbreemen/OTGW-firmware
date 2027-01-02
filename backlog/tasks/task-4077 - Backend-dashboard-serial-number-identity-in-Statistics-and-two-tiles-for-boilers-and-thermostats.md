@@ -7,9 +7,13 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T18:53:45Z'
+updated_date: '2027-01-02T19:07:41Z'
+field_updated_at:
+  content: '2027-01-02T19:07:41.351Z'
 labels:
   - dashboard
   - privacy
+milestone: 2.2.0
 dependencies:
   - TASK-4068
   - TASK-4069
@@ -37,3 +41,9 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #6 Deleting a unit, a day or all data also removes the serial number from the day rows and the aggregates
 - [ ] #7 Tests with recorded frames are red on the old code and green on the change; the full suite is green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
+<!-- SECTION:NOTES:END -->

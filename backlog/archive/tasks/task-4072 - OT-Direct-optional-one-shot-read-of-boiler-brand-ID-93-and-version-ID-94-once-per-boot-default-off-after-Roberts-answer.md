@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-02T15:12:26Z'
-updated_date: '2027-01-02T16:46:07Z'
+updated_date: '2027-01-02T19:07:47Z'
 field_updated_at:
-  content: '2027-01-02T16:46:07.928Z'
+  content: '2027-01-02T19:07:47.349Z'
 labels:
   - firmware
   - otgw32
@@ -43,3 +43,9 @@ Split out of TASK-4071 on coordinator order (2027-01-02): the optional active re
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-02 (Robert DM 1588960385300561994, 17:41 local, entry 743): 93/94 must be read at least once and within 30 minutes after every reboot; the optional one-shot is now mandatory and folded into TASK-4071 (boot read AC6: never 95, free turns only, index 0..HB inclusive, retries until complete or refused). This task is superseded by TASK-4071 and can be closed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped, not Done: nothing was built under this task. Robert decided (DM 1588960385300561994, 2027-01-02) that the texts of IDs 93 and 94 are read after every reboot, so the optional setting of this task is no longer wanted. The reading is in TASK-4071. Closed by OMP-Coordinator, 2027-01-02 19:58. The criteria are open and lapse with the task.
+<!-- SECTION:FINAL_SUMMARY:END -->

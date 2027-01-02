@@ -4,12 +4,19 @@ title: >-
   OTGW32 identity in the web UI, maker table in the firmware and short bus
   takeover
 status: To Do
-assignee: []
+assignee:
+  - '@claude-dev'
+  - '@claude-webui'
 created_date: '2027-01-02T18:52:53Z'
+updated_date: '2027-01-02T19:07:09Z'
+field_updated_at:
+  assignee: '2027-01-02T19:07:09.622Z'
+  content: '2027-01-02T19:07:09.622Z'
 labels:
   - firmware
   - otgw32
   - webui
+milestone: 2.2.0
 dependencies:
   - TASK-4071
 priority: medium
@@ -37,3 +44,9 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #8 The takeover is recorded in an ADR that Robert accepted before the code lands
 - [ ] #9 Host tests are red on the old code and green on the change; a bench run on an OTGW32 with a thermostat shows the limits in the log
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone 2.2.0 and owner set by OMP-Coordinator, 2027-01-02 19:58. Claude-webui does the web UI part. Criterion 8 stays: the bus takeover does not land before Robert has accepted its ADR.
+<!-- SECTION:NOTES:END -->
