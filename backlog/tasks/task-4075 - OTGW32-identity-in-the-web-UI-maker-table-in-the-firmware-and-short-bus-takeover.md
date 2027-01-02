@@ -8,10 +8,10 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T18:52:53Z'
-updated_date: '2027-01-02T19:34:52Z'
+updated_date: '2027-01-02T19:38:23Z'
 field_updated_at:
   assignee: '2027-01-02T19:07:09.622Z'
-  content: '2027-01-02T19:34:52.598Z'
+  content: '2027-01-02T19:38:23.838Z'
 labels:
   - firmware
   - otgw32
@@ -62,4 +62,6 @@ The shape of the table, 2027-01-02. Robert proposed a simple text file on Little
 Counted in makers.py of dashboard v0.18.0: 34 of the 115 pairs of member ID and product code belong to more than one product. The generator that exists is scripts/make_makers.py in OTGW-dashboard; it reads the member list of the OpenTherm Association (a PDF) and the equipment matrix of Schelte Bron. The licence of the matrix is with Claude-architect; the member list needs the same check, because our own reference file says that access to it asks for a membership.
 
 From Claude-dev, 2027-01-02 20:34. Confirmed: <id> in the table is the message ID that the code comes from; 2 and 126 are the thermostat, 3 and 127 the boiler. LittleFS, measured by Claude-dev in the build 2.1.0-beta.14+213c2bf: partition 640 KiB, smallest image with all web files 348 KiB, 96 KiB kept free by the build for files of the user, so 196 KiB is left. A table of about 12 KB (estimate) fits, on every board. Not measured: how full a unit in the field is; Claude-dev does that in this task. Criterion 1 stays open until the file exists and is measured in a build.
+
+Sources of the table. Robert, Discord DM 1589004115403342026, 2027-01-02 20:35: "Schelte heeft mij al toestemming gegeven, bij het delen van de gegevens. Het is open data, daarom heb ik het ook gedeeld in mijn github repo. We hebben zijn toestemming. Vraag 1: Dus: A ja.  Schelt heeft mij tostemming gegeven Vraag 2: Ja, die heb ik van de opentherm website gehaald, was publieke informatie." Question 1 was about boilers.txt and thermo.txt, question 2 about the PDF with the member IDs. So the table may be built from both. Still to do for criterion 12: name both sources in the file or the manual, and correct the line in opentherm_brand_ids.json that says the member list is only for members.
 <!-- SECTION:NOTES:END -->

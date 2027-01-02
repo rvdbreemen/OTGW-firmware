@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T19:21:00Z'
+updated_date: '2027-01-02T19:38:13Z'
 field_updated_at:
-  content: '2027-01-02T19:21:00.125Z'
+  content: '2027-01-02T19:38:13.133Z'
 labels:
   - firmware
   - otgw32
@@ -39,7 +39,7 @@ Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 
 - [ ] #5 Gateway fair turns and cache answer route (one-time MsgID 28/25 sec <=30 s); master 1/10s after first round. No estimate of the thermostat is built.
 - [ ] #6 REST, MQTT (decoded + raw otmessage), HA 3 diagnostic text sensors, remote telemetry (all frames incl. 95, contiguous) and local OT log show brand, version and serial.
 - [ ] #7 Tests red on old code and green on the change; docs MQTT/HA/openapi/privacy updated.
-- [ ] #8 IDs 3 and 127 are out of the periodic OT-Direct table: after the one read the gateway does not ask them again in that boot. What used the repeated answer before is listed in the notes, and it still works.
+- [ ] #8 IDs 3 and 127 are out of the periodic OT-Direct table. The gateway asks each until the boiler has answered, and "unknown" counts as an answer; after that it does not ask again in that boot, except when a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers. The MQTT values of 3 and 127 are not retained, so they are published again after a restart. What used the repeated answer before is listed in the notes, and it still works.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -72,4 +72,8 @@ Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58: the field still said 2.1.0
 Robert, typed in the coordinator session on 2027-01-02 at 20:07: "De werkwijze van hoe 3 en 127 uitgelezen worden in de OTGW32 modus is overgenomen van een ander. Dat patroon mag je alleen handhaven als het zinvol is, het lijkt mij overbodig om statische gegevens elke 10minuten opnieuw uit te lezen overigens." So criterion 3 now says once per boot, and criterion 8 is new. OMP-Coordinator made it: once after the start, and out of the periodic table. To check while building: every user of the cached answers of 3 and 127, and the turn times of ADR-378, because the table gets shorter.
 
 Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. The estimate is out of the description and of criterion 5; it is now TASK-4080.
+
+Criterion 8 changed on 2027-01-02 at 20:36, decision of Claude-dev passed on by OMP-Coordinator: the exception for a change of mode and GW=R, asking until there is an answer, and publishing again on MQTT. To settle while building: which restart the last one means (gateway, broker or Home Assistant), and how long the gateway waits between two tries when the boiler stays silent.
+
+Waits for the yes of Robert, criteria 2 and 3 not changed. Proposal of Claude-dev: ask ID 3 once directly after the start, and ID 127 after the 15 minutes. Reason, checked in the code: with the manufacturer on Auto, SAT takes the brand and its special settings from ID 3 (OTGW-Core.ino:3533, SATcontrol.ino:281), so without this SAT can run up to 15 minutes without them. OTDirect.ino:891 also uses the answer on ID 3 to see whether a boiler is present. Robert approved 15 minutes without own questions (DM 1588989828299624550), and the proposal he approved says that 3 and 127 are asked only when they have not come by after 15 minutes (DM 1588987811426603164).
 <!-- SECTION:NOTES:END -->

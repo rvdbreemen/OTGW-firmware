@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T18:53:45Z'
-updated_date: '2027-01-02T19:28:12Z'
+updated_date: '2027-01-02T19:38:19Z'
 field_updated_at:
-  content: '2027-01-02T19:28:12.094Z'
+  content: '2027-01-02T19:38:19.085Z'
 labels:
   - dashboard
   - privacy
@@ -41,6 +41,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #6 Deleting a unit, a day or all data also removes the serial number from the day rows and the aggregates
 - [ ] #7 Tests with recorded frames are red on the old code and green on the change; the full suite is green
 - [ ] #8 The table of makers in the dashboard comes from the same generator and source as the file of TASK-4075
+- [ ] #9 The dashboard keeps the last value of IDs 3 and 127 per gateway, because the firmware of TASK-4071 sends them once per restart; deleting a unit or its data removes the kept value too
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -49,4 +50,6 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
 
 Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 5 is changed for that; the estimate is TASK-4080.
+
+Criterion 9 added on 2027-01-02 at 20:36 on request of OMP-Coordinator.
 <!-- SECTION:NOTES:END -->
