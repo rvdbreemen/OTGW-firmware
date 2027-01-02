@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T19:47:09Z'
+updated_date: '2027-01-02T19:53:25Z'
 field_updated_at:
-  content: '2027-01-02T19:47:09.508Z'
+  content: '2027-01-02T19:53:25.399Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -28,7 +28,7 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 - [ ] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
 - [ ] #3 A settings.ini upload works and its values are there after the restart.
 - [ ] #4 The number of uploads in 10 minutes is at least 90 % of that of the old code on the same day.
-- [ ] #5 scripts/check_static_ram.py passes, free heap at rest is not lower than before, and the lowest free stack of the writer task is at least 1024 B.
+- [ ] #5 scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B.
 - [ ] #6 Host test of the hand-over: order, error result, refused while paused, and an early wake-up does not end the wait. Red without the change.
 - [ ] #7 python evaluate.py --quick shows no new FAIL.
 <!-- AC:END -->
@@ -83,4 +83,6 @@ Fill, +171 ms, cause not found: each block of 4 KB takes about 10 ms longer. It 
 Criterion 1 changed on 2027-01-02. Robert, Discord DM 1588997904452821003, 20:10: "A", a reply to DM 1588995593584382097, which proposes: "criterium 1 aanpassen naar hoogstens 1 gat boven 1,15 s per 10 minuten, geen boven 1,25 s, 0 afgebroken; en als je A kiest eerst die run doen op het image dat landt". That message describes the official run as measured from end to end as well, so that part stays in the criterion with the same limits. Criteria 4 and 5 are not changed: they wait for his answer to DM 1588999360212115601.
 
 Robert, Discord DM 1589006273590861867, 2027-01-02 20:43: "ja", to the question of DM 1589005634421137493 whether Claude-dev-2 may do the whole visit to unit 2: three flashes (beta.12 as control, the candidate, and the old image back), the two upload windows of 10 minutes, six short file tests with a stack measurement, and uploads during a filesystem update, with the settings saved before and put back after. Criteria 4 and 5, and the question about the chance that the run fails (DM 1589004836077047879), still wait for his answer.
+
+Criterion 5 changed on 2027-01-02. Robert, Discord DM 1588999025930141847, 20:14: "A". OMP-BlueFlame confirmed that it is a reply to DM 1588996239356207131, which says: "Kies je A, dan stellen we voor: criterium 4 op 84% (of vervalt), criterium 1 als hoogstens 1 gat boven 1,15 s per 10 minuten en geen boven 1,25 s, en 5 met de 48 byte geaccepteerd." The 48 B are 29 B of variables and 19 B of alignment. Criterion 4 is not changed: "84% (of vervalt)" leaves two outcomes, so Robert is asked once more.
 <!-- SECTION:NOTES:END -->
