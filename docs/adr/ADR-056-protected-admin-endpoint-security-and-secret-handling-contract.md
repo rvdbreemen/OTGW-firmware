@@ -227,3 +227,14 @@ Configured protection is intended to reduce accidental or casual administrative 
 - `docs/api/README.md`
 - `RELEASE_NOTES_1.3.0.md`
 - `README.md`
+
+## Addendum 2027-01-02: the PIC flash route and the safeboot handover
+
+**Decision maker:** Robert van den Breemen (maintainer), Discord DM 1588901755620687958 (2027-01-02 13:48 local: Ja vul aan), on the question of BlueFlame (DM 1588890779856801793) whether ADR-056 may be completed with the two admin routes that the list in section 1 does not name yet, /pic and /safeboot. Both already ask for the login; the document lagged behind the practice. This addendum adds them to the protected surface of section 1; the rest of this record stays as it is.
+
+The following routes and operations are protected as well, with the same check as section 2:
+
+- /pic, any method (HTTP_ANY), on a board with HAS_PIC (FSexplorer.ino:206): the PIC firmware management route (upgradepic(), OTGW-Core.ino:8115) for the PIC flash actions (upgrade, refresh, delete). The handler starts with webBeginRequest(request); if (!checkHttpAuth()) return; (OTGW-Core.ino:8116-8117): HTTP Basic Authentication with admin and settings.sHTTPpasswd, and the same-origin check of section 2, with the 401/403 responses sent by checkHttpAuth().
+- POST /safeboot (OTGW-ModUpdateServer-esp32.h:581): the hand-over to the safeboot updater for a firmware upload (ADR-191). The handler starts with webBeginRequest(request); if (!checkHttpAuth()) return; (OTGW-ModUpdateServer-esp32.h:582-583), the same check; the comment at :577-580 already names ADR-056 (Admin-protected like every other side-effect route).
+
+With settings.sHTTPpasswd empty the protection is off for both, as for every route of section 1 (ADR-032 baseline). Both are side-effect operations; neither joins the list of paths outside the boundary.
