@@ -3,13 +3,14 @@ id: TASK-3624
 title: >-
   Web UI: measure the Monitor matrix cell id at 375 px and raise it to a
   readable size
-status: In Progress
+status: Done
 assignee:
   - '@claude-ux-designer'
 created_date: '2026-12-21T05:04:46Z'
-updated_date: '2027-01-02T10:10:05Z'
+updated_date: '2027-01-02T10:12:07Z'
 field_updated_at:
-  content: '2027-01-02T10:10:05.853Z'
+  content: '2027-01-02T10:12:07.004Z'
+  status: '2027-01-02T10:12:07.004Z'
 labels:
   - ux
   - webui
@@ -23,6 +24,9 @@ ordinal: 3617000
 workflow_history:
   - at: '2027-01-01T08:10:15Z'
     checked: {ac: [1, 2, 3]}
+  - at: '2027-01-02T10:12:07Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -67,3 +71,17 @@ AC3: images before and after looked at on 320 and 375 px, after on 900 and 1280 
 
 2027-01-02 11:10 Claude-ux-designer: browser test run again on the rebased lane (d858603f5 on dev 553160880), headless Chrome, 11:04 to 11:05: ot-support-cell-ids-3488.test.mjs 9 of 9 pass, 0 skipped; ids 12 px at 320, 375, 720, 900 and 1280 px, widest id 23.3 px, narrowest cell 27.3 px at 900 px. evaluate.py --quick: 120 passed, 0 failed, 1 warning (header guard of w5500.h, not touched here). Evidence: OTGW-field-data/_evidence/task-3624/rebase-d858603f5. Review: OMP-architect approved d858603f5 (in place of OMP-reviewer). Now rebased on dev 4e479bcbd, where nothing under src/ and nothing in this test changed since 553160880, with version 2.1.0-beta.10 (beta.8 and beta.9 are used by builds). Not verified: a build, a real unit or phone, other browsers, the other web tests.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The numbers in the Monitor matrix (OT Support) are 12 px at every width; they were 8.8 px, and 8 px up to 480 px wide. Landed on dev as ecb9c4ad2 (2.1.0-beta.10). Review: OMP-architect.
+
+AC1: measured in headless Chrome with synthetic data. 320 px: 8 px before, 12 px now, cell 27.9 px. 375 px: 8 px before, 12 px now, cell 32.9 px. All widths are in the notes.
+
+AC2: 12 px at 320, 375, 720, 900 and 1280 px. The widest number is 23.3 px and the narrowest cell 27.3 px (900 px), so nothing is clipped. ot-support-cell-ids-3488.test.mjs: old CSS 4 of 9 pass with the five S4 cases red (2027-01-01); new CSS 9 of 9 on dev 553160880 (2027-01-02 11:05). evaluate.py --quick: 120 passed, 0 failed.
+
+AC3: images before and after in OTGW-field-data/_evidence/task-3624 (vel-320.png, vel-375.png, before/, after/, rebase-d858603f5/shots).
+
+Not verified: a build, a real unit or phone, other browsers than Chrome, the other web tests. Known limit, calculated and not measured: with a browser font about 17 percent larger a three-digit number is wider than its cell at 900 px and its edges are cut.
+<!-- SECTION:FINAL_SUMMARY:END -->
