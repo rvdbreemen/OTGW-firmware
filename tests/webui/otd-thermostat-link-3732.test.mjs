@@ -46,6 +46,7 @@ function page() {
     ${fn('otLinkState')}
     ${fn('otdThermState', true)}
     function otdRunningRefresh() {}   // TASK-3778: the settings row, not on this page
+    function satConfirmHintRefresh() {}   // ADR-439: the hint of a settings row, not on this page
     ${fn('setOtdMode')}
     function health(h) { healthSeen = true; ${cut("var iface = h.otcommandinterface || '';", '// OpenTherm command interface row')}
       CONN.ot.detail = iface || 'none';
