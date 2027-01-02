@@ -4,12 +4,14 @@ title: 'SAT: timed target override that returns to the preset after a set durati
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-19T13:41:42Z'
+updated_date: '2027-01-02T20:37:54Z'
+field_updated_at:
+  content: '2027-01-02T20:37:54.354Z'
 labels:
   - sat
   - feature
   - needs-maintainer-ok
-milestone: 2.1.0
+milestone: 2.2.0
 dependencies: []
 priority: low
 ordinal: 1415000
@@ -32,4 +34,6 @@ Lesson from VTherm 13.0.0-alpha1: a timed preset (force a preset for N minutes, 
 
 <!-- SECTION:NOTES:BEGIN -->
 Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+
+2027-01-02 21:35 local, Robert in the session (interactive): 'Taak 3510 in 2.2.0'. Milestone 2.1.0 -> 2.2.0, with the weekly schedule (TASK-2001). Sergeant D's model of 2027-01-02 (register entries 730 and 732: checkbox 'Keep manual override until next schedule change', else a 'Manual override period' of 15 minutes to 12 hours) is this timed behaviour; design PR #759 section 4.2. Still open for AC1: default duration and scope (web UI, MQTT, REST, HA), and what the period does with the schedule off. The label needs-maintainer-ok stays until those are answered.
 <!-- SECTION:NOTES:END -->
