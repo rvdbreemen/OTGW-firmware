@@ -3,9 +3,15 @@ id: TASK-4047
 title: >-
   Tool: per-sensor temperature statistics (step, noise, spikes, update interval)
   from a remote telemetry bundle
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2027-01-01T23:56:19Z'
+updated_date: '2027-01-02T21:05:04Z'
+field_updated_at:
+  status: '2027-01-02T21:05:02.010Z'
+  assignee: '2027-01-02T21:05:02.010Z'
+  content: '2027-01-02T21:05:04.823Z'
 labels:
   - sat
   - remote-telemetry
@@ -18,6 +24,9 @@ ordinal: 3914000
 workflow_history:
   - at: '2027-01-01T23:56:20Z'
     status: To Do
+  - at: '2027-01-02T21:05:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -36,3 +45,9 @@ SAT regulates on a 0.1 C deadband (SATtypes.h:536) and a target + 0.1 stop band 
 - [ ] #6 Run on bundles of at least 3 opt-in units over at least 24 h each; the aggregate table (no unit id) is in the task notes together with what limits each number
 - [ ] #7 SKILL.md of dl-remote-telemetry describes the script and repeats that per-unit numbers stay local
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the session that does this task, 2027-01-02 21:00:38: "Implementeer TASK-4047". Work tree wt-claude-4047, branch lane/task-4047 from ee623426a, nothing committed yet: sensor_stats.py, tests/test_sensor_stats.py and the change of SKILL.md. Reported by that session: 20 tests green, and 4 red with a plain standard deviation as the estimator. A run over the local bundles (14 units, 24 h) was planned for 22:05. Claude-docs writes the notes and ticks for that session, because the backlog command refused its edits there.
+<!-- SECTION:NOTES:END -->

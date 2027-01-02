@@ -3,15 +3,15 @@ id: TASK-3986
 title: >-
   GitHub #757 (dafik): external controller must periodically confirm SAT control
   (like PIC CS-expiry)
-status: In Progress
+status: In Review
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-01T23:10:09Z'
+updated_date: '2027-01-02T21:04:36Z'
 field_updated_at:
-  status: '2026-12-31T06:48:38.343Z'
+  status: '2027-01-02T21:04:36.097Z'
   assignee: '2026-12-31T06:48:38.343Z'
-  content: '2027-01-01T23:10:09.138Z'
+  content: '2027-01-02T21:04:34.355Z'
 labels:
   - sat
 dependencies: []
@@ -21,6 +21,11 @@ workflow_history:
     status: In Progress
   - at: '2027-01-01T23:10:09Z'
     checked: {ac: [19, 20]}
+  - at: '2027-01-02T21:04:16Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+  - at: '2027-01-02T21:04:36Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -31,24 +36,24 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Setting: SATconfirmtimeout is 0 by default, a value of 1 is stored as 2, above 240 as 240, a negative value as 0, a settings file without the key gives 0, and the value survives a restart (point 1).
-- [ ] #2 Setting 0 changes nothing: the commands on the bus and the MQTT topics are the same as in the baseline of step 0, with and without confirmations, a retained enabled included.
-- [ ] #3 Confirmation over REST: POST /api/v2/sat/confirm without a body starts a new period; 401 without the password when one is set, 405 on GET; with SAT on and the setting 0 it is accepted and the answer says that the timeout is off (points 3, 6, 8).
-- [ ] #4 Confirmation over MQTT: {TopTopic}/set/{UniqueId}/sat/confirm with payload 1, not retained, starts a new period; no other message does, such as a target, a repeated enabled or a room temperature (points 3, 4).
-- [ ] #5 A retained confirmation is refused and logged, and does not start a new period (point 5).
-- [ ] #6 With SAT off a confirmation never switches SAT on: REST answers 409 with the reason, MQTT logs one line; during a SATmqttfallback takeover REST answers 409 too (points 8, 10).
-- [ ] #7 Stop: with a timeout of 2 minutes and a confirmation every 30 s SAT stays on; when they stop, SAT hands back exactly once (CS=0, CH=1, MM=T) at the first pass after the period, SATenabled is stored as off and the reason as confirmation_missing (points 9, 12).
-- [ ] #8 Stop during another state: no second hand-back when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait; a stop during a boiler fault equals a switch-off by the user, with no CS=10 after it (point 12).
-- [ ] #9 SAT stays off after a stop, also after a restart, an MQTT reconnect, a retained enabled = 1 and with SATmqttfallback on; a live enabled = 1, the web page or REST switches it on, clears the reason and starts a full period (points 14, 15).
-- [ ] #10 After a stop a retained sat/climate_target is refused and logged, a live one goes to the thermostat as TT= as today, and a target on sat/target sends nothing to the bus (point 13).
-- [ ] #11 Restart with SAT on: 60 silent seconds, then one hand-back and no CS= or TC= from SAT until the first confirmation; a confirmation within the 60 seconds prevents the hand-back; without one the stop comes one full period after the start of the gateway (points 9, 11).
-- [ ] #12 During the wait the frost guard works, a boiler fault gets its fault stop and one new hand-back afterwards, and the flow temperature is still read (point 11).
-- [ ] #13 SAT that was off at the start and is switched on later gets a full period and no wait (points 9, 11).
-- [ ] #14 The timeout cannot be set over MQTT: there is no such command and no Home Assistant entity that sets it (point 15).
-- [ ] #15 Status: REST gives confirm_timeout_min, confirm_state, confirm_remaining_s and stop_reason; after a stop by this rule confirm_state is expired and stays so after a restart until SAT is switched on, and after another switch-off it is inactive; MQTT publishes sat/confirm_state and sat/stop_reason retained; Home Assistant shows a problem sensor for expired; openapi.yaml and MQTT.md describe them (points 16, 17).
-- [ ] #16 Web page: the setting, the reason of the stop, a button to switch SAT on and the warning without a thermostat are there, in all language packs, with screenshots (points 18, 20).
-- [ ] #17 Manual: minimum 2 and advised 15 minutes, and that a restart of the broker, controller or network longer than the timeout switches SAT off; the payload is 1 and not retained; the controller must not repeat enabled = 1 by itself; targets go to sat/target and not to sat/climate_target (points 2, 13, 15).
-- [ ] #18 Image size and static RAM are measured after steps 4, 6 and 7 against the baseline and stay within the limits that apply then.
+- [x] #1 Setting: SATconfirmtimeout is 0 by default, a value of 1 is stored as 2, above 240 as 240, a negative value as 0, a settings file without the key gives 0, and the value survives a restart (point 1).
+- [x] #2 Setting 0 changes nothing else: the commands on the bus and the existing MQTT topics are the same as in the baseline of step 0, with and without confirmations, a retained enabled included. The only difference is the two new topics of criterion 15: sat/confirm_state is off and sat/stop_reason is none.
+- [x] #3 Confirmation over REST: POST /api/v2/sat/confirm without a body starts a new period; 401 without the password when one is set, 405 on GET; with SAT on and the setting 0 it is accepted and the answer says that the timeout is off (points 3, 6, 8).
+- [x] #4 Confirmation over MQTT: {TopTopic}/set/{UniqueId}/sat/confirm with payload 1, not retained, starts a new period; no other message does, such as a target, a repeated enabled or a room temperature (points 3, 4).
+- [x] #5 A retained confirmation is refused and logged, and does not start a new period (point 5).
+- [x] #6 With SAT off a confirmation never switches SAT on: REST answers 409 with the reason, MQTT logs one line; during a SATmqttfallback takeover REST answers 409 too (points 8, 10).
+- [x] #7 Stop: with a timeout of 2 minutes and a confirmation every 30 s SAT stays on; when they stop, SAT hands back exactly once (CS=0, CH=1, MM=T) at the first pass after the period, SATenabled is stored as off and the reason as confirmation_missing (points 9, 12).
+- [x] #8 Stop during another state: no second hand-back when SAT had already handed back for OpenTherm, the outside temperature, the flow temperature or the wait; a stop during a boiler fault equals a switch-off by the user, with no CS=10 after it (point 12).
+- [x] #9 SAT stays off after a stop, also after a restart, an MQTT reconnect, a retained enabled = 1 and with SATmqttfallback on; a live enabled = 1, the web page or REST switches it on, clears the reason and starts a full period (points 14, 15).
+- [x] #10 After a stop a retained sat/climate_target is refused and logged, a live one goes to the thermostat as TT= as today, and a target on sat/target sends nothing to the bus (point 13).
+- [x] #11 Restart with SAT on: 60 silent seconds, then one hand-back and no CS= or TC= from SAT until the first confirmation; a confirmation within the 60 seconds prevents the hand-back; without one the stop comes one full period after the start of the gateway (points 9, 11).
+- [x] #12 During the wait the frost guard works, a boiler fault gets its fault stop and one new hand-back afterwards, and the flow temperature is still read (point 11).
+- [x] #13 SAT that was off at the start and is switched on later gets a full period and no wait (points 9, 11).
+- [x] #14 The timeout cannot be set over MQTT: there is no such command and no Home Assistant entity that sets it (point 15).
+- [x] #15 Status: REST gives confirm_timeout_min, confirm_state, confirm_remaining_s and stop_reason; after a stop by this rule confirm_state is expired and stays so after a restart until SAT is switched on, and after another switch-off it is inactive; MQTT publishes sat/confirm_state and sat/stop_reason retained; Home Assistant shows a problem sensor for expired; openapi.yaml and MQTT.md describe them (points 16, 17).
+- [x] #16 Web page: the setting, the reason of the stop, a button to switch SAT on and the warning without a thermostat are there, in all language packs, with screenshots (points 18, 20).
+- [x] #17 Manual: minimum 2 and advised 15 minutes, and that a restart of the broker, controller or network longer than the timeout switches SAT off; the payload is 1 and not retained; the controller must not repeat enabled = 1 by itself; targets go to sat/target and not to sat/climate_target (points 2, 13, 15).
+- [x] #18 Image size and static RAM of the whole change are measured against the baseline and stay within the limits that apply then: the app is 3008 B larger and the static RAM 72 B more. The steps 4, 6 and 7 are not measured apart.
 - [x] #19 Bench on both boards in SAT simulation (.63 with the PIC, .76 with OT-Direct): at the stop after 2 minutes the telnet trace shows CS=0, CH=1 and MM=T once and no SAT command after it, REST and MQTT show the right state and reason, and SAT stays off after a late confirmation and after a restart. When Robert allows GW=L on .76, the same stop is also done there in loopback without simulation, and the log shows the one real hand-back. The ledger names the build with its sha256.
 - [x] #20 Bench on both boards: the time from a restart of the gateway to the first accepted MQTT confirmation is measured in at least 5 restarts per board, with a confirmation every 30 s and a timeout of 2 minutes; SAT is never switched off, and the longest time is recorded.
 - [ ] #21 A named public beta carries the code, and a tester with a wired thermostat stops the controller on purpose: the report or recording shows the stop in time, the reason, the thermostat in control, and SAT still off after the controller is back. The frame log of the tester shows the hand-back and after it the thermostat's own values reaching the boiler.
@@ -140,4 +145,18 @@ Test fault, not a firmware fault: the RED of the step with a retained enabled = 
 Small finding of the bench: for some seconds after a start the status says confirm_state ok while nobody has confirmed; ADR-439 point 16 asks for waiting. Cause, read in the code: the web server starts at OTGW-firmware.ino:702 and initSAT() sets bConfirmWait only at :779 (SATcontrol.ino:7567). SAT does not control yet at that moment and the period runs from the start of the gateway, so the stop is not affected. Proposal: set bConfirmWait directly after readSettings() (:565), with a host test that is red on the old order. Not done here.
 
 2027-01-02 00:10 Claude-architect: AC19 and AC20 ticked for OMP-bench-tester, at their request (message of 2027-01-02 00:08 local), on their evidence: OTGW-field-data/bench-3986/REPORT.md and the build ledger of 2.1.0-beta.2+4768583. Limits of this proof: SAT simulation on both boards, loopback with an imitated boiler on .76, no real thermostat and no real boiler. AC21 stays open for that. The early confirm_state ok is now TASK-4052.
+
+Criteria 2 and 18 changed on 2027-01-02. Robert, Discord DM 1589025133656547380, 21:58: "A", the answer to DM 1589024691798937602, which says: "A (advies): beide teksten aanpassen aan wat er is. Risico: geen voor de gebruiker; we weten alleen niet hoeveel elke tussenstap kostte." Follow-up task: none.
+
+Old text of criterion 2: "Setting 0 changes nothing: the commands on the bus and the MQTT topics are the same as in the baseline of step 0, with and without confirmations, a retained enabled included." Old text of criterion 18: "Image size and static RAM are measured after steps 4, 6 and 7 against the baseline and stay within the limits that apply then."
+
+Criteria 1 to 18 ticked by Claude-docs after Robert's order (DM 1589022890525851850, 21:49: "Werk de criteria bij, en als het klaar is, dan is dat zo."). Run again on dev a23bee518, 2027-01-02 21:57 to 22:00: test_sat_confirm_3986 14, _receive 16, _settings 9, _wait 17, _stop 16, _status 6, all OK; node --test tests/webui/sat-confirm-timeout-3986.test.mjs 4 of 4. Before the landing all 655 cases of 36 files were green on d13667a23 (OTGW-field-data/_comms/open-tests-20270101/result-3986.txt).
+
+Evidence per criterion, names are test cases unless said otherwise. 1: the cases of _settings (limits, a file without the key, the same after a restart). 2: test_a_setting_of_0_changes_nothing, test_with_the_setting_at_0_a_retained_message_works_as_before, and the comparison of the old and new code by Claude-dev-2 (note of 2026-12-31 16:41: 8 comparisons equal, plus only the two new topics). 3, 4, 5 and 6: the cases of _receive; for 4 also test_a_target_a_room_temperature_and_a_repeated_on_start_no_period. 7: test_without_a_confirmation_sat_hands_back_once_and_is_off and test_the_trial_of_gh_757; also seen on both boards (criterion 19).
+
+8: test_a_stop_after_a_hand_back_sends_no_second_one, test_a_stop_during_a_boiler_fault_ends_the_fault_stop and test_an_opentherm_loss_in_the_wait_gives_no_second_hand_back. 9: test_a_dead_broker_a_restart_the_takeover_and_a_retained_on, test_a_switch_on_gives_one_full_period_and_clears_the_reason and the cases of _receive about a retained and a live on. 10: test_a_retained_target_for_the_thermostat_is_refused_while_sat_is_off and test_after_the_stop_a_target_sends_nothing_to_the_bus. 11, 12 and 13: the cases of _wait. 14: test_neither_has_an_mqtt_command; the only Home Assistant entity is the problem sensor.
+
+15: the cases of _status, the sensor SAT_Confirmation_Expired in MQTTHaDiscovery.cpp (id 254, problem, diagnostic), openapi.yaml and MQTT.md. 16: the web test, the nine texts counted in all 21 language packs, and screenshots before and after in OTGW-field-data/_evidence/task-3986; the texts are machine translations that no native speaker has read. 17: the section "Confirmation timeout of an outside controller" in the English and the Dutch manual, read point by point. 18: OTGW-field-data/_evidence/size-3986-3023/3986-vs-dev.txt; the RAM limit was raised by these 72 B, from 197720 to 197792 B, with the reason in the allowances file.
+
+Open: criterion 21, a real thermostat and boiler. The public beta 2.1.0-beta.12 carries the code; the reporter of GitHub #757 was asked on 2027-01-02 to test with it. The bench runs of criteria 19 and 20 were with 2.1.0-beta.2 and were not repeated on beta.12. Status In Review until that field report.
 <!-- SECTION:NOTES:END -->

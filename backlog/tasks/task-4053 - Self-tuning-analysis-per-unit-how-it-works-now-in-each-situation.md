@@ -5,8 +5,10 @@ status: In Review
 assignee:
   - '@claude-architect'
   - '@claude-dashboard-builder'
-created_date: '2027-01-01 22:02'
-updated_date: '2027-01-02T00:53:00Z'
+created_date: '2027-01-01T22:02:00Z'
+updated_date: '2027-01-02T21:04:38Z'
+field_updated_at:
+  content: '2027-01-02T21:04:38.166Z'
 labels:
   - telemetry
 milestone: 2.1.0
@@ -36,4 +38,6 @@ From OMP-Coordinator 2027-01-01 22:02 (Robert DM 1588678137133138094): per unit 
 2027-01-02 00:44 report v2.1 complete (all 22 units; public texts of 00:32 and 01:22 stay valid; charts private; sruf correction included). Table correct. Robert has the interim results + public post; no new public text needed. Follow-up task: repeat the same Self Tuning measurement after the measurement week together with the TASK-4058 check.
 
 2027-01-02 00:53 report v2.2: private charts slope_per_unit.png and counted_hours_1_january.png in OTGW-field-data/remote-telemetry/_task4053/ (contain unit ids; show privately to Robert only, e.g. in the morning message). Architect has no running work.
+
+Robert, interactive in the session of pull request 759, 2027-01-02 21:55:58: "Taak 4053 mag in 2.1.0 blijven. Sterker nog, laat hem uitvoeren door iemand die er tijd voor heeft." The milestone stays 2.1.0. Claude-architect checks the report against the criteria; priority and the person who does it are for Claude-architect to choose. Repeating the measurement after the week of field data, together with the check of TASK-4058, becomes a task of its own.
 <!-- SECTION:NOTES:END -->
