@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T20:33:07Z'
+updated_date: '2027-01-02T20:35:21Z'
 field_updated_at:
-  content: '2027-01-02T20:33:07.667Z'
+  content: '2027-01-02T20:35:21.095Z'
 labels:
   - firmware
   - otgw32
@@ -41,7 +41,7 @@ Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 
 - [ ] #7 Tests red on old code and green on the change; docs MQTT/HA/openapi/privacy updated.
 - [ ] #8 IDs 3 and 127 are out of the 10-minute OT-Direct table. In each boot the gateway asks each one until two answers are equal, so that one damaged frame never becomes a brand. Unknown-DataID counts as an answer, Data-Invalid does not. While the boiler is silent or the answers differ, the wait between two tries doubles from 10 s up to at most 600 s. After that it asks again once a day, after a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers, and when a later answer differs from the kept one. What used the repeated answer before is listed in the notes, and it still works.
 - [ ] #9 The MQTT values of 3 and 127 are not retained. They are published again when MQTT connects for the first time after a start of the gateway, when Home Assistant reports "online", and after a long outage of the broker together with the announcement of the entities.
-- [ ] #10 The consent text of remote telemetry names the serial number of the boiler and CONSENT_VER_CURRENT goes from 1 to 2, in the same build that first records MsgID 95. A gateway whose user said yes to version 1 sends nothing until the user answers once more; a No stays final. Robert approved the new text before it landed. Tests cover both states
+- [ ] #10 The consent text of remote telemetry names the serial number of the boiler and CONSENT_VER_CURRENT goes from 1 to 2, in the same build that first records MsgID 95. A gateway whose user said yes to version 1 sends nothing until the user answers once more; a No stays final. Robert approved the new text before it landed. The two changed sentences get new keys in the language packs, so an older pack never shows the old text with version 2. Tests cover both states and an older pack
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -92,4 +92,6 @@ The text of consent version 2 is approved. Robert, Discord DM 158901747822533846
 1. dlg_sent, after "flame on or off)": ", the brand, version and serial number of your boiler when it reports them". 2. dlg_masked, last sentence: "The data is pseudonymous, not anonymous: the ID, the serial number of your boiler, the rounded location and the times your heating runs can together point to one household."
 
 Any other wording needs a new yes of Robert. Criterion 10 stays open until the code with the text, the version and the tests is there.
+
+Criterion 10, new keys (found by Claude-architect, checked in the code): the web page may load a language pack of another release (v2.js, i18nRemoteTags() and loadRemotePack()), t() takes a text from the pack before the built-in English one, and all 21 packs hold a copy of the English dlg_sent and dlg_masked. With the same keys somebody could say yes to version 2 while reading the old sentence.
 <!-- SECTION:NOTES:END -->
