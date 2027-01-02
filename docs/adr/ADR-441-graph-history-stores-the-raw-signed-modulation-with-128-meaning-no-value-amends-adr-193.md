@@ -35,7 +35,6 @@ symbols:
   - "GraphHistSlot"
   - "GRAPH_HIST_NO_MOD"
   - "graphHistEncMod"
-  - "pushGraphSlot"
 context_scope: "selective"
 format: "canonical"
 ---
@@ -62,19 +61,24 @@ status_history:
     changed_by: "Robert van den Breemen (via coordinator DM 1588990386410487923)"
     reason: "Robert chose option A: a new ADR with the signed slot (-128 = no value, slot 18 bytes), the API returns -100 and 126 faithfully"
     changed_via: adr-kit lifecycle
+  - date: 2027-01-02
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Text correction only, the decision is unchanged: the OpenTherm range of MsgID 17 is 0..100 and not -100..126, and the place in the code is graphHistoryStuff.ino:79. Robert, DM 1588998710719815791: 'Ja, je macg de tekst corrigeren.'"
+    changed_via: manual correction
 ```
 
 ## Context
 
-The boiler's relative modulation level (MsgID 17, LB) is a signed value with a valid range of -100..126. Some boilers report values outside 0..100 (for example, smoth90's capture of 2027-01-02 reports 105 % 186 times and -100 repeatedly; issue #758). TASK-4074 requires the raw value to be displayed faithfully in MQTT, Home Assistant, REST, the webhook and the OLED, while the gas consumption calculation and the SAT code keep using only the valid 0..100 modulation (or hold the last valid value).
+The boiler's relative modulation level (MsgID 17) is an f8.8 value, and the OpenTherm specification gives it the range 0..100. Some boilers report values outside that range. The values -100, 105 and 126 in this ADR come from an Immergas boiler and are outside the specification (for example, smoth90's capture of 2027-01-02 reports 105 % 186 times and -100 repeatedly; issue #758). TASK-4074 requires the raw value to be displayed faithfully in MQTT, Home Assistant, REST, the webhook and the OLED, while the gas consumption calculation and the SAT code keep using only the valid 0..100 modulation (or hold the last valid value).
 
-The graph history (ADR-193) clamps the modulation column: `graphHistEncMod()` rounds to 0..100 and stores `uint8_t`, with `GRAPH_HIST_NO_MOD = 255` meaning "no value". The Monitor graph and the CSV export therefore show -100 as 0 and 126 as 100; `GET /api/v2/graph/history` serves only the clamped value. An existing host test pins that clamp. Without changing this, TASK-4074 AC2 (raw display faithful) and AC4 (REST/history shows the raw value) cannot both hold.
+The graph history (ADR-193) clamps the modulation column: `graphHistEncMod()`, called in `graphHistoryStuff.ino:79`, rounds to 0..100 and stores `uint8_t`, with `GRAPH_HIST_NO_MOD = 255` meaning "no value". The Monitor graph and the CSV export therefore show -100 as 0 and 126 as 100; `GET /api/v2/graph/history` serves only the clamped value. An existing host test pins that clamp. Without changing this, TASK-4074 AC2 (raw display faithful) and AC4 (REST/history shows the raw value) cannot both hold.
 
 ## Decision
 
 The modulation column of a graph history slot stores the **raw signed value** instead of a clamped percentage:
 
-- The field becomes `int8_t`, holding the raw modulation received from the boiler in the valid OpenTherm range -100..126 (and any other raw byte value in -127..127 as received), with **-128 meaning "no value"** (`GRAPH_HIST_NO_MOD = -128`). The range -128..127 is used as stored; a raw value outside -127..127 is clamped so it can never collide with the "no value" sentinel.
+- The field becomes `int8_t`, holding the raw modulation as the boiler sends it, rounded to whole percents, in -127..127, also outside the OpenTherm range of 0..100, with **-128 meaning "no value"** (`GRAPH_HIST_NO_MOD = -128`). The range -128..127 is used as stored; a raw value outside -127..127 is clamped so it can never collide with the "no value" sentinel.
 - The slot stays 18 bytes (`GraphHistSlot`, `static_assert(sizeof(GraphHistSlot) == 18)` of ADR-291): only the interpretation of the existing modulation byte changes; no RAM, PSRAM ring size or `GraphHistSlot` layout change beyond the field type.
 - `GET /api/v2/graph/history` emits the stored raw value (-100..126; other raw values within -127..127) in the modulation array. A slot with no value is omitted/null exactly as today (the sentinel is never sent as a data value). The JSON shape and `interval_s` stay unchanged.
 - The web UI (`data/v2.js`) is unchanged: it already draws the line clamped inside the chart area, so a value of -100 or 126 stays visible at the bottom/top edge while the CSV/API keep the raw value.

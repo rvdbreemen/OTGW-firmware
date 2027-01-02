@@ -20438,10 +20438,10 @@
           "ID 95 is never exposed in automatic outputs: no schedule entry, no boot-read request, no HA entity, and no ID 95 character in any structured output: MQTT decoded topics and the raw otmessage topic, REST, the dashboard API, HA or the remo...",
           "ADR-358's discovery probe (TASK-3560) excludes 93, 94 and 95 from the probe candidates and from the poll list seeded from the probe results: the probe decision rule never selects them and an own probe never marks them supported; its host...",
           "PM=93 and PM=94 keep working without a table entry through the command queue (OTDirect.ino:5859-5887) and build the brand text through the pairing above; tests/testotdpmchaintsp.py stays green and gains cases for 93/94; the chain's cap o...",
-          "Boot read (Robert, entry 743, DM 1588960385300561994; TASK-4071 commit 980429fa6): after every boot, ID 93 and 94 are read actively at least once and within 30 minutes after boot when the complete texts are not already present from passi..."
+          "Boot read (Robert, entry 743, DM 1588960385300561994): after every boot, ID 93 and 94 are read actively at least once and within 30 minutes after boot when the complete texts are not already present from passive frames (a text completed..."
         ],
         "must_not": [
-          "No periodic request for 93, 94 or 95, from the schedule table or from the discovery-then-poll path; no second boot read in the same boot after both texts are complete, refused, silent or the 120-question cap is reached.",
+          "No periodic request for 93, 94 or 95, from the schedule table or from the discovery-then-poll path; no second boot read in the same boot after both texts are complete or refused.",
           "No automatic request or publication of ID 95 in the firmware's own structured outputs (schedule, one-shot, HA, MQTT decoded topics and the raw otmessage topic, REST, dashboard API, remote telemetry recorder). Raw pass-through streams are...",
           "No string Data-ID in the ADR-358 probe candidate set; no own probe may mark 93, 94 or 95 as supported.",
           "Do not build a character into the text without its paired request frame; a missing or mismatched request drops the character.",
@@ -20455,7 +20455,7 @@
         "verification": [
           "Host tests: otSchedule has no 93/94/95; HA discovery table has no 95 and no brand u8 entities, and the retirement list holds the six entities and their state topics; passive text build from synthetic frames (out-of-order indices, a missi...",
           "Playback and bench: loopback cannot exercise 93/94 (otLoopbackData[] at OTDirect.ino:2319, 0xFFFF for those IDs; the PM chain is not run in the loopback reply path around :2645); the passive build is tested with a playback file /otgwsimu...",
-          "Field: a tester with a real boiler that supports 93 reports whether the boiler answers 93/94, whether the boot read causes refusals or bus-load complaints and whether the 30-minute deadline is met in the field (master or free slots at th...",
+          "Field: a tester with a real boiler that supports 93 reports whether the boiler answers 93/94, whether the boot read causes refusals or bus-load complaints and whether the 30-minute deadline is met in the field.",
           "python scripts/adrgovernance.py lint and index-check stay clean."
         ]
       },
@@ -20502,8 +20502,7 @@
       "symbols": [
         "GRAPH_HIST_NO_MOD",
         "graphHistEncMod",
-        "GraphHistSlot",
-        "pushGraphSlot"
+        "GraphHistSlot"
       ],
       "context_scope": "selective",
       "decision_contract": {
