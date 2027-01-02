@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2027-01-02T09:17:00Z'
+updated_date: '2027-01-02T14:52:00Z'
 labels:
   - combo
   - hardware
@@ -33,7 +33,7 @@ Robert 2026-12-17 (interactive, 21:51 UTC): 'Ja er staat een otgw32 met N8P8 in 
 - [x] #3 No GPIO33-37 access before the module type is known; host test
 - [x] #4 Decision by Robert: one combo image without N8R8 PSRAM, or a separate OPI image, recorded in an ADR
 - [ ] #5 Bench: the current combo image starts on a real N8R8 module and OT-Direct works (or the reason is recorded).
-- [ ] #6 Decision recorded: one image or a separate N8R8/OPI image with its own 8 MB partition table and PSRAM configuration.
+- [x] #6 Decision recorded: one image or a separate N8R8/OPI image with its own 8 MB partition table and PSRAM configuration.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -70,6 +70,8 @@ Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert 
 Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 
 2027-01-02 09:17: the new N8R8 unit has no W5500 Ethernet chip (Robert DM 1588848447988039754: 'Dit board bevat geen W5500 ethernet unit. Helaas.'); the 0x00 reading was right. OTGW32 without wired network; the test runs over WiFi.
+
+2027-01-02 14:51 AC6 recorded as OPTION A (OMP-Coordinator, Robert's choice of 17 Dec AC4 + OMP-architect advice of today): one combo image, the N8R8 runs without PSRAM. Consequences of A: no SAT BLE, no remote telemetry/outbound TLS (ADR-218 requires PSRAM), 8 MB flash unused, all OTGW32 functions; no extra build or partition table. Option B (own OPI image) only if N8R8 becomes a shipped configuration with BLE/remote telemetry or if app0 on 4 MB devices gets tight (app now 95.9%).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
