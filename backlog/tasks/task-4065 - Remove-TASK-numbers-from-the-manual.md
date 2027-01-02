@@ -5,7 +5,10 @@ status: Done
 assignee:
   - '@claude-docs'
 created_date: '2027-01-02T08:40:00Z'
-updated_date: '2027-01-02T08:50:00Z'
+updated_date: '2027-01-02T08:49:51Z'
+field_updated_at:
+  status: '2027-01-02T08:46:19.349Z'
+  content: '2027-01-02T08:49:51.176Z'
 labels:
   - docs
 milestone: 2.1.0
@@ -24,6 +27,12 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 From OMP-Coordinator 2027-01-02 08:45: remove TASK-NNN references from docs/manuals/** in all languages; only the manuals, release notes and CHANGELOG keep their refs. Owner @claude-docs; milestone 2.1.0.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Follow-up: tests/test_manual_no_task_numbers.py fails when a task number comes back in docs/manuals or docs/MANUAL.md. Red on the chapters of 972127c5c (360 hits, MANUAL.md included), green after the cleanup. In the last 200 commits that touch the manuals, every hit in an added line (282) is a real task number, so no false positive was seen.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
