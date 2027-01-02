@@ -4,9 +4,18 @@
 
 This repository contains the **ESP8266 firmware for the NodoShop OpenTherm Gateway (OTGW)**. It runs on the ESP8266 "devkit" that is part of the NodoShop OTGW and turns the gateway into a standalone network device.
 
-> ⚠️ **This is the 1.x release branch (`release/1.x`); the 1.x maintenance line is [`otgw-1.x.x`](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).** The latest stable 1.x release is [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0): cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. If you run v1.7.9 or earlier, v1.7.10 and later also carry the file handler fix (file paths are normalised before the access check). If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
+> ⚠️ **This is the 1.x release branch (`release/1.x`); the 1.x maintenance line is [`otgw-1.x.x`](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).** The latest stable 1.x release is [v1.8.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.2): one older admin route now makes the same request checks as the other admin routes. If you run v1.7.9 or earlier, v1.7.10 and later also carry the file handler fix (file paths are normalised before the access check). If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
 >
 > ➡️ **Using an ESP32-S3 gateway?** [v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) is the first stable release of the 2.x firmware for the ESP32-S3: the Original OTGW with a LOLIN S3 Mini in the module socket, the OTGW32, and DIYLESS shields on an S3 Mini. The 1.x firmware on this branch stays maintained for the ESP8266 gateways.
+
+## What's New in v1.8.2
+
+v1.8.2 is a small maintenance release for the 1.x (ESP8266) line. No breaking changes.
+
+- **One older admin route now makes the same request checks as the other admin routes.** With a web password set, it requires the same authentication as the other admin routes. Without a web password, the admin routes stay open, as before.
+
+Full release notes: [RELEASE_NOTES_1.8.2.md](RELEASE_NOTES_1.8.2.md)
+Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
 
 ## What's New in v1.8.1
 
@@ -257,12 +266,16 @@ v1.5.0 is the first stable release of the `1.5.x` long-term-support line on **Ar
 Full release notes: [RELEASE_NOTES_1.5.0.md](docs/releases/RELEASE_NOTES_1.5.0.md)  
 Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
 
-## Latest stable release: v1.8.1
+## Latest stable release: v1.8.2
 
-`v1.8.1` is the current stable release on `release/1.x` (the 1.x release branch; `otgw-1.x.x` is the 1.x maintenance line). The three connected flags stay true in PS=1 summary mode (GH #753). No breaking changes versus v1.8.0.
+`v1.8.2` is the current stable release on `release/1.x` (the 1.x release branch; `otgw-1.x.x` is the 1.x maintenance line). One older admin route now makes the same request checks as the other admin routes. No breaking changes versus v1.8.1.
 
-Full release notes: [RELEASE_NOTES_1.8.1.md](RELEASE_NOTES_1.8.1.md)
-Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.1)
+Full release notes: [RELEASE_NOTES_1.8.2.md](RELEASE_NOTES_1.8.2.md)
+Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.2)
+
+## Previous stable release: v1.8.1
+
+`v1.8.1`: the three connected flags stay true in PS=1 summary mode (GH #753). No breaking changes versus v1.8.0.
 
 ## Previous stable release: v1.8.0
 
