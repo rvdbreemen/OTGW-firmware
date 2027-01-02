@@ -3,10 +3,11 @@ id: TASK-4071
 title: >-
   OT-Direct: drop string Data-IDs 93/94/95 from the slow poll and the HA u8
   entities; build brand and version passively from thermostat frames
-status: To Do
+status: In Progress
 assignee:
-  - '@claude-dev-22'
+  - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
+updated_date: '2027-01-02T15:13:00Z'
 labels:
   - firmware
   - otgw32
@@ -20,7 +21,6 @@ workflow_history:
   - at: '2027-01-02T15:05:37Z'
     status: To Do
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
