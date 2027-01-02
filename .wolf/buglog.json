@@ -5473,5 +5473,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-31T02:12:07"
+  },
+  {
+    "id": "bug-8745",
+    "timestamp": "2026-12-31T10:25:00+01:00",
+    "error_message": "POST /api/v2/sat/settings/<name> answers the posted value, also when the setting was limited or the value ignored; a long or quoted text gives broken JSON (TASK-3023)",
+    "file": "src/OTGW-firmware/restAPI.ino",
+    "root_cause": "handleSAT() built the answer from the posted text in a buffer of 96 bytes, without reading the setting back and without escaping.",
+    "fix": "The list of GET /settings is a plain function now, emitDeviceSettings(), with an optional setting key. sendStoredSatSetting() uses it to answer the stored value through JsonEmit. The GET is equal byte for byte. Three names have no number or switch to read there and answer their name: room_source, preset, control_mode.",
+    "tags": [
+      "rest-api",
+      "sat",
+      "settings",
+      "json-escaping"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T10:25:00+01:00"
   }
 ]
