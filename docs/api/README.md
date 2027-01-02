@@ -61,7 +61,7 @@ Optional HTTP Basic Auth. When a password is configured in device settings, muta
 - Debug dump: `GET /api/v2/debug`
 - Debug log flags: `GET` / `POST /api/v2/debug/flags`
 - All `POST/PUT/PATCH/DELETE` SAT endpoints (including markers, sensor-areas, and BLE roster)
-- File management, reboot, reset, and OTA update endpoints
+- File management, PIC firmware (`/pic`), reboot, reset, and OTA update endpoints
 
 **Unprotected endpoints** (always accessible):
 
@@ -1668,7 +1668,7 @@ These routes are served directly by the web server (not under `/api`):
 | Route | Description |
 |-------|-------------|
 | `/` or `/index` or `/index.html` or `/v2.html` | Web UI (`v2.html.gz`, gzipped, one file); FSexplorer when it is missing |
-| `/pic` | PIC firmware upload page |
+| `/pic` | Flash, download or delete a PIC firmware file on the gateway; the PIC page of the web UI uses it. When a password is set it asks for the login. It takes only the plain name of a `.hex` file (63 characters at most); any other name is refused with 400 and nothing happens |
 | `/upload` (POST) | File upload handler. Success is a 303 redirect. A `settings.ini` must have one setting per line and the `hostname` line; any other file with that name is refused with 400 and a text, and the stored settings stay (TASK-3865). 507: the file could not be stored |
 | `/ReBoot` | Restart the gateway. A DIYLESS board (`restart_needs_power_cut` is `true` in `/api/v2/device/info`) answers 409 and does not restart: remove the power for 10 seconds |
 | `/ResetWireless` | Clear the WiFi settings and restart. A DIYLESS board clears them only with `?powercut=1` and does not restart; without it the answer is 409 and nothing changes |
