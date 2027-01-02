@@ -715,7 +715,8 @@ static float satFrostLiftCS(float own)
   return (maxSp < SAT_FROST_CS_C) ? maxSp : SAT_FROST_CS_C;
 }
 // What SAT asks the boiler for now, to compare with MsgID 1 on the bus. TASK-3945 (entry 708, option A): on a marked gateway the PWM pause sends the
-// calculated setpoint while fFinalSetpoint keeps the 10 of a pause, so there the last CS= that went out is compared.
+// calculated setpoint while fFinalSetpoint keeps the 10 of a pause, so there the last CS= that went out is compared. fFinalSetpoint > 0 means that SAT
+// has not given the boiler back: satDisable() sets it to 0. Only for comparing, not for sending: while the frost guard is on, the last CS= is its 30.
 static float satAskedCS()
 {
   if (state.sat.bCsNotDeliveredSeen && state.sat.bLastSentValid && state.sat.fFinalSetpoint > 0.0f) return state.sat.fLastSentCS;
@@ -3411,12 +3412,25 @@ static bool satFrostSendHeat()
   return false;
 }
 
+// TASK-3945 (entry 708, ADR-433): the PWM pause that sends the calculated setpoint with CH=0; request is that setpoint. bHeatingOff: the cold
+// cutoff, summer simmer, closed valves and a boiler fault keep their 10. One rule for the control tick and for satFrostSatEdge() (TASK-3979).
+static bool satOptionAPause(float request)
+{
+  return state.sat.bCsNotDeliveredSeen && !settings.sat.bSimulation && !satFrostLifts() && !state.sat.bHeatingOff &&
+         state.sat.eControlMode == SAT_MODE_PWM && !state.sat.bPwmFlameRequested && satPwmDrivesSetpoint(request);
+}
+
 // The guard went on or off while SAT controls: SAT sends its values again now, raised or not, instead of at its next tick. Same gates as
-// satCmdResend(). In the four states without a request SAT's own CS is fFinalSetpoint and its own CH is 0.
+// satCmdResend(). In the four states without a request SAT's own CS is fFinalSetpoint and its own CH is 0, except in the pause of satOptionAPause().
 static void satFrostSatEdge()
 {
   if (!state.sat.bNoHeatAsked || !_sat_cmdResendArmed || !state.sat.bLastSentValid || !state.sat.bActive || !hasOTCommandInterface()) return;
   if (OTcurrentSystemState.SlaveStatus & 0x05) return;
+  if (satOptionAPause(_sat_requestedSetpoint)) {
+    satSendCH(0);   // TASK-3979: before the CS, as in the control tick
+    satSendCS(fminf(fmaxf(_sat_requestedSetpoint, SAT_MIN_SETPOINT), satEffectiveMaxSetpoint()));
+    return;
+  }
   satSendCS(satCapRepeatCS(state.sat.fFinalSetpoint));
   satSendCH(0);
 }
@@ -10160,7 +10174,7 @@ static void satControlLoopRun()
     // thermostat sends no MsgID 1 cannot leave 10 C in the boiler. Entries 5 and 230 are amended for this one case. Only what goes out differs:
     // fFinalSetpoint, the previous CS and the PWM keep the 10 of a pause, as with the frost guard (ADR-381), whose CS=30 goes first here. The boiler-fault
     // stop (entry 606), the cold cutoff, summer simmer and closed valves keep their 10. Not in simulation, where the delivery watch does not run.
-    const bool optionAPause = pwmDrivesSetpoint && !pwmOn && !coldCutoff && state.sat.bCsNotDeliveredSeen && !settings.sat.bSimulation && !satFrostLifts();
+    const bool optionAPause = satOptionAPause(pidOutput);
     if (optionAPause) {
       satSendCH(0);   // before the CS, so the calculated setpoint does not go out while CH is still on
       satSendCS(fminf(fmaxf(pidOutput, SAT_MIN_SETPOINT), maxSetpoint));   // the clamps finalSetpoint had

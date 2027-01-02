@@ -455,8 +455,8 @@ class TickPaths(unittest.TestCase):
             # one definition (+ the resend helper's own call) + four control-tick paths for CS, MM and CH (TASK-3328: the boiler-fault stop is one of them; TASK-3386, ADR-347: it sends the configured maximum MM too; TASK-3871: the fixed 45 C path is gone)
             # TASK-1570: the resend calls satSendCS only (MM/CH are on change, entry 237); TASK-1924: twice (retry, 30 s repeat), Part 2: the 5 s continuous recompute
             # TASK-1539: satSendMM also has the call in satSendMMDuringDhw()
-            self.assertEqual(len(re.findall(r"\b%s\(" % name, self.code)), 1 + 4 + {"satSendCS": 7, "satSendMM": 1, "satSendCH": 2}[name], name)   # TASK-3780: CS and CH also go out at an edge of the frost guard (satFrostSatEdge)
-              # + the start-up flood CS and its hand-over to the suppression (TASK-1371); TASK-3945: CS and CH once more, for the option A pause
+            self.assertEqual(len(re.findall(r"\b%s\(" % name, self.code)), 1 + 4 + {"satSendCS": 8, "satSendMM": 1, "satSendCH": 3}[name], name)   # TASK-3780: CS and CH also go out at an edge of the frost guard (satFrostSatEdge)
+              # + the start-up flood CS and its hand-over to the suppression (TASK-1371); TASK-3945: CS and CH once more, for the option A pause; TASK-3979: and once more, for the frost guard edge in that pause
         for old in ("satEnqueueIfChangedMM", "satEnqueueIfChangedCH"):
             self.assertNotIn(old, self.code)
         # the only change-checked CS callers left: its definition and the suppression refresh

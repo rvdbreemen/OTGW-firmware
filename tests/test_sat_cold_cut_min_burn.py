@@ -140,7 +140,9 @@ def extract_full_tick(src: str) -> str:
     # test (tests/test_sat_diag_events.py), so it is left out of this compiled segment
     seg = re.sub(r"\n  // TASK-1882: diagnostic events from what this tick decided.*?satDiagEventsStep\(d\);\n  \}\n", "\n", seg,
                  flags=re.S)
-    return "\nstatic float fullTick(float pidOutput) {\n" + seg + "  }\n  return state.sat.fFinalSetpoint;\n}\n"
+    # TASK-3979: the segment calls the real rule for a pause with the calculated setpoint; a source from before it has the rule in the segment itself
+    pause = re.search(r"static bool satOptionAPause\(float request\)\n\{.*?\n\}\n", src, re.S)
+    return "\n" + (pause.group(0) if pause else "") + "static float fullTick(float pidOutput) {\n" + seg + "  }\n  return state.sat.fFinalSetpoint;\n}\n"
 
 
 def extract_head_and_dhw(src: str, have: str) -> str:

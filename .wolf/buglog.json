@@ -5455,5 +5455,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2027-01-02T09:45:00+01:00"
+  },
+  {
+    "id": "bug-8744",
+    "timestamp": "2026-12-31T02:12:07",
+    "error_message": "SAT frost guard that goes off in a PWM pause on a gateway where the setpoint did not reach the boiler sends CS=10 until the next control tick (TASK-3979)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "satFrostSatEdge() sent fFinalSetpoint, which keeps the 10 of a pause. The option A rule of TASK-3945 stood only in the control tick, so the second sender did not know it.",
+    "fix": "One predicate satOptionAPause() for the tick and the edge; the edge sends CH=0 and then the requested setpoint. Not satAskedCS(): that is the last CS= that went out, 30 while the guard is on.",
+    "tags": [
+      "sat",
+      "frost-guard",
+      "pwm",
+      "cs",
+      "second-sender"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-31T02:12:07"
   }
 ]

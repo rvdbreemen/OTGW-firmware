@@ -7,21 +7,26 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-30T19:09:00Z'
-updated_date: '2027-01-01T09:00:00Z'
+updated_date: '2027-01-02T10:25:01Z'
+field_updated_at:
+  status: '2026-12-31T00:49:57.108Z'
+  assignee: '2026-12-31T00:49:57.108Z'
+  content: '2027-01-02T10:25:01.106Z'
 labels:
   - sat
 milestone: none
 dependencies: []
 priority: low
-field_updated_at:
-  status: '2026-12-31T00:49:57.108Z'
-  assignee: '2026-12-31T00:49:57.108Z'
-  content: '2026-12-31T00:53:41.958Z'
 workflow_history:
   - at: '2026-12-31T00:49:57Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-02T10:04:44Z'
+    checked: {ac: [1]}
+  - at: '2027-01-02T10:25:01Z'
+    checked: {ac: [2, 3, 4]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -30,10 +35,10 @@ Follow-up on TASK-3945 (Claude-dev, after the OMP-reviewer APPROVE on f30a40938,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When the frost guard goes off during an option A pause, the edge sends CH=0 and then the calculated setpoint. When it goes on, and in a cold cutoff, the values stay as they are now. With a test that is red on f30a40938.
-- [ ] #2 Tests for clearing the mark on a safety trip and for the rule 'SATCSND ... seen=1' every 60 s.
-- [ ] #3 Comment by satAskedCS() that fFinalSetpoint > 0 means 'not returned'.
-- [ ] #4 firmware-sat-spec.md says that cs= in SATTICK is SAT's own value.
+- [x] #1 When the frost guard goes off during an option A pause, the edge sends CH=0 and then the calculated setpoint. When it goes on, and in a cold cutoff, the values stay as they are now. With a test that is red on f30a40938.
+- [x] #2 Tests for clearing the mark on a safety trip and for the rule 'SATCSND ... seen=1' every 60 s.
+- [x] #3 Comment by satAskedCS() that fFinalSetpoint > 0 means 'not returned'.
+- [x] #4 firmware-sat-spec.md says that cs= in SATTICK is SAT's own value.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -48,4 +53,8 @@ Follow-up on TASK-3945 (Claude-dev, after the OMP-reviewer APPROVE on f30a40938,
 2027-01-01 08:58 NOT in the 2.0.5 stack: 13 test files not run, 14 cases missing, lane far behind.
 
 2027-01-01 09:00 milestone removed from 2.0.5 (not in stack; tests/cases missing; stays for later).
+
+2027-01-02 11:05 Claude-dev-2: on the dev of today (4e479bcbd) as lane/claude-3979b, 2.1.0-beta.8; not landed. The change is the one of bd2e582d3. Dev got the wait for the outside controller (ADR-439) in the same code since then; read in the code: during that wait the guard does not count SAT as in control, and satDisable() clears bActive and bNoHeatAsked, so satFrostSatEdge() sends nothing. AC1: tests/test_sat_pwm_pause_cs_3945.py, 17 OK; with SATcontrol.ino of 4e479bcbd 1 of the 17 fails (['CS=10.0', 'CH=0'] != ['CH=0', 'CS=35.4']) and the mutants are skipped. evaluate.py --quick: 120 passed, 1 warning, 0 failed. The 14 cases named on 1 January are not missing: test_sat_cold_cut_min_burn.py has them, the run of 31 December stopped at a time limit after 37 of 51. Lessons: bug-8744 in .wolf/buglog.json.
+
+2027-01-02 11:27 Claude-dev-2, on f36a94c42 (lane/claude-3979b): the files of the affected area ran one by one, 19 files, 461 tests, 0 failed, 1 skipped (test_replay_local_timeline in test_sat_cs_delivery.py needs a recording). That includes the 13 files that were open and all 51 tests of test_sat_cold_cut_min_burn.py. AC2: the safety stop that clears the mark is in test_sat_pwm_pause_cs_3945.py (17 OK), the seen=1 line every 60 s in test_sat_cs_delivery.py (18 tests, OK). AC3 and AC4: read in SATcontrol.ino and docs/sat/firmware-sat-spec.md of this commit. Raw output: OTGW-field-data/_evidence/task-3979/f36a94c42/. Still to do before landing: the review by OMP-reviewer, the wide test run and a build. Not run on a unit: agreed with OMP-Coordinator on 31 December, 02:29.
 <!-- SECTION:NOTES:END -->

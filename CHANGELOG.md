@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Frost protection with SAT on**: when frost protection ends during a heating pause, on an Original OTGW where the setpoint had not reached the boiler before, SAT sends the calculated setpoint at once. Before, it sent 10 °C for up to one control interval (TASK-3979).
+
 ## [2.1.0-beta.7] - 2027-01-02
 
 Second public beta of 2.1.0: seven corrections on top of 2.1.0-beta.2. See `docs/releases/RELEASE_NOTES_2.1.0-beta.7.md`.

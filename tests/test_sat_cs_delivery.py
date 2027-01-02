@@ -50,7 +50,8 @@ int main() {
 
 
 # The real satCsDeliveryWatch() with stand-ins for what it reads and prints. Arguments: "name=value" for each state field that
-# differs from "everything is right for the warning". One pass per second, 0 to 130 s, no MsgID 1 frame at all.
+# differs from "everything is right for the warning", and "seconds=<n>" for the length. One pass per second, 0 to 130 s, no MsgID 1 frame at all.
+# Each telnet line is printed as "LOG <second> <line>", then the verdict, the second of the first warning, both line counts and the mark (TASK-3945).
 WATCH_MAIN = r"""
 #include <cstdint>
 #include <cstdio>
@@ -61,7 +62,7 @@ static uint32_t fakeNow = 1000;
 static uint32_t millis() { return fakeNow; }
 static int narrated = 0, debugLines = 0;
 template<typename... A> static void satNarratef_P(const char* f, A... a) { narrated++; char b[200]; snprintf(b, sizeof b, f, a...); }
-template<typename... A> static void SATDebugTf(const char* f, A... a) { debugLines++; char b[200]; snprintf(b, sizeof b, f, a...); }
+template<typename... A> static void SATDebugTf(const char* f, A... a) { debugLines++; char b[200]; snprintf(b, sizeof b, f, a...); printf("LOG %lu %s", (unsigned long)(fakeNow / 1000 - 1), b); }
 struct { struct { bool bSimulation = false; } sat; } settings;
 struct {
   struct { bool bActive = true, bLastSentValid = true, bCsNotDelivered = false, bCsNotDeliveredSeen = false; int iLastSentCH = 1; float fLastSentCS = 45.0f;
@@ -74,10 +75,12 @@ static bool isPICEnabled() { return pic; }
 static bool hasOTCommandInterface() { return pic || otDirect; }   // as in OTGW-firmware.h
 @BODY@
 int main(int argc, char** argv) {
+  int seconds = 130;
   for (int i = 1; i < argc; i++) {
     char* eq = strchr(argv[i], '='); if (!eq) return 3;
     *eq = 0; const char* n = argv[i]; const double v = atof(eq + 1);
-    if (!strcmp(n, "otdirect"))             { otDirect = v != 0; pic = !otDirect; }
+    if (!strcmp(n, "seconds"))              seconds = (int)v;
+    else if (!strcmp(n, "otdirect"))             { otDirect = v != 0; pic = !otDirect; }
     else if (!strcmp(n, "active"))          state.sat.bActive = v != 0;
     else if (!strcmp(n, "simulation"))      settings.sat.bSimulation = v != 0;
     else if (!strcmp(n, "modeknown"))       state.otBus.bGatewayModeKnown = v != 0;
@@ -90,12 +93,12 @@ int main(int argc, char** argv) {
     else return 3;
   }
   int first = -1;
-  for (int t = 0; t <= 130; t++) {
+  for (int t = 0; t <= seconds; t++) {
     fakeNow = 1000 + (uint32_t)t * 1000;
     satCsDeliveryWatch();
     if (first < 0 && state.sat.bCsNotDelivered) first = t;
   }
-  printf("%d %d %d %d\n", state.sat.bCsNotDelivered ? 1 : 0, first, narrated, debugLines);
+  printf("%d %d %d %d %d\n", state.sat.bCsNotDelivered ? 1 : 0, first, narrated, debugLines, state.sat.bCsNotDeliveredSeen ? 1 : 0);
   return 0;
 }
 """
@@ -243,24 +246,30 @@ class Watch(unittest.TestCase):
     def tearDownClass(cls):
         cls.dir.cleanup()
 
-    def watch(self, *changed):
-        """(warning at 130 s, second of the first warning or -1, narration lines, telnet lines)"""
+    def lines(self, *changed):
         if not self.exe:
             self.skipTest("no host C++ compiler")
-        out = subprocess.run([str(self.exe), *changed], capture_output=True, text=True, check=True).stdout
-        return tuple(int(x) for x in out.split())
+        return subprocess.run([str(self.exe), *changed], capture_output=True, text=True, check=True).stdout.splitlines()
+
+    def watch(self, *changed):
+        """(warning at the end, second of the first warning or -1, narration lines, telnet lines, mark for option A)"""
+        return tuple(int(x) for x in self.lines(*changed)[-1].split())
 
     def test_everything_right_warns_once_at_120_s(self):
-        self.assertEqual(self.watch(), (1, 120, 1, 1))
+        self.assertEqual(self.watch(), (1, 120, 1, 1, 1))
 
     def test_cs_of_8_is_the_border_and_warns(self):
-        self.assertEqual(self.watch("cs=8.0"), (1, 120, 1, 1))
+        self.assertEqual(self.watch("cs=8.0"), (1, 120, 1, 1, 1))
 
     def test_one_thing_different_never_warns(self):
         for changed in ("otdirect=1", "active=0", "ch=0", "cs=7.9",                          # the four of AC2
                         "simulation=1", "modeknown=0", "gatewaymode=0", "psmode=1", "csvalid=0", "chvalid=0"):
             with self.subTest(changed):
-                self.assertEqual(self.watch(changed), (0, -1, 0, 0))
+                self.assertEqual(self.watch(changed), (0, -1, 0, 0, 0))
+
+    def test_the_telnet_line_comes_back_every_60_s_and_shows_the_mark(self):   # TASK-3979 AC2, ADR-433: the log explains the setpoint of a pause
+        log = [l.split(" ", 2)[1:] for l in self.lines("seconds=310") if l.startswith("LOG ")]
+        self.assertEqual(log, [[str(t), "SATCSND state=1 since=%d cs=45.0 seen=1" % t] for t in (120, 180, 240, 300)])
 
 
 class Wiring(unittest.TestCase):

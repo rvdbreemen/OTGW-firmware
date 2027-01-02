@@ -13,13 +13,17 @@ holds as the setpoint the boiler reports), `fault` (slave status bit 0), `osp` (
 satDisable() at off), an EDGE event with the requested setpoint and the two delivery flags, a BSTAT and a MISM event per change of the
 boiler status and of the setpoint warning, and `csnd` and `seen` in the snapshot.
 
+TASK-3979: the frost guard goes off or on in the middle of such a pause (class FrostEdge). SAT then sends its values at once, not at its next
+tick (satFrostSatEdge()), so that send must follow the same rule. The driver also gets `extroom`, `target`, `coeff`, `iface` (0: no command
+interface, which ends in the safety stop) and `probe` (the state that decides what the edge sends).
+
 Only what SAT sends differs in such a pause. Its own values keep the 10 of a pause, as with the frost guard (ADR-381), so the next ON phase
 and the boiler status are as on every other gateway.
 
 RED AND GREEN. OTGW_SAT_INO points at another SATcontrol.ino, e.g. `git show 3f6dcf95f:src/OTGW-firmware/SATcontrol.ino`. On that old
 code five of the six tests of class PwmPauseOptionA are red (10.0 on the wire, 31.8 calculated). The sixth, no false setpoint warning,
 and class Unchanged hold on the old code too: they pin what must NOT change, and class Mutants shows which checks go red on the defect
-they are for.
+they are for. For class FrostEdge the old code is f30a40938: a guard that goes off in a pause sends 10.0 there, 35.4 is calculated.
 NOT COVERED: the PIC bus itself (the wire commands SAT queues are what is checked), a real boiler, the web UI.
 Run: python tests/test_sat_pwm_pause_cs_3945.py
 """
@@ -58,6 +62,11 @@ def driver():
               'state.sat.fFinalSetpoint, (int)state.sat.bCsNotDelivered, (int)state.sat.bCsNotDeliveredSeen); }\n'
               '    static int bs = -1; if ((int)state.sat.eBoilerStatus != bs) { bs = (int)state.sat.eBoilerStatus; ev("BSTAT", "%d", bs); }\n'
               '    static int mm = -1; if ((int)state.sat.bSetpointMismatch != mm) { mm = (int)state.sat.bSetpointMismatch; ev("MISM", "%d", mm); }\n')
+    # TASK-3979: an external room sensor that repeats its value, as in tests/test_sat_frost_flow_handback_3336.py
+    d = patch(d, "static bool g_fault = false;", "static bool g_fault = false;\nstatic float g_extRoom = NAN;")
+    d = patch(d, "  g_sent[0] = 0;\n  handleCommandQueue();\n",
+              '  if (!isnan(g_extRoom)) { char b[16]; snprintf(b, sizeof b, "%.2f", g_extRoom); satHandleExternalTemp(b); }\n'
+              "  g_sent[0] = 0;\n  handleCommandQueue();\n")
     # the snapshot also reports the delivery watch and its latch
     d = patch(d, ' curveOnly=%d pidI=%.3f pidOut=%.3f curve=%.3f",', ' curveOnly=%d pidI=%.3f pidOut=%.3f curve=%.3f csnd=%d seen=%d",')
     d = patch(d, "(int)satPidCurveOnlyActive(), state.sat.fPidI, state.sat.fPidOutput, state.sat.fHeatingCurveValue);",
@@ -69,8 +78,19 @@ def driver():
                  '    else if (!strcmp(cmd, "fault")) g_fault = atoi(a) != 0;\n'
                  '    else if (!strcmp(cmd, "osp")) settings.sat.bOvershootProtection = atoi(a) != 0;\n'
                  '    else if (!strcmp(cmd, "sat")) { settings.sat.bEnabled = atoi(a) != 0; if (!settings.sat.bEnabled) satDisable(); }\n'
+                 '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; g_extRoom = (float)atof(a); }\n'
+                 '    else if (!strcmp(cmd, "target")) settings.sat.fTargetTemp = (float)atof(a);\n'
+                 '    else if (!strcmp(cmd, "coeff")) settings.sat.fHeatingCurveCoeff = (float)atof(a);\n'
+                 '    else if (!strcmp(cmd, "iface")) g_noInterface = atoi(a) == 0;\n'
+                 '    else if (!strcmp(cmd, "probe")) ev("PROBE", "%s guard=%d noheat=%d cold=%d band=%d pwm=%d pwmOn=%d seen=%d trip=%d bActive=%d req=%.3f final=%.1f", a,\n'
+                 '      (int)state.sat.bFrostGuardActive, (int)state.sat.bNoHeatAsked, (int)state.sat.bHeatingOff, (int)_sat_tolBandOff,\n'
+                 '      (int)(state.sat.eControlMode == SAT_MODE_PWM), (int)state.sat.bPwmFlameRequested, (int)state.sat.bCsNotDeliveredSeen,\n'
+                 '      (int)state.sat.bSafetyTripped, (int)state.sat.bActive, _sat_requestedSetpoint, state.sat.fFinalSetpoint);\n'
                  "    else return 2;")
 
+
+INTERFACE_OLD = "static bool hasOTCommandInterface() { return true; }"
+INTERFACE_NEW = "static bool g_noInterface = false;\nstatic bool hasOTCommandInterface() { return !g_noInterface; }"
 
 SEND = "      satSendCS(fminf(fmaxf(pidOutput, SAT_MIN_SETPOINT), maxSetpoint));"
 # One defect per number, for class Mutants: (the start of the source line, the same line with the defect).
@@ -82,6 +102,17 @@ MUTANTS = {
         "  ;   // the setpoint warning compares the bus with the 10 SAT keeps for itself"),
     4: (SEND, SEND + "\n      state.sat.fFinalSetpoint = _sat_lastControlCS = pidOutput;   // SAT's own values take the setpoint of the pause"),
     5: ("      satSendCH(0);   // before the CS", "      ;   // the setpoint of the pause goes out before CH=0"),
+    8: ("    satSendCH(0);   // TASK-3979: before the CS", "    ;   // the frost edge sends the calculated setpoint before CH=0"),
+}
+EDGE = "  if (satOptionAPause(_sat_requestedSetpoint)) {"
+RESTORE = "  const bool restore = !satIsEnabled() || state.sat.bSafetyTripped;"
+# Defects in a line that cannot stand in an if/else of its own: (the line, the same line that reads g_mutant itself).
+INLINE = {
+    # 6: the frost edge sends the last CS= that went out; 7: it sends the calculated setpoint in every state without a request
+    EDGE: "  if (g_mutant == 6 && state.sat.bCsNotDeliveredSeen) { satSendCS(satAskedCS()); satSendCH(0); return; }\n"
+          "  if (g_mutant == 7 ? state.sat.bCsNotDeliveredSeen && !satFrostLifts() : satOptionAPause(_sat_requestedSetpoint)) {",
+    # 9: a safety stop keeps the mark
+    RESTORE: "  const bool restore = !satIsEnabled() || (state.sat.bSafetyTripped && g_mutant != 9);",
 }
 
 
@@ -91,6 +122,8 @@ def with_mutants(src):
         assert src.count(start) == 1, "mutant line must occur exactly once, found %d: %r" % (src.count(start), start)
         old = next(l for l in src.split("\n") if l.startswith(start))      # the whole line, with the rest of its comment
         src = patch(src, old, "  if (g_mutant == %d) {\n%s\n  } else {\n%s\n  }" % (n, new, old))
+    for old, new in INLINE.items():
+        src = patch(src, old, new)
     return 'static const int g_mutant = getenv("SAT_MUTANT") ? atoi(getenv("SAT_MUTANT")) : 0;\n' + src
 
 
@@ -101,7 +134,8 @@ def exe(mutants=False):
     src = B.rd(SAT_INO)
     d = Path(_TMP.name) / ("mutants" if mutants else "base")
     d.mkdir()
-    (d / "t.cpp").write_text(B.assemble(driver=driver(), overrides={"SATcontrol.ino": with_mutants(src) if mutants else src}), encoding="utf-8")
+    cpp = B.assemble(driver=driver(), overrides={"SATcontrol.ino": with_mutants(src) if mutants else src})
+    (d / "t.cpp").write_text(patch(cpp, INTERFACE_OLD, INTERFACE_NEW), encoding="utf-8")
     rc, out = B.cl_compile(d / "t.cpp", d / "t.exe")
     if rc is None:
         raise unittest.SkipTest("no host C++ compiler (MSVC) found")
@@ -265,6 +299,61 @@ def check_no_false_setpoint_warning(tc, exe_):
     tc.assertEqual(r.kind("MISM", t_off, on[0]), [], "a setpoint warning in a pause in which the boiler got what SAT sent")
 
 
+# TASK-3979: a cold house with a target of 5 C. The room is above that target, so the tolerance band keeps CH off, and at 5.9 C the frost guard is on.
+# PWM stays in its pause and the request is above the cold setpoint from 1140 s to 1200 s; from 1260 s on it is below, the cold cutoff. The
+# control ticks are at 1140, 1170, 1200, 1230, 1260 and 1290 s: each edge below falls between two of them, so no tick can hide what it sent.
+COLD_HOUSE = ["run 1000000", "outside -10", "coeff 2.5", "target 5", "extroom 5.9"]
+
+
+def probe(r, tag):
+    rest = [x.split(" ", 1)[1] for _, x in r.kind("PROBE") if x.startswith(tag + " ")]
+    return dict(p.split("=") for p in rest[-1].split())
+
+
+def check_edge(tc, exe_, head, t, room, state, want):
+    """The room goes to `room` at t ms: the guard goes on or off. state: what must hold just before. want(before): the CS= and CH= of the edge, in order."""
+    r = run(exe_, head + ["run %d" % t, "probe before", "mark edge", "extroom %s" % room, "run %d" % (t + 14000), "probe after"])
+    b, a = probe(r, "before"), probe(r, "after")
+    tc.assertEqual({k: b[k] for k in state}, state, "setup: %r" % b)
+    tc.assertEqual({b["guard"], a["guard"]}, {"0", "1"}, "setup: the guard did not change: %r %r" % (b, a))
+    tc.assertEqual(b["final"], "10.0", "setup: SAT's own setpoint is not the 10 of a stop: %r" % b)
+    sent = [x for _, x in r.tx(r.mark("edge")) if x[:3] in ("CS=", "CH=")]
+    tc.assertEqual(sent, want(b), "sent when the guard went %s: %r" % ("on" if a["guard"] == "1" else "off", b))
+
+
+PAUSE = {"noheat": "1", "cold": "0", "band": "1", "pwm": "1", "pwmOn": "0", "seen": "1"}
+CUTOFF = {"noheat": "1", "cold": "1", "seen": "1"}
+
+
+def check_guard_off_in_a_pause(tc, exe_):
+    def want(b):
+        tc.assertGreater(abs(float(b["req"]) - 30.0), 3.0, "setup: the calculated setpoint is too close to the 30 of the guard: %r" % b)
+        return ["CH=0", "CS=%.1f" % float(b["req"])]
+    check_edge(tc, exe_, ["gateway 1"] + COLD_HOUSE, 1150000, "7.1", dict(PAUSE, guard="1"), want)
+
+
+def check_guard_on_in_a_pause(tc, exe_):
+    # the pause sends the calculated setpoint with CH=0; the guard asks for 30, not for that setpoint (ADR-381)
+    check_edge(tc, exe_, ["gateway 1"] + COLD_HOUSE + ["run 1150000", "extroom 7.1"], 1175000, "5.9", dict(PAUSE, guard="0"), lambda b: ["CS=30.0", "CH=1"])
+
+
+def check_guard_off_in_a_cold_cutoff(tc, exe_):
+    check_edge(tc, exe_, ["gateway 1"] + COLD_HOUSE, 1265000, "7.1", dict(CUTOFF, guard="1"), lambda b: ["CS=10.0", "CH=0"])
+
+
+def check_guard_off_without_the_mark(tc, exe_):
+    check_edge(tc, exe_, COLD_HOUSE, 1150000, "7.1", dict(PAUSE, guard="1", seen="0"), lambda b: ["CS=10.0", "CH=0"])
+
+
+def check_safety_stop_clears_the_mark(tc, exe_):
+    # no command interface for five control ticks: SAT stops until it is switched on again
+    r = run(exe_, ["gateway 1", "run 400000", "probe on", "iface 0", "run 700000", "probe stop"])
+    on, stop = probe(r, "on"), probe(r, "stop")
+    tc.assertEqual((on["seen"], on["trip"], on["bActive"]), ("1", "0", "1"), "setup: no marked gateway before the stop: %r" % on)
+    tc.assertEqual((stop["trip"], stop["bActive"]), ("1", "0"), "setup: no safety stop: %r" % stop)
+    tc.assertEqual(stop["seen"], "0", "the mark is still there after a safety stop")
+
+
 class PwmPauseOptionA(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -292,11 +381,34 @@ class PwmPauseOptionA(unittest.TestCase):
         self.assertEqual((r.snap("off")[0]["bActive"], r.snap("off")[0]["seen"]), ("0", "0"))
         self.assertEqual((r.snap("again")[0]["bActive"], r.snap("again")[0]["seen"]), ("1", "0"))
 
+    def test_a_safety_stop_clears_the_mark(self):   # TASK-3979 AC2
+        check_safety_stop_clears_the_mark(self, self.exe)
+
     def test_the_on_phase_after_the_pause_starts_on_its_own_request(self):
         check_on_phase_starts_on_its_own_request(self, self.exe)
 
     def test_no_false_setpoint_warning_in_the_pause(self):
         check_no_false_setpoint_warning(self, self.exe)
+
+
+class FrostEdge(unittest.TestCase):
+    """TASK-3979 AC1. Red on f30a40938: the first one. The others hold there too: they pin what must not change."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.exe = exe()
+
+    def test_guard_off_in_a_pause_sends_ch0_and_then_the_calculated_setpoint(self):
+        check_guard_off_in_a_pause(self, self.exe)
+
+    def test_guard_on_in_a_pause_sends_30(self):
+        check_guard_on_in_a_pause(self, self.exe)
+
+    def test_guard_off_in_a_cold_cutoff_sends_10(self):
+        check_guard_off_in_a_cold_cutoff(self, self.exe)
+
+    def test_guard_off_in_a_pause_without_the_mark_sends_10(self):
+        check_guard_off_without_the_mark(self, self.exe)
 
 
 class Unchanged(unittest.TestCase):
@@ -343,7 +455,9 @@ class Mutants(unittest.TestCase):
 
     CHECKS = [(1, check_fault_in_on_phase), (1, check_fault_in_pause), (2, check_latch_survives_handback),
               (3, check_no_false_setpoint_warning), (4, check_on_phase_starts_on_its_own_request),
-              (4, check_pause_is_no_demand_in_the_boiler_status), (5, check_first_pause)]
+              (4, check_pause_is_no_demand_in_the_boiler_status), (5, check_first_pause),
+              (6, check_guard_off_in_a_pause), (6, check_guard_on_in_a_pause), (6, check_guard_off_in_a_cold_cutoff),
+              (7, check_guard_off_in_a_cold_cutoff), (8, check_guard_off_in_a_pause), (9, check_safety_stop_clears_the_mark)]
 
     def test_each_defect_turns_its_check_red(self):
         program, _ = exe(mutants=True)
