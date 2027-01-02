@@ -6,14 +6,17 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T19:58:00Z'
+updated_date: '2027-01-02T20:31:23Z'
 field_updated_at:
-  content: '2027-01-02T19:58:00.979Z'
+  content: '2027-01-02T20:31:23.289Z'
 labels:
   - firmware
 milestone: 2.1.0
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2027-01-02T20:31:10Z'
+    checked: {ac: [1, 4]}
 ---
 
 ## Description
@@ -24,10 +27,10 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice, on the image that lands: per 10 minutes at most 1 gap above 1.15 s and none above 1.25 s from start to start, and stall_aborts is 0. The same test on the old code gives more than 20 late messages.
+- [x] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice, on the image that lands: per 10 minutes at most 1 gap above 1.15 s and none above 1.25 s from start to start, and stall_aborts is 0. The same test on the old code gives more than 20 late messages.
 - [ ] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
 - [ ] #3 A settings.ini upload works and its values are there after the restart.
-- [ ] #4 The number of uploads in 10 minutes is at least 84 % of that of the old code on the same day.
+- [x] #4 The number of uploads in 10 minutes is at least 84 % of that of the old code on the same day.
 - [ ] #5 scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B.
 - [ ] #6 Host test of the hand-over: order, error result, refused while paused, and an early wake-up does not end the wait. Red without the change.
 - [ ] #7 python evaluate.py --quick shows no new FAIL.
@@ -89,4 +92,12 @@ Criterion 5 changed on 2027-01-02. Robert, Discord DM 1588999025930141847, 20:14
 Criterion 1, second change on 2027-01-02. Robert, Discord DM 1589008546669002793, 20:52: "B", to the question of DM 1589008215163797636. B there is: "einde-einde laten vervallen; afgebroken berichten tellen al apart (er mag er geen enkele zijn), en een bericht dat niet afgebroken wordt duurt altijd even lang, dus beide maten zeggen hetzelfde." So the part from end to end is out of the criterion; the limits and stall_aborts 0 stay. This replaces the note above that kept it. Criterion 4 still waits for a clear answer.
 
 Criterion 4 changed on 2027-01-02 from 90 % to 84 %. Robert, Discord DM 1589008933757124762, 20:54: "Akkoord met A", a reply to DM 1589008713572819170 (at least 84 %, at least 80 % or dropped; the advice was 80 %). Confirmed: BlueFlame asked "Je A lees ik als minstens 84% van de uploads voor criterium 4. Klopt dat?" (DM 1589009440970117163) and Robert answered "Ja klopt" (DM 1589009653826588683, 20:57). The measurement of this afternoon gave 84.4 %, so there is almost no margin: a next run can come out below 84 %. The tick needs the comparison with the old code on the same day.
+
+Criteria 1 and 4, measured by Claude-dev-2 on unit 2 without a boiler, 2027-01-02 20:53 to 21:27; the raw files were read again by Claude-docs (OTGW-field-data/_evidence/task-4029/c1/: o1.json, n1.json, n2.json, run.log, answer.txt). Image: 2.1.0-beta.13+bebef4f, app sha256 1aab24ba..., the head of lane/claude-4029-land. All windows counted, none was repeated.
+
+Criterion 1, from start to start: the old code (2.1.0-beta.12+d40aa0a) had 97 of 540 messages later than 1.15 s, longest gap 1503.6 ms. The candidate had 0 of 564 in both windows, longest gap 1125.4 and 1128.5 ms. stall_aborts is 0 in all three.
+
+Criterion 4: 540 uploads with the old code, 455 and 454 with the candidate, none failed. The mean of 454.5 is 84.17 % of 540. The rule (mean of the two windows, not rounded up) was written in the bench request at 21:01, before the first count was in. Almost no margin: one more measurement can fall just below 84 %. The computer that makes the load was 94, 82 and 98 % busy in the three windows, which can have changed the counts a little.
+
+The ticks hold for this code. When the lane lands with a change under src/ other than the version stamp, criteria 1 and 4 need a new run.
 <!-- SECTION:NOTES:END -->
