@@ -317,9 +317,9 @@ Both values are also exposed as two standalone, discoverable Home Assistant sens
 
 #### Number Entity
 
-A number entity is published for the outside-temperature override, letting HA push a value as if it came from a wired outdoor sensor. It sends `OT=` to the gateway (command topic `{TopTopic}/set/{UniqueId}/outside`). On a board with a PIC, SAT counts that value as a fresh outside temperature: the PIC answers the thermostat's request for the outside temperature itself, and SAT accepts that answer (TASK-2040, from 2.0.0-beta.381).
+A number entity is published for the outside-temperature override, letting HA push a value as if it came from a wired outdoor sensor. It sends `OT=` to the gateway (command topic `{TopTopic}/set/{UniqueId}/outside`). On a board with a PIC, SAT counts that value as a fresh outside temperature: the PIC answers the thermostat's request for the outside temperature itself, and SAT accepts that answer (from 2.0.0-beta.381).
 
-**The gateway keeps the last value (TASK-3916).** This holds for the Original OTGW and the OTGW32, and for the topics `{TopTopic}/set/{UniqueId}/outside` and `{TopTopic}/set/{UniqueId}/outside_temp`. When you stop sending, the gateway goes on using the last value, and SAT can go on heating with that old temperature. It then also goes before the weather service. To stop, clear the value once: send `99` to `{TopTopic}/set/{UniqueId}/outside`, or the command `OT=99`. The number in Home Assistant goes no higher than 50, so you cannot do it there. SAT can still use the old value for up to 1 hour after that. For SAT alone the topic `{TopTopic}/set/{UniqueId}/sat/outdoor_temp` is the better choice: a value sent there expires by itself after 1 hour.
+**The gateway keeps the last value.** This holds for the Original OTGW and the OTGW32, and for the topics `{TopTopic}/set/{UniqueId}/outside` and `{TopTopic}/set/{UniqueId}/outside_temp`. When you stop sending, the gateway goes on using the last value, and SAT can go on heating with that old temperature. It then also goes before the weather service. To stop, clear the value once: send `99` to `{TopTopic}/set/{UniqueId}/outside`, or the command `OT=99`. The number in Home Assistant goes no higher than 50, so you cannot do it there. SAT can still use the old value for up to 1 hour after that. For SAT alone the topic `{TopTopic}/set/{UniqueId}/sat/outdoor_temp` is the better choice: a value sent there expires by itself after 1 hour.
 
 #### Gateway Override Sensors
 
@@ -331,7 +331,7 @@ When the gateway injects a value on the bus (it answers the thermostat itself, o
 - The topic is retained and published again every 60 s while the override is active. After 10 minutes without an override frame the override counts as ended: the firmware sends an empty retained message, which removes the topic from the broker, so the old value is not replayed after a restart of HA.
 - From firmware 2.0.3 `TrOverride` (`TT=`, `TC=`) usually ends sooner: when you end the override and the gateway answers MsgID 9 with 0, the topic goes away within about a minute. When the boiler answers MsgID 9 itself, it still takes up to 10 minutes.
 - From firmware 2.0.3 the sensors always show the value that the gateway put in. Before, `TdhwSet` (`SW=`) and `MaxTSet` (`SH=`) could show the value that the thermostat asked for. `TrOverride`, and the value on the number entity of the outside temperature (`OT=`), now also appear when the boiler does not answer that message itself.
-- After a reboot the override store is empty, so after the next MQTT connect the firmware removes every `<label>/override` topic that is not active again (TASK-1991).
+- After a reboot the override store is empty, so after the next MQTT connect the firmware removes every `<label>/override` topic that is not active again.
 
 #### Button Entity (PIC reset)
 
@@ -422,8 +422,8 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | `sat/preset` | Active preset (`none`, `away`, `eco`, ...) |
 | `sat/fallback_active` | MQTT-loss fallback switched SAT on. Reads `false` over MQTT, because the fallback only runs while MQTT is down; REST `/api/v2/sat/status` shows it live |
 | `sat/ot_link_lost` | `true` while SAT has seen no boiler reply for 30 s; SAT handed the boiler back once and resumes by itself on the next reply (see chapter 5, Safety System) |
-| `sat/no_ignition` | `true` while cH asked (PWM ON phase, or CS above the cold cutoff) for 180 s with the flow below CS and no flame. Diagnostic only, no control action (TASK-1882) |
-| `sat/heating_failure` | `true` after sAT at the maximum (setpoint clamped or PWM at maximum duty) for 15 min and the room rose < 0.5 C. Diagnostic only, no control action; slow houses can trigger it on a cold morning (TASK-1882) |
+| `sat/no_ignition` | `true` while cH asked (PWM ON phase, or CS above the cold cutoff) for 180 s with the flow below CS and no flame. Diagnostic only, no control action |
+| `sat/heating_failure` | `true` after sAT at the maximum (setpoint clamped or PWM at maximum duty) for 15 min and the room rose < 0.5 C. Diagnostic only, no control action; slow houses can trigger it on a cold morning |
 | `sat/outside_temp_missing` | `true` while SAT has no outside temperature younger than 1 hour; SAT handed the boiler back once and resumes by itself when one arrives (see chapter 5, Safety System) |
 | `sat/flow_temp_missing` | `true` while the boiler's flow temperature (MsgID 25) is not fresh (Data-Invalid, or nothing valid for 60 s); SAT handed the boiler back once and resumes by itself when a fresh one arrives (see chapter 5, Safety System) |
 | `sat/confirm_state` | Confirmation timeout of an outside controller: `off`, `inactive`, `waiting`, `ok` or `expired` (SAT switched itself off; see chapter 5) |

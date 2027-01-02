@@ -18,7 +18,7 @@ De SPA wordt als één gzip-bestand (`v2.html.gz`, met stijlen, JavaScript en le
 
 Een persistent banner bovenaan elke pagina waarschuwt zodra de firmware-buildhash niet overeenkomt met de hash van het geflashte LittleFS-image, met een directe link naar de flash utility.
 
-> **Eén UI**: De 2.0.0-firmware levert één web-UI, de **v2 UI**, bereikbaar op `http://<apparaat>/` (en op `/index.html` voor oude bladwijzers). De klassieke UI en de schakelknop **Classic UI** / **New UI** zijn verwijderd in TASK-1223.12, zodat het bestandssysteem in de kleinere LittleFS-partitie van de WiFi-update-indeling past (ADR-191). Welke functies de klassieke UI had en v2 niet, staat in `docs/history/2026-10-15-retired-classic-web-ui-features.md`.
+> **Eén UI**: De 2.0.0-firmware levert één web-UI, de **v2 UI**, bereikbaar op `http://<apparaat>/` (en op `/index.html` voor oude bladwijzers). De klassieke UI en de schakelknop **Classic UI** / **New UI** zijn verwijderd, zodat het bestandssysteem in de kleinere LittleFS-partitie van de WiFi-update-indeling past (ADR-191). Welke functies de klassieke UI had en v2 niet, staat in `docs/history/2026-10-15-retired-classic-web-ui-features.md`.
 
 ---
 
@@ -284,9 +284,9 @@ Onder de bestandenlijst staat een **System Actions**-paneel met snelkoppelingen 
 
 Wanneer `index.html` ontbreekt (bijvoorbeeld omdat het LittleFS-image nog niet is geflasht), serveren de FSexplorer-routes `FSexplorer.html` direct als fallback-pagina, zodat u alsnog een filesystem-image kunt uploaden.
 
-Ontbreekt ook de bestandsbeheerpagina zelf (geen `FSexplorer.html.gz` op het filesystem), dan worden bestaande bestanden gewoon geserveerd, bijvoorbeeld het herstartlog; alleen een verzoek om een bestand dat niet bestaat krijgt de uploadpagina (beta.244, TASK-1926).
+Ontbreekt ook de bestandsbeheerpagina zelf (geen `FSexplorer.html.gz` op het filesystem), dan worden bestaande bestanden gewoon geserveerd, bijvoorbeeld het herstartlog; alleen een verzoek om een bestand dat niet bestaat krijgt de uploadpagina (beta.244).
 
-De firmware streamt alle bestanden in plaats van ze in RAM te bufferen, dus er is geen harde uploadlimiet anders dan de beschikbare ruimte in de LittleFS-partitie. Het `index.html`-bestand is op 2.0.0 enkele tientallen kilobytes groot en wordt altijd via `streamFile()` geserveerd om het RAM te ontzien (TASK-668).
+De firmware streamt alle bestanden in plaats van ze in RAM te bufferen, dus er is geen harde uploadlimiet anders dan de beschikbare ruimte in de LittleFS-partitie. Het `index.html`-bestand is op 2.0.0 enkele tientallen kilobytes groot en wordt altijd via `streamFile()` geserveerd om het RAM te ontzien.
 
 #### Asset-caching en de ETag-flow
 
@@ -294,7 +294,7 @@ De webinterface gebruikt een ETag-gebaseerde cachingstrategie gecombineerd met v
 
 - `index.html` wordt geserveerd met de huidige filesystem-hash als `ETag`. De browser cachet de pagina maar revalideert altijd via `If-None-Match`. Een ongewijzigd filesystem antwoordt met `304 Not Modified`; een geflasht filesystem antwoordt met `200` en de nieuwe inhoud.
 - `index.js` en `graph.js` worden geladen met een `?v=<fsHash>`-querystring. Aanvragen met de juiste hash krijgen `Cache-Control: public, max-age=86400`; een kale aanvraag zonder `?v=` krijgt `Cache-Control: no-cache`, zodat een verouderde URL nooit oude JavaScript serveert.
-- Wanneer een vooraf gegzipte `index.js.gz` of `graph.js.gz` op het LittleFS-image staat, kiest de server deze automatisch en laat `streamFile()` de `Content-Encoding: gzip`-header zetten (TASK-304/TASK-433).
+- Wanneer een vooraf gegzipte `index.js.gz` of `graph.js.gz` op het LittleFS-image staat, kiest de server deze automatisch en laat `streamFile()` de `Content-Encoding: gzip`-header zetten.
 
 ---
 

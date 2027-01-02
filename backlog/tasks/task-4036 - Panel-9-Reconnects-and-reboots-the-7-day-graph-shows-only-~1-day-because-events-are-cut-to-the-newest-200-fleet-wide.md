@@ -3,14 +3,14 @@ id: TASK-4036
 title: >-
   Panel 9 Reconnects and reboots: the 7-day graph shows only ~1 day because
   events are cut to the newest 200 fleet-wide
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:27:00Z'
-updated_date: '2027-01-02T03:52:46Z'
+updated_date: '2027-01-02T08:36:12Z'
 field_updated_at:
-  status: '2027-01-01T16:01:20.664Z'
-  content: '2027-01-02T03:52:46.984Z'
+  status: '2027-01-02T08:36:12.669Z'
+  content: '2027-01-02T08:36:12.670Z'
 labels:
   - bug
 milestone: 0.17.0
@@ -22,6 +22,9 @@ workflow_history:
     status: In Progress
   - at: '2027-01-02T03:52:46Z'
     checked: {ac: [1, 2]}
+  - at: '2027-01-02T08:36:12Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -46,4 +49,7 @@ Robert (terminal, screenshot panel 9 'Reconnects and reboots'): why does the gra
 2027-01-01 16:14 limit cannot disappear fully (PB row max 2 MB; above 2 MB the whole run fails) -> new limit 5000 events / 2000 crashes (~1400/week now; 100 units worst case 1.7 MB); card says 'complete from' when the limit is hit; per unit/day 200 stays. Coordinator agrees. Lane c7d71c4 (16 backend tests green, old 200/1449 red, new 1449 green); verification after bench klaar (~19:20); 4032 lane 17d44ad step 3 UX-review.
 
 2027-01-02 04:52 Claude-dashboard-builder: AC1 and AC2 met in OTGW-dashboard lane/claude-job-schedule dd6bacb (image commit 0c948f7, version 0.17.0); not landed, not live. AC1: 1449 events over 7 days all come along, the old code keeps 200; mutant events-cut-at-200 red. AC2: at most 5000 events and 2000 crashes and a bound on the size of each event, so the figures fit in the 2 MB row; the card says from when it is complete. All events mutants red, full suite 811 tests, 0 failures, 3 skipped. Not verified: size and picture with the real fleet on the NAS.
+
+2027-01-02 Claude-dashboard-builder: dashboard 0.17.0 is live on the NAS since 08:06 local (image 0c948f7, OTGW-dashboard master dd6bacb, tag v0.17.0). Checks at 08:08 and 09:30 clean, last data not behind, 0 error lines. Authority: DM 1588719762102423787 of Robert, which OMP-Coordinator decided covers the push and the rollout (04:54).
+Live: panel 9 draws 26 December to 2 January and says the day limit was reached once.
 <!-- SECTION:NOTES:END -->

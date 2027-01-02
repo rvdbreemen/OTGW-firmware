@@ -331,9 +331,9 @@ Beide waarden worden ook als twee zelfstandige, discoverable Home Assistant-sens
 
 #### Number-entiteit
 
-Voor het overschrijven van de buitentemperatuur wordt een number-entiteit gepubliceerd; hiermee kan Home Assistant een waarde pushen alsof die van een bekabelde buitensensor komt. De entiteit stuurt `OT=` naar de gateway (commando-topic `{TopTopic}/set/{UniqueId}/outside`). Op een board met een PIC telt SAT die waarde als verse buitentemperatuur: de PIC beantwoordt de vraag van de thermostaat naar de buitentemperatuur zelf, en SAT accepteert dat antwoord (TASK-2040, vanaf 2.0.0-beta.381).
+Voor het overschrijven van de buitentemperatuur wordt een number-entiteit gepubliceerd; hiermee kan Home Assistant een waarde pushen alsof die van een bekabelde buitensensor komt. De entiteit stuurt `OT=` naar de gateway (commando-topic `{TopTopic}/set/{UniqueId}/outside`). Op een board met een PIC telt SAT die waarde als verse buitentemperatuur: de PIC beantwoordt de vraag van de thermostaat naar de buitentemperatuur zelf, en SAT accepteert dat antwoord (vanaf 2.0.0-beta.381).
 
-**De gateway onthoudt de laatste waarde (TASK-3916).** Dit geldt voor de Original OTGW en de OTGW32, en voor de topics `{TopTopic}/set/{UniqueId}/outside` en `{TopTopic}/set/{UniqueId}/outside_temp`. Stopt u met sturen, dan blijft de gateway de laatste waarde gebruiken en kan SAT op die oude temperatuur blijven stoken. Die waarde gaat dan ook vóór de weerdienst. Wis de waarde daarom één keer als u stopt: stuur `99` naar `{TopTopic}/set/{UniqueId}/outside`, of geef het commando `OT=99`. Het getal in Home Assistant gaat niet hoger dan 50, dus daar kan het niet. SAT kan de oude waarde daarna nog hooguit 1 uur gebruiken. Is de waarde alleen voor SAT, gebruik dan liever het topic `{TopTopic}/set/{UniqueId}/sat/outdoor_temp`: een waarde die u daarheen stuurt, verloopt vanzelf na 1 uur.
+**De gateway onthoudt de laatste waarde.** Dit geldt voor de Original OTGW en de OTGW32, en voor de topics `{TopTopic}/set/{UniqueId}/outside` en `{TopTopic}/set/{UniqueId}/outside_temp`. Stopt u met sturen, dan blijft de gateway de laatste waarde gebruiken en kan SAT op die oude temperatuur blijven stoken. Die waarde gaat dan ook vóór de weerdienst. Wis de waarde daarom één keer als u stopt: stuur `99` naar `{TopTopic}/set/{UniqueId}/outside`, of geef het commando `OT=99`. Het getal in Home Assistant gaat niet hoger dan 50, dus daar kan het niet. SAT kan de oude waarde daarna nog hooguit 1 uur gebruiken. Is de waarde alleen voor SAT, gebruik dan liever het topic `{TopTopic}/set/{UniqueId}/sat/outdoor_temp`: een waarde die u daarheen stuurt, verloopt vanzelf na 1 uur.
 
 #### Override-sensoren van de gateway
 
@@ -345,7 +345,7 @@ Als de gateway zelf een waarde op de bus zet (hij antwoordt de thermostaat zelf,
 - Het topic is retained en wordt elke 60 s opnieuw gepubliceerd zolang de override actief is. Komt er 10 minuten geen override-frame, dan geldt de override als beëindigd: de firmware stuurt een leeg retained bericht, dat het topic van de broker verwijdert, zodat de oude waarde na een herstart van Home Assistant niet terugkomt.
 - Vanaf firmware 2.0.3 eindigt `TrOverride` (`TT=`, `TC=`) meestal eerder: beëindigt u de override en antwoordt de gateway MsgID 9 met 0, dan verdwijnt het topic binnen ongeveer een minuut. Beantwoordt de ketel MsgID 9 zelf, dan duurt het nog steeds tot 10 minuten.
 - Vanaf firmware 2.0.3 tonen de sensoren altijd de waarde die de gateway invoegt. Daarvoor konden `TdhwSet` (`SW=`) en `MaxTSet` (`SH=`) de waarde tonen waar de thermostaat om vroeg. `TrOverride`, en de waarde op de number-entiteit van de buitentemperatuur (`OT=`), verschijnen nu ook als de ketel dat bericht zelf niet beantwoordt.
-- Na een herstart is de override-opslag leeg. Na de volgende MQTT-verbinding verwijdert de firmware daarom elk `<label>/override`-topic dat niet opnieuw actief is (TASK-1991).
+- Na een herstart is de override-opslag leeg. Na de volgende MQTT-verbinding verwijdert de firmware daarom elk `<label>/override`-topic dat niet opnieuw actief is.
 
 #### Button-entiteit (PIC reset)
 
@@ -436,8 +436,8 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | `sat/preset` | Actief preset (`none`, `away`, `eco`, ...) |
 | `sat/fallback_active` | De MQTT-verlies-terugval heeft SAT ingeschakeld. Staat via MQTT altijd op `false`, omdat de terugval alleen draait zolang MQTT weg is; REST `/api/v2/sat/status` toont de live waarde |
 | `sat/ot_link_lost` | `true` zolang SAT 30 s geen ketelantwoord heeft gezien; SAT heeft de ketel één keer overgedragen en gaat vanzelf verder bij het volgende antwoord (zie hoofdstuk 5, veiligheidssysteem) |
-| `sat/no_ignition` | `true` als CV 180 s gevraagd is (PWM-aanfase, of CS boven de koude grens) met de aanvoer onder CS en zonder vlam. Alleen een melding, geen regeling (TASK-1882) |
-| `sat/heating_failure` | `true` als SAT 15 min op het maximum stond (setpoint begrensd of PWM op maximale duty) en de kamer minder dan 0,5 C steeg. Alleen een melding, geen regeling; een traag huis kan hem op een koude ochtend geven (TASK-1882) |
+| `sat/no_ignition` | `true` als CV 180 s gevraagd is (PWM-aanfase, of CS boven de koude grens) met de aanvoer onder CS en zonder vlam. Alleen een melding, geen regeling |
+| `sat/heating_failure` | `true` als SAT 15 min op het maximum stond (setpoint begrensd of PWM op maximale duty) en de kamer minder dan 0,5 C steeg. Alleen een melding, geen regeling; een traag huis kan hem op een koude ochtend geven |
 | `sat/outside_temp_missing` | `true` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur; SAT heeft de ketel één keer overgedragen en gaat vanzelf verder zodra er weer een is (zie hoofdstuk 5, veiligheidssysteem) |
 | `sat/flow_temp_missing` | `true` zolang de aanvoertemperatuur van de ketel (MsgID 25) niet vers is (Data-Invalid, of 60 s niets geldigs); SAT heeft de ketel één keer overgedragen en gaat vanzelf verder zodra er weer een verse is (zie hoofdstuk 5, veiligheidssysteem) |
 | `sat/confirm_state` | Bevestigingstermijn van een externe regeling: `off`, `inactive`, `waiting`, `ok` of `expired` (SAT heeft zichzelf uitgezet; zie hoofdstuk 5) |

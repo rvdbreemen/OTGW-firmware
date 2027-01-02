@@ -100,7 +100,7 @@ The sections below describe the most commonly used endpoints with usage notes an
 
 Returns system health metrics. No authentication required.
 
-**No filesystem access:** the call only reports state the firmware already holds; it reads and writes nothing on LittleFS (TASK-2020 removed the old `/.health` write probe). Poll at 30-60 second intervals.
+**No filesystem access:** the call only reports state the firmware already holds; it reads and writes nothing on LittleFS (the old `/.health` write probe was removed). Poll at 30-60 second intervals.
 
 **Request:** None
 
@@ -127,7 +127,7 @@ Returns system health metrics. No authentication required.
 | `status` | string | `"UP"`, or `"DEGRADED"` when LittleFS is not mounted or the last file written by the file-writer task did not read back as written |
 | `uptime` | string | Human-readable uptime |
 | `heap` | integer | Free heap in bytes |
-| `rest_max_inflight` | integer | How many API requests the web page may keep in flight right now (up to 4). It is what the memory rule admits at that moment and can change between two answers; the web page follows every answer (TASK-3230, ADR-300, ADR-325) |
+| `rest_max_inflight` | integer | How many API requests the web page may keep in flight right now (up to 4). It is what the memory rule admits at that moment and can change between two answers; the web page follows every answer (ADR-300, ADR-325) |
 | `networkmode` | string | `"wifi"`, `"ethernet"`, or `"ap"` |
 | `wifirssi` | integer | WiFi signal strength in dBm (0 in AP or Ethernet mode) |
 | `mqttconnected` | string | MQTT broker connection status |
@@ -229,19 +229,19 @@ Settings are validated server-side. Invalid values are silently ignored or const
 
 **Settings whitelist:** Only known setting names are accepted. The full list includes: `hostname`, `httppasswd`, `ledblink`, `nightlyrestart`, `nightlyrestarthour`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `darktheme`, `gpiosensorsenabled`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `updatecheck`, `updatecheckbeta`, `updatecheckasked`, and many more SAT-related settings.
 
-**Update check (TASK-2023):** `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans that belong to the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. The shipped defaults are `updatecheck` off, `updatecheckbeta` off and `updatecheckasked` off, so the web UI asks once.
+**Update check:** `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans that belong to the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. The shipped defaults are `updatecheck` off, `updatecheckbeta` off and `updatecheckasked` off, so the web UI asks once.
 
-**Remote telemetry settings** (builds with remote telemetry only): the opt-in is stored in the unit's NVS, never in `settings.ini`, and it is off by default. `GET /api/v2/settings` returns three booleans: `remotetelemetry` (opted in), `remotetelemetryasked` (the user has answered the question once) and `remotetelemetrypsram` (the board can upload; without PSRAM it cannot). A `remotetelemetry` key in a hand-edited `settings.ini` is ignored (`settingStuff.ino`, `updateSetting`). A POST of `remotetelemetry` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"remote telemetry needs PSRAM: not available on this board"}`; nothing is stored. This check comes before the `consentVersion` check; switching it off is not affected (TASK-3350, beta.582 and later).
+**Remote telemetry settings** (builds with remote telemetry only): the opt-in is stored in the unit's NVS, never in `settings.ini`, and it is off by default. `GET /api/v2/settings` returns three booleans: `remotetelemetry` (opted in), `remotetelemetryasked` (the user has answered the question once) and `remotetelemetrypsram` (the board can upload; without PSRAM it cannot). A `remotetelemetry` key in a hand-edited `settings.ini` is ignored (`settingStuff.ino`, `updateSetting`). A POST of `remotetelemetry` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"remote telemetry needs PSRAM: not available on this board"}`; nothing is stored. This check comes before the `consentVersion` check; switching it off is not affected (beta.582 and later).
 
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
 `POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it. A registration under the old ID stays too, until 24 months after its last report or until you ask for its removal.
 
-**Registration settings** (TASK-3835, ADR-401, from v2.0.0-beta.895): the web page, not the gateway, sends the registration. The gateway keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, true only after a yes), `statisticsasked` (boolean, read only: the user answered the question) and `statisticsreported` (the release without the part after `+`, empty when none). An answer from before v2.0.2 does not count: `statistics` and `statisticsasked` are then both false (TASK-3955). All three are absent while NVS cannot be read. A POST of `statistics` or `statisticsreported` needs `"source"` with `wizard`, `card` or `settings`; without it, or with a value for `statistics` other than true or false, the answer is `400`. A `statisticsreported` that is not the release that runs now gets `409`. A `200` means accepted: read the value back.
+**Registration settings** (ADR-401, from v2.0.0-beta.895): the web page, not the gateway, sends the registration. The gateway keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, true only after a yes), `statisticsasked` (boolean, read only: the user answered the question) and `statisticsreported` (the release without the part after `+`, empty when none). An answer from before v2.0.2 does not count: `statistics` and `statisticsasked` are then both false. All three are absent while NVS cannot be read. A POST of `statistics` or `statisticsreported` needs `"source"` with `wizard`, `card` or `settings`; without it, or with a value for `statistics` other than true or false, the answer is `400`. A `statisticsreported` that is not the release that runs now gets `409`. A `200` means accepted: read the value back.
 
-**Location settings (TASK-3341, ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
+**Location settings (ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
 
-**BLE needs PSRAM (TASK-2025):** a POST of `SATbleenable` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"BLE needs PSRAM: not available on this board"}`. Nothing is stored; a stored `true` on such a board is cleared when the settings load.
+**BLE needs PSRAM:** a POST of `SATbleenable` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"BLE needs PSRAM: not available on this board"}`. Nothing is stored; a stored `true` on such a board is cleared when the settings load.
 
 ---
 
@@ -297,11 +297,11 @@ In OT-Direct mode (only on hardware without a PIC): the `otdirectavailable` fiel
 
 The `otcommandinterface` field is a string identifying the active OT interface: `"PIC"`, `"OT-Direct"`, or `"None"` (compatibility note: earlier releases returned a boolean).
 
-Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The Original OTGW has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
+Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The Original OTGW has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot; `networkmode` reflects the currently active transport.
 
 When the device is running in AP-fallback mode (the safety net for unreachable WiFi; in all builds from beta.401, before that prerelease only), `apfallback: true` is included and `ssid` carries the AP SSID.
 
-Additional fields surface MQTT discovery telemetry (`disc_published_topics`, `disc_pending_ids`, `disc_verify_runs`, `disc_republish_triggered`, `disc_last_missing`, `disc_last_orphan`, `disc_last_outcome`) and REST handler timing (`perf_device_info_total_ms`, `perf_settings_total_ms`, `perf_sat_status_total_ms`, …) for ADR-062 and TASK-361 observability.
+Additional fields surface MQTT discovery telemetry (`disc_published_topics`, `disc_pending_ids`, `disc_verify_runs`, `disc_republish_triggered`, `disc_last_missing`, `disc_last_orphan`, `disc_last_outcome`) and REST handler timing (`perf_device_info_total_ms`, `perf_settings_total_ms`, `perf_sat_status_total_ms`, …) for observability (ADR-062).
 
 ##### GET /api/v2/device/time
 
@@ -415,7 +415,7 @@ On hardware without a PIC (OT-Direct) the firmware answers these commands itself
 | `SR=18:1,230` | `SR: 18:1/230`: the stored response as `<id>:<high byte>/<low byte>`, whatever form the argument had |
 | `FT=X` | `FT: D`: the selected model (`C`, `I`, `S` or `D`), not the argument |
 
-While SAT is enabled the gateway refuses the heating commands `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from MQTT, the REST API (answer 409), the stored boot commands and port 25238. The MQTT topic `otgw32/room_setpoint` is refused too. Turn SAT off to send them. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) and all other commands stay free. A room setpoint from `BS=` or `otgw32/room_setpoint` that was set before SAT was turned on is cleared when SAT is turned on. The other values from before stay in force until SAT is off (TASK-3781).
+While SAT is enabled the gateway refuses the heating commands `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from MQTT, the REST API (answer 409), the stored boot commands and port 25238. The MQTT topic `otgw32/room_setpoint` is refused too. Turn SAT off to send them. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) and all other commands stay free. A room setpoint from `BS=` or `otgw32/room_setpoint` that was set before SAT was turned on is cleared when SAT is turned on. The other values from before stay in force until SAT is off.
 
 On OT-Direct the numbers in these commands are read as PIC firmware 6.8 reads them, so the boiler gets the same bytes and a wrong value gets the same answer:
 
@@ -428,13 +428,13 @@ On OT-Direct the numbers in these commands are read as PIC firmware 6.8 reads th
 - `MM=` takes a whole number: text, `MM=-` or a minus sign clears it (`MM: -`), above 100 is `OR`.
 - `PM=` takes a Data-ID of 0 to 255. For a table size (10, 12, 88, 90, 105, 107) it then reads every entry of the next ID, and for a string (93, 94, 95) every character, as the PIC does.
 - Unknown-DataID answers never switch off MsgID 0, 1, 3, 14, 17 and 25, as on the PIC.
-- A command without a value (`CS=`, `TT=`, `SW=` ...) answers `SE`; `OT=`, `MM=` and `CL=` without a value clear (`OT: -`), as on the PIC (TASK-1957).
-- `OT=`, `SW=` and `SH=` reach the boiler also when the thermostat leaves no free slot: with an `OT=` value the thermostat's own READ or WRITE of MsgID 27 goes out as WRITE 27 with that value, and after `SW=` / `SH=` its next READ of MsgID 56 / 57 goes out once as the WRITE, when MsgID 6 allows that write (TASK-1803).
+- A command without a value (`CS=`, `TT=`, `SW=` ...) answers `SE`; `OT=`, `MM=` and `CL=` without a value clear (`OT: -`), as on the PIC.
+- `OT=`, `SW=` and `SH=` reach the boiler also when the thermostat leaves no free slot: with an `OT=` value the thermostat's own READ or WRITE of MsgID 27 goes out as WRITE 27 with that value, and after `SW=` / `SH=` its next READ of MsgID 56 / 57 goes out once as the WRITE, when MsgID 6 allows that write.
 - `RR=` takes a request code of 0 to 255: text or a minus sign is `SE`, above 255 is `OR`. It is sent again when the boiler does not answer, three times in all; the log then says that there was no answer. A new `RR=` takes its place, and a mode change or `GW=R` ends it.
-- While an `MW=`, `MH=`, `M2=` or `HW=P` write is pending, the thermostat's own MsgID 99 is handled as on the PIC (its READ becomes the gateway's WRITE) (TASK-1906).
-- `TT=` answers the thermostat's MsgID 100 read with `0x03` and `TC=` with `0x01`; `OH=1`, the default since TASK-1961 as on the PIC, copies that into the high byte. Every OT-Direct board switches to `OH=1` once on its first boot with this version (marker `OTDohpicdefault` in `settings.ini`); an `OH=0` sent afterwards stays.
-- Master mode: `TT=0` puts a `BS=` or MQTT `room_setpoint` value back on MsgID 16 (TASK-1751).
-- `SC=` takes `HH:MM/D` exactly: hours above 23 and minutes above 59 are `OR`, a missing `:` or `/` or anything after the day is `SE`, a day other than 1-7 is `BV`; a refused value changes nothing (TASK-1908).
+- While an `MW=`, `MH=`, `M2=` or `HW=P` write is pending, the thermostat's own MsgID 99 is handled as on the PIC (its READ becomes the gateway's WRITE).
+- `TT=` answers the thermostat's MsgID 100 read with `0x03` and `TC=` with `0x01`; `OH=1`, the default, as on the PIC, copies that into the high byte. Every OT-Direct board switches to `OH=1` once on its first boot with this version (marker `OTDohpicdefault` in `settings.ini`); an `OH=0` sent afterwards stays.
+- Master mode: `TT=0` puts a `BS=` or MQTT `room_setpoint` value back on MsgID 16.
+- `SC=` takes `HH:MM/D` exactly: hours above 23 and minutes above 59 are `OR`, a missing `:` or `/` or anything after the day is `SE`, a day other than 1-7 is `BV`; a refused value changes nothing.
 
 Commands are validated and queued. Responses are processed asynchronously and published to MQTT. The REST endpoint returns `"queued"` immediately without waiting for the PIC response.
 
@@ -600,7 +600,7 @@ Add `?detail=full` for extended diagnostics including synchronization health, pr
 
 The status also holds a `curve_tune` object with the progress of the heating curve self-tune: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` or `none`), `last_reason` and `excluded_hours` (hours kept out of the window, per reason).
 
-**BREAKING for REST clients (TASK-1889, ADR-260):** the self-tune now decides every counted hour on a window of `window_hours_needed` (12) hours. The fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed from `curve_tune`; `window_hours` and `window_hours_needed` replace them. A client that reads the removed fields gets nothing. The matching MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
+**BREAKING for REST clients (ADR-260):** the self-tune now decides every counted hour on a window of `window_hours_needed` (12) hours. The fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed from `curve_tune`; `window_hours` and `window_hours_needed` replace them. A client that reads the removed fields gets nothing. The matching MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
 
 ##### POST /api/v2/sat/target
 
@@ -668,24 +668,25 @@ Returns the current weather data used by the SAT heating curve (outside temperat
 
 Update a named SAT setting. Authentication required.
 
-**Parameters:** `{name}` is the setting name. The handler accepts the full SAT setting vocabulary, including:
+**Parameters:** `{name}` is the setting name. The gateway accepts these names:
 
-`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `min_start_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `curve_self_tune`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `after_stop`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
-`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `min_start_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `after_stop`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
+`after_stop`, `ble_enable`, `ble_failover`, `ble_interval`, `ble_mac`, `boiler_capacity`, `boiler_min_power`, `control_mode`, `curve_self_tune`, `cycles_per_hour`, `dhw_capacity`, `dhw_enable`, `dhw_enabled`, `dhw_setpoint`, `error_monitoring`, `external_temp`, `fireplace_mode`, `flame_off_offset`, `flow_offset`, `follow_thermostat`, `heating_curve_coeff`, `heating_mode`, `heating_system`, `interval`, `manufacturer`, `max_modulation`, `max_pressure`, `max_pressure_drop`, `max_setpoint`, `min_pressure`, `min_start_setpoint`, `mod_sup_delay`, `mod_sup_offset`, `mqtt_fallback`, `multi_area`, `multi_area_count`, `overshoot_protection`, `preset`, `preset_activity`, `preset_away`, `preset_comfort`, `preset_eco`, `preset_home`, `preset_sleep`, `preset_sync`, `preset_sync_topic`, `push_setpoint`, `pv_surplus_max_age`, `pwm_switch_margin`, `reset_integral`, `room_source`, `sensor_max_age`, `simulation`, `solar_freeze_integral`, `solar_gain`, `summer_min_hours`, `summer_simmer`, `summer_threshold`, `target_temp_step`, `valve_offset`, `window_detection`.
 
 **Request body:** New value as plain string or JSON `{"value": "..."}`. The `reset_integral` setting name takes no value (the action is implicit).
 
 **Response (HTTP 200):**
 
 ```json
-{"status": "ok", "setting": "heating_curve", "value": "1.8"}
+{"status": "ok", "setting": "heating_curve_coeff", "value": "1.8"}
 ```
 
-Unknown setting names return HTTP 404. Setting `simulation` to `true` while a real boiler answers on the bus is refused with HTTP 409 and the body `{"error":{"status":409,"message":"simulation unavailable: boiler hardware detected"}}` (TASK-795); the SAT simulation is a bench mode for a unit without a boiler. This endpoint mirrors the full MQTT `sat/<setting>` command vocabulary, providing parity between REST and MQTT configuration.
+`value` is the value that is stored now, always as text, so it can differ from what you sent. A value outside the range is limited (`99` for `flow_offset` answers `10.0`), and an unknown word for `room_source` or `preset` changes nothing. Up to and including 2.1.0-beta.2, the answer repeated the text that you sent.
+
+Unknown setting names return HTTP 404. Setting `simulation` to `true` while a real boiler answers on the bus is refused with HTTP 409 and the body `{"error":{"status":409,"message":"simulation unavailable: boiler hardware detected"}}`; the SAT simulation is a bench mode for a unit without a boiler. This endpoint mirrors the full MQTT `sat/<setting>` command vocabulary, providing parity between REST and MQTT configuration.
 
 ##### GET / POST / DELETE /api/v2/sat/markers
 
-Manage user-placed heating-curve calibration markers (TASK-586). Markers are persisted in `/sat_markers.json` on LittleFS. The web UI renders them as anchor points on the heating-curve graph.
+Manage user-placed heating-curve calibration markers. Markers are persisted in `/sat_markers.json` on LittleFS. The web UI renders them as anchor points on the heating-curve graph.
 
 - **GET** returns the marker array (or `[]` when no markers exist).
 - **POST** appends a marker. Body: `{"outside_temp": 5.0, "flow_temp": 55.0, "label": "optional text"}`. `outside_temp` must lie in -15..25, `flow_temp` in 10..90. Returns HTTP 201 with `{"id": N}`. Maximum 20 markers; further `POST` returns HTTP 409.
@@ -693,7 +694,7 @@ Manage user-placed heating-curve calibration markers (TASK-586). Markers are per
 
 ##### GET / PATCH /api/v2/sat/sensor-areas
 
-Manage the DS18B20-to-SAT-area mapping for multi-area mode (TASK-587). Each of four areas (`0..3`) can be bound to a Dallas sensor by its 16-character ROM address.
+Manage the DS18B20-to-SAT-area mapping for multi-area mode. Each of four areas (`0..3`) can be bound to a Dallas sensor by its 16-character ROM address.
 
 - **GET** returns the current mapping:
   ```json
@@ -707,11 +708,11 @@ Returns the current weather data used by the SAT heating curve (Open-Meteo sourc
 
 ##### GET /api/v2/sat/weather/needs-setup
 
-Reports whether the SAT weather onboarding wizard should be shown. Returns `{"needs_setup": true|false, "has_key": true|false}`. The flag becomes `true` after the 5-minute startup grace window if neither OT MsgID 27 (outside temperature) nor a valid weather record is available (TASK-511).
+Reports whether the SAT weather onboarding wizard should be shown. Returns `{"needs_setup": true|false, "has_key": true|false}`. The flag becomes `true` after the 5-minute startup grace window if neither OT MsgID 27 (outside temperature) nor a valid weather record is available.
 
 ##### SAT BLE roster (ESP32 only)
 
-The BLE roster surfaces nearby BLE temperature sensors discovered by the ESP32-S3 radio and lets the user promote one to the active room-temperature source (TASK-508).
+The BLE roster surfaces nearby BLE temperature sensors discovered by the ESP32-S3 radio and lets the user promote one to the active room-temperature source.
 
 | Method | Path | Description |
 |---|---|---|
@@ -765,16 +766,16 @@ Set OTDirect operating mode.
 | Mode | PIC code | Description |
 |------|----------|-------------|
 | `gateway` | `GW=1` | Full gateway: scheduler + thermostat forwarding + overrides (default) |
-| `monitor` | `GW=0` | Transparent pass-through: all frames forwarded unmodified (PIC parity, TASK-438) |
+| `monitor` | `GW=0` | Transparent pass-through: all frames forwarded unmodified (PIC parity) |
 | `bypass` | `GW=P` | Thermostat wired directly to boiler via relay; OTDirect inactive. **Not available in this release:** no relay support; the mode falls back to gateway and `GW=P` answers `NG`. |
 | `master` | `GW=S` | Standalone OT master: scheduler only, no thermostat expected |
 | `loopback` | `GW=L` | Internal test: simulated boiler responses, no hardware needed |
 
-Note (TASK-438): `monitor` is now mapped to `GW=0` for parity with PIC firmware conventions. The pre-2.0 mapping that used `GW=0` for bypass has been moved to the `GW=P` alias.
+Note: `monitor` is now mapped to `GW=0` for parity with PIC firmware conventions. The pre-2.0 mapping that used `GW=0` for bypass has been moved to the `GW=P` alias.
 
 ##### GET /api/v2/otdirect/settings
 
-Returns the persisted OT-direct configuration settings: mode, the setback temperature and ventilation. SAT is the only temperature controller on OT-Direct; the former heating curve and PI room compensation parameters are removed. On a thermostat loss OT-Direct no longer sends a setback flow setpoint (TASK-1806, like the PIC): after about 3 s without thermostat frames (TASK-1802) the gateway sends its own frames with CH off, unless a CS= is in force. `setback_temp` and the FS= fail-safe flag are still stored and accepted, but no longer used.
+Returns the persisted OT-direct configuration settings: mode, the setback temperature and ventilation. SAT is the only temperature controller on OT-Direct; the former heating curve and PI room compensation parameters are removed. On a thermostat loss OT-Direct no longer sends a setback flow setpoint (like the PIC): after about 3 s without thermostat frames the gateway sends its own frames with CH off, unless a CS= is in force. `setback_temp` and the FS= fail-safe flag are still stored and accepted, but no longer used.
 
 **Response:**
 
@@ -901,7 +902,7 @@ Refused with HTTP 503 when MQTT is disconnected or free heap is below the verifi
 
 Marks every discovery topic pending for the drip publisher. Authentication required.
 
-Subject to a 60-second cooldown to prevent the drip queue being held permanently non-empty (TASK-356). Successive invocations within the cooldown return HTTP 429 with the remaining seconds. Returns HTTP 200 with `{"status":"marked_pending","count":N}` on success.
+Subject to a 60-second cooldown to prevent the drip queue being held permanently non-empty. Successive invocations within the cooldown return HTTP 429 with the remaining seconds. Returns HTTP 200 with `{"status":"marked_pending","count":N}` on success.
 
 #### Debug Dump
 
@@ -915,13 +916,13 @@ This is the primary diagnostic snapshot used when filing issues; the field set i
 
 ##### GET /api/v2/graph/history
 
-Returns the device-side history of the Monitor > Graph series (TASK-1296): oldest first, as JSON columns `flow`, `ret`, `chSet`, `roomSet`, `room`, `outside`, `mod`, `flame`, `dhw_on` and `ch`, plus `interval_s`, `newest_age_ms`, `count` and `scale`. A board without PSRAM serves up to 120 slots of 30 s (1 hour). A board with PSRAM keeps 7 days (5040 slots of 120 s) and serves 24 hours (720 slots) by default; `?hours=N` (1 to 168; a missing or invalid value means 24) asks for another window, capped at what the ring holds. A response holds at most 1008 slots, so a longer window comes back thinned to longer slots (`?hours=168` gives 1008 slots of 600 s), each with the newest value of its group and the flags of any slot in it (TASK-1963, ADR-245). `interval_s` says the slot length. While SAT is enabled the history also has a `satTarget` column, the SAT target (`target_temp` of the SAT status; TASK-2018, ADR-256); the column is left out when no slot of the window holds a SAT target, so a client must treat it as optional. Temperatures are integers, the value times `scale` (10); `null` means there is no sample for that slot. `newest_age_ms` is the age of the END of the newest slot; slot `i` starts at `now - newest_age_ms - (count - i) * interval_s * 1000`. The web UI loads it when the Graph tab opens (again after 10 minutes) and merges it by time into the samples it collects itself, stamping each slot with its start. Dallas sensors are not recorded. The history is held in RAM (2 KB internal RAM without PSRAM, 79 KB PSRAM with PSRAM) and starts empty after a reboot. No authentication is needed. HTTP 503 with `Retry-After: 1` when the heap is low; below 4096 bytes of largest free block the connection is closed without a response (see the error codes above).
+Returns the device-side history of the Monitor > Graph series: oldest first, as JSON columns `flow`, `ret`, `chSet`, `roomSet`, `room`, `outside`, `mod`, `flame`, `dhw_on` and `ch`, plus `interval_s`, `newest_age_ms`, `count` and `scale`. A board without PSRAM serves up to 120 slots of 30 s (1 hour). A board with PSRAM keeps 7 days (5040 slots of 120 s) and serves 24 hours (720 slots) by default; `?hours=N` (1 to 168; a missing or invalid value means 24) asks for another window, capped at what the ring holds. A response holds at most 1008 slots, so a longer window comes back thinned to longer slots (`?hours=168` gives 1008 slots of 600 s), each with the newest value of its group and the flags of any slot in it (ADR-245). `interval_s` says the slot length. While SAT is enabled the history also has a `satTarget` column, the SAT target (`target_temp` of the SAT status, ADR-256); the column is left out when no slot of the window holds a SAT target, so a client must treat it as optional. Temperatures are integers, the value times `scale` (10); `null` means there is no sample for that slot. `newest_age_ms` is the age of the END of the newest slot; slot `i` starts at `now - newest_age_ms - (count - i) * interval_s * 1000`. The web UI loads it when the Graph tab opens (again after 10 minutes) and merges it by time into the samples it collects itself, stamping each slot with its start. Dallas sensors are not recorded. The history is held in RAM (2 KB internal RAM without PSRAM, 79 KB PSRAM with PSRAM) and starts empty after a reboot. No authentication is needed. HTTP 503 with `Retry-After: 1` when the heap is low; below 4096 bytes of largest free block the connection is closed without a response (see the error codes above).
 
 #### Network
 
 ##### GET /api/v2/network/scan
 
-Initiates and polls an asynchronous WiFi scan (TASK-585). The v2 web UI does not call it.
+Initiates and polls an asynchronous WiFi scan. The v2 web UI does not call it.
 
 - First call: starts the scan and returns `{"status":"scanning"}`.
 - Subsequent calls while the scan is in progress: returns `{"status":"scanning"}`.
@@ -1021,7 +1022,7 @@ When SAT is active, state change events are broadcast on significant transitions
 
 The browser SPA implements automatic reconnection with a 3-second delay after disconnection. If the device reboots, the browser detects the close event and reconnects when the device comes back online. There is no message history; the stream is live-only.
 
-The SPA hardens the reconnect against re-entry of `initOTLogWebSocket()` so a fast page reload cannot leak duplicate WebSocket clients on the firmware (TASK-563).
+The SPA hardens the reconnect against re-entry of `initOTLogWebSocket()` so a fast page reload cannot leak duplicate WebSocket clients on the firmware.
 
 #### Heap Backpressure
 
@@ -1212,8 +1213,8 @@ Published every SAT control loop interval (default 30 seconds) when SAT is enabl
 | `sat/active` | yes | `"true"` when SAT is actively controlling |
 | `sat/setpoint` | yes | Final flow temperature setpoint sent to boiler (C) |
 | `sat/target` | yes | Target room temperature (C) |
-| `sat/climate_target` | yes | Target on the Home Assistant thermostat card: SAT's target while SAT is enabled, the thermostat setpoint (TrSet) while SAT is off (°C). Also published while SAT is off (TASK-1979) |
-| `sat/climate_current` | yes | Room temperature on the thermostat card: the temperature SAT regulates on while SAT is enabled, the thermostat room temperature (Tr) while SAT is off (°C). Also published while SAT is off (TASK-1979) |
+| `sat/climate_target` | yes | Target on the Home Assistant thermostat card: SAT's target while SAT is enabled, the thermostat setpoint (TrSet) while SAT is off (°C). Also published while SAT is off |
+| `sat/climate_current` | yes | Room temperature on the thermostat card: the temperature SAT regulates on while SAT is enabled, the thermostat room temperature (Tr) while SAT is off (°C). Also published while SAT is off |
 | `sat/heating_curve` | yes | Heating curve calculated value (C) |
 | `sat/pid_output` | yes | PID controller output = curve + P + I + D |
 | `sat/error` | no | PID error = target - room temperature (C) |
@@ -1226,11 +1227,11 @@ Published every SAT control loop interval (default 30 seconds) when SAT is enabl
 | `sat/flame_status` | no | `"healthy"`, `"stuck_on"`, `"short_cycling"`, etc. |
 | `sat/cycle_class` | no | `"good"`, `"overshoot"`, `"underheat"`, `"short"` |
 | `sat/safety_tripped` | yes | `"true"` when safety shutdown is active |
-| `sat/ot_link_lost` | yes | `"true"` while SAT has seen no boiler reply for 30 s (TASK-1365) |
-| `sat/no_ignition` | yes | `"true"` while CH is asked for 180 s without flame (TASK-1882, diagnostic only) |
-| `sat/heating_failure` | yes | `"true"` after 15 min at the maximum with a room rise < 0.5 C (TASK-1882, diagnostic only) |
-| `sat/outside_src` | yes | Where SAT's outside temperature came from: `sensor` (a value someone or a sensor supplied), `weather` (the Open-Meteo fetch) or `none`; also `outside_src` in `GET /api/v2/sat/status` (TASK-3254) |
-| `sat/outside_temp_missing` | yes | `"true"` while SAT has no outside temperature younger than 1 hour (TASK-1390) |
+| `sat/ot_link_lost` | yes | `"true"` while SAT has seen no boiler reply for 30 s |
+| `sat/no_ignition` | yes | `"true"` while CH is asked for 180 s without flame (diagnostic only) |
+| `sat/heating_failure` | yes | `"true"` after 15 min at the maximum with a room rise < 0.5 C (diagnostic only) |
+| `sat/outside_src` | yes | Where SAT's outside temperature came from: `sensor` (a value someone or a sensor supplied), `weather` (the Open-Meteo fetch) or `none`; also `outside_src` in `GET /api/v2/sat/status` |
+| `sat/outside_temp_missing` | yes | `"true"` while SAT has no outside temperature younger than 1 hour |
 | `sat/flow_temp_missing` | yes | `"true"` while the boiler's flow temperature (MsgID 25) is Data-Invalid or older than 60 s (ADR-333) |
 | `sat/confirm_state` | yes | State of the confirmation timeout: `"off"`, `"inactive"`, `"waiting"`, `"ok"` or `"expired"`. At `"expired"` SAT switched itself off because the outside controller no longer confirmed (ADR-439) |
 | `sat/stop_reason` | yes | `"confirmation_missing"` after such a stop, else `"none"` |
@@ -1305,7 +1306,7 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 | Topic suffix | Payload | Description |
 |-------------|---------|-------------|
 | `sat/target` | `"21.0"` (5 to 30) | Set target room temperature (°C) |
-| `sat/climate_target` | `"21.5"` (5 to 30) | The Home Assistant thermostat card's target (°C). While SAT is enabled it sets SAT's target like `sat/target` (and selects a preset with the same temperature); while SAT is off it sends `TT=<value>` as before (TASK-1979) |
+| `sat/climate_target` | `"21.5"` (5 to 30) | The Home Assistant thermostat card's target (°C). While SAT is enabled it sets SAT's target like `sat/target` (and selects a preset with the same temperature); while SAT is off it sends `TT=<value>` as before |
 | `sat/indoor_temp` | `"20.8"` | Push external room temperature (°C); valid for 5 minutes, so repeat it |
 | `sat/outdoor_temp` | `"7.5"` | Push external outdoor temperature (°C) |
 | `sat/pv_surplus_w` | `"1500"` (0 to 50000) | Push PV surplus power (W) for PV boost |
@@ -1420,7 +1421,7 @@ Discovery uses an async bitmap-driven drip publisher. Instead of sending all 200
 
 This approach prevents heap exhaustion and MQTT broker flooding that could occur with bulk discovery.
 
-##### Just-in-time discovery (TASK-578)
+##### Just-in-time discovery
 
 The 2.0.0 firmware publishes OT-value discovery configs only when the corresponding MsgID has been observed at least once on the bus. The drip publisher walks all known IDs, but only adds an ID to the pending bitmap after `msglastupdated[id]` has been set. This eliminates the previous behaviour of advertising entities for MsgIDs that the boiler never exchanges, keeping the HA entity list aligned with what the device actually reports.
 
@@ -1482,7 +1483,7 @@ REST GET /api/v2/health => 200 v2/health 12ms
 REST POST /api/v2/otgw/commands => 202 v2/otgw 4ms
 ```
 
-MQTT connect heap trace (always on, TASK-1339 diagnostics). On every MQTT connect the firmware opens a windowed heap low-water mark (the IDF `heap_caps_monitor_local_minimum_free_size_start` monitor) and logs at most one line per second until the outbox has been empty for 3 s, 60 s have passed, or MQTT disconnects:
+MQTT connect heap trace (always on, diagnostics). On every MQTT connect the firmware opens a windowed heap low-water mark (the IDF `heap_caps_monitor_local_minimum_free_size_start` monitor) and logs at most one line per second until the outbox has been empty for 3 s, 60 s have passed, or MQTT disconnects:
 
 ```
 [HEAP] burst start window=on free=68164 maxblk=31732

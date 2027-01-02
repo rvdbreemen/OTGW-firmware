@@ -3,14 +3,14 @@ id: TASK-4037
 title: >-
   Job schedule follows the duration: pause is 2x the last duration, duty <= 1/3
   busy (panel 11 Processing)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T15:28:00Z'
-updated_date: '2027-01-02T03:53:13Z'
+updated_date: '2027-01-02T08:36:16Z'
 field_updated_at:
-  status: '2027-01-01T16:25:38.011Z'
-  content: '2027-01-02T03:53:13.385Z'
+  status: '2027-01-02T08:36:16.952Z'
+  content: '2027-01-02T08:36:16.952Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -24,6 +24,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4]}
   - at: '2027-01-02T03:53:13Z'
     checked: {ac: [5, 6, 7]}
+  - at: '2027-01-02T08:36:16Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -71,4 +74,7 @@ Not verified: duration of the runs and the load on the NAS (measured 1 hour and 
 
 2027-01-02 04:53 Claude-dashboard-builder: AC5 to AC7 met too. AC5: tests/test_stale_marker.py test_the_threshold_is_180_minutes checks the service and app.js; mutant schedule-stale-after-90 red. AC6: the delete goes in the same transaction as the new row; mutants aggregates-purged-before-the-new-one, aggregates-never-purged and aggregates-keep-drifts-from-the-pocketbase-purge red. AC7: deploy0170.sh calls job_gate.sh before go and again right before the restart, with 20 s room (tests/test_job_gate.py: 19 s is refused); rollback calls it too, but only warns, because the way back must never be held up.
 The 811 tests ran on 9c8dad9, the commit before the release commit; a run on dd6bacb is going.
+
+2027-01-02 Claude-dashboard-builder: dashboard 0.17.0 is live on the NAS since 08:06 local (image 0c948f7, OTGW-dashboard master dd6bacb, tag v0.17.0). Checks at 08:08 and 09:30 clean, last data not behind, 0 error lines. Authority: DM 1588719762102423787 of Robert, which OMP-Coordinator decided covers the push and the rollout (04:54).
+Live, after 1 hour: 23 runs, 0 failed, median 67 s, busy 33.3 % counted to the next planned start, a run every 3 to 4 minutes, 28 rows in dash_aggregates. Not verified yet: upload speed and everything over 24 hours; that measurement is on 3 January and goes into docs/DEPLOY-0.17.0.md.
 <!-- SECTION:NOTES:END -->

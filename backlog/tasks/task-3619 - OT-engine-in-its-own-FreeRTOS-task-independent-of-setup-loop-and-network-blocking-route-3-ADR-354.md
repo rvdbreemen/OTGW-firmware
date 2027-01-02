@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-31T20:56:00Z'
+updated_date: '2027-01-01T08:51:45Z'
+field_updated_at:
+  content: '2027-01-01T08:51:45.801Z'
 labels:
   - opentherm
   - architecture
@@ -30,4 +32,6 @@ Robert, 2026-12-20 (cloud session, interactive, 18:48 UTC): "En route 38: dan vo
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 
 2026-12-31 20:56 Q45=A (Robert): depends on TASK-3920 (measure first). Milestone 2.1.0 kept but this task is probably not in the first 2.1.0 beta (TASK-3920 goes first).
+
+2027-01-01 09:51 Claude-architect: dependency on TASK-3920 checked, it stays. Robert dropped phase 2 of TASK-3920 (Q51, "nee gaan we niet doen", Discord DM 1588478950055616704 of 2027-01-01 09:48 local): no boiler or thermostat simulator, no relay time. Phase 1, the cause of the late messages, goes on and still decides whether this task is built. The condition is the one of Q45: the main loop is the cause and gaps above 1.15 s remain after the smaller fix, now tested without a boiler. A shorter relay time is no proven reason for this task and cannot be one of its acceptance criteria. ADR-354 stays Proposed.
 <!-- SECTION:NOTES:END -->

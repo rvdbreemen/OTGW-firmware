@@ -3,13 +3,14 @@ id: TASK-4032
 title: >-
   Statistics dashboard: every card can go full screen (same overlay and Back to
   dashboard button as the fleet map)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T14:59:00Z'
-updated_date: '2027-01-02T03:52:44Z'
+updated_date: '2027-01-02T08:36:08Z'
 field_updated_at:
-  content: '2027-01-02T03:52:44.761Z'
+  content: '2027-01-02T08:36:08.087Z'
+  status: '2027-01-02T08:36:08.087Z'
 labels:
   - feature
 milestone: 0.17.0
@@ -18,6 +19,9 @@ priority: high
 workflow_history:
   - at: '2027-01-02T03:52:44Z'
     checked: {ac: [1, 2, 3]}
+  - at: '2027-01-02T08:36:08Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -53,4 +57,7 @@ Robert (terminal, 15:35 2027-01-01, screenshot of the fleet map in full screen w
 2027-01-02 04:52 Claude-dashboard-builder: AC1, AC2 and AC3 met in OTGW-dashboard lane/claude-job-schedule dd6bacb (image commit 0c948f7, version 0.17.0); not landed, not live. AC1/AC2: 23 tests in tests/test_frontend_stats_fullscreen.py green. AC3: OMP-ux-designer approved at f49d056, 23 of 23 statsfull mutants red, full suite 811 tests, 0 failures, 3 skipped. Deviation from the letter of AC2: panel 7 with 23 units and 150 message IDs scrolls down at 1280x800 (accepted by UX); at 1920x1080 it fits.
 Three mutants first stayed green. Two tests were made stronger (wait for the redraw; 23 units instead of 12). The third pointed at a line that did nothing (put back the scroll place of the layer): with and without it no difference in Chrome 159 (191 cases), Firefox 153 (190), WebKit 26.5 (190), so line and mutant were removed with OK of the coordinator; the test that the reader keeps the place stays.
 Not verified: Safari on a real iPhone, behaviour on the NAS.
+
+2027-01-02 Claude-dashboard-builder: dashboard 0.17.0 is live on the NAS since 08:06 local (image 0c948f7, OTGW-dashboard master dd6bacb, tag v0.17.0). Checks at 08:08 and 09:30 clean, last data not behind, 0 error lines. Authority: DM 1588719762102423787 of Robert, which OMP-Coordinator decided covers the push and the rollout (04:54).
+Live: all 12 cards to the full screen and back at 1280 and 375, no errors. Not verified: Safari on a real iPhone.
 <!-- SECTION:NOTES:END -->

@@ -98,10 +98,10 @@ The gap during the start is a separate case. It is the rest of `setup()` after t
 
 **What these numbers do not say**
 
-- **The number of stalls says less than the length of the gaps.** The limit is close to the normal rhythm: on the builds after ADR-378 a frame at rest came up to 1.053 to 1.104 s after the one before, so a delay of 50 to 100 ms already counts as a stall. With a boiler that answers the margin should be about 150 ms (ADR-378), so the count can be lower there. That case was not measured.
+- **The number of stalls says less than the length of the gaps.** The limit is close to the normal rhythm: on the builds after ADR-378 a frame at rest came up to 1.053 to 1.104 s after the one before, so a delay of 50 to 100 ms already counts as a stall. With a boiler that answers the margin should be about 150 ms (ADR-378), so the count can be lower there. That case was not measured, and the bench will not get a simulator for it (Q51, 2027-01-01).
 - **The longest gaps are real delays.** Against the rest value of the same builds, sending was held up for about 0.5 to 0.8 s in the five upload runs and for about 1.0 to 1.4 s in the three runs with settings saves. That is far more than the margin with a boiler too, so a boiler that answers is not expected to make them disappear.
 - **The cause is not known** (TASK-3920 AC1). In the beta.774 windows with settings saves the loop gap mark rose from 221 to 595 ms. That points at the loop, but it does not show what held it.
-- **There is no number for the relay time.** It needs a thermostat frame, and `max_relay_us` was 0 in every run that recorded it. The counter keeps the longest time only, not a percentile.
+- **There is no number for the relay time.** It needs a thermostat frame, and `max_relay_us` was 0 in every run that recorded it. The counter keeps the longest time only, not a percentile. It will not be measured for this ADR: Robert answered "nee gaan we niet doen" on 2027-01-01 to question Q51, which asked how to measure it (see When to build it).
 
 **Conflict with ADR-242 (Accepted).** ADR-242 says that every OT-Direct state change runs on the loop task, and that a command from SAT, which also runs there, gets `Sent` or `Dropped` back at once. With an engine task the loop task is no longer the writer. Accepting this ADR therefore amends ADR-242; see the Decision.
 
@@ -114,11 +114,16 @@ Proposal (Proposed, not accepted; no release is decided): the bus part of the OT
 **When to build it.** Robert chose on 2026-12-31 to measure first (Q45, answer "A"). This ADR comes back to him only when the condition in step 4 is proven. The order is:
 
 1. TASK-3920 AC1 shows what holds up the sending, with the longest loop gap and the longest OpenTherm gap taken in the same run.
-2. The upload test is repeated with a boiler simulator that answers, so that the margin is the real one.
-3. If one call holds the loop, shorten or move that call first (alternative E). It is a smaller change.
-4. This ADR is built only if the loop is shown to be the cause and gaps above 1.15 s remain after step 3, or if different calls cause them one after another.
+2. If one call holds the loop, shorten or move that call first (alternative E). It is a smaller change.
+3. The upload test is repeated on the bench, without a boiler.
+4. This ADR is built only if the loop is shown to be the cause and gaps above 1.15 s remain after step 2, or if different calls cause them one after another.
 
-If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected or waits. If the delay comes from the flash chip itself, a task of its own does not remove it, because code in flash stands still for every task during an erase or a write.
+**What changed on 2027-01-01.** The order of Q45 also had the upload test with a boiler simulator and a thermostat simulator. Robert dropped that part (Q51: "nee gaan we niet doen"). The bench gets no simulator, and the relay time is not measured at a tester either. This has two results:
+
+- **The test without a boiler is the harder one for the time limit.** A frame may start about 116 ms late there and about 150 ms late with a boiler that answers (reading for TASK-3920, not measured). So no gap above 1.15 s without a boiler most likely means none with a boiler too; the work of handling the answers is not in that reading, and damaged answers during an upload stay unmeasured. The other way round is not certain: a frame that is between 116 and 150 ms late breaks the limit on the bench only. Before this ADR goes back to Robert, the report therefore says how many of the gaps that remain are more than 150 ms late.
+- **The relay time is no proven reason for this ADR.** Only the gaps between frames can decide it. A shorter relay time stays an expectation.
+
+If step 3 shows no gap above 1.15 s, this ADR is rejected or waits. If the delay comes from the flash chip itself, a task of its own does not remove it, because code in flash stands still for every task during an erase or a write.
 
 ## Decision Contract
 
@@ -133,7 +138,8 @@ If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected
 
 - Run the engine on a PIC board (the combo build with a PIC keeps its path unchanged).
 - Raise the task above the priority that the WiFi supervisor and the async TCP task need to answer (ADR-300, ADR-330): the priority value is an open parameter to be read from the build, not guessed.
-- Claim a gain without the longest gap, the stalls and the longest relay time of TASK-3522 before and after, on the same bench set-up.
+- Claim a gain without the longest gap and the stalls of TASK-3522 before and after, on the same bench set-up.
+- Claim a shorter relay time as a fact: it is not measured (Q51).
 - Compare a run without a boiler with a run with a boiler that answers: the gap at rest differs.
 
 ### Exceptions
@@ -142,8 +148,8 @@ If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected
 
 ### Verification
 
-- The gap: 10 minutes of uploads one after another, with a boiler simulator that answers, give no gap above 1.15 s; the old build gives them. Falsified if a gap above 1.15 s remains.
-- The relay time (thermostat stop bit to boiler start bit), with a thermostat simulator and a boiler simulator: the longest time stays below 7 ms under the same load. A percentile needs a change in the counter first. Falsified if the longest time stays above 7 ms.
+- The gap: 10 minutes of uploads one after another, on the bench without a boiler, give no gap above 1.15 s; the old build gives them. Falsified if a gap above 1.15 s remains.
+- The relay time (thermostat stop bit to boiler start bit) is not verified: the bench has no thermostat and no boiler, and gets no simulator (Q51). Whether the 7 ms rule is met stays unknown, and that risk is named when this ADR is put to Robert.
 - A forced loop stall of 10 s (a prerelease debug command that blocks `loop()`): the longest gap between master frames stays at or below 1150 ms; red on the old build.
 - Host test of the notification and command-ring logic (pure functions), red on a lost wake-up, green on the fix.
 - Stack and heap: stack high-water mark and free internal RAM before and after, in the build ledger.
@@ -155,13 +161,13 @@ If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected
 - **C. Move the OT engine and interrupts to core 0.** Core 0 carries WiFi and lwIP, which mask interrupts for longer, the opposite of the goal. Rejected.
 - **D. Raise the priority of the loop task.** The loop task runs everything, so a higher priority would starve the async TCP task and WiFi callbacks. Rejected: wrong granularity.
 - **E. Shorten or move the call that holds the loop.** The smallest change, and it keeps ADR-242 as it is. It fixes one cause and not the next one. Goes first when TASK-3920 finds a single cause.
-- **F. Do nothing.** Possible if the test with an answering boiler shows no gap above 1.15 s.
+- **F. Do nothing.** Possible if no gap above 1.15 s remains after alternative E.
 
 ## Consequences
 
 **Positive:**
 
-- The time between frames and the relay time no longer depend on what `loop()` is doing; the 7 ms gateway rule becomes reachable.
+- The time between frames and the relay time no longer depend on what `loop()` is doing; the 7 ms gateway rule becomes reachable. For the relay time this is an expectation; it is not measured.
 - The engine is a unit that can be measured and tested on its own.
 
 **Negative:**
@@ -174,12 +180,12 @@ If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected
 ## Open Questions
 
 - [ ] What holds up the sending: the loop, the file system lock or the flash chip (TASK-3920 AC1).
-- [ ] How large the gaps are with a boiler that answers, and how long the relay time is with a thermostat. Both need a simulator on the bench.
+- [x] How large the gaps are with a boiler that answers, and how long the relay time is with a thermostat. Not answered, and no longer asked: both need a simulator on the bench, and Robert dropped that on 2027-01-01 ("Q51: nee gaan we niet doen", Discord direct message 1588478950055616704, his answer to question Q51, message 1588319083940683947).
 - [ ] How SAT learns that a command was dropped when it no longer gets the answer at once (ADR-242).
 - [ ] Priority of the OT task. Read from the build: the async TCP task runs at 10 (`platformio.ini:86`) and the PIC serial task at 1 (`OTGW-Core.ino:959`). The value for WiFi was not read.
 - [ ] Core of the OT receive interrupt: confirm in the IDF source that it is core 1, then pin the task to the same core.
 - [ ] Per-pass budget (proposal 1 ms) and tick (proposal 5 ms to 10 ms).
-- [x] Which measurement replaces the histogram of TASK-3522. On 2026-12-18, about 02:20, Robert chose "Nog niet, eerst histogram (Recommended)" (relayed by the coordinator). That histogram stays empty on a line that sends with RMT. Closed by Robert on 2026-12-31 with "A" (Discord direct message 1588298559621693523, his answer to question Q45, message 1588278089530482720): the longest gap, the number of stalls and the relay time replace it. TASK-3920 finds the cause first. After that comes the measurement with a boiler simulator and a thermostat simulator, and a single call that holds up the sending is fixed first.
+- [x] Which measurement replaces the histogram of TASK-3522. On 2026-12-18, about 02:20, Robert chose "Nog niet, eerst histogram (Recommended)" (relayed by the coordinator). That histogram stays empty on a line that sends with RMT. Closed by Robert on 2026-12-31 with "A" (Discord direct message 1588298559621693523, his answer to question Q45, message 1588278089530482720): the longest gap, the number of stalls and the relay time replace it. TASK-3920 finds the cause first. After that came the measurement with a boiler simulator and a thermostat simulator, and a single call that holds up the sending is fixed first. The measurement with the simulators, and with it the relay time, was dropped on 2027-01-01 (the question above).
 - [x] Release. On 2026-12-20 Robert chose 2.1.0 (TASK-3619: "En route 38: dan voor 2.1.0.", read there as route 3, this ADR). The answer "A" of 2026-12-31 changes that: the task of its own is probably not in the first 2.1.0 beta. No release is set for it. He has not accepted the decision itself.
 
 ## Related Decisions
@@ -199,4 +205,4 @@ If step 2 shows no gap above 1.15 s, which is not expected, this ADR is rejected
 - Source analysis (local file, not in the repository): `OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md`, improvement 3 and section d.
 - Numbers: `OTGW-field-data/_builds/2.0.0-beta.774+32c9fd5.md` (line 60), `2.0.0-beta.1042+754da91.md` (line 49), `OTGW-field-data/bench-unit2/ram/rc5/ctrl.json` (local files).
 - Tasks: TASK-3521, TASK-3522, TASK-3619 (the build), TASK-3920 (the gaps).
-- Review status (2026-12-18): author read only, no second reader. A full independent read happens when Robert chooses this ADR for a release. Text brought up to date on 2026-12-31, also author read only.
+- Review status (2026-12-18): author read only, no second reader. A full independent read happens when Robert chooses this ADR for a release. Text brought up to date on 2026-12-31 and on 2027-01-01 (Q51), also author read only.

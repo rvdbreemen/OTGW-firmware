@@ -90,7 +90,7 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 - 250+ auto-discovery entiteiten: climate entity, SAT-sensoren, BLE-sensoren, drukbewaking, OLED-status
 - Unified climate entity met off/heat/cool: modus en actie worden afgeleid uit de OpenTherm-statusbits en op eigen topics gepubliceerd (zie Hoofdstuk 4)
 - Streaming MQTT discovery: discovery payloads worden gecompileerd in flash (PROGMEM) en asynchroon gepubliceerd via een bitmap-gestuurd drip-mechanisme dat elke entiteit rechtstreeks naar de broker streamt. Dit vervangt de eerdere LittleFS- en RAM-gebaseerde aanpak en elimineert grote staging-buffers.
-- SAT switches en select entities zijn toegevoegd aan de HA discovery via dezelfde streaming-pipeline (TASK-284), samen met runtime-gedetecteerde Dallas-sensoren, de climate- en number-entiteiten, en HA button- en select-entiteiten voor PIC-commando's.
+- SAT switches en select entities zijn toegevoegd aan de HA discovery via dezelfde streaming-pipeline, samen met runtime-gedetecteerde Dallas-sensoren, de climate- en number-entiteiten, en HA button- en select-entiteiten voor PIC-commando's.
 - Just-in-time MQTT discovery (ADR-100): discovery-configs voor OpenTherm MsgIDs worden nu pas gepubliceerd wanneer de ketel of thermostaat die MsgID voor het eerst zendt, in plaats van bij elke boot alle 256 IDs in bulk te publiceren. Dit houdt het broker-register beperkt tot de IDs die uw hardware daadwerkelijk gebruikt en vermindert MQTT-verkeer bij het opstarten.
 - Platte MQTT-topics per waarde (ADR-101): elke sensor of regelwaarde wordt als platte scalar op zijn eigen topic gepubliceerd. Geen samengestelde JSON-state-topics. Dit is een bewuste keuze die auto-discovery transparant houdt en een eigen HA-component overbodig maakt.
 
@@ -102,7 +102,7 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 
 **Webinterface**
 - Herontworpen v2 Web UI (`v2.html`): mobielvriendelijk en de enige web-UI op de 2.0.0-lijn; de klassieke UI is verwijderd zodat alles in de LittleFS-partitie van de WiFi-update-indeling past. Bevat een first-time-setup onboarding wizard die eenmalig draait op een vers apparaat en opnieuw te starten is vanuit Instellingen.
-- Webinterface in 22 talen: Engels, Nederlands, Duits, Grieks, Italiaans, Spaans, Portugees, Deens, Zweeds, Fins, Tsjechisch, Slowaaks, Sloveens, Kroatisch, Hongaars, Roemeens, Bulgaars, Ests, Lets, Litouws, Maltees en Iers, met een keuzemenu bovenaan de pagina (TASK-1764, TASK-3566, TASK-3933). Zie hoofdstuk 3.
+- Webinterface in 22 talen: Engels, Nederlands, Duits, Grieks, Italiaans, Spaans, Portugees, Deens, Zweeds, Fins, Tsjechisch, Slowaaks, Sloveens, Kroatisch, Hongaars, Roemeens, Bulgaars, Ests, Lets, Litouws, Maltees en Iers, met een keuzemenu bovenaan de pagina. Zie hoofdstuk 3.
 
 **Build en tooling**
 - PlatformIO-build met één `esp32-combo`-image, via `build.bat` (Windows) of `./build.sh` (Linux/macOS)

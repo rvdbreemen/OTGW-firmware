@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTRUCTION_TESTS = ("test_agent_core_block.py", "test_sat_ground_truth_block.py", "test_claude_md_core.py", "test_adr_governance.py",
-                     "test_docs_no_em_dash.py")
+                     "test_docs_no_em_dash.py", "test_manual_no_task_numbers.py")
 RULE_KEYS = {"forbid_import", "forbid_pattern", "require_pattern", "llm_judge", "llm_judge_reason"}
 
 

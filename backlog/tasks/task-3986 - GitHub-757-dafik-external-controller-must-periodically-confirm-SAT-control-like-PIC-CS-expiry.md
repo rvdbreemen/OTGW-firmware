@@ -7,19 +7,22 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-02T00:10:00Z'
-labels:
-  - sat
-dependencies: []
+updated_date: '2027-01-01T23:10:09Z'
 field_updated_at:
   status: '2026-12-31T06:48:38.343Z'
   assignee: '2026-12-31T06:48:38.343Z'
-  content: '2026-12-31T07:29:54.744Z'
+  content: '2027-01-01T23:10:09.138Z'
+labels:
+  - sat
+dependencies: []
 workflow_history:
   - at: '2026-12-31T06:48:38Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-01T23:10:09Z'
+    checked: {ac: [19, 20]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -46,9 +49,9 @@ From GitHub issue #757 (dafik), via OMP-Coordinator 2026-12-30. Request: an exte
 - [ ] #16 Web page: the setting, the reason of the stop, a button to switch SAT on and the warning without a thermostat are there, in all language packs, with screenshots (points 18, 20).
 - [ ] #17 Manual: minimum 2 and advised 15 minutes, and that a restart of the broker, controller or network longer than the timeout switches SAT off; the payload is 1 and not retained; the controller must not repeat enabled = 1 by itself; targets go to sat/target and not to sat/climate_target (points 2, 13, 15).
 - [ ] #18 Image size and static RAM are measured after steps 4, 6 and 7 against the baseline and stay within the limits that apply then.
-- [ ] #19 Bench on both boards (.63 with the PIC, .76 with OT-Direct): the frame log shows one hand-back at the stop, after it the thermostat's own values reach the boiler, and the ledger names the build with its sha256.
-- [ ] #20 Bench on both boards: the time from a restart of the gateway to the first accepted MQTT confirmation is measured in at least 5 restarts per board, with a confirmation every 30 s and a timeout of 2 minutes; SAT is never switched off, and the longest time is recorded.
-- [ ] #21 A named public beta carries the code, and a tester with a wired thermostat stops the controller on purpose: the report or recording shows the stop in time, the reason, the thermostat in control, and SAT still off after the controller is back.
+- [x] #19 Bench on both boards in SAT simulation (.63 with the PIC, .76 with OT-Direct): at the stop after 2 minutes the telnet trace shows CS=0, CH=1 and MM=T once and no SAT command after it, REST and MQTT show the right state and reason, and SAT stays off after a late confirmation and after a restart. When Robert allows GW=L on .76, the same stop is also done there in loopback without simulation, and the log shows the one real hand-back. The ledger names the build with its sha256.
+- [x] #20 Bench on both boards: the time from a restart of the gateway to the first accepted MQTT confirmation is measured in at least 5 restarts per board, with a confirmation every 30 s and a timeout of 2 minutes; SAT is never switched off, and the longest time is recorded.
+- [ ] #21 A named public beta carries the code, and a tester with a wired thermostat stops the controller on purpose: the report or recording shows the stop in time, the reason, the thermostat in control, and SAT still off after the controller is back. The frame log of the tester shows the hand-back and after it the thermostat's own values reaching the boiler.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -120,7 +123,21 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 
 2027-01-01 20:34 Robert chose A on AC19 (DM 1588656314631061646): split AC19 as Claude-architect proposed (bench part .76 loopback hand-back log + .63 simulation trace three commands once + ledger sha256; AC21 extended with frame-log tester: hand-back and then own thermostat values to the boiler). Risk explanation in the note; nothing ticked; 3986 stays In Review until field/real boiler. Open in open_asks: GW=L 1588654428800684185 and ADR-003 details 1588621818938523760.
 
-2027-01-01 21:59 bench RESULT: AC19-bench and AC20 PASS (AC21 field open; web page/HA sensor not shown on a unit); 4 ledger rows + sha256; bench-tester returned .63/.76 to 2.0.4, 224/224 settings. Small bench finding -> TASK-4052 (confirm_state reports 'ok' in the first seconds after a restart while nobody confirmed yet).
+2027-01-01 23:01 Claude-architect: AC19 and AC21 changed after Robert's choice. He answered "A" by Discord DM (1588656314631061646, 2027-01-01 21:33 local) to the question in DM 1588654236340719712, option A: "dit bench-deel aanvaarden en het stuk met echte thermostaat en ketel naar de veldtest (AC21) verplaatsen; risico: tot dan heeft niemand gezien dat de ketel de thermostaat echt volgt; dat staat eerlijk in de beta-tekst". Read by me in the DM. Nothing is ticked.
 
-2027-01-02 00:07 AC18 static RAM on the release-build ELF 2.1.0-beta.2+2ca9524 (check_static_ram.py): total 197784 B (.iram0.text 92868, .dram0.data 30564, .dram0.bss 74352), limit on dev 197792 B (8 B under), OK. Difference in .bss (baseline 74360 from 2.0.5-beta.8+d13667a), cause not investigated. Land note after publication.
+Old text of AC19: "Bench on both boards (.63 with the PIC, .76 with OT-Direct): the frame log shows one hand-back at the stop, after it the thermostat's own values reach the boiler, and the ledger names the build with its sha256." The part about the thermostat's own values moved to AC21; no requirement was dropped. Risk until AC21 is met: nobody has seen on a real installation that the boiler follows the thermostat again after the stop. The text of the beta must say this. Follow-up task: none, AC21 of this task carries it.
+
+Limits of the bench proof, read in the code: in SAT simulation the gate holds back every command (SATcontrol.ino satSimulationBlocksBusTx()), so the trace shows what SAT decides, not that the PIC or the boiler does it. Loopback (GW=L) on .76 gives a real hand-back to an imitated boiler; Robert allowed it in DM 1588656824968544519 (answer to DM 1588654428800684185). In loopback the flow temperature does not count, so the stop must come before 360 s after the start of the gateway. One tester proves AC21 for the kind of gateway that tester has; the report must name it.
+
+2027-01-01 11:19 Claude-architect, from the report of Claude-dev-2: first firmware build of lane/claude-3986-code, 2.0.5-beta.8+d13667a. Against the plain dev build 2.0.5-beta.7+b6d2736 the app grows by 3008 B (code 1584, texts and tables 1428), agreed by the coordinator. Static RAM +72 B. Stack: satControlLoopRun stays 448 B, handleSAT 480 B, updateSetting 256 B; satRestartStep goes from 64 to 80 B, satPublishCoreState from 32 to 48 B. Evidence (local files): OTGW-field-data/_evidence/size-3986-3023/3986-vs-dev.txt and OTGW-field-data/_builds/2.0.5-beta.8+d13667a23.md.
+
+2027-01-01 23:01 Claude-architect, AC18: the dev build 2.1.0-beta.2+4768583 has 197784 B static RAM, limit 197792 B (8 B left), check_static_ram.py OK; app 2328032 B, 96.0 % of the slot (build ledger). So the whole change is measured and within the limits. AC18 also asks for a measurement after steps 4 and 6; I found only measurements of the whole change. Not ticked: the coordinator decides whether the end measurement is enough.
+
+2027-01-01 23:01 Claude-architect, AC19 and AC20: OMP-bench-tester reports PASS on both boards with 2.1.0-beta.2+4768583, app sha256 ae42bb8daa1bd1bec5992ce2fc594b9b5a9abbc1734e18f81aea724215a7e477. I read the report, the run logs, the repeated step on .63 and the ledger lines, and they agree. Stop 120.5 s (.63), 120.7 s (.76) and 120.9 s (.76 in loopback, allowed by Robert in DM 1588656824968544519) after the last confirmation; CS=0, CH=1, MM=T once, then 3 minutes silent. Longest time to the first confirmation 26.5 s (.63) and 48.5 s (.76), limit 90 s. The bench-tester ticks both. Evidence (local files): OTGW-field-data/bench-3986/REPORT.md.
+
+Test fault, not a firmware fault: the RED of the step with a retained enabled = 1. A message that is published as retained while the gateway is connected arrives as a live message, and a live one has to switch SAT on (ADR-439 points 5 and 15). The right step: put the message on the broker while the gateway is away, then let it start. Done that way: refused and SAT stays off, on both boards. Whoever repeats this test uses that order.
+
+Small finding of the bench: for some seconds after a start the status says confirm_state ok while nobody has confirmed; ADR-439 point 16 asks for waiting. Cause, read in the code: the web server starts at OTGW-firmware.ino:702 and initSAT() sets bConfirmWait only at :779 (SATcontrol.ino:7567). SAT does not control yet at that moment and the period runs from the start of the gateway, so the stop is not affected. Proposal: set bConfirmWait directly after readSettings() (:565), with a host test that is red on the old order. Not done here.
+
+2027-01-02 00:10 Claude-architect: AC19 and AC20 ticked for OMP-bench-tester, at their request (message of 2027-01-02 00:08 local), on their evidence: OTGW-field-data/bench-3986/REPORT.md and the build ledger of 2.1.0-beta.2+4768583. Limits of this proof: SAT simulation on both boards, loopback with an imitated boiler on .76, no real thermostat and no real boiler. AC21 stays open for that. The early confirm_state ok is now TASK-4052.
 <!-- SECTION:NOTES:END -->

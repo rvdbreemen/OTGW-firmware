@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2027-01-02 07:29'
+updated_date: '2027-01-02T08:47:10Z'
+field_updated_at:
+  content: '2027-01-02T08:47:10.249Z'
 labels:
   - rest
   - sat
@@ -93,4 +95,12 @@ Open before coding, for the architect: is room_source answered as the stored num
 2027-01-02 (OMP-dev): lane herbouwd op dev 9f1602ae1 (2.1.0-beta.3) na de mislukte cherry-pick van e7a3ab269; de inhoud van de 14 gewijzigde bestanden is gelijk aan lane/claude-3023 d8b5a3aef (3-way merge: alleen bannerconflicten in restAPI.ino, de TASK-3023-CHANGELOG onder [Unreleased] en de PURE-set als vereniging dev+lane). Hosttests op de nieuwe boom: test_sat_settings_answer_3023 8/8 groen; test_rest_chunked_determinism 11, test_rest_pieces_no_memory_3710 9, test_settings_whitelist 4, test_ha_climate_sat_follow 29, test_ha_sat_sim_availability 6, test_settings_decimal_comma_3733 12, test_otd_settings_hidden_in_pic_mode 2, test_settings_rest_bounds_emitted 2, test_sat_confirm_status_3986 6 - alle groen; evaluate.py --quick: 120 passed, 0 failed, 1 warning. AC4/5/6 afgevinkt (code en tests identiek aan de goedgekeurde lane; oude-code-rood 6/8 uit de lane-run blijft gelden). Geen firmwarebuild op deze commit (geen slot).
 
 2027-01-02 (OMP-dev): lane opnieuw op dev 030887732 (2.1.0-beta.4) na de rebase-fout; de rebase gaf alleen versieconflicten. Hoisting-gate (tests/test_ino_prototype_hoisting.py, TASK-3494) faalde op emitDeviceSettings(const struct DeviceSettingsLive*): expliciete prototype na de struct toegevoegd; test 9/9 groen. Bump beta.4 -> beta.5. Opnieuw groen: test_sat_settings_answer_3023 8/8, de 8 betrokken testbestanden, evaluate.py --quick 0 failed.
+
+2027-01-02 09:50 (Claude-dev-2) Evidence of 31 December and 1 January, put back in short form. The landing 1701d4e3d kept an older text of this file and my longer notes were lost; the full text is in d8b5a3aef (lane/claude-3023).
+
+Red and green: tests/test_sat_settings_answer_3023.py is 8 of 8 on the new code; on the old restAPI.ino 6 of 8 are red (room_source foo answered foo, flow_offset 99 answered 99, a topic of 63 characters gave an answer that is not JSON). One test posts a changed value to each of the 58 names and compares the answer with the GET after it. The GET is equal byte for byte before and after, 4 answers compared.
+
+Firmware build of the lane, 2.0.5-beta.8+5d31a88, 1 January 11:05 to 11:16: app 2321616 B, 2192 B smaller than the dev build it is merged with, static RAM equal (198632 B). Do not count the 2192 B as a saving: at least 1156 B of it is in startWiFi() and the debug dump, which this change does not touch. Stack frames from the .elf: handleSAT 480 B, as on dev; emitDeviceSettings 144 B. Evidence: OTGW-field-data/_evidence/size-3986-3023/3023-vs-dev.txt and _comms/open-tests-20270101/raw/3023/.
+
+Checked on dev 1fb0be703: satconfirmtimeout, which came with a later task, is in emitDeviceSettings() (restAPI.ino:5224). Not verified: nothing of this task has run on a unit, and the stack that is left during this POST is not measured.
 <!-- SECTION:NOTES:END -->
