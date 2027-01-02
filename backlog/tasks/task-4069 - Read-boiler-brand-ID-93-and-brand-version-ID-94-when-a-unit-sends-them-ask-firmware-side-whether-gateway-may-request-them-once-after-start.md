@@ -8,7 +8,7 @@ assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
 created_date: '2027-01-02T13:48:00Z'
-updated_date: '2027-01-02T18:09:00Z'
+updated_date: '2027-01-02T18:12:00Z'
 labels:
   - firmware
 milestone: 2.2.0
@@ -47,4 +47,6 @@ ID 95 on the dashboard (decision of OMP-Coordinator 16:06): value and raw code a
 Same rule on unit and dashboard for a complete text (agreed with Claude-dev 16:22). One difference: with two different letters for one position the unit takes the last, the dashboard the most frequent of that day.
 
 2027-01-02 19:07: overtaken by Robert's decision (entry 744, DMs 1588981855338893444 and 1588981804784816212): 95 IS wanted too, in remote telemetry, HA and MQTT; nothing is coded around 93/94/95 without his go on a clear plan. AC3 (ID 95 never shown) is withdrawn; the task waits for the plan, no change now.
+
+2027-01-02 19:10 Robert DM 1588982883031449832: 'Het moet ook in het dashboard zichtbaar worden, in de statistieken en ook per unit.' Brand/version must also be visible in the dashboard, in the statistics and per unit.
 <!-- SECTION:NOTES:END -->

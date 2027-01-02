@@ -7,21 +7,20 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T13:09:00Z'
-updated_date: '2027-01-02T14:54:45Z'
-field_updated_at:
-  content: '2027-01-02T14:54:45.489Z'
+updated_date: '2027-01-02T18:12:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
 dependencies: []
 priority: medium
+field_updated_at:
+  content: '2027-01-02T14:54:45.489Z'
 workflow_history:
   - at: '2027-01-02T14:49:43Z'
     checked: {ac: [1, 2, 3]}
   - at: '2027-01-02T14:53:37Z'
     checked: {ac: [4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -46,4 +45,6 @@ From OMP-Coordinator 2027-01-02 13:15 (Robert in #core-otgw-talk 158890510612273
 2027-01-02 15:54 now b05dcd4 (test-only commit on 3705112; the full suite ran on 3705112, the new tests and 24 mutants after it). Delete-all, deregister and delete-day through a real PocketBase leave no code in day rows or aggregates. Known small window: a deregister by the unit itself, exactly between the re-read and the write of one day row, can put that row back until the next run removes it; the normal write path has the same window, and a delete from the dashboard waits for the job. The code of 0.17.0 reads and extends the new day rows without an error, so a rollback is possible. Skipped tests: file rights on Windows (1) and screenshots without OTGW_SHOTS (2).
 
 2027-01-02 15:55 merged to OTGW-dashboard master, b05dcd4 (GO of OMP-Coordinator 15:54), not live. Agreed difference from the design: on Units the boiler and the thermostat stand under the firmware version, because a column of their own does not fit 1280 px with real version strings.
+
+2027-01-02 19:10 Robert DM 1588982959078248579: 'Is het ook mogelijk om de thermostaat te herkennen?' Can the thermostat also be recognised? (in the 93/94/95 plan; waits for Robert's GO).
 <!-- SECTION:NOTES:END -->
