@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.1.0-beta.14
+**  Version  : v2.1.0-beta.15
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -283,6 +283,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   // no longer blocks PWM, and entry 393 dropped the valid-reply wait (entry 215): MsgID 3 plays no part in PWM.
   bool     bSlaveCfgValid        = false;  // a valid MsgID 3 reply from the boiler was seen since the restart
   bool     bSlaveLowOffDenied    = false;  // HB bit 4 of the last valid reply
+  uint16_t iLastModF88           = 0;      // gas use (TASK-4074): the last modulation within 0..100, f8.8. Here because it fills an alignment gap: 0 B of RAM
   uint32_t iSlaveCfgChangeMs     = 0;      // millis() when bSlaveCfgValid or bSlaveLowOffDenied last changed
   // Modulation control
   uint8_t iCurrentModulation     = 100;   // Last MM= value sent to boiler (0-100)

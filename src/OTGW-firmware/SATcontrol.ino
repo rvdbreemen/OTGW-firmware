@@ -6850,9 +6850,8 @@ void satPublishMQTT()
   // TASK-4074: a modulation outside 0..100 (or NaN) is unknown, seen in the field: -100, 105 and 126. The last valid one
   // stays, also one that came with the flame off, and 0 % (the minimum) as long as there was none.
   {
-    static float lastMod = 0.0f;
     const float relMod = OTcurrentSystemState.RelModLevel;
-    if (relMod >= 0.0f && relMod <= 100.0f) lastMod = relMod;   // false for NaN
+    if (relMod >= 0.0f && relMod <= 100.0f) state.sat.iLastModF88 = (uint16_t)(relMod * 256.0f + 0.5f);   // false for NaN
     float minCons = settings.sat.fMinConsumption;
     float maxCons = settings.sat.fMaxConsumption;
     if (minCons > 0 && maxCons > 0) {
@@ -6863,7 +6862,7 @@ void satPublishMQTT()
         bool sim = settings.sat.bSimulation;
         bool dhwActive = !sim && isDomesticHotWaterActive();
         bool chActive = sim ? true : (isCentralHeatingActive() && !dhwActive);
-        float flow = minCons + (lastMod / 100.0f * (maxCons - minCons));
+        float flow = minCons + (state.sat.iLastModF88 / 25600.0f * (maxCons - minCons));
         if (dhwActive)    dhwConsumption = flow;
         else if (chActive) chConsumption = flow;
       }

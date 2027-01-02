@@ -50,12 +50,13 @@ STUBS = r"""
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+#include <cstdint>
 using std::isnan; using std::isfinite; using std::isinf;
 struct __FlashStringHelper;
 #define F(s) (reinterpret_cast<const __FlashStringHelper*>(s))
 struct SatSettings { float fMinConsumption = 0, fMaxConsumption = 0; bool bSimulation = false; };
 struct Settings { SatSettings sat; };
-struct SatState { bool bActive = false; };
+struct SatState { bool bActive = false; uint16_t iLastModF88 = 0; };
 struct State { SatState sat; };
 struct OTSys { float RelModLevel = 0; unsigned char SlaveStatus = 0; };
 struct SATShadowF { float last; unsigned short nextRepublishS; bool valid; };

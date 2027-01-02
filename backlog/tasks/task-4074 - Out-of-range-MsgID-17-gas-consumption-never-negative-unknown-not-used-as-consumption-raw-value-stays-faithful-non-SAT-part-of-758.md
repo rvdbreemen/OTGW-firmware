@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T17:35:43Z'
-updated_date: '2027-01-02T18:50:07Z'
+updated_date: '2027-01-02T19:32:59Z'
 field_updated_at:
   status: '2027-01-02T18:25:46.430Z'
-  content: '2027-01-02T18:50:07.654Z'
+  content: '2027-01-02T19:32:59.527Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -57,4 +57,8 @@ Criterion 3: the only change in SATcontrol.ino is inside that block; satUpdatePo
 Criterion 2, open: tests/test_msgid17_raw_value_4074.py sends the frames of #758 through the real lines of the decoder, the MQTT text, getOTGWValue(), the webhook and both OLED lines: -100.00, 126.00 and 105.00 come out as they came in (also on the old code, so this is a guard). One place does clamp: the graph history makes 0 of -100 and 100 of 126. The fix (int8_t, -128 for no value, slot stays 18 bytes) is written and tested, but ADR-193 (Accepted) fixes uint8_t with 255, so it waits for Robert's choice; it is not in this commit. Not verified yet: build, image size, static RAM (4 bytes expected).
 
 2027-01-02 19:50 (claude-dev), criteria 2 and 4: the graph history keeps the modulation with its sign as ADR-441 says (int8_t, -128 for no value, slot 18 bytes). tests/test_graph_history.cpp: 7 failures with the old headers, 0 with the new ones; -100, 126, -120, 130 (becomes 127), -128 (becomes -127), NaN and no value are covered, and the JSON gives "mod":[-100,126,null,-127]. The web UI is unchanged: it limits the line to the panel only while it draws.
+
+2027-01-02 20:30 (claude-dev): the first build (2.1.0-beta.14+213c2bf) gave app +48 B against beta.12 and static RAM +8 B, which check_static_ram.py refuses. The last valid modulation is now a uint16 (f8.8) in a gap of SATRuntimeSection instead of a static float; the behaviour is the same. tests/test_sat_consumption.py: 16 of 16 on the new code, 12 failures on SATcontrol.ino of 66fb9bffc. A new build must show static RAM +0 B.
+
+Tests that read the graph slots through REST, on the lane after the move onto dev 42ee0da8a: test_rest_piece_check.py exit 0 (bad 0), test_rest_chunked_determinism.py 11 of 11, test_rest_lowheap_count.py 5 of 5.
 <!-- SECTION:NOTES:END -->
