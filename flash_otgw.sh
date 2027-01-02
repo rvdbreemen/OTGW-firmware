@@ -846,6 +846,63 @@ settings_to_keep() {
     choose_settings
 }
 
+# TASK-4015: a fixed IP address is one of the settings. After the write the unit runs on defaults, so on an address from the router
+# (DHCP); after the restore it is on the fixed address again. MOVED_HOSTS has the other addresses to look at while waiting: the fixed
+# ones from the saved settings and the default name. Empty without a fixed address: then the unit stays where it was.
+MOVED_HOSTS=""
+FIXED_IPS=""
+find_moved_hosts() {
+    local ip port="" list
+    MOVED_HOSTS=""; FIXED_IPS=""
+    saved_value() { sed -n "s/^[[:space:]]*\"$1\"[[:space:]]*:[[:space:]]*\"\{0,1\}\([^\",]*\).*/\1/p" "$backup/settings.ini" | tr -d ' \r' | head -n 1 || true; }
+    list="$(saved_value WifiStaticIP)"
+    if [ "$(saved_value ETHstaticip)" = "true" ]; then list="$list $(saved_value ETHipaddress)"; fi
+    case "$ARG_HOST" in *:[0-9]*) port=":${ARG_HOST##*:}" ;; esac
+    for ip in $list; do
+        case "$ip" in 0.0.0.0|*[!0-9.]*) ;; *) MOVED_HOSTS="$MOVED_HOSTS $ip$port"; FIXED_IPS="$FIXED_IPS $ip" ;; esac
+    done
+    if [ -n "$MOVED_HOSTS" ]; then MOVED_HOSTS="$MOVED_HOSTS ${OTGW_DEFAULT_NAME:-otgw2.local}$port"; fi
+}
+is_our_mac() { [ -n "$1" ] && { [ "$1" = "$UNIT_MAC" ] || [ "$1" = "$(eth_mac "$UNIT_MAC")" ]; }; }
+# 0 = the unit answers at one of MOVED_HOSTS, and ARG_HOST is that address now. Only the MAC address decides which unit it is.
+unit_moved() {
+    local h
+    for h in $MOVED_HOSTS; do
+        if [ "$h" = "$ARG_HOST" ]; then continue; fi
+        if is_our_mac "$(ARG_HOST="$h"; host_mac)"; then
+            ok "The unit is now at http://$h/"
+            ARG_HOST="$h"
+            use_unit_ip; SAVE_ERR=""      # the default name stops working too, when the settings are back
+            return 0
+        fi
+    done
+    return 1
+}
+# The unit was not found. 0 = the user gave another address. 1 = nobody answers, or no address. At most three questions per run.
+ASKED_HOST=0
+SETTINGS_SENT=0      # 1 = the saved settings are on the unit, so it goes back to its fixed address
+ask_moved_host() {
+    local a="" rc=0
+    if [ -z "$MOVED_HOSTS" ] || [ "$ASKED_HOST" -ge 3 ]; then return 1; fi
+    warn "The unit does not answer at http://$ARG_HOST/."
+    if [ "$SETTINGS_SENT" = "1" ]; then
+        echo "        Your settings are on the unit, so it should be at its fixed address:$FIXED_IPS"
+        echo "        Check that address in your browser, or look up the unit in your router."
+    else
+        echo "        It has a fixed IP address in its own settings. Until those are back, your router"
+        echo "        gives it another address. Look that up in your router."
+    fi
+    while [ "$ASKED_HOST" -lt 3 ]; do
+        ASKED_HOST=$((ASKED_HOST + 1))
+        printf ' Address of the unit now, for example 192.168.1.50 (Enter = stop): '
+        ask_line a && rc=0 || rc=$?
+        a="${a#http://}"; a="${a#https://}"; a="${a%%/*}"
+        if [ "$rc" != "0" ] || [ -z "$a" ]; then echo; return 1; fi
+        case "$a" in *[!A-Za-z0-9.:-]*) echo " That is not an address." ;; *) ARG_HOST="$a"; return 0 ;; esac
+    done
+    return 1
+}
+
 # Puts the saved settings back after the filesystem write: waits for a SETTLED unit, retries the upload, reads settings.ini back
 # before the reboot and after it. Stops with exit 1 and the hand command when the restore does not hold. Uses the caller's
 # `auth` and `backup`.
@@ -865,8 +922,13 @@ settings_restore() {
     hand_hint() {
         echo "        By hand:  curl -F \"upload=@$backup/settings.ini;filename=settings.ini\" \"http://$ARG_HOST/upload?path=/\"" >&2
         echo "        then open http://$ARG_HOST/ReBoot and compare http://$ARG_HOST/settings.ini with $backup/settings.ini" >&2
-        echo "        Or run this tool again from this folder with the same choices: it uses" >&2
-        echo "        the saved settings above." >&2
+        if [ -n "$MOVED_HOSTS" ]; then
+            echo "        Or run this tool again from this folder, with the address the unit has now:" >&2
+            echo "        it uses the saved settings above." >&2
+        else
+            echo "        Or run this tool again from this folder with the same choices: it uses" >&2
+            echo "        the saved settings above." >&2
+        fi
     }
     bootcount_of() { sed -n 's/.*"bootcount"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1; }
     unit_settled() {
@@ -880,14 +942,42 @@ settings_restore() {
         done
         return 0
     }
-    wait_for_host() {
-        local i
-        info "Waiting for http://$ARG_HOST to answer and settle (up to 3 minutes)..."
-        for i in $(seq 1 60); do
-            if curl -sf --max-time 3 -o /dev/null ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" && unit_settled; then
-                ok "Unit is back and settled"; return 0
-            fi
+    # The address can belong to another unit by now (a host name, a new DHCP lease, a typed address): never put these settings on that
+    # one. Checked every time the unit is found, because a restore can upload again after a wait.
+    check_unit() {
+        local now_mac="" n
+        for n in 1 2 3 4 5; do
+            now_mac="$(host_mac)"
+            if [ -n "$now_mac" ]; then break; fi
             sleep "$RESTORE_POLL_STEP"
+        done
+        if is_our_mac "$now_mac"; then return 0; fi
+        if [ -z "$now_mac" ] && [ "$SETTINGS_SENT" = "1" ]; then err "Could not check which unit is at $ARG_HOST. Your settings can already be back on your unit: open it in your browser to check."
+        elif [ -z "$now_mac" ]; then err "Could not check which unit is at $ARG_HOST. Your settings were not put back."
+        elif [ "$SETTINGS_SENT" = "1" ]; then err "The unit at $ARG_HOST is a different one. Nothing was written to it. Your settings can already be back on your own unit."
+        else err "The unit at $ARG_HOST is a different one. Your settings were not put back."; fi
+        echo "        Saved settings: $backup" >&2
+        echo "        Check the address of your unit in your router. Run this tool again from" >&2
+        echo "        this folder with the same choices and that address." >&2
+        exit 1
+    }
+    wait_for_host() {
+        local i start
+        while :; do
+            info "Waiting for http://$ARG_HOST to answer and settle (up to 3 minutes)..."
+            i=0; start=$SECONDS
+            while :; do
+                if curl -sf --max-time 3 -o /dev/null ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" && unit_settled; then
+                    check_unit; ok "Unit is back and settled"; return 0
+                fi
+                if unit_moved && unit_settled; then check_unit; ok "Unit is back and settled"; return 0; fi
+                sleep "$RESTORE_POLL_STEP"
+                i=$((i + 1))
+                # more addresses take more time per round: then the clock decides
+                if [ -n "$MOVED_HOSTS" ]; then [ $((SECONDS - start)) -lt "${OTGW_RESTORE_WAIT:-180}" ] || break
+                else [ "$i" -lt 60 ] || break; fi
+            done
+            ask_moved_host || break
         done
         err "The unit did not come back at http://$ARG_HOST/. Saved settings: $backup"
         hand_hint
@@ -924,6 +1014,7 @@ settings_restore() {
             [ "$tries" -ge 3 ] && { printf '%s\n' "$out" >&2; return 1; }
             sleep "$RESTORE_POLL_STEP"
         done
+        SETTINGS_SENT=1
         for kf in "${MIGRATE_KEEP_FILES[@]}"; do
             [ -f "$backup/keep$kf" ] || continue
             kdir="$(dirname "$kf")/"
@@ -947,22 +1038,9 @@ settings_restore() {
         compare_settings "$backup/settings.ini" "$backup/settings-after.ini" || return 1
         return 0
     }
+    find_moved_hosts
+    if [ -n "$MOVED_HOSTS" ]; then info "The saved settings have a fixed IP address. Until they are back, the unit can be at another address."; fi
     wait_for_host
-    # The address can belong to another unit by now (a host name or a new DHCP lease): never put these settings on that one.
-    local now_mac="" n
-    for n in 1 2 3 4 5; do
-        now_mac="$(host_mac)"
-        if [ -n "$now_mac" ]; then break; fi
-        sleep "$RESTORE_POLL_STEP"
-    done
-    if [ -z "$now_mac" ] || { [ "$now_mac" != "$UNIT_MAC" ] && [ "$now_mac" != "$(eth_mac "$UNIT_MAC")" ]; }; then
-        if [ -z "$now_mac" ]; then err "Could not check which unit is at $ARG_HOST. Your settings were not put back."
-        else err "The unit at $ARG_HOST is a different one. Your settings were not put back."; fi
-        echo "        Saved settings: $backup" >&2
-        echo "        Check the address of your unit in your router. Run this tool again from" >&2
-        echo "        this folder with the same choices and that address." >&2
-        exit 1
-    fi
     step "Restoring settings.ini"
     RESTORE_LAST_ERROR=""
     POWER_CUT=0

@@ -1284,36 +1284,20 @@ if not defined OTGW_RESTORE_STEP set "OTGW_RESTORE_STEP=3"
 if not defined OTGW_RESTORE_BACKOFF set "OTGW_RESTORE_BACKOFF=3 6 10 15 0"
 set /a RGAP1=OTGW_RESTORE_GAP+1
 set /a RSTEP1=OTGW_RESTORE_STEP+1
+call :find_moved_hosts
+if defined MOVED_HOSTS echo [INFO] The saved settings have a fixed IP address. Until they are back, the unit can be at another address.
 call :wait_for_host
 if errorlevel 1 exit /b 1
-REM TASK-3789: the address can belong to another unit by now (a host name or a new DHCP lease): never put these settings on that one.
-set "MR_TRY=0"
-:restore_mac
-set /a MR_TRY+=1
-call :read_host_mac
-if "!HOST_MAC!"=="" if !MR_TRY! LSS 5 (
-    ping -n !RSTEP1! 127.0.0.1 >nul
-    goto :restore_mac
-)
-set "MR_BAD="
-call :eth_mac "!UNIT_MAC!"
-if /I not "!HOST_MAC!"=="!UNIT_MAC!" if /I not "!HOST_MAC!"=="!ETH_MAC!" set "MR_BAD=The unit at %ARG_HOST% is a different one."
-if "!HOST_MAC!"=="" set "MR_BAD=Could not check which unit is at %ARG_HOST%."
-if defined MR_BAD (
-    echo [ERROR] !MR_BAD! Your settings were not put back.
-    echo         Saved settings: !BACKUP_DIR!
-    echo         Check the address of your unit in your router. Run this tool again from
-    echo         this folder with the same choices and that address.
-    exit /b 1
-)
 echo [STEP] Restoring settings.ini
 call :restore_cycle
 if errorlevel 1 (
+    if defined WH_STOP exit /b 1
     echo [WARN] The restore did not hold; trying once more
     call :wait_for_host
     if errorlevel 1 exit /b 1
     call :restore_cycle
     if errorlevel 1 (
+        if defined WH_STOP exit /b 1
         echo [ERROR] The settings were NOT restored: the unit runs on defaults. Saved settings: !BACKUP_DIR!
         call :hand_hint
         exit /b 1
@@ -1327,6 +1311,11 @@ exit /b 0
 :hand_hint
 echo         By hand:  curl.exe -F "upload=@!BACKUP_DIR!\settings.ini;filename=settings.ini" "http://%ARG_HOST%/upload?path=/"
 echo         then open http://%ARG_HOST%/ReBoot and compare http://%ARG_HOST%/settings.ini with !BACKUP_DIR!\settings.ini
+if defined MOVED_HOSTS (
+    echo         Or run this tool again from this folder, with the address the unit has now:
+    echo         it uses the saved settings above.
+    exit /b 0
+)
 echo         Or run this tool again from this folder with the same choices: it uses
 echo         the saved settings above.
 exit /b 0
@@ -1351,6 +1340,7 @@ if errorlevel 1 (
     ping -n !RSTEP1! 127.0.0.1 >nul
     goto :restore_upload
 )
+set "SETTINGS_SENT=1"
 for %%F in (%MIGRATE_KEEP_FILES%) do (
     set "LP=%%F"
     set "LP=!LP:/=\!"
@@ -1360,6 +1350,7 @@ for %%F in (%MIGRATE_KEEP_FILES%) do (
         set "UP_FILE=!BACKUP_DIR!\keep!LP!"
         set "UP_NAME=%%~nxF"
         call :upload_with_retry
+        if defined WH_STOP exit /b 1
         if errorlevel 1 echo [WARN] Upload of %%F failed ^(the unit starts with its default for that file^).
     )
 )
@@ -1391,7 +1382,7 @@ set "UP_N=0"
 for %%D in (%OTGW_RESTORE_BACKOFF%) do (
     set /a UP_N+=1
     set "UP_CODE="
-    for /f %%C in ('curl.exe -s --max-time 30 !CURL_AUTH! -o nul -w "%%{http_code}" -F "upload=@!UP_FILE!;filename=!UP_NAME!" "http://%ARG_HOST%/upload?path=!UP_DIR!"') do set "UP_CODE=%%C"
+    for /f %%C in ('curl.exe -s --max-time 30 !CURL_AUTH! -o nul -w "%%{http_code}" -F "upload=@!UP_FILE!;filename=!UP_NAME!" "http://!ARG_HOST!/upload?path=!UP_DIR!"') do set "UP_CODE=%%C"
     if "!UP_CODE:~0,1!"=="2" exit /b 0
     if "!UP_CODE:~0,1!"=="3" exit /b 0
     echo [WARN] Upload of !UP_NAME! attempt !UP_N! failed ^(HTTP !UP_CODE!^)
@@ -1399,6 +1390,7 @@ for %%D in (%OTGW_RESTORE_BACKOFF%) do (
         set /a DP=%%D+1
         ping -n !DP! 127.0.0.1 >nul
         call :wait_for_host
+        if errorlevel 1 exit /b 1
     )
 )
 exit /b 1
@@ -1420,21 +1412,171 @@ REM TASK-2966: PowerShell stays here, compares two settings.ini JSON files key b
 REM (the other PowerShell calls in this file never had it), and that flag is the one a tester's Defender flagged in TASK-1711.
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { $a = Get-Content -Raw -LiteralPath $env:CMP_A | ConvertFrom-Json; $b = Get-Content -Raw -LiteralPath $env:CMP_B | ConvertFrom-Json } catch { Write-Output ('[ERROR] Cannot read the settings files: ' + $_.Exception.Message); exit 2 }; $bad = @(); $retired = @('OTDchmode', 'OTDflowtemp', 'OTDflowmax', 'OTDroomsetpoint', 'OTDgradient', 'OTDexponent', 'OTDoffset', 'OTDroomcomp', 'OTDkp', 'OTDki', 'OTDkboost', 'OTDhysteresisenable', 'OTDhysteresis'); foreach ($p in $a.PSObject.Properties) { $q = $b.PSObject.Properties[$p.Name]; if ($null -eq $q) { if ($retired -contains $p.Name) { continue }; $bad += ($p.Name + ' (missing)'); continue }; $x = $p.Value; $y = $q.Value; if ($p.Name -eq 'SATsensormaxage' -and $null -eq $a.PSObject.Properties['SATpvsurplusmaxage'] -and $x -eq 21600 -and $y -eq 300) { continue }; if ($p.Name -eq 'SATcoefficient' -and $null -eq $a.PSObject.Properties['SATcurvereset202'] -and $y -eq 2) { continue }; $nx = ($x -is [ValueType]) -and -not ($x -is [bool]); $ny = ($y -is [ValueType]) -and -not ($y -is [bool]); if ($nx -and $ny) { if ([math]::Abs([double]$x - [double]$y) -gt 1e-6 * [math]::Max(1, [math]::Abs([double]$x))) { $bad += $p.Name } } elseif ([string]$x -cne [string]$y) { $bad += $p.Name } }; if ($env:CMP_COUNT) { Write-Output $bad.Count; exit 0 }; if ($bad.Count) { Write-Output ('[ERROR] Settings changed after the restore: ' + ($bad -join ', ')); exit 1 }; Write-Output '[OK] Settings restored and verified (every saved key is back with the same value)'; exit 0" <nul
 REM The callers test with "if errorlevel 1": a PowerShell that crashes (negative code) compared nothing and must not count as equal.
-if %ERRORLEVEL% LSS 0 exit /b 2
-exit /b %ERRORLEVEL%
+set "CMP_RC=%ERRORLEVEL%"
+set "CMP_A="
+set "CMP_B="
+if %CMP_RC% LSS 0 exit /b 2
+exit /b %CMP_RC%
 
 
 :wait_for_host
+REM 0 = the unit answers and it is the unit that was written. 1 = stop; WH_STOP says that the message is already given.
+REM With MOVED_HOSTS a round takes longer (more addresses), so the clock decides, and then comes the question.
+set "WH_STOP="
+:wait_again
+set "WH_I=0"
+call :clock WH_START
 echo [STEP] Waiting for http://%ARG_HOST% to answer and settle (up to 3 minutes)...
-for /l %%I in (1,1,60) do (
-    curl.exe -s -f --max-time 3 -o nul !CURL_AUTH! "http://%ARG_HOST%/api/v2/device/info" && (
-        call :unit_settled && (echo [OK] Unit is back and settled & exit /b 0)
-    )
-    ping -n !RSTEP1! 127.0.0.1 >nul
-)
+:wait_round
+curl.exe -s -f --max-time 3 -o nul !CURL_AUTH! "http://%ARG_HOST%/api/v2/device/info" && call :unit_settled && goto :wait_found
+if defined MOVED_HOSTS call :unit_moved && call :unit_settled && goto :wait_found
+ping -n !RSTEP1! 127.0.0.1 >nul
+set /a WH_I+=1
+if not defined MOVED_HOSTS if !WH_I! LSS 60 goto :wait_round
+if not defined MOVED_HOSTS goto :wait_lost
+call :clock WH_NOW
+set /a WH_I=WH_NOW-WH_START
+if !WH_I! LSS 0 set /a WH_I+=86400
+set "WH_MAX=180"
+if defined OTGW_RESTORE_WAIT set "WH_MAX=!OTGW_RESTORE_WAIT!"
+if !WH_I! LSS !WH_MAX! goto :wait_round
+call :ask_moved_host && goto :wait_again
+:wait_lost
+set "WH_STOP=1"
 echo [ERROR] The unit did not come back at http://%ARG_HOST%/ . Saved settings: !BACKUP_DIR!
 call :hand_hint
 exit /b 1
+
+:wait_found
+REM TASK-3789: the address can belong to another unit by now (a host name, a new DHCP lease, a typed address): never put these settings on
+REM that one. Checked every time the unit is found, because a restore can upload again after a wait.
+set "MR_TRY=0"
+:restore_mac
+set /a MR_TRY+=1
+call :read_host_mac
+if "!HOST_MAC!"=="" if !MR_TRY! LSS 5 (
+    ping -n !RSTEP1! 127.0.0.1 >nul
+    goto :restore_mac
+)
+set "MR_BAD="
+call :is_our_mac
+if errorlevel 1 set "MR_BAD=The unit at %ARG_HOST% is a different one. Your settings were not put back."
+if defined MR_BAD if defined SETTINGS_SENT set "MR_BAD=The unit at %ARG_HOST% is a different one. Nothing was written to it. Your settings can already be back on your own unit."
+if "!HOST_MAC!"=="" set "MR_BAD=Could not check which unit is at %ARG_HOST%. Your settings were not put back."
+if "!HOST_MAC!"=="" if defined SETTINGS_SENT set "MR_BAD=Could not check which unit is at %ARG_HOST%. Your settings can already be back on your unit: open it in your browser to check."
+if defined MR_BAD (
+    set "WH_STOP=1"
+    echo [ERROR] !MR_BAD!
+    echo         Saved settings: !BACKUP_DIR!
+    echo         Check the address of your unit in your router. Run this tool again from
+    echo         this folder with the same choices and that address.
+    exit /b 1
+)
+echo [OK] Unit is back and settled
+exit /b 0
+
+:clock
+REM Sets the given variable to the seconds since midnight.
+for /f "tokens=1-3 delims=:., " %%a in ("!TIME!") do (
+    set "CK_H=0%%a"
+    set "CK_M=0%%b"
+    set "CK_S=0%%c"
+    set /a "%~1=(1!CK_H:~-2!-100)*3600+(1!CK_M:~-2!-100)*60+(1!CK_S:~-2!-100)"
+)
+exit /b 0
+
+:is_our_mac
+REM 0 = HOST_MAC is the MAC address of the unit that was written, on WiFi or on a network cable.
+if "!HOST_MAC!"=="" exit /b 1
+if /I "!HOST_MAC!"=="!UNIT_MAC!" exit /b 0
+call :eth_mac "!UNIT_MAC!"
+if /I "!HOST_MAC!"=="!ETH_MAC!" exit /b 0
+exit /b 1
+
+
+:find_moved_hosts
+REM TASK-4015: a fixed IP address is one of the settings. After the write the unit runs on defaults, so on an address from the router
+REM (DHCP); after the restore it is on the fixed address again. MOVED_HOSTS has the other addresses to look at while waiting: the fixed
+REM ones from the saved settings and the default name. Not defined without a fixed address: then the unit stays where it was.
+set "MOVED_HOSTS="
+set "SETTINGS_SENT="
+set "MH_ASKED=0"
+set "MH_LIST="
+set "MH_FILE=!BACKUP_DIR!\settings.ini"
+REM TASK-2966: PowerShell stays here, reads the address fields of settings.ini (JSON); cmd has no JSON parser.
+for /f "delims=" %%L in ('powershell -NoProfile -Command "$s = Get-Content -Raw -LiteralPath $env:MH_FILE; if ($s -match 'WifiStaticIP\W+([0-9]{1,3}(\.[0-9]{1,3}){3})') { $matches[1] }; if ($s -match 'ETHstaticip\W+true' -and $s -match 'ETHipaddress\W+([0-9]{1,3}(\.[0-9]{1,3}){3})') { $matches[1] }"') do if not "%%L"=="0.0.0.0" set "MH_LIST=!MH_LIST! %%L"
+if not defined MH_LIST exit /b 0
+set "MH_PORT="
+for /f "tokens=2 delims=:" %%P in ("%ARG_HOST%") do set "MH_PORT=:%%P"
+set "MH_NAME=otgw2.local"
+if defined OTGW_DEFAULT_NAME set "MH_NAME=!OTGW_DEFAULT_NAME!"
+for %%H in (!MH_LIST! !MH_NAME!) do set "MOVED_HOSTS=!MOVED_HOSTS! %%H!MH_PORT!"
+exit /b 0
+
+
+:unit_moved
+REM 0 = the unit answers at one of MOVED_HOSTS, and ARG_HOST is that address now.
+for %%H in (!MOVED_HOSTS!) do if /I not "%%H"=="!ARG_HOST!" (
+    call :is_our_unit "%%H"
+    if not errorlevel 1 (
+        echo [OK] The unit is now at http://%%H/
+        set "ARG_HOST=%%H"
+        REM the default name stops working too, when the settings are back
+        call :use_unit_ip
+        set "SAVE_ERR="
+        set "SAVE_ERR2="
+        exit /b 0
+    )
+)
+exit /b 1
+
+
+:is_our_unit
+REM 0 = the unit at the given address has the MAC address of the unit that was written. Only that decides which unit it is.
+setlocal
+set "ARG_HOST=%~1"
+call :read_host_mac
+call :is_our_mac
+exit /b !ERRORLEVEL!
+
+
+:ask_moved_host
+REM The unit was not found. 0 = the user gave another address, 1 = nobody answers, or no address. At most three questions per run.
+if !MH_ASKED! GEQ 3 exit /b 1
+call :ask_init
+if /I "!IN_REDIR!"=="True" exit /b 1
+echo [WARN] The unit does not answer at http://%ARG_HOST%/.
+if defined SETTINGS_SENT (
+    echo         Your settings are on the unit, so it should be at its fixed address:!MH_LIST!
+    echo         Check that address in your browser, or look up the unit in your router.
+) else (
+    echo         It has a fixed IP address in its own settings. Until those are back, your router
+    echo         gives it another address. Look that up in your router.
+)
+:ask_moved_again
+if !MH_ASKED! GEQ 3 exit /b 1
+set /a MH_ASKED+=1
+set "MH_ANS="
+set /p "MH_ANS= Address of the unit now, for example 192.168.1.50 (Enter = stop): "
+if not defined MH_ANS (
+    echo.
+    exit /b 1
+)
+set "MH_ANS=!MH_ANS:http://=!"
+if defined MH_ANS set "MH_ANS=!MH_ANS:https://=!"
+set "MH_HOST="
+for /f "tokens=1 delims=/" %%H in (".!MH_ANS!") do set "MH_HOST=%%H"
+REM Only letters, digits, dot, colon and hyphen: whatever is left between those is not part of an address. The dot in front keeps a
+REM semicolon from being read as a comment.
+set "MH_BAD="
+for /f "delims=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.:-" %%X in ("!MH_HOST!") do set "MH_BAD=1"
+if "!MH_HOST!"=="." set "MH_BAD=1"
+if defined MH_BAD (
+    echo  That is not an address.
+    goto :ask_moved_again
+)
+set "ARG_HOST=!MH_HOST:~1!"
+exit /b 0
 
 
 :unit_settled
