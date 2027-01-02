@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2.1.0-beta.7] - 2027-01-02
 
+Second public beta of 2.1.0: seven corrections on top of 2.1.0-beta.2. See `docs/releases/RELEASE_NOTES_2.1.0-beta.7.md`.
+
 ### Fixed
 
 - **Flash tool and a fixed IP address**: choice 1 of `flash_otgw` (update over USB, settings kept) also looks for the gateway at the fixed address from its saved settings and at `otgw2.local`, and asks for the address when it does not find the gateway. It checks the MAC address each time it finds a gateway, so the settings do not go to another one. Tested only with a simulated gateway (TASK-4015).
@@ -2203,6 +2205,7 @@ Legacy release. See git history for details.
 Legacy releases. See git history for details.
 
 [Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.2...HEAD
+[2.1.0-beta.7]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.2...v2.1.0-beta.7
 [2.1.0-beta.2]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...v2.1.0-beta.2
 [2.0.4]: https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4
 [2.0.1]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...v2.0.1
