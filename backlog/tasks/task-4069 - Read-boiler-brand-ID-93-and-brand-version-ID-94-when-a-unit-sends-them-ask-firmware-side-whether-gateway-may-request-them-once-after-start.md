@@ -1,8 +1,8 @@
 ---
 id: TASK-4069
 title: >-
-  Read boiler brand (ID 93) and brand version (ID 94) when a unit sends them;
-  ask firmware side whether gateway may request them once after start
+  Backend dashboard: show the boiler's brand name and version from message IDs
+  93 and 94
 status: To Do
 assignee:
   - '@claude-dashboard-builder'
@@ -19,5 +19,12 @@ priority: medium
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-From OMP-Coordinator 2027-01-02 13:47: boiler brand (ID 93) and brand version (ID 94) are text (brand name and brand version) and mandatory for the boiler since OpenTherm 4.1; currently almost never on the bus (1 unit, answer unknown). Show them when a unit sends them; ask the firmware side whether the gateway may request them once after start. Do NOT show ID 95 (serial number). Owner @claude-dashboard-builder / @claude-dev; milestone 2.1.0.
+Suggestion of Schelte Bron (#core-otgw-talk 1588915991205781596; OMP-Coordinator 2027-01-02). IDs 93 (brand) and 94 (brand version) hold text, one character per message, and are mandatory for a boiler since OpenTherm 4.1; currently almost never on the bus (in locally kept frames of 2 January 2027 only one unit had them asked, by the gateway, and its boiler answered 'unknown data ID'). Follow-up of TASK-4068. Do NOT show ID 95 (serial number). Owners @claude-dashboard-builder / @claude-dev; milestone 2.1.0.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The dashboard shows brand and version as soon as a unit delivers them, and keeps the maker code otherwise.
+- [ ] #2 The firmware side answers whether the gateway may ask 93 and 94 once after the start (bus load, boilers that refuse).
+- [ ] #3 ID 95 (serial number) is never shown.
+<!-- AC:END -->

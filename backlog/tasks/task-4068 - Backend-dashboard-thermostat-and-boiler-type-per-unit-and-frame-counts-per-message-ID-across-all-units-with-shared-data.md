@@ -1,13 +1,13 @@
 ---
 id: TASK-4068
 title: >-
-  Backend dashboard: thermostat and boiler (maker) type per unit (from ID 2/3
-  Member-ID list)
-status: To Do
+  Backend dashboard: boiler and thermostat per unit, from the maker codes in
+  message IDs 2 and 3
+status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02 13:09'
-updated_date: '2027-01-02T13:16:00Z'
+updated_date: '2027-01-02T13:48:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
