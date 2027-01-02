@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.1.0-beta.12] - 2027-01-02
+
+Third public beta of 2.1.0: three small changes on top of 2.1.0-beta.7. See `docs/releases/RELEASE_NOTES_2.1.0-beta.12.md`.
+
+### Changed
+
+- **Web UI, Monitor > OT Support**: the numbers in the matrix are 12 px at every width. They were 8.8 px, and 8 px on a narrow screen (TASK-3624).
+- **Web UI Home**: ΔT has the word "measured" while Flow or Return shows an override and the boiler itself gave the value. The calculation of ΔT is the same (TASK-4009).
+
 ### Fixed
 
 - **Frost protection with SAT on**: when frost protection ends during a heating pause, on an Original OTGW where the setpoint had not reached the boiler before, SAT sends the calculated setpoint at once. Before, it sent 10 °C for up to one control interval (TASK-3979).
@@ -44,6 +53,12 @@ First public beta of the minor release 2.1.0, on top of 2.0.4 (ESP32-S3 only): S
 - **Web UI Home, At a glance**: on a narrow phone with a long status text, the status dot stays round and the override badge goes to its own line.
 - **Web UI**: after a change of language, texts on the SAT page, Advanced > Debug, PIC, File System and Monitor, and the buttons of the remote telemetry question, are in the new language at once. A change of language no longer shows "Ready to flash" after a failed PIC firmware update.
 - **Start-up**: a gateway that cannot read its filesystem no longer restarts without end. It starts with the default settings (no web password, no MQTT settings, no fixed IP address, SAT off). When the filesystem can be read later in the same start, the gateway does not overwrite `settings.ini`, and its file pages refuse to show, delete or replace it until it has been read. Remove the power for 10 seconds first; see section 7.6 of the manual. Not tested on a real gateway.
+
+## [2.0.5] - 2027-01-02
+
+### Fixed
+
+- **Web server**: an older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before (TASK-4055).
 
 ## [2.0.4] - 2027-01-01
 
@@ -2208,9 +2223,11 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.2...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.12...HEAD
+[2.1.0-beta.12]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.7...v2.1.0-beta.12
 [2.1.0-beta.7]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.2...v2.1.0-beta.7
 [2.1.0-beta.2]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...v2.1.0-beta.2
+[2.0.5]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...v2.0.5
 [2.0.4]: https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4
 [2.0.1]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...v2.0.0
