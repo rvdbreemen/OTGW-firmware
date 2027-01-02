@@ -24,7 +24,7 @@ The interface provides:
 
 The interface adapts to desktop and mobile screens and supports both light and dark themes. A persistent firmware/filesystem mismatch banner appears at the top of every page when the running firmware build hash does not match the LittleFS image hash, with a direct link to the flash utility.
 
-> **One UI**: The 2.0.0 firmware ships one web UI, the **v2 UI**, served at `http://<device>/` (and at `/index.html` for old bookmarks). The classic UI and its **Classic UI** / **New UI** switch were removed in TASK-1223.12 so the filesystem fits the smaller LittleFS partition of the WiFi-update layout (ADR-191). The features the classic UI had and v2 does not are listed in `docs/history/2026-10-15-retired-classic-web-ui-features.md`.
+> **One UI**: The 2.0.0 firmware ships one web UI, the **v2 UI**, served at `http://<device>/` (and at `/index.html` for old bookmarks). The classic UI and its **Classic UI** / **New UI** switch were removed so that the filesystem fits the smaller LittleFS partition of the WiFi-update layout (ADR-191). The features the classic UI had and v2 does not are listed in `docs/history/2026-10-15-retired-classic-web-ui-features.md`.
 
 ### The v2 Web UI
 
@@ -283,11 +283,11 @@ Features:
 
 A **System Actions** panel below the file list provides quick buttons for **Update Firmware** (desktop browsers only), **ReBoot**, **Reset Wireless** (same action as Reset WiFi on the Settings page), and **Exit FSexplorer** (returns to the main page).
 
-This is useful for manually backing up or restoring `settings.ini`, `dallas_labels.ini`, the SAT PID state file, or custom web assets. The firmware always streams files rather than buffering them into RAM, so there is no hard upload size limit beyond the available LittleFS partition space. The main `index.html` (now several tens of kilobytes on 2.0.0) and all other assets are served via `streamFile()` to avoid loading them into RAM (TASK-668).
+This is useful for manually backing up or restoring `settings.ini`, `dallas_labels.ini`, the SAT PID state file, or custom web assets. The firmware always streams files rather than buffering them into RAM, so there is no hard upload size limit beyond the available LittleFS partition space. The main `index.html` (now several tens of kilobytes on 2.0.0) and all other assets are served via `streamFile()` to avoid loading them into RAM.
 
 When the FSexplorer routes detect that `index.html` is missing (filesystem not mounted or image not yet flashed), the routes serve `FSexplorer.html` directly so the user can still upload a filesystem image from the file manager.
 
-If the file manager page itself is missing as well (no `FSexplorer.html.gz` on the filesystem), existing files are still served as normal, for example the reboot log; only a request for a file that does not exist gets the upload page (beta.244, TASK-1926).
+If the file manager page itself is missing as well (no `FSexplorer.html.gz` on the filesystem), existing files are still served as normal, for example the reboot log; only a request for a file that does not exist gets the upload page (beta.244).
 
 #### Asset caching and the ETag flow
 
@@ -295,7 +295,7 @@ The web UI uses an ETag-based caching scheme that combines fast revalidation wit
 
 - `index.html` is served with the current filesystem hash as its `ETag`. The browser caches the page but always revalidates via `If-None-Match`. Unchanged filesystem returns `304 Not Modified`; a flashed filesystem returns `200` with fresh content.
 - `index.js` and `graph.js` are loaded with a `?v=<fsHash>` query string. Versioned requests get `Cache-Control: public, max-age=86400`; a bare request (no `?v=`) gets `Cache-Control: no-cache` so that a stale URL never serves stale JavaScript.
-- If a pre-gzipped `index.js.gz` or `graph.js.gz` exists on the LittleFS image, the server prefers it and lets `streamFile()` emit `Content-Encoding: gzip` automatically (TASK-304/TASK-433).
+- If a pre-gzipped `index.js.gz` or `graph.js.gz` exists on the LittleFS image, the server prefers it and lets `streamFile()` emit `Content-Encoding: gzip` automatically.
 
 When an endpoint password is configured, an HTTP Basic Auth challenge is issued on the `/` route up front so the browser caches credentials before any API call runs. This avoids a mid-session popup when an authenticated REST call is dispatched from the loaded page. The server also collects `Origin` and `Referer` headers so the REST API can enforce the same-origin CSRF check (ADR-056).
 

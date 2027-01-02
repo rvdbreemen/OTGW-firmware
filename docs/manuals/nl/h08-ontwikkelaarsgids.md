@@ -141,7 +141,7 @@ Belangrijkste patronen die worden gemarkeerd:
 
 #### MQTTHaDiscovery.cpp (geen generator)
 
-De MQTT Home Assistant-auto-discoverymetadata staat in `src/OTGW-firmware/MQTTHaDiscovery.cpp`, de met de hand geschreven bron (ADR-077). Pas dat bestand rechtstreeks aan en houd het consistent met de streaming-discovery-consumer in `MQTTstuff.ino`. De oude generatorscripts (`tools/generate_mqttha_*.py`) zijn in TASK-285 verwijderd; het teksttemplate dat ze lazen staat gearchiveerd als `docs/archive/mqttha.cfg`, en de pijplijn staat beschreven in `docs/archive/mqttha-generator/README.md`.
+De MQTT Home Assistant-auto-discoverymetadata staat in `src/OTGW-firmware/MQTTHaDiscovery.cpp`, de met de hand geschreven bron (ADR-077). Pas dat bestand rechtstreeks aan en houd het consistent met de streaming-discovery-consumer in `MQTTstuff.ino`. De oude generatorscripts (`tools/generate_mqttha_*.py`) zijn verwijderd; het teksttemplate dat ze lazen staat gearchiveerd als `docs/archive/mqttha.cfg`, en de pijplijn staat beschreven in `docs/archive/mqttha-generator/README.md`.
 
 ---
 
@@ -633,10 +633,10 @@ Bij verbinding toont de firmware een banner met de actuele status en alle beschi
 | `s` / `S` | Zet OTGW serieel-simulatie-replay aan/uit |
 | `r` | Herstel WiFi, Telnet, OTGW-stream en MQTT |
 | `F` | Forceer MQTT HA-discovery voor alle bericht-ID's |
-| `q` | Leest `settings.ini` opnieuw uit LittleFS (`readSettings(true)`). Waarden uit het bestand gelden niet als wijziging door de gebruiker: een actieve SAT-preset houdt zijn doeltemperatuur (`SettingsLoadScope`, TASK-2013); andere setters voeren hun bijwerkingen nog wel uit |
+| `q` | Leest `settings.ini` opnieuw uit LittleFS (`readSettings(true)`). Waarden uit het bestand gelden niet als wijziging door de gebruiker: een actieve SAT-preset houdt zijn doeltemperatuur (`SettingsLoadScope`); andere setters voeren hun bijwerkingen nog wel uit |
 | `p` | Reset PIC handmatig |
-| `H` | Alleen in prerelease-builds: de heap bewust leegtrekken, of weer vrijgeven (benchhaak, TASK-2026; `handleDebug.ino:585-589`). De loop-taak houdt vrije heap onder 7168 B en het grootste blok onder 2048 B vast, nooit onder een ondergrens van 4096 B vrij, en geeft zelf na 30 minuten vrij (`handleDebug.ino:316-320`) |
-| `B` | Alleen in prerelease-builds: schakelt een modus in waarin de REST-gate zich gedraagt als bij een uitgeputte heap: maximaal 1 request tegelijk, en het busy-pad sluit de verbinding zonder antwoord (benchhaak, TASK-2921; `handleDebug.ino:590-593`, `restAPI.ino:48-62`, `restAPI.ino:76`, `restAPI.ino:210-214`). Bij elke boot uit |
+| `H` | Alleen in prerelease-builds: de heap bewust leegtrekken, of weer vrijgeven (benchhaak; `handleDebug.ino:585-589`). De loop-taak houdt vrije heap onder 7168 B en het grootste blok onder 2048 B vast, nooit onder een ondergrens van 4096 B vrij, en geeft zelf na 30 minuten vrij (`handleDebug.ino:316-320`) |
+| `B` | Alleen in prerelease-builds: schakelt een modus in waarin de REST-gate zich gedraagt als bij een uitgeputte heap: maximaal 1 request tegelijk, en het busy-pad sluit de verbinding zonder antwoord (benchhaak; `handleDebug.ino:590-593`, `restAPI.ino:48-62`, `restAPI.ino:76`, `restAPI.ino:210-214`). Bij elke boot uit |
 | `h` | Toon het volledige help-menu; in prerelease-builds staan ook `H` en `B` erin (`handleDebug.ino:478-481`) |
 
 De macro's sturen uitvoer naar de `debugTelnet`-instantie (een `SimpleTelnet<1>` op poort 23). Er wordt nooit naar `Serial` geschreven. Modulespecifieke conditionele macro's volgen een per-modulevlag in `state.debug`:
@@ -710,7 +710,7 @@ De `timerFlushSettings`-timer (2 seconden debounce) coalesceert meerdere instell
 
 ### 8.12 Commandowachtrij
 
-Stuur **nooit** rechtstreeks naar de PIC-seriële poort. Gebruik altijd `addCommandToQueue()`. In OT-Direct-modus (hardware zonder PIC) routeert dezelfde API naar de OTDirect-wachtrij, die **coalesceert op MsgID** (TASK-494): zit er al een frame voor dezelfde OT-MsgID in de wachtrij, dan wordt de bestaande entry in situ vervangen, zodat meerdere producenten die dezelfde MsgID binnen één OT-cyclus (~115 ms) uitgeven de bus niet overspoelen.
+Stuur **nooit** rechtstreeks naar de PIC-seriële poort. Gebruik altijd `addCommandToQueue()`. In OT-Direct-modus (hardware zonder PIC) routeert dezelfde API naar de OTDirect-wachtrij, die **coalesceert op MsgID**: zit er al een frame voor dezelfde OT-MsgID in de wachtrij, dan wordt de bestaande entry in situ vervangen, zodat meerdere producenten die dezelfde MsgID binnen één OT-cyclus (~115 ms) uitgeven de bus niet overspoelen.
 
 ```cpp
 // Signatuur:

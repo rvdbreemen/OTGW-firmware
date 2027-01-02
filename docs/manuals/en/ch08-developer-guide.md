@@ -143,7 +143,7 @@ Key patterns it flags:
 
 #### MQTTHaDiscovery.cpp (no generator)
 
-The MQTT Home Assistant auto-discovery metadata lives in `src/OTGW-firmware/MQTTHaDiscovery.cpp`, the hand-written source of truth (ADR-077). Edit it directly and keep it consistent with the streaming discovery consumer in `MQTTstuff.ino`. The old generator scripts (`tools/generate_mqttha_*.py`) were removed in TASK-285; the text template they read is archived as `docs/archive/mqttha.cfg` and the pipeline is described in `docs/archive/mqttha-generator/README.md`.
+The MQTT Home Assistant auto-discovery metadata lives in `src/OTGW-firmware/MQTTHaDiscovery.cpp`, the hand-written source of truth (ADR-077). Edit it directly and keep it consistent with the streaming discovery consumer in `MQTTstuff.ino`. The old generator scripts (`tools/generate_mqttha_*.py`) were removed; the text template they read is archived as `docs/archive/mqttha.cfg` and the pipeline is described in `docs/archive/mqttha-generator/README.md`.
 
 ---
 
@@ -632,10 +632,10 @@ When you connect, a banner is printed listing all available debug toggle keys. P
 | `s` / `S` | Toggle OTGW serial simulation replay |
 | `r` | Reconnect WiFi, Telnet, OTGW stream, MQTT |
 | `F` | Force MQTT HA discovery for all message IDs |
-| `q` | Re-read `settings.ini` from LittleFS (`readSettings(true)`). Values from the file are not user changes: an active SAT preset keeps its target (`SettingsLoadScope`, TASK-2013); other setters still run their side effects |
+| `q` | Re-read `settings.ini` from LittleFS (`readSettings(true)`). Values from the file are not user changes: an active SAT preset keeps its target (`SettingsLoadScope`); other setters still run their side effects |
 | `p` | Reset PIC manually |
-| `H` | Prerelease builds only: starve the heap on purpose, or release it (bench hook, TASK-2026; `handleDebug.ino:585-589`). The loop task takes free heap under 7168 B and the largest block under 2048 B, never under a 4096 B free floor, and releases by itself after 30 minutes (`handleDebug.ino:316-320`) |
-| `B` | Prerelease builds only: toggle a mode in which the REST gate acts as on a starved heap: in-flight cap 1, and the busy path closes the connection without a response (bench hook, TASK-2921; `handleDebug.ino:590-593`, `restAPI.ino:48-62`, `restAPI.ino:76`, `restAPI.ino:210-214`). Off at every boot |
+| `H` | Prerelease builds only: starve the heap on purpose, or release it (bench hook; `handleDebug.ino:585-589`). The loop task takes free heap under 7168 B and the largest block under 2048 B, never under a 4096 B free floor, and releases by itself after 30 minutes (`handleDebug.ino:316-320`) |
+| `B` | Prerelease builds only: toggle a mode in which the REST gate acts as on a starved heap: in-flight cap 1, and the busy path closes the connection without a response (bench hook; `handleDebug.ino:590-593`, `restAPI.ino:48-62`, `restAPI.ino:76`, `restAPI.ino:210-214`). Off at every boot |
 | `h` | Print the full debug help menu; in prerelease builds it also lists `H` and `B` (`handleDebug.ino:478-481`) |
 
 #### Debug Macros
@@ -712,7 +712,7 @@ RESTART_TIMER(timerMQTTpublish);                                 // reset countd
 
 ### Command Queue
 
-All commands to the OTGW PIC must go through `addCommandToQueue()`. Direct UART writes are forbidden because the PIC requires response matching and command ordering. In OT-Direct mode (hardware without a PIC), the same API funnels into the OTDirect queue, which **coalesces by MsgID** (TASK-494): if a frame for the same OT MsgID is already pending, the older entry is replaced in place, so multiple producers issuing the same MsgID within one OT cycle (~115 ms) never flood the bus.
+All commands to the OTGW PIC must go through `addCommandToQueue()`. Direct UART writes are forbidden because the PIC requires response matching and command ordering. In OT-Direct mode (hardware without a PIC), the same API funnels into the OTDirect queue, which **coalesces by MsgID**: if a frame for the same OT MsgID is already pending, the older entry is replaced in place, so multiple producers issuing the same MsgID within one OT cycle (~115 ms) never flood the bus.
 
 ```cpp
 // Signature:

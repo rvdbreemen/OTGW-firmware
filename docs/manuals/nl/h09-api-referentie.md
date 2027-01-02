@@ -94,7 +94,7 @@ De onderstaande secties beschrijven de meest gebruikte eindpunten met gebruiksaa
 
 Systeemgezondheid opvragen. Geen authenticatie vereist.
 
-**Geen bestandssysteemtoegang:** de aanroep meldt alleen wat de firmware al weet; er wordt niets op LittleFS gelezen of geschreven (TASK-2020 verwijderde de oude `/.health`-schrijftest). Poll met een interval van 30-60 seconden.
+**Geen bestandssysteemtoegang:** de aanroep meldt alleen wat de firmware al weet; er wordt niets op LittleFS gelezen of geschreven (de oude `/.health`-schrijftest is verwijderd). Poll met een interval van 30-60 seconden.
 
 **Antwoord:**
 ```json
@@ -204,17 +204,17 @@ De firmware valideert elk veld afzonderlijk en coalesceert flash-schrijfbewerkin
 
 **Settings whitelist:** Alleen bekende instellingsnamen worden geaccepteerd. De volledige lijst omvat onder andere: `hostname`, `httppasswd`, `ledblink`, `nightlyrestart`, `nightlyrestarthour`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttuniqueid`, `mqttotmessage`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `updatecheck`, `updatecheckbeta`, `updatecheckasked`, en nog veel meer SAT-gerelateerde instellingen.
 
-**Updatecontrole (TASK-2023):** `updatecheck`, `updatecheckbeta` en `updatecheckasked` zijn booleans van de melding "nieuwe versie beschikbaar" in de webinterface. Staat `updatecheck` aan, dan vraagt de browser (niet de gateway) hooguit elke 6 uur de GitHub-releases-API om een nieuwere versie; de gateway doet zelf geen uitgaand verzoek. Met `updatecheckbeta` krijgt een stabiele firmware ook bericht over betas. `updatecheckasked` legt vast dat de eenmalige vraag van de webinterface is beantwoord. De standaardwaarden zijn `updatecheck` uit, `updatecheckbeta` uit en `updatecheckasked` uit, zodat de webinterface één keer vraagt.
+**Updatecontrole:** `updatecheck`, `updatecheckbeta` en `updatecheckasked` zijn booleans van de melding "nieuwe versie beschikbaar" in de webinterface. Staat `updatecheck` aan, dan vraagt de browser (niet de gateway) hooguit elke 6 uur de GitHub-releases-API om een nieuwere versie; de gateway doet zelf geen uitgaand verzoek. Met `updatecheckbeta` krijgt een stabiele firmware ook bericht over betas. `updatecheckasked` legt vast dat de eenmalige vraag van de webinterface is beantwoord. De standaardwaarden zijn `updatecheck` uit, `updatecheckbeta` uit en `updatecheckasked` uit, zodat de webinterface één keer vraagt.
 
-**Instellingen voor remote telemetry** (alleen in builds met remote telemetry): de opt-in staat in het NVS van het apparaat, nooit in `settings.ini`, en staat standaard uit. `GET /api/v2/settings` geeft drie booleans: `remotetelemetry` (aangezet), `remotetelemetryasked` (de gebruiker heeft de vraag één keer beantwoord) en `remotetelemetrypsram` (de print kan uploaden; zonder PSRAM niet). Een sleutel `remotetelemetry` in een met de hand bewerkte `settings.ini` wordt genegeerd (`settingStuff.ino`, `updateSetting`). Een POST van `remotetelemetry` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"remote telemetry needs PSRAM: not available on this board"}`; er wordt niets opgeslagen. Deze controle komt vóór de controle op `consentVersion`; uitzetten wordt niet geraakt (TASK-3350, vanaf beta.582).
+**Instellingen voor remote telemetry** (alleen in builds met remote telemetry): de opt-in staat in het NVS van het apparaat, nooit in `settings.ini`, en staat standaard uit. `GET /api/v2/settings` geeft drie booleans: `remotetelemetry` (aangezet), `remotetelemetryasked` (de gebruiker heeft de vraag één keer beantwoord) en `remotetelemetrypsram` (de print kan uploaden; zonder PSRAM niet). Een sleutel `remotetelemetry` in een met de hand bewerkte `settings.ini` wordt genegeerd (`settingStuff.ino`, `updateSetting`). Een POST van `remotetelemetry` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"remote telemetry needs PSRAM: not available on this board"}`; er wordt niets opgeslagen. Deze controle komt vóór de controle op `consentVersion`; uitzetten wordt niet geraakt (vanaf beta.582).
 
 `POST /api/v2/settings` met `{"name":"remotetelemetry","value":true,"consentVersion":1}` zet het aan. Een Aan moet `consentVersion` meesturen gelijk aan de versie van de toestemmingstekst die het apparaat verwacht (nu `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); een ontbrekende of andere versie wordt geweigerd met `400` en `{"error":"consentVersion must be the current consent text version"}`. Een Uit heeft geen versie nodig. De optionele sleutel `"source":"prompt"` markeert een antwoord uit het toestemmingsvenster; zonder telt de wijziging als gedaan in Instellingen. Een `200` geeft de body terug. De afhandeling zit in `postSettings()` in `restAPI.ino`.
 
 `POST /api/v2/settings` met `{"name":"remotetelemetryresetid","value":true}` maakt een nieuw telemetrie-ID. Het werkt alleen als remote telemetry uit staat: anders is het antwoord `409` met `{"error":"switch remote telemetry off first"}`; bij succes `200` met `{"ok":true,"note":"..."}`. De noot zegt dat het oude apparaatrecord op de server blijft staan tot de bewaartermijn van 30 dagen het verwijdert. Die bewaartermijn is een belofte van de serverkant; de firmware dwingt hem niet af. Een registratie onder het oude ID blijft ook staan, tot 24 maanden na de laatste melding of tot u om verwijdering vraagt.
 
-**Instellingen voor de registratie** (TASK-3835, ADR-401, vanaf v2.0.0-beta.895): de webpagina verstuurt de registratie, niet de gateway. De gateway bewaart de schakelaar en de laatst geregistreerde versie, in het NVS en nooit in `settings.ini`. `GET /api/v2/settings` geeft `statistics` (boolean, alleen true na een ja), `statisticsasked` (boolean, alleen lezen: de gebruiker heeft de vraag beantwoord) en `statisticsreported` (de versie zonder het deel na `+`, leeg als er geen is). Een antwoord van vóór v2.0.2 telt niet: `statistics` en `statisticsasked` zijn dan allebei false (TASK-3955). Alle drie ontbreken zolang het NVS niet te lezen is. Een POST van `statistics` of `statisticsreported` heeft `"source"` nodig met `wizard`, `card` of `settings`; zonder, of met een andere waarde voor `statistics` dan true of false, is het antwoord `400`. Een `statisticsreported` die niet de versie is die nu draait, krijgt `409`. Een `200` betekent aangenomen: lees de waarde terug.
+**Instellingen voor de registratie** (ADR-401, vanaf v2.0.0-beta.895): de webpagina verstuurt de registratie, niet de gateway. De gateway bewaart de schakelaar en de laatst geregistreerde versie, in het NVS en nooit in `settings.ini`. `GET /api/v2/settings` geeft `statistics` (boolean, alleen true na een ja), `statisticsasked` (boolean, alleen lezen: de gebruiker heeft de vraag beantwoord) en `statisticsreported` (de versie zonder het deel na `+`, leeg als er geen is). Een antwoord van vóór v2.0.2 telt niet: `statistics` en `statisticsasked` zijn dan allebei false. Alle drie ontbreken zolang het NVS niet te lezen is. Een POST van `statistics` of `statisticsreported` heeft `"source"` nodig met `wizard`, `card` of `settings`; zonder, of met een andere waarde voor `statistics` dan true of false, is het antwoord `400`. Een `statisticsreported` die niet de versie is die nu draait, krijgt `409`. Een `200` betekent aangenomen: lees de waarde terug.
 
-**BLE heeft PSRAM nodig (TASK-2025):** een POST van `SATbleenable` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"BLE needs PSRAM: not available on this board"}`. Er wordt niets opgeslagen; een opgeslagen `true` op zo'n bord wordt bij het laden van de instellingen gewist.
+**BLE heeft PSRAM nodig:** een POST van `SATbleenable` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"BLE needs PSRAM: not available on this board"}`. Er wordt niets opgeslagen; een opgeslagen `true` op zo'n bord wordt bij het laden van de instellingen gewist.
 
 ---
 
@@ -276,7 +276,7 @@ Op hardware zonder PIC (OT-Direct) beantwoordt de firmware deze commando's zelf,
 | `SR=18:1,230` | `SR: 18:1/230`: het opgeslagen antwoord als `<id>:<hoge byte>/<lage byte>`, in welke vorm het argument ook kwam |
 | `FT=X` | `FT: D`: het gekozen model (`C`, `I`, `S` of `D`), niet het argument |
 
-Zolang SAT aan staat, weigert de gateway de verwarmingscommando's `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` en `BS=` via MQTT, de REST API (antwoord 409), de opgeslagen opstartcommando's en poort 25238. Het MQTT-topic `otgw32/room_setpoint` wordt ook geweigerd. Zet SAT uit om ze te sturen. Warm water (`HW=`, `SW=`, `BW=`, `MW=`) en alle andere commando's blijven vrij. Een kamersetpoint van `BS=` of `otgw32/room_setpoint` dat is ingesteld voordat SAT aanging, wordt gewist als SAT aangaat. De andere waarden van daarvoor blijven gelden tot SAT uit is (TASK-3781).
+Zolang SAT aan staat, weigert de gateway de verwarmingscommando's `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` en `BS=` via MQTT, de REST API (antwoord 409), de opgeslagen opstartcommando's en poort 25238. Het MQTT-topic `otgw32/room_setpoint` wordt ook geweigerd. Zet SAT uit om ze te sturen. Warm water (`HW=`, `SW=`, `BW=`, `MW=`) en alle andere commando's blijven vrij. Een kamersetpoint van `BS=` of `otgw32/room_setpoint` dat is ingesteld voordat SAT aanging, wordt gewist als SAT aangaat. De andere waarden van daarvoor blijven gelden tot SAT uit is.
 
 Op OT-Direct leest de firmware de getallen in deze commando's zoals PIC-firmware 6.8 ze leest. De ketel krijgt daardoor dezelfde bytes, en een verkeerde waarde krijgt hetzelfde antwoord:
 
@@ -289,13 +289,13 @@ Op OT-Direct leest de firmware de getallen in deze commando's zoals PIC-firmware
 - `MM=` neemt een heel getal: tekst, `MM=-` of een minteken wist hem (`MM: -`), boven 100 is `OR`.
 - `PM=` neemt een Data-ID van 0 tot 255. Bij een tabelgrootte (10, 12, 88, 90, 105, 107) leest hij daarna elke entry van het volgende ID, en bij een tekst (93, 94, 95) elk teken, net als de PIC.
 - Unknown-DataID-antwoorden schakelen MsgID 0, 1, 3, 14, 17 en 25 nooit uit, net als op de PIC.
-- Een commando zonder waarde (`CS=`, `TT=`, `SW=` ...) antwoordt `SE`; `OT=`, `MM=` en `CL=` zonder waarde wissen (`OT: -`), net als op de PIC (TASK-1957).
-- `OT=`, `SW=` en `SH=` bereiken de ketel ook als de thermostaat geen vrij slot overlaat: met een `OT=`-waarde gaat de eigen READ of WRITE van MsgID 27 van de thermostaat als WRITE 27 met die waarde naar de ketel, en na `SW=` / `SH=` gaat zijn volgende READ van MsgID 56 / 57 één keer als de WRITE, als MsgID 6 die schrijfactie toestaat (TASK-1803).
+- Een commando zonder waarde (`CS=`, `TT=`, `SW=` ...) antwoordt `SE`; `OT=`, `MM=` en `CL=` zonder waarde wissen (`OT: -`), net als op de PIC.
+- `OT=`, `SW=` en `SH=` bereiken de ketel ook als de thermostaat geen vrij slot overlaat: met een `OT=`-waarde gaat de eigen READ of WRITE van MsgID 27 van de thermostaat als WRITE 27 met die waarde naar de ketel, en na `SW=` / `SH=` gaat zijn volgende READ van MsgID 56 / 57 één keer als de WRITE, als MsgID 6 die schrijfactie toestaat.
 - `RR=` neemt een verzoekcode van 0 tot en met 255: tekst of een minteken geeft `SE`, boven 255 is `OR`. Zonder antwoord van de ketel gaat het verzoek opnieuw, drie keer in totaal; daarna staat in het log dat er geen antwoord was. Een nieuwe `RR=` komt ervoor in de plaats, en een andere modus of `GW=R` stopt het.
-- Zolang een `MW=`-, `MH=`-, `M2=`- of `HW=P`-schrijfactie wacht, behandelt de gateway de eigen MsgID 99 van de thermostaat zoals de PIC (zijn READ wordt de WRITE van de gateway) (TASK-1906).
-- `TT=` beantwoordt de MsgID 100-read van de thermostaat met `0x03` en `TC=` met `0x01`; `OH=1`, sinds TASK-1961 de standaard net als op de PIC, zet dat ook in de high byte. Elk OT-Direct-board gaat bij de eerste boot met deze versie één keer naar `OH=1` (marker `OTDohpicdefault` in `settings.ini`); een `OH=0` daarna blijft staan.
-- Master mode: `TT=0` zet een `BS=`- of MQTT-`room_setpoint`-waarde terug op MsgID 16 (TASK-1751).
-- `SC=` neemt precies `UU:MM/D`: uren boven 23 en minuten boven 59 zijn `OR`, een ontbrekende `:` of `/` of iets na de dag is `SE`, een dag buiten 1-7 is `BV`; een geweigerde waarde verandert niets (TASK-1908).
+- Zolang een `MW=`-, `MH=`-, `M2=`- of `HW=P`-schrijfactie wacht, behandelt de gateway de eigen MsgID 99 van de thermostaat zoals de PIC (zijn READ wordt de WRITE van de gateway).
+- `TT=` beantwoordt de MsgID 100-read van de thermostaat met `0x03` en `TC=` met `0x01`; `OH=1`, de standaard, net als op de PIC, zet dat ook in de high byte. Elk OT-Direct-board gaat bij de eerste boot met deze versie één keer naar `OH=1` (marker `OTDohpicdefault` in `settings.ini`); een `OH=0` daarna blijft staan.
+- Master mode: `TT=0` zet een `BS=`- of MQTT-`room_setpoint`-waarde terug op MsgID 16.
+- `SC=` neemt precies `UU:MM/D`: uren boven 23 en minuten boven 59 zijn `OR`, een ontbrekende `:` of `/` of iets na de dag is `SE`, een dag buiten 1-7 is `BV`; een geweigerde waarde verandert niets.
 
 Alias: `POST /api/v2/otgw/command` (achterwaartse compatibiliteit)
 
@@ -460,11 +460,11 @@ In OT-Direct-modus (alleen op hardware zonder PIC): het veld `otdirectavailable`
 
 Het veld `otcommandinterface` is een string met de actieve OT-interface: `"PIC"`, `"OT-Direct"` of `"None"` (compatibiliteitsopmerking: eerdere versies retourneerden een boolean).
 
-Twee velden tonen de status van de bedrade link en hebben alleen betekenis met Ethernet-hardware: `ethernetpresent` (PHY gedetecteerd) en `ethernetlink` (kabel aangesloten en link actief). De Original OTGW heeft geen Ethernet. Wanneer de actieve netwerkmodus `ethernet` is, retourneert het `ssid`-veld de letterlijke string `"Wired"` en wordt `wifirssi` als `0` gerapporteerd. De runtime kan zonder reboot tussen WiFi en Ethernet failoveren (TASK-581); `networkmode` weerspiegelt het momenteel actieve transport.
+Twee velden tonen de status van de bedrade link en hebben alleen betekenis met Ethernet-hardware: `ethernetpresent` (PHY gedetecteerd) en `ethernetlink` (kabel aangesloten en link actief). De Original OTGW heeft geen Ethernet. Wanneer de actieve netwerkmodus `ethernet` is, retourneert het `ssid`-veld de letterlijke string `"Wired"` en wordt `wifirssi` als `0` gerapporteerd. De runtime kan zonder reboot tussen WiFi en Ethernet failoveren; `networkmode` weerspiegelt het momenteel actieve transport.
 
 Wanneer het apparaat in AP-fallback-modus draait (het vangnet voor onbereikbare WiFi; in alle builds vanaf beta.401, daarvoor alleen in prerelease-builds), is `apfallback: true` aanwezig en bevat `ssid` de AP-SSID.
 
-Aanvullende velden ontsluiten MQTT-discovery-telemetrie (`disc_published_topics`, `disc_pending_ids`, `disc_verify_runs`, `disc_republish_triggered`, `disc_last_missing`, `disc_last_orphan`, `disc_last_outcome`) en REST-handler-timing (`perf_device_info_total_ms`, `perf_settings_total_ms`, `perf_sat_status_total_ms`, …) voor ADR-062- en TASK-361-observability.
+Aanvullende velden ontsluiten MQTT-discovery-telemetrie (`disc_published_topics`, `disc_pending_ids`, `disc_verify_runs`, `disc_republish_triggered`, `disc_last_missing`, `disc_last_orphan`, `disc_last_outcome`) en REST-handler-timing (`perf_device_info_total_ms`, `perf_settings_total_ms`, `perf_sat_status_total_ms`, …) voor observability (ADR-062).
 
 ---
 
@@ -525,7 +525,7 @@ Voeg `?detail=full` toe voor uitgebreide diagnostiek, waaronder synchronisatie-g
 
 De status bevat ook een object `curve_tune` met de voortgang van de zelfafstelling van de stooklijn: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` of `none`), `last_reason` en `excluded_hours` (uren die buiten het venster bleven, per reden).
 
-**BREAKING voor REST-clients (TASK-1889, ADR-260):** de zelfafstelling beslist nu elk geteld uur op een venster van `window_hours_needed` (12) uur. De velden `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` en `hours_today` zijn uit `curve_tune` verwijderd; `window_hours` en `window_hours_needed` vervangen ze. Een client die de verwijderde velden leest, krijgt niets terug. De bijbehorende MQTT-onderwerpen `sat/curve_tune/days` en `sat/curve_tune/clean_hours_today` zijn vervangen door `sat/curve_tune/window_hours`.
+**BREAKING voor REST-clients (ADR-260):** de zelfafstelling beslist nu elk geteld uur op een venster van `window_hours_needed` (12) uur. De velden `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` en `hours_today` zijn uit `curve_tune` verwijderd; `window_hours` en `window_hours_needed` vervangen ze. Een client die de verwijderde velden leest, krijgt niets terug. De bijbehorende MQTT-onderwerpen `sat/curve_tune/days` en `sat/curve_tune/clean_hours_today` zijn vervangen door `sat/curve_tune/window_hours`.
 
 ---
 
@@ -575,11 +575,11 @@ Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 2
 | POST | `/api/v2/sat/reset_integral` | Alleen PID-integraal resetten |
 | POST | `/api/v2/sat/area/{0-3}` | Gebiedstemperatuur aanleveren (multi-area modus) |
 | GET | `/api/v2/sat/weather` | Weerdata gebruikt door de verwarmingscurve |
-| GET | `/api/v2/sat/weather/needs-setup` | Geeft aan of de weer-onboardingwizard getoond moet worden (TASK-511) |
+| GET | `/api/v2/sat/weather/needs-setup` | Geeft aan of de weer-onboardingwizard getoond moet worden |
 | POST | `/api/v2/sat/settings/{naam}` | SAT-instelling bijwerken (spiegelt MQTT `sat/*`-commando's) |
-| GET / POST / DELETE | `/api/v2/sat/markers` | Verwarmingscurve-kalibratiemarkers beheren (TASK-586) |
-| GET / PATCH | `/api/v2/sat/sensor-areas` | DS18B20-naar-SAT-area-mapping (TASK-587) |
-| GET | `/api/v2/sat/ble/discovery` | BLE-roster opvragen (alleen ESP32, TASK-508) |
+| GET / POST / DELETE | `/api/v2/sat/markers` | Verwarmingscurve-kalibratiemarkers beheren |
+| GET / PATCH | `/api/v2/sat/sensor-areas` | DS18B20-naar-SAT-area-mapping |
+| GET | `/api/v2/sat/ble/discovery` | BLE-roster opvragen (alleen ESP32) |
 | POST | `/api/v2/sat/ble/select` | BLE-sensor selecteren via `{"mac": "..."}` (alleen ESP32) |
 | POST | `/api/v2/sat/ble/label` | BLE-sensorlabel zetten via `{"mac": "...", "label": "..."}` (alleen ESP32) |
 | POST / DELETE | `/api/v2/sat/ble/forget` | BLE-roster-slot wissen via `{"mac": "..."}` (alleen ESP32) |
@@ -592,11 +592,11 @@ De gateway accepteert deze namen: `after_stop`, `ble_enable`, `ble_failover`, `b
 
 Het antwoord is bijvoorbeeld `{"status": "ok", "setting": "heating_curve_coeff", "value": "1.8"}`. `value` is de waarde die nu is opgeslagen, altijd als tekst, en kan dus afwijken van wat u stuurde. Een waarde buiten het bereik wordt begrensd (`99` voor `flow_offset` geeft `10.0`), en een onbekend woord voor `room_source` of `preset` verandert niets. Tot en met 2.1.0-beta.2 herhaalde het antwoord de tekst die u stuurde.
 
-De instelling `simulation` op `true` zetten terwijl een echte ketel op de bus antwoordt, wordt geweigerd met HTTP 409 en de body `{"error":{"status":409,"message":"simulation unavailable: boiler hardware detected"}}` (TASK-795); de SAT-simulatie is een testmodus voor een toestel zonder ketel.
+De instelling `simulation` op `true` zetten terwijl een echte ketel op de bus antwoordt, wordt geweigerd met HTTP 409 en de body `{"error":{"status":409,"message":"simulation unavailable: boiler hardware detected"}}`; de SAT-simulatie is een testmodus voor een toestel zonder ketel.
 
 ##### GET / POST / DELETE /api/v2/sat/markers
 
-Beheer van door de gebruiker geplaatste kalibratiemarkers op de verwarmingscurve (TASK-586). Markers worden bewaard in `/sat_markers.json` op LittleFS. De web-UI toont ze als ankerpunten op de verwarmingscurvegrafiek.
+Beheer van door de gebruiker geplaatste kalibratiemarkers op de verwarmingscurve. Markers worden bewaard in `/sat_markers.json` op LittleFS. De web-UI toont ze als ankerpunten op de verwarmingscurvegrafiek.
 
 - **GET** retourneert de markerarray (of `[]` indien leeg).
 - **POST** voegt een marker toe. Body: `{"outside_temp": 5.0, "flow_temp": 55.0, "label": "optionele tekst"}`. Bereik: `outside_temp` -15..25, `flow_temp` 10..90. Retourneert HTTP 201 met `{"id": N}`. Maximum 20 markers; een extra `POST` retourneert HTTP 409.
@@ -604,7 +604,7 @@ Beheer van door de gebruiker geplaatste kalibratiemarkers op de verwarmingscurve
 
 ##### GET / PATCH /api/v2/sat/sensor-areas
 
-Beheer van de DS18B20-naar-SAT-area-mapping voor multi-area modus (TASK-587). Elk van vier areas (`0..3`) kan worden gekoppeld aan een Dallas-sensor via diens 16-tekens ROM-adres.
+Beheer van de DS18B20-naar-SAT-area-mapping voor multi-area modus. Elk van vier areas (`0..3`) kan worden gekoppeld aan een Dallas-sensor via diens 16-tekens ROM-adres.
 
 - **GET** retourneert de huidige mapping:
   ```json
@@ -614,7 +614,7 @@ Beheer van de DS18B20-naar-SAT-area-mapping voor multi-area modus (TASK-587). El
 
 ##### SAT BLE-roster (alleen ESP32)
 
-De BLE-roster toont nabije BLE-temperatuursensoren die door de ESP32-S3 worden gedetecteerd en laat de gebruiker er een promoveren tot actieve kamertemperatuurbron (TASK-508). Alle vier de eindpunten retourneren HTTP 404 wanneer het opgegeven MAC-adres niet in de roster staat. Op builds zonder BLE-ondersteuning zijn deze paden afwezig (route geeft 404).
+De BLE-roster toont nabije BLE-temperatuursensoren die door de ESP32-S3 worden gedetecteerd en laat de gebruiker er een promoveren tot actieve kamertemperatuurbron. Alle vier de eindpunten retourneren HTTP 404 wanneer het opgegeven MAC-adres niet in de roster staat. Op builds zonder BLE-ondersteuning zijn deze paden afwezig (route geeft 404).
 
 ---
 
@@ -656,16 +656,16 @@ Bedrijfsmodus instellen.
 | Modus | PIC-code | Beschrijving |
 |-------|----------|-------------|
 | `gateway` | `GW=1` | Volledige gateway: scheduler + thermostaat-doorschakeling + overrides (standaard) |
-| `monitor` | `GW=0` | Transparante doorvoer: alle frames ongewijzigd doorgestuurd (PIC-parity, TASK-438) |
+| `monitor` | `GW=0` | Transparante doorvoer: alle frames ongewijzigd doorgestuurd (PIC-parity) |
 | `bypass` | `GW=P` | Thermostaat rechtstreeks op ketel via relais; OTDirect inactief. **Niet beschikbaar in deze release:** geen relaisondersteuning; de stand valt terug op gateway en `GW=P` antwoordt `NG`. |
 | `master` | `GW=S` | Zelfstandige OT-master: alleen scheduler, geen thermostaat verwacht |
 | `loopback` | `GW=L` | Interne test: gesimuleerde ketelantwoorden, geen hardware nodig |
 
-Opmerking (TASK-438): `monitor` is nu gekoppeld aan `GW=0` voor parity met PIC-firmwareconventies. De pre-2.0-mapping die `GW=0` voor bypass gebruikte, is verplaatst naar de alias `GW=P`.
+Opmerking: `monitor` is nu gekoppeld aan `GW=0` voor parity met PIC-firmwareconventies. De pre-2.0-mapping die `GW=0` voor bypass gebruikte, is verplaatst naar de alias `GW=P`.
 
 ##### GET /api/v2/otdirect/settings
 
-Retourneert de opgeslagen OT-direct-configuratie: modus, de setback-temperatuur en ventilatie. SAT is de enige temperatuurregelaar op OT-Direct; de voormalige parameters voor verwarmingscurve en PI-kamercompensatie zijn verwijderd. Bij verlies van de thermostaat stuurt OT-Direct geen setback-aanvoertemperatuur meer (TASK-1806, zoals de PIC): na ongeveer 3 s zonder thermostaatframes (TASK-1802) stuurt de gateway eigen frames met CV uit, tenzij er een CS= actief is. `setback_temp` en de FS=-noodvlag worden nog opgeslagen en geaccepteerd, maar niet meer gebruikt.
+Retourneert de opgeslagen OT-direct-configuratie: modus, de setback-temperatuur en ventilatie. SAT is de enige temperatuurregelaar op OT-Direct; de voormalige parameters voor verwarmingscurve en PI-kamercompensatie zijn verwijderd. Bij verlies van de thermostaat stuurt OT-Direct geen setback-aanvoertemperatuur meer (zoals de PIC): na ongeveer 3 s zonder thermostaatframes stuurt de gateway eigen frames met CV uit, tenzij er een CS= actief is. `setback_temp` en de FS=-noodvlag worden nog opgeslagen en geaccepteerd, maar niet meer gebruikt.
 
 **Antwoord:**
 ```json
@@ -779,7 +779,7 @@ Geweigerd met HTTP 503 wanneer MQTT niet verbonden is of het vrije geheugen onde
 
 Markeert alle discovery-topics als pending voor de drip-publisher. Authenticatie vereist.
 
-Onderworpen aan een 60 s cooldown om te voorkomen dat de drip-queue permanent niet-leeg blijft (TASK-356). Opeenvolgende aanroepen binnen de cooldown retourneren HTTP 429 met het aantal resterende seconden. Bij succes HTTP 200 met `{"status":"marked_pending","count":N}`.
+Onderworpen aan een 60 s cooldown om te voorkomen dat de drip-queue permanent niet-leeg blijft. Opeenvolgende aanroepen binnen de cooldown retourneren HTTP 429 met het aantal resterende seconden. Bij succes HTTP 200 met `{"status":"marked_pending","count":N}`.
 
 #### Debug-dump
 
@@ -793,13 +793,13 @@ Dit is de primaire diagnostische snapshot bij issue-rapportage; de veldenset is 
 
 ##### GET /api/v2/graph/history
 
-Retourneert de geschiedenis die het apparaat zelf bijhoudt voor de Monitor > Graph-reeksen (TASK-1296): oudste eerst, als JSON-kolommen `flow`, `ret`, `chSet`, `roomSet`, `room`, `outside`, `mod`, `flame`, `dhw_on` en `ch`, plus `interval_s`, `newest_age_ms`, `count` en `scale`. Een bord zonder PSRAM levert maximaal 120 slots van 30 s (1 uur). Een bord met PSRAM bewaart 7 dagen (5040 slots van 120 s) en levert standaard 24 uur (720 slots); met `?hours=N` (1 tot 168; een ontbrekende of ongeldige waarde betekent 24) vraag je een ander venster, begrensd door wat de ring bevat. Een antwoord bevat hooguit 1008 slots, dus een langer venster komt uitgedund terug in langere slots (`?hours=168` geeft 1008 slots van 600 s), elk met de nieuwste waarde van zijn groep en de vlaggen van elk slot erin (TASK-1963, ADR-245). `interval_s` geeft de slotlengte. Zolang SAT aan staat bevat de geschiedenis ook een kolom `satTarget`, de SAT-streeftemperatuur (`target_temp` van de SAT-status; TASK-2018, ADR-256); de kolom ontbreekt als geen enkel slot van het venster een SAT-streefwaarde heeft, dus een client moet hem als optioneel behandelen. Temperaturen zijn gehele getallen, de waarde maal `scale` (10); `null` betekent dat er voor dat slot geen meting is. `newest_age_ms` is de leeftijd van het EINDE van het nieuwste slot; slot `i` begint op `now - newest_age_ms - (count - i) * interval_s * 1000`. De webinterface laadt de geschiedenis als het Graph-tabblad opent (na 10 minuten opnieuw) en voegt haar op tijd samen met de samples die de browser zelf verzamelt, waarbij elk slot zijn begintijd krijgt. Dallas-sensoren worden niet bijgehouden. De geschiedenis staat in het RAM (2 KB intern RAM zonder PSRAM, 79 KB PSRAM met PSRAM) en is na een herstart leeg. Authenticatie is niet nodig. HTTP 503 met `Retry-After: 1` bij te weinig heap; onder 4096 bytes grootste vrije blok wordt de verbinding zonder antwoord gesloten (zie de foutcodes hierboven).
+Retourneert de geschiedenis die het apparaat zelf bijhoudt voor de Monitor > Graph-reeksen: oudste eerst, als JSON-kolommen `flow`, `ret`, `chSet`, `roomSet`, `room`, `outside`, `mod`, `flame`, `dhw_on` en `ch`, plus `interval_s`, `newest_age_ms`, `count` en `scale`. Een bord zonder PSRAM levert maximaal 120 slots van 30 s (1 uur). Een bord met PSRAM bewaart 7 dagen (5040 slots van 120 s) en levert standaard 24 uur (720 slots); met `?hours=N` (1 tot 168; een ontbrekende of ongeldige waarde betekent 24) vraag je een ander venster, begrensd door wat de ring bevat. Een antwoord bevat hooguit 1008 slots, dus een langer venster komt uitgedund terug in langere slots (`?hours=168` geeft 1008 slots van 600 s), elk met de nieuwste waarde van zijn groep en de vlaggen van elk slot erin (ADR-245). `interval_s` geeft de slotlengte. Zolang SAT aan staat bevat de geschiedenis ook een kolom `satTarget`, de SAT-streeftemperatuur (`target_temp` van de SAT-status, ADR-256); de kolom ontbreekt als geen enkel slot van het venster een SAT-streefwaarde heeft, dus een client moet hem als optioneel behandelen. Temperaturen zijn gehele getallen, de waarde maal `scale` (10); `null` betekent dat er voor dat slot geen meting is. `newest_age_ms` is de leeftijd van het EINDE van het nieuwste slot; slot `i` begint op `now - newest_age_ms - (count - i) * interval_s * 1000`. De webinterface laadt de geschiedenis als het Graph-tabblad opent (na 10 minuten opnieuw) en voegt haar op tijd samen met de samples die de browser zelf verzamelt, waarbij elk slot zijn begintijd krijgt. Dallas-sensoren worden niet bijgehouden. De geschiedenis staat in het RAM (2 KB intern RAM zonder PSRAM, 79 KB PSRAM met PSRAM) en is na een herstart leeg. Authenticatie is niet nodig. HTTP 503 met `Retry-After: 1` bij te weinig heap; onder 4096 bytes grootste vrije blok wordt de verbinding zonder antwoord gesloten (zie de foutcodes hierboven).
 
 #### Netwerk
 
 ##### GET /api/v2/network/scan
 
-Start en polt een asynchrone WiFi-scan (TASK-585). De v2-webinterface roept het niet aan.
+Start en polt een asynchrone WiFi-scan. De v2-webinterface roept het niet aan.
 
 - Eerste aanroep: start de scan en retourneert `{"status":"scanning"}`.
 - Vervolgaanroepen tijdens de scan: retourneren `{"status":"scanning"}`.
@@ -866,7 +866,7 @@ Elk bericht is een JSON-object met een `type`-veld:
 
 De web-UI verbindt automatisch opnieuw bij verbindingsverlies (3 seconden vertraging). Er is geen berichtgeschiedenis; de stream is alleen live.
 
-De SPA voorkomt re-entry van `initOTLogWebSocket()` zodat een snelle pagina-reload geen dubbele WebSocket-clients lekt op de firmware (TASK-563).
+De SPA voorkomt re-entry van `initOTLogWebSocket()` zodat een snelle pagina-reload geen dubbele WebSocket-clients lekt op de firmware.
 
 #### Heap backpressure
 
@@ -995,8 +995,8 @@ In PIC-gatewaymodus wordt alleen `otgw-otdirect/available` gepubliceerd met waar
 | `sat/active` | ja | Controller actief |
 | `sat/setpoint` | ja | Aanvoertemperatuur setpoint (C) |
 | `sat/target` | ja | Gewenste kamertemperatuur (C) |
-| `sat/climate_target` | ja | Doel op de Home Assistant-thermostaatkaart: SAT's doel met SAT aan, het thermostaat-setpoint (TrSet) met SAT uit (°C). Ook gepubliceerd met SAT uit (TASK-1979) |
-| `sat/climate_current` | ja | Kamertemperatuur op de thermostaatkaart: de temperatuur waarop SAT regelt met SAT aan, de kamertemperatuur van de thermostaat (Tr) met SAT uit (°C). Ook gepubliceerd met SAT uit (TASK-1979) |
+| `sat/climate_target` | ja | Doel op de Home Assistant-thermostaatkaart: SAT's doel met SAT aan, het thermostaat-setpoint (TrSet) met SAT uit (°C). Ook gepubliceerd met SAT uit |
+| `sat/climate_current` | ja | Kamertemperatuur op de thermostaatkaart: de temperatuur waarop SAT regelt met SAT aan, de kamertemperatuur van de thermostaat (Tr) met SAT uit (°C). Ook gepubliceerd met SAT uit |
 | `sat/heating_curve` | ja | Verwarmingscurve berekende waarde (C) |
 | `sat/pid_output` | ja | PID-output = curve + P + I + D |
 | `sat/error` | nee | PID-fout = doel - kamertemperatuur (C) |
@@ -1009,10 +1009,10 @@ In PIC-gatewaymodus wordt alleen `otgw-otdirect/available` gepubliceerd met waar
 | `sat/flame_status` | nee | Vlamstatus (`healthy`, `short_cycling`, ...) |
 | `sat/cycle_class` | nee | Cyclusclassificatie (`good`, `overshoot`, ...) |
 | `sat/safety_tripped` | ja | Veiligheidsuitschakeling actief |
-| `sat/ot_link_lost` | ja | `"true"` zolang SAT 30 s geen ketelantwoord heeft gezien (TASK-1365) |
-| `sat/no_ignition` | ja | `"true"` zolang CV 180 s gevraagd is zonder vlam (TASK-1882, alleen een melding) |
-| `sat/heating_failure` | ja | `"true"` na 15 min op het maximum met een kamerstijging < 0,5 C (TASK-1882, alleen een melding) |
-| `sat/outside_temp_missing` | ja | `"true"` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur (TASK-1390) |
+| `sat/ot_link_lost` | ja | `"true"` zolang SAT 30 s geen ketelantwoord heeft gezien |
+| `sat/no_ignition` | ja | `"true"` zolang CV 180 s gevraagd is zonder vlam (alleen een melding) |
+| `sat/heating_failure` | ja | `"true"` na 15 min op het maximum met een kamerstijging < 0,5 C (alleen een melding) |
+| `sat/outside_temp_missing` | ja | `"true"` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur |
 | `sat/flow_temp_missing` | ja | `"true"` zolang de aanvoertemperatuur van de ketel (MsgID 25) Data-Invalid of ouder dan 60 s is (ADR-333) |
 | `sat/confirm_state` | ja | Stand van de bevestigingstermijn: `"off"`, `"inactive"`, `"waiting"`, `"ok"` of `"expired"`. Bij `"expired"` heeft SAT zichzelf uitgezet omdat de externe regeling niet meer bevestigde (ADR-439) |
 | `sat/stop_reason` | ja | `"confirmation_missing"` na zo'n stop, anders `"none"` |
@@ -1099,7 +1099,7 @@ Onderwerp: `{TopTopic}/set/{UniqueId}/sat/<commando>`. Commandonamen zijn niet h
 | Onderwerpsuffix | Payload | Beschrijving |
 |----------------|---------|-------------|
 | `sat/target` | `"21.0"` (5 tot 30) | Doeltemperatuur van de kamer instellen (°C) |
-| `sat/climate_target` | `"21.5"` (5 tot 30) | Doeltemperatuur van de Home Assistant-thermostaatkaart (°C). Met SAT aan stelt het SAT's doel in, zoals `sat/target` (en kiest een preset met dezelfde temperatuur); met SAT uit stuurt het `TT=<waarde>`, zoals voorheen (TASK-1979) |
+| `sat/climate_target` | `"21.5"` (5 tot 30) | Doeltemperatuur van de Home Assistant-thermostaatkaart (°C). Met SAT aan stelt het SAT's doel in, zoals `sat/target` (en kiest een preset met dezelfde temperatuur); met SAT uit stuurt het `TT=<waarde>`, zoals voorheen |
 | `sat/indoor_temp` | `"20.8"` | Externe kamertemperatuur doorgeven (°C); 5 minuten geldig, dus herhaal de waarde |
 | `sat/outdoor_temp` | `"7.5"` | Externe buitentemperatuur doorgeven (°C) |
 | `sat/pv_surplus_w` | `"1500"` (0 tot 50000) | PV-overschot (W) doorgeven voor PV-boost |
@@ -1231,7 +1231,7 @@ Discovery gebruikt een asynchrone bitmap-gestuurde drip publisher. In plaats van
 3. Bij weinig vrij geheugen (< 8000 bytes) wordt het interval vertraagd.
 4. Bij voldoende geheugen keert het interval terug naar normaal.
 
-##### Just-in-time discovery (TASK-578)
+##### Just-in-time discovery
 
 De 2.0.0-firmware publiceert OT-waarde-discovery-configs uitsluitend wanneer de bijbehorende MsgID minstens een keer op de bus is waargenomen. De drip-publisher loopt door alle bekende ID's, maar voegt een ID pas toe aan de pending-bitmap nadat `msglastupdated[id]` is gezet. Dit elimineert het eerdere gedrag waarbij entities werden geadverteerd voor MsgID's die de ketel nooit uitwisselt; de HA-entitylijst sluit nu aan op wat het apparaat daadwerkelijk rapporteert.
 
