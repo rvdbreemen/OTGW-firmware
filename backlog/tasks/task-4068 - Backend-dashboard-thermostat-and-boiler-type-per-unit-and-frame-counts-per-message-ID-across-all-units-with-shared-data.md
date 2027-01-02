@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T13:09:00Z'
-updated_date: '2027-01-02T14:53:37Z'
+updated_date: '2027-01-02T14:54:45Z'
 field_updated_at:
-  content: '2027-01-02T14:53:37.997Z'
+  content: '2027-01-02T14:54:45.489Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -44,4 +44,6 @@ From OMP-Coordinator 2027-01-02 13:15 (Robert in #core-otgw-talk 158890510612273
 2027-01-02 15:49 built on OTGW-dashboard lane/claude-unit-types, 3705112 (0f8e841 plus fixes); not merged, not live. Evidence: full suite 838 tests OK, 3 skipped (0f8e841 was red: 9 failures in 5 page tests, causes fixed); 22 mutants red; a test through a real PocketBase covers keep, show and read back. Local field data, last day kept per unit, 22 units: boiler code at 17, thermostat code at 13, one model at 4. Not verified: run duration on the NAS. AC4 waits for the 24-hour measurement of 0.17.0 and Robert's own yes. IDs 93/94 are TASK-4069.
 
 2027-01-02 15:54 now b05dcd4 (test-only commit on 3705112; the full suite ran on 3705112, the new tests and 24 mutants after it). Delete-all, deregister and delete-day through a real PocketBase leave no code in day rows or aggregates. Known small window: a deregister by the unit itself, exactly between the re-read and the write of one day row, can put that row back until the next run removes it; the normal write path has the same window, and a delete from the dashboard waits for the job. The code of 0.17.0 reads and extends the new day rows without an error, so a rollback is possible. Skipped tests: file rights on Windows (1) and screenshots without OTGW_SHOTS (2).
+
+2027-01-02 15:55 merged to OTGW-dashboard master, b05dcd4 (GO of OMP-Coordinator 15:54), not live. Agreed difference from the design: on Units the boiler and the thermostat stand under the firmware version, because a column of their own does not fit 1280 px with real version strings.
 <!-- SECTION:NOTES:END -->
