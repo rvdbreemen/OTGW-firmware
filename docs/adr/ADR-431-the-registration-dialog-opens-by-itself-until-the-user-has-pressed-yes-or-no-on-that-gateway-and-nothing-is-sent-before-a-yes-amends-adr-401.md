@@ -14,6 +14,7 @@ related:
   - "ADR-429"
   - "ADR-437"
   - "ADR-442"
+  - "ADR-443"
 topics:
   - "registration"
   - "privacy"

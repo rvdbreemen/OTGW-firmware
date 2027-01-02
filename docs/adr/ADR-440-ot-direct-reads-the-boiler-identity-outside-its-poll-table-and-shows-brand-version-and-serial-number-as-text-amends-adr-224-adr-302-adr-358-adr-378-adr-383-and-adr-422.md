@@ -19,6 +19,7 @@ related:
   - "ADR-302"
   - "ADR-383"
   - "ADR-422"
+  - "ADR-443"
 topics:
   - "opentherm"
   - "ot-direct"

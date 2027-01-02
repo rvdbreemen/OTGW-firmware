@@ -20624,6 +20624,84 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-443",
+      "title": "The registration also takes the measured codes of boiler and thermostat when the user presses Send (amends ADR-401, ADR-431 and ADR-442)",
+      "path": "ADR-443-the-registration-also-takes-the-measured-codes-of-boiler-and-thermostat-when-the-user-presses-send-amends-adr-401-adr-431-and-adr-442.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2027-01-02",
+      "decision_summary": "When the user presses \"Send\", the registration also takes the measured member ID and product code of each device that...",
+      "topics": [
+        "boiler and thermostat identity",
+        "privacy",
+        "registration",
+        "web-ui"
+      ],
+      "aliases": [
+        "member ID",
+        "MsgID 2, 3, 126 and 127",
+        "product code",
+        "TASK-4081",
+        "TASK-4082"
+      ],
+      "components": [
+        "Collection point",
+        "Settings of the web page"
+      ],
+      "symbols": [
+        "regRecord"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the codes in the same request and the same stored value as the four texts, so that a report never holds a new name with old codes.",
+          "In every later report, take the codes from the stored value and never again from the bus. Only then does the number of ADR-442 still stand for one fixed content.",
+          "Show a boiler code only after two equal answers, on every board (ADR-440 point 4, TASK-4076): one damaged frame must not become a brand.",
+          "Use only a real value from the device itself, and leave the code empty otherwise:",
+          "MsgID 2 and 126 only from a message of the thermostat. As master the gateway writes these two to the boiler itself (otdBootHandshake()), and that is not a thermostat.",
+          "Nothing from an answer Unknown-DataID or Data-Invalid. Such an answer often holds 0.",
+          "Nothing from the loopback, the SAT (Smart Autotune Thermostat) simulation or a replayed recording.",
+          "Check the range on the gateway before storing, and again on the server. Both accept only digits, without a leading zero, sign or space, or nothing. The server refuses every report of a gateway that stored a wrong code, also after an upda...",
+          "Name the codes on the card, in the list of the registration dialog, in docs/telemetry/registration-fields.md and in the privacy text, in the same change.",
+          "Have the server live before the firmware, with the four texts in one change of the database (TASK-4081)."
+        ],
+        "must_not": [
+          "Send a code because of an update, a first registration or a remote telemetry yes, when the user never pressed \"Send\" on the card.",
+          "Send the high byte of MsgID 2 or 3: those are settings of the device. Send the texts of MsgID 93, 94 or 95, the serial number least of all.",
+          "Fill in the maker on the card from a code.",
+          "Add a name to the table of makers because one user sent it. Anybody can send a registration, without a login, so its codes are no more certain than its names.",
+          "Mix these codes with codes that were measured through remote telemetry.",
+          "Add a missing code later without a press. The content would change under the same number, and the user would not have seen it."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Only the boiler filled in: its codes go along, those of the thermostat do not.",
+          "Nothing filled in: a registration without codes, also after an update.",
+          "The record on the card equals the record that the server gets.",
+          "A boiler is replaced after the press: the next report after an update still holds the codes of the press.",
+          "Product code 0 from the device arrives as 0, and a code that was not seen arrives empty.",
+          "As master without a thermostat: both thermostat codes are empty.",
+          "The boiler answers Unknown-DataID or Data-Invalid with 0 in the message: the code is empty.",
+          "In loopback, in the simulation and during a replay: all four are empty.",
+          "The gateway and the server each refuse 256 as a member ID, 65536 as a product code, a letter, 007 and a space. After a refusal on the gateway the old values are still there.",
+          "Right after a restart the card names the missing codes before the press."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -33474,6 +33552,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-443",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -34152,6 +34236,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-431",
+      "target": "ADR-443",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-432",
       "target": "ADR-123",
       "type": "related",
@@ -34512,6 +34602,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-440",
+      "target": "ADR-443",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-441",
       "target": "ADR-193",
       "type": "related",
@@ -34580,6 +34676,42 @@
     {
       "source": "ADR-442",
       "target": "ADR-437",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-443",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-443",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-443",
+      "target": "ADR-431",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-443",
+      "target": "ADR-437",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-443",
+      "target": "ADR-440",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-443",
+      "target": "ADR-442",
       "type": "related",
       "resolved": true
     }

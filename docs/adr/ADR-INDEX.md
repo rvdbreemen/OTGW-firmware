@@ -418,3 +418,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-440 | Accepted | - | OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no longer from its poll table, and shows... |
 | ADR-441 | Accepted | - | The modulation column of a graph history slot stores the raw signed value instead of a clamped percentage: |
 | ADR-442 | Accepted | - | The registration record gets four optional fields, the maker and the name of the boiler or heat pump and of the therm... |
+| ADR-443 | Proposed | - | When the user presses "Send", the registration also takes the measured member ID and product code of each device that... |
