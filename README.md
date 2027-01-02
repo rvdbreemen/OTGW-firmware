@@ -4,7 +4,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
-> **Beta 2.1.0-beta.2 is in testing on the `dev` branch.** It is a prerelease. See [the 2.1.0 release notes](docs/releases/RELEASE_NOTES_2.1.0.md) for what is in it and what is not tested yet. For normal use, stay on the stable release below.
+> **Beta 2.1.0-beta.2 is in testing on the `dev` branch.** It is a prerelease. New: SAT can switch itself off when an outside controller, for example Home Assistant, goes silent (off by default). See [the notes of this beta](docs/releases/RELEASE_NOTES_2.1.0-beta.2.md) for what is in it and what is not tested yet. For normal use, stay on the stable release below.
 
 **Which firmware do you need?**
 
@@ -373,6 +373,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
+| Release notes 2.1.0-beta.2 (beta) | [docs/releases/RELEASE_NOTES_2.1.0-beta.2.md](docs/releases/RELEASE_NOTES_2.1.0-beta.2.md) and [release v2.1.0-beta.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.1.0-beta.2) |
 | Release notes 2.0.4 | [docs/releases/RELEASE_NOTES_2.0.4.md](docs/releases/RELEASE_NOTES_2.0.4.md) and [release v2.0.4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4) |
 | Release notes 2.0.3 | [docs/releases/RELEASE_NOTES_2.0.3.md](docs/releases/RELEASE_NOTES_2.0.3.md) and [release v2.0.3](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.3) |
 | Release notes 2.0.2 | [docs/releases/RELEASE_NOTES_2.0.2.md](docs/releases/RELEASE_NOTES_2.0.2.md) and [release v2.0.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) |

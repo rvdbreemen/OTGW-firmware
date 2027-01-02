@@ -1,5 +1,7 @@
 # OTGW-firmware v2.1.0
 
+<!-- DRAFT for the stable release, not released. The public beta has its own file, RELEASE_NOTES_2.1.0-beta.2.md. BEFORE PUBLICATION: (1) check the scope again; (2) fill "Tested" and "Not tested" from the build that is released; (3) remove this comment. -->
+
 **OTGW-firmware v2.1.0** is a minor release on top of v2.0.4 (ESP32-S3 only). New is remote SAT control: when another controller decides for SAT, SAT can switch itself off when that controller goes silent. This is off by default. There are also corrections in the web pages, a fix for a gateway that cannot read its filesystem, and less memory use for SAT over MQTT. When you leave the new setting at 0, SAT controls the heating as in v2.0.4. Existing MQTT topics and the flash tools work as before. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
 ## New: remote SAT control
@@ -90,7 +92,6 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Not tested
 
-- A release build of this version on a real gateway.
 - Remote SAT control on a real gateway, with a real controller and a real thermostat.
 - The field part of remote SAT control (a public beta on a real gateway): still open.
 - The web pages and the Home Assistant sensor of remote SAT control on a real unit (seen in Chrome with a simulated gateway only).

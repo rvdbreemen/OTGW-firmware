@@ -5,9 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-## [2.1.0] - 2027-01-02
+## [2.1.0-beta.2] - 2027-01-02
 
-Minor release on top of 2.0.4 (ESP32-S3 only): SAT can switch itself off when an outside controller goes silent, corrections in the web pages, a fix for the start-up, and less memory use for SAT over MQTT. See `docs/releases/RELEASE_NOTES_2.1.0.md`.
+First public beta of the minor release 2.1.0, on top of 2.0.4 (ESP32-S3 only): SAT can switch itself off when an outside controller goes silent, corrections in the web pages, a fix for the start-up, and less memory use for SAT over MQTT. See `docs/releases/RELEASE_NOTES_2.1.0-beta.2.md`.
 
 ### Added
 
@@ -2190,8 +2190,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...HEAD
-[2.1.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...v2.1.0
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.1.0-beta.2...HEAD
+[2.1.0-beta.2]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.4...v2.1.0-beta.2
 [2.0.4]: https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4
 [2.0.1]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.1044...v2.0.0
