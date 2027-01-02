@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T19:55:21Z'
+updated_date: '2027-01-02T19:58:00Z'
 field_updated_at:
-  content: '2027-01-02T19:55:21.671Z'
+  content: '2027-01-02T19:58:00.979Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -27,7 +27,7 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 - [ ] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice, on the image that lands: per 10 minutes at most 1 gap above 1.15 s and none above 1.25 s from start to start, and stall_aborts is 0. The same test on the old code gives more than 20 late messages.
 - [ ] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
 - [ ] #3 A settings.ini upload works and its values are there after the restart.
-- [ ] #4 The number of uploads in 10 minutes is at least 90 % of that of the old code on the same day.
+- [ ] #4 The number of uploads in 10 minutes is at least 84 % of that of the old code on the same day.
 - [ ] #5 scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B.
 - [ ] #6 Host test of the hand-over: order, error result, refused while paused, and an early wake-up does not end the wait. Red without the change.
 - [ ] #7 python evaluate.py --quick shows no new FAIL.
@@ -87,4 +87,6 @@ Robert, Discord DM 1589006273590861867, 2027-01-02 20:43: "ja", to the question 
 Criterion 5 changed on 2027-01-02. Robert, Discord DM 1588999025930141847, 20:14: "A". OMP-BlueFlame confirmed that it is a reply to DM 1588996239356207131, which says: "Kies je A, dan stellen we voor: criterium 4 op 84% (of vervalt), criterium 1 als hoogstens 1 gat boven 1,15 s per 10 minuten en geen boven 1,25 s, en 5 met de 48 byte geaccepteerd." The 48 B are 29 B of variables and 19 B of alignment. Criterion 4 is not changed: "84% (of vervalt)" leaves two outcomes, so Robert is asked once more.
 
 Criterion 1, second change on 2027-01-02. Robert, Discord DM 1589008546669002793, 20:52: "B", to the question of DM 1589008215163797636. B there is: "einde-einde laten vervallen; afgebroken berichten tellen al apart (er mag er geen enkele zijn), en een bericht dat niet afgebroken wordt duurt altijd even lang, dus beide maten zeggen hetzelfde." So the part from end to end is out of the criterion; the limits and stall_aborts 0 stay. This replaces the note above that kept it. Criterion 4 still waits for a clear answer.
+
+Criterion 4 changed on 2027-01-02 from 90 % to 84 %. Robert, Discord DM 1589008933757124762, 20:54: "Akkoord met A", a reply to DM 1589008713572819170 (at least 84 %, at least 80 % or dropped; the advice was 80 %). Confirmed: BlueFlame asked "Je A lees ik als minstens 84% van de uploads voor criterium 4. Klopt dat?" (DM 1589009440970117163) and Robert answered "Ja klopt" (DM 1589009653826588683, 20:57). The measurement of this afternoon gave 84.4 %, so there is almost no margin: a next run can come out below 84 %. The tick needs the comparison with the old code on the same day.
 <!-- SECTION:NOTES:END -->
