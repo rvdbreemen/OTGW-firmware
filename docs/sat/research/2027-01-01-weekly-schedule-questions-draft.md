@@ -14,7 +14,7 @@ Order for the open ones: one question per message, the next one when he has answ
 
 ## Early Stop (proposed by Sergeant D on 2027-01-02, entries 735 to 742)
 
-A checkbox, off by default (Robert, entry 742). In the last duty cycle before a scheduled switch point to a lower setpoint (15 minutes at 4 cycles per hour, 20 at 3 for a gas boiler; a heat pump or hybrid uses its own cycle period), SAT starts no new heating cycle when the heating flame is off, and holds until the switch point. It works only in PWM mode, a running cycle is not cut short, and a hot-water burn is not a heating flame. A skipped cycle counts as a no-heat cycle and starts the self-tune settling wait of ADR-412. The full rule set is in the design, section 4.6. No Early Stop question is open.
+A checkbox, off by default (Robert, entry 742). In the last duty cycle before a scheduled switch point to a lower setpoint (15 minutes at 4 cycles per hour, 20 at 3 for a gas boiler; a heat pump or hybrid uses its own cycle period), SAT starts no new heating cycle when the heating flame is off, and holds until the switch point. It works only in PWM mode, a running cycle is not cut short, and a hot-water burn is not a heating flame. A skipped cycle counts as a no-heat cycle and starts the self-tune settling wait of ADR-412. The full rule set is in the design, section 4.6. His six questions are answered; one reading of ours is still to confirm (question 6, point 5).
 
 Early Stop touches question 4: each skip starts the same settling wait that question 4 is about, so the rule chosen there also decides what the self-tune does after a skip.
 
@@ -39,11 +39,14 @@ Robert decided on 2027-01-01 that this must be solved before the schedule ships,
 
 ## Question 6: the open points of the manual override
 
-> You chose a checkbox "Keep manual override until next schedule change" and a slider "Manual override period". Four details are still open:
+> You chose a checkbox "Keep manual override until next schedule change" and a slider "Manual override period". Five details are still open:
 >
 > 1. Default for a new installation: checkbox on (until the next switch point), or off with a period, and which period?
 > 2. A restart during a period: does the rest of the period continue, or does SAT return to the schedule?
 > 3. The schedule is switched off: does the period still end a manual change, and to which temperature does SAT return?
 > 4. Is a separate Hold button (stop switching until Resume) still wanted next to the checkbox and slider?
+> 5. A period that runs past a switch point: we read your model so that this point is not applied while the period runs. The target then does not drop at that point, so Early Stop has no window there. Is that right?
 >
-> Our proposal: 1 checkbox on; 2 the rest continues; 3 with the schedule off a manual change simply stays; 4 keep Hold, for a day at home or a holiday. Agree, or what would you change?
+> Our proposal: 1 checkbox on; 2 the rest continues, and we store the end as a clock time, so a restart does not lengthen the period; 3 with the schedule off a manual change simply stays; 4 keep Hold, for a day at home or a holiday; 5 yes, no Early Stop window while a period runs past the point. Agree, or what would you change?
+
+Points 2 and 5 follow the design of 2027-01-02, section 4.2 (two scheduler rules, end stored as UTC time) and section 4.6, rule 4.
