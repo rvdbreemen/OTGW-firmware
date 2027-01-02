@@ -1,16 +1,23 @@
 ---
 id: TASK-4055
 title: 'Web server: bring one older route in line with the checks of the other routes'
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev-22'
-created_date: '2027-01-02 00:08'
-updated_date: '2027-01-02T07:17:00Z'
+created_date: '2027-01-02T00:08:00Z'
+updated_date: '2027-01-02T07:52:48Z'
+field_updated_at:
+  status: '2027-01-02T07:52:48.579Z'
+  content: '2027-01-02T07:52:48.579Z'
 labels:
   - firmware
 milestone: 2.1.0
 dependencies: []
 priority: high
+workflow_history:
+  - at: '2027-01-02T07:52:48Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -28,4 +35,6 @@ Details are with the coordinator. Check the 1.x line too. Owner @claude-dev-22; 
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-02: fix this first (Robert); own task for the water total (TASK-4056); beta.2 publication goes on; backports still open (option A).
+
+2027-01-02 fix ready for this line as 1.8.2-beta.2, same change as on dev (030887732). Host test red on the old code and green with the fix. Not built yet and not run on a unit. The stable release waits for the maintainer. Evidence is with the coordinator.
 <!-- SECTION:NOTES:END -->
