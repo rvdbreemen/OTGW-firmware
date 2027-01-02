@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T19:47:02Z'
+updated_date: '2027-01-02T20:24:13Z'
 field_updated_at:
-  content: '2027-01-02T19:47:02.990Z'
+  content: '2027-01-02T20:24:13.000Z'
 labels:
   - firmware
   - otgw32
@@ -41,6 +41,7 @@ Robert's final 93/94/95 plan (entries 744-758, 2027-01-02). First build (OTGW32 
 - [ ] #7 Tests red on old code and green on the change; docs MQTT/HA/openapi/privacy updated.
 - [ ] #8 IDs 3 and 127 are out of the 10-minute OT-Direct table. In each boot the gateway asks each one until two answers are equal, so that one damaged frame never becomes a brand. Unknown-DataID counts as an answer, Data-Invalid does not. While the boiler is silent or the answers differ, the wait between two tries doubles from 10 s up to at most 600 s. After that it asks again once a day, after a change of mode (gateway, master, loopback) or GW=R has cleared the kept answers, and when a later answer differs from the kept one. What used the repeated answer before is listed in the notes, and it still works.
 - [ ] #9 The MQTT values of 3 and 127 are not retained. They are published again when MQTT connects for the first time after a start of the gateway, when Home Assistant reports "online", and after a long outage of the broker together with the announcement of the entities.
+- [ ] #10 The consent text of remote telemetry names the serial number of the boiler and CONSENT_VER_CURRENT goes from 1 to 2, in the same build that first records MsgID 95. A gateway whose user said yes to version 1 sends nothing until the user answers once more; a No stays final. Robert approved the new text before it landed. Tests cover both states
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -83,4 +84,6 @@ Criterion 8, second change on 2027-01-02 at 20:38, from Claude-dashboard-builder
 Claude-dev, 2027-01-02 20:44: answers on the two open points, now in criteria 8 and 9 (criterion 9 is split off from 8). Criterion 3 no longer says "once per boot", so that it agrees with criterion 8. The wait before ID 3 is a fixed number in the code; it stays at 15 minutes until Robert has answered.
 
 Robert, Discord DMs of 2027-01-02, 20:44 and 20:45, on the question about ID 3 and the weekly repeat (DM 1589006052047720619). 1589006474678509770: "het mag vaker dan 1x per week, 1x per dag is just fine." 1589006565078339840: "en ja, de gatway mag ID 3 direct naar de start gelijk opvragen." 1589006649530646720: "zodat je zo snel mogelijk de ketel kan herkennen." So criteria 2, 3 and 8 and the description now say: ID 3 directly after the start, 127 after the 15 minutes, and both again once a day. This closes the point that waited for him.
+
+Robert, Discord DM 1589015673135435971, 2027-01-02 21:20: "A", to the question of DM 1589012446469685328. A there is: "het serienummer in de toestemmingstekst noemen en de tekstversie naar 2 ophogen: iedereen die ja zei krijgt de vraag een keer opnieuw en tot het antwoord stuurt die gateway niets (tijdelijk minder units in het dashboard)". Brand and version (93 and 94) were not part of the question. This is criterion 10. The mechanism exists: RemoteTelemetryPolicy.h consentCurrent() and askAgainForConsent(), so only the number and the text change. The tests test_location_devicerecord_3341.py and test_location_setting_3341.py expect version 1 and change along. The exact wording still goes to Robert.
 <!-- SECTION:NOTES:END -->

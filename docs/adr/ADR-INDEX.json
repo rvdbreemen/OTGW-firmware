@@ -20444,6 +20444,7 @@
           "Give a character only to the position of the question that it answers; an answer without its question is dropped.",
           "Keep what used the repeated answer of 3 and 127 working: the make detection of SAT, the pump line in the SAT status (ADR-251), the hot water tank bit, otDirectBoilerPresent(), the faster poll of MsgID 70 and 71 for a ventilation unit, MQ...",
           "Publish the kept values of 3 and 127 again when MQTT connects for the first time, when Home Assistant says \"online\" and after a long outage of the broker. They are not retained.",
+          "Raise CONSENTVERCURRENT to 2 and name the serial number in the consent text, in the same build that first records MsgID 95. Until then the recorder skips MsgID 95.",
           "Empty the six old HA entities and their topics on the broker (kRetiredSatEntities).",
           "Keep 93, 94 and 95 out of the probe of ADR-358: one answer at position 0 says nothing about a text."
         ],

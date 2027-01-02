@@ -122,7 +122,7 @@ OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no l
    - at most one question of ours per 30 s on this route, so with the read of MsgID 28 of ADR-224 at most two per 30 s, as in ADR-383 and ADR-422;
    - never a question of ours right after another replaced question for the same MsgID. The reads of ADR-224, ADR-383 and ADR-422 keep their own rules and go first;
    - with SAT enabled only while SAT has a fresh flow temperature and the gateway does not have to read MsgID 25 itself.
-10. **Every output.** REST, the raw MQTT topic `otmessage`, three retained MQTT topics with three diagnostic text sensors in HA, the log on the unit and remote telemetry (see the open question). After a start they say "Unknown, not seen" until there is a complete text, also where the broker still had the text of before.
+10. **Every output.** REST, the raw MQTT topic `otmessage`, three retained MQTT topics with three diagnostic text sensors in HA, the log on the unit and remote telemetry. The serial number goes into remote telemetry only with version 2 of the consent text (Robert, 2027-01-02 21:20). After a start they say "Unknown, not seen" until there is a complete text, also where the broker still had the text of before.
 11. **Identity in one answer.** `GET /api/v2/otgw/identity` gives what is known of boiler and thermostat: member ID, flags, product type, product version and the three texts. What was not seen is left out. For MsgID 2 and 126 the last frame of the thermostat counts, because nobody can ask it again.
 12. **The value cache keeps none of 93, 94 and 95.** It holds one value per ID and does not know the position, so a thermostat would get the wrong letter from it.
 
@@ -137,6 +137,7 @@ Not in this decision: names of makers, the web page and taking over the bus for 
 - Give a character only to the position of the question that it answers; an answer without its question is dropped.
 - Keep what used the repeated answer of 3 and 127 working: the make detection of SAT, the pump line in the SAT status (ADR-251), the hot water tank bit, `otDirectBoilerPresent()`, the faster poll of MsgID 70 and 71 for a ventilation unit, MQTT and REST.
 - Publish the kept values of 3 and 127 again when MQTT connects for the first time, when Home Assistant says "online" and after a long outage of the broker. They are not retained.
+- Raise `CONSENT_VER_CURRENT` to 2 and name the serial number in the consent text, in the same build that first records MsgID 95. Until then the recorder skips MsgID 95.
 - Empty the six old HA entities and their topics on the broker (`kRetiredSatEntities`).
 - Keep 93, 94 and 95 out of the probe of ADR-358: one answer at position 0 says nothing about a text.
 
@@ -184,6 +185,7 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 
 **Negative**
 
+- After the update remote telemetry is silent on every gateway whose user said yes before, until the user answers again. The dashboard shows fewer units for a while.
 - The six old HA entities disappear from installations that had them. An automation that uses them stops working.
 - After every start the retained texts on the broker say "Unknown, not seen" for at least 15 minutes, and for longer when the boiler has long texts: three texts of 50 characters take about 25 minutes more as master.
 - A boiler that is changed without a restart is known with the old identity for up to a day.
@@ -197,16 +199,16 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 
 - *Risk*: a boiler stumbles over questions that it does not know. *Mitigation*: one question per 10 s at most as master, patience up to 600 s, 5 tries per position, and no second read of a text in the same start.
 - *Risk*: a damaged letter stays until the next start, because every letter is asked once. The parity bit does not see two changed bits; that is how 140 became 148. If every boiler were like that one (1 in 525), 7 % of the boilers with 36 characters would show a wrong one. *Mitigation*: none for now. Reading every letter twice doubles the questions. It can be added when the recordings show damaged texts.
-- *Risk*: the serial number identifies a household. *Mitigation*: this ADR names every place where it goes, the privacy text says so, and the open question below decides about remote telemetry.
+- *Risk*: the serial number identifies a household. *Mitigation*: this ADR names every place where it goes, the privacy text says so, and remote telemetry carries it only after a yes to version 2 of the consent text.
 
 ## Open Questions
 
-- [ ] **Remote telemetry and consent.** ADR-302 says that the telemetry ID is the only identity in the collection point, and the consent text names temperatures, setpoints and flame, not a serial number. Asked to Robert on 2027-01-02 20:52: (A) name the serial number in the consent text and raise its version to 2, so everybody who said yes is asked once more and sends nothing until the answer; (B) change the text without a new version; (C) keep the serial number out of remote telemetry. Advice: A. Until the answer the recorder skips MsgID 95. With A or B this ADR amends decision 3 of ADR-302; with C it does not, and the title and point 10 change.
+- [x] **Remote telemetry and consent.** DECIDED: A, by Robert on 2027-01-02, 21:20 (DM 1589015673135435971, "A", to the question in DM 1589012446469685328). ADR-302 says that the telemetry ID is the only identity in the collection point, and the consent text named temperatures, setpoints and flame, not a serial number. The consent text now names the serial number of the boiler and its version goes from 1 to 2. Everybody who said yes before is asked once more, and that gateway sends nothing until the answer. Brand and version (93 and 94) were not part of the question. Not chosen: (B) change the text without a new version, so that existing users do not hear it; (C) keep the serial number out of remote telemetry.
 
 ## Related Decisions
 
 - **ADR-224**, **ADR-383** and **ADR-422** (reads of MsgID 28 and 25 in the slot of a supported question): point 9 amends them. The same kind of slot may also carry an own read of an identity ID, also while SAT is off and with a shorter age limit. The maximum of two replaced questions per 30 s stays and is shared. Their reads of 25 and 28 go first and do not change.
-- **ADR-302** (what remote telemetry collects): see the open question.
+- **ADR-302** (what remote telemetry collects): decision 3 is amended. The serial number of the boiler is a second identity in the collection point, next to the telemetry ID, and stays the same after a new telemetry ID. The retention and the deletion on request cover it. The rule of decision 1, that a new text version asks again, is used and does not change.
 - **ADR-358** (probing the MsgIDs of the boiler): amended, 93, 94 and 95 are no candidates.
 - **ADR-378** (fair turns as master): amended in one point. It forbids a change of the table sizes; five rows go. Intervals, queue and the order of turns do not change.
 - **ADR-251** (the pump line is for display only): not changed.
