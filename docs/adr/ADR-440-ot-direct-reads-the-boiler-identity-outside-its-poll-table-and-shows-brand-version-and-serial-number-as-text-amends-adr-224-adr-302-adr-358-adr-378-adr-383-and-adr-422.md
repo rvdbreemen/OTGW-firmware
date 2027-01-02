@@ -1,7 +1,7 @@
 ---
 id: "ADR-440"
 title: "OT-Direct reads the boiler identity outside its poll table and shows brand, version and serial number as text (amends ADR-224, ADR-302, ADR-358, ADR-378, ADR-383 and ADR-422)"
-status: "Proposed"
+status: "Accepted"
 date: "2027-01-02"
 binding: false
 gate: null
@@ -15,7 +15,10 @@ related:
   - "ADR-179"
   - "ADR-358"
   - "ADR-378"
-format: "canonical"
+  - "ADR-224"
+  - "ADR-302"
+  - "ADR-383"
+  - "ADR-422"
 topics:
   - "opentherm"
   - "ot-direct"
@@ -52,6 +55,7 @@ symbols:
   - "OtBrandRead"
   - "OtBrandString"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -60,7 +64,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2027-01-02.
+Accepted, 2027-01-02.
 
 **Decision Maker:** User: Robert (the plan of 2027-01-02, register entries 756 to 759, and his messages quoted below). The technique is worked out by Claude-dev.
 
@@ -78,6 +82,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-dev)"
     reason: Rewritten before acceptance. Robert approved the complete plan for 2/126, 3/127 and 93/94/95, wants the serial number everywhere, and takes 3 and 127 out of the poll table
     changed_via: adr-kit
+  - date: 2027-01-02
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, 21:33 (DM 1589018782691627291): \"Ja, ik accepteer ADR-440\", to the question of DM 1589018271968137219, without the short takeover of the bus, which gets a record of its own. Then, 21:40 (DM 1589020530449584230): \"A\", to the question of DM 1589020402167058657: the six raw sensors stay, and his yes counts with that. The Must about new keys in the language packs came three minutes after the first yes; he was told (DM 1589019838007746633) and answered \"Helemaal goed.\" (DM 1589020121584894044). Clarifications of points 2 and 10 and of the Must about the recorder, from the code by Claude-dev, came in after his yes, before this record landed. They change none of his choices."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -110,7 +119,7 @@ Before the first version of this ADR the serial number was to stay out of every 
 OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no longer from its poll table, and shows the brand, version and serial number of the boiler as text on every output.
 
 1. **Out of the poll table.** The five rows go. MsgID 2 and 126 were never asked.
-2. **One own read, in the order 3, 127, 93, 94, 95.** It asks one question at a time, behind commands and MsgID 0 and 25. All but MsgID 3 also wait for the first round of the poll table.
+2. **One own read, in the order 3, 127, 93, 94, 95.** It asks one question at a time, behind commands and MsgID 0 and 25. MsgID 3 may also take a turn of the table between the start commands of SAT, because commands and table already take turns (ADR-378); the other four wait until no command is left. As master those four also wait for the first round of the poll table. As gateway they do not: with few free slots that round takes hours, and the read would miss the 30 minutes of point 3; there point 8 shares the turns. An ID that the user marked as unknown with `UI=` is not asked, as in the table until now.
 3. **When it starts.** MsgID 3 right after the start, so that the boiler is known as soon as possible. The others after 15 minutes of listening. The read starts within 30 minutes; how long it takes is free. Robert, 2027-01-02 20:45 (DMs 1589006474678509770, 1589006565078339840 and 1589006649530646720) for MsgID 3; the 15 and 30 minutes are in his approved plan. What the thermostat asked in the meantime counts, and is not asked again.
 4. **MsgID 3 and 127: two equal answers.** An ID is asked until two answers in a row are equal, so one damaged frame is never taken for a brand. Unknown-DataID counts as an answer; Data-Invalid does not, because a boiler that starts up may give it. The answer in the handshake at the start does not count either: it does not reach the value cache, where `otDirectBoilerPresent()` and `otIsVentSlave()` look. Answers to questions of the thermostat count too. The identity of point 11 shows a value only after two equal answers. SAT, MQTT and the web page keep using the last answer, as now.
 5. **Patience.** Between two questions for the same ID are 10 s, then 20, 40, 80 s and so on up to 600 s, when the boiler is silent and when its answers keep differing. After a silence the first answer sets it back to 10 s. In gateway mode the question also has to wait for a turn.
@@ -122,7 +131,7 @@ OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no l
    - at most one question of ours per 30 s on this route, so with the read of MsgID 28 of ADR-224 at most two per 30 s, as in ADR-383 and ADR-422;
    - never a question of ours right after another replaced question for the same MsgID. The reads of ADR-224, ADR-383 and ADR-422 keep their own rules and go first;
    - with SAT enabled only while SAT has a fresh flow temperature and the gateway does not have to read MsgID 25 itself.
-10. **Every output.** REST, the raw MQTT topic `otmessage`, three retained MQTT topics with three diagnostic text sensors in HA, the log on the unit and remote telemetry. The serial number goes into remote telemetry only with version 2 of the consent text (Robert, 2027-01-02 21:20). After a start they say "Unknown, not seen" until there is a complete text, also where the broker still had the text of before.
+10. **Every output.** REST (Representational State Transfer), the raw MQTT (Message Queuing Telemetry Transport) topic `otmessage`, three retained MQTT topics with three diagnostic text sensors in HA, the log on the unit and remote telemetry. The six raw number sensors of 93, 94 and 95 stay next to them (Robert, 2027-01-02 21:40). HA gets them as now, with the first frame of that MsgID; the three text sensors are always there. They show the high and the low byte of the last answer: a position or the length, and a letter as a number. They change while the texts are read, and then keep the last step until somebody asks again; before, they came back every 10 minutes. The serial number goes into remote telemetry only with version 2 of the consent text (Robert, 2027-01-02 21:20). After a start the texts say "Unknown, not seen" until there is a complete text, also where the broker still had the text of before.
 11. **Identity in one answer.** `GET /api/v2/otgw/identity` gives what is known of boiler and thermostat: member ID, flags, product type, product version and the three texts. What was not seen is left out. For MsgID 2 and 126 the last frame of the thermostat counts, because nobody can ask it again.
 12. **The value cache keeps none of 93, 94 and 95.** It holds one value per ID and does not know the position, so a thermostat would get the wrong letter from it.
 
@@ -137,9 +146,9 @@ Not in this decision: names of makers, the web page and taking over the bus for 
 - Give a character only to the position of the question that it answers; an answer without its question is dropped.
 - Keep what used the repeated answer of 3 and 127 working: the make detection of SAT, the pump line in the SAT status (ADR-251), the hot water tank bit, `otDirectBoilerPresent()`, the faster poll of MsgID 70 and 71 for a ventilation unit, MQTT and REST.
 - Publish the kept values of 3 and 127 again when MQTT connects for the first time, when Home Assistant says "online" and after a long outage of the broker. They are not retained.
-- Raise `CONSENT_VER_CURRENT` to 2 and name the serial number in the consent text, in the same build that first records MsgID 95. Until then the recorder skips MsgID 95.
+- Raise `CONSENT_VER_CURRENT` to 2 and name the serial number in the consent text, in the same build that first records MsgID 95. Until then the recorder skips MsgID 95, also in the two raw topics `BrandSerialNumber_hb_u8` and `BrandSerialNumber_lb_u8`: they hold the serial number letter by letter.
 - Give the changed sentences of the consent text new keys in the language packs, so that an older pack shows the approved English sentence and not the old one. The page may load a pack of another release, and a text from a pack goes before the built-in one.
-- Empty the six old HA entities and their topics on the broker (`kRetiredSatEntities`).
+- Keep the six raw HA entities and their topics as they are, with the same names, so that an automation that uses them keeps working.
 - Keep 93, 94 and 95 out of the probe of ADR-358: one answer at position 0 says nothing about a text.
 
 ### Must Not
@@ -180,14 +189,15 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 **Positive**
 
 - As master 5 turns per 10 minutes go to values that do change. ADR-378 sends one frame per second either way, so there are not fewer frames. In their place come at most 160 questions after a start and 2 a day.
-- Brand, version and serial number become readable. HA loses six numbers without meaning.
+- Brand, version and serial number become readable. The raw numbers stay, as for the other MsgIDs.
 - A new boiler, or another one after service, shows within a day without a restart.
 - A damaged answer to MsgID 3 is asked again after about 10 s as master, and in the next turn that is free as gateway. Until now the wrong make could stay with SAT until the next turn of the table, 10 minutes later.
 
 **Negative**
 
 - After the update remote telemetry is silent on every gateway whose user said yes before, until the user answers again. The dashboard shows fewer units for a while.
-- The six old HA entities disappear from installations that had them. An automation that uses them stops working.
+- The six raw number sensors stand still after the read. That can look like a fault, but it is the last step of the read.
+- The raw numbers of the serial number are visible in MQTT and HA too. Robert wants the serial number there (2027-01-02 19:07).
 - After every start the retained texts on the broker say "Unknown, not seen" for at least 15 minutes, and for longer when the boiler has long texts: three texts of 50 characters take about 25 minutes more as master.
 - A boiler that is changed without a restart is known with the old identity for up to a day.
 - On the route of point 9 the thermostat gets a temperature that is up to 15 s old, at most once per 30 s. 160 questions take 80 minutes that way. A boiler with a name, a version and a serial number of 36 characters together takes about 20 minutes.
@@ -217,5 +227,5 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 ## References
 
 - OpenTherm Protocol Specification v4.2, paragraph 5.3.2, `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1737-1790`, and the table of Data-IDs, `:1368-1384`.
-- `src/OTGW-firmware/OTBrandText.h` (texts and own read), `src/OTGW-firmware/OTDirect.ino` (`otSchedule`, `scheduleMasterRequest()`, `otdAltSlotTaken()`, `otdRetSlotTaken()`, `otBoilerCacheStore()`), `src/OTGW-firmware/OTGW-Core.ino` (block "brand text"), `src/OTGW-firmware/MQTTHaDiscovery.cpp` (`kRetiredSatEntities`).
+- `src/OTGW-firmware/OTBrandText.h` (texts and own read), `src/OTGW-firmware/OTDirect.ino` (`otSchedule`, `scheduleMasterRequest()`, `otdAltSlotTaken()`, `otdRetSlotTaken()`, `otBoilerCacheStore()`), `src/OTGW-firmware/OTGW-Core.ino` (block "brand text"), `src/OTGW-firmware/MQTTHaDiscovery.cpp` (the six raw sensors and the three text sensors).
 - TASK-4071 (this change, with the measurements), TASK-4069 (dashboard), TASK-4075, TASK-4076, TASK-4080 (what follows), TASK-3580 (publishing a kept value again).

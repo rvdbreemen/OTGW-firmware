@@ -41,6 +41,8 @@ format: "canonical"
 
 Accepted, 2026-12-18.
 
+Amended by ADR-440 (Accepted 2027-01-02): MsgID 93, 94 and 95 are no candidates for the probe, because one answer at position 0 says nothing about a text.
+
 ## Status History
 
 ```yaml

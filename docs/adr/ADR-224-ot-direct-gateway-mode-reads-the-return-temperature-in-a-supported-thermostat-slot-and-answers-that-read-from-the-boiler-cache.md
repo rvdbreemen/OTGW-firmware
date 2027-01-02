@@ -15,6 +15,7 @@ related:
   - "ADR-378"
   - "ADR-383"
   - "ADR-422"
+  - "ADR-440"
 topics:
   - "otdirect"
   - "opentherm"
@@ -49,6 +50,8 @@ format: "canonical"
 Accepted, 2026-11-10.
 
 Amended by ADR-422 (Accepted 2026-12-26): reads of MsgID 28 stop after three Unknown-DataID answers in a row instead of at the stored mark, and questions with an index are never replaced.
+
+Amended by ADR-440 (Accepted 2027-01-02): the slot of a supported thermostat question may also carry an own read of an identity MsgID, also while SAT is off; the maximum of two replaced questions per 30 s is shared, and the reads of 25 and 28 go first.
 
 **Decision Maker:** to be decided by User: Robert van den Breemen (maintainer). The choice of option A+C itself was his, made on 2026-11-09 at 21:52:17 UTC (Coordinated Universal Time) in #dev-sat-mqtt: "I think A+C would be best, for each hardware setup the optimal solution." (msg 1569469705461440577; corrections entry 290).
 

@@ -20,6 +20,7 @@ related:
   - "ADR-401"
   - "ADR-417"
   - "ADR-442"
+  - "ADR-440"
 topics:
   - "remote telemetry"
   - "privacy"
@@ -46,6 +47,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-11-27.
+
+Amended by ADR-440 (Accepted 2027-01-02): decision 3, the serial number of the boiler is a second identity next to the telemetry ID, and it goes along only after a yes to version 2 of the consent text.
 
 ## Status History
 

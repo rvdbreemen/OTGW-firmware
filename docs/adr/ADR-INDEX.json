@@ -20394,7 +20394,7 @@
       "title": "OT-Direct reads the boiler identity outside its poll table and shows brand, version and serial number as text (amends ADR-224, ADR-302, ADR-358, ADR-378, ADR-383 and ADR-422)",
       "path": "ADR-440-ot-direct-reads-the-boiler-identity-outside-its-poll-table-and-shows-brand-version-and-serial-number-as-text-amends-adr-224-adr-302-adr-358-adr-378-adr-383-and-adr-422.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2027-01-02",
       "decision_summary": "OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no longer from its poll table, and shows...",
       "topics": [
@@ -20444,9 +20444,9 @@
           "Give a character only to the position of the question that it answers; an answer without its question is dropped.",
           "Keep what used the repeated answer of 3 and 127 working: the make detection of SAT, the pump line in the SAT status (ADR-251), the hot water tank bit, otDirectBoilerPresent(), the faster poll of MsgID 70 and 71 for a ventilation unit, MQ...",
           "Publish the kept values of 3 and 127 again when MQTT connects for the first time, when Home Assistant says \"online\" and after a long outage of the broker. They are not retained.",
-          "Raise CONSENTVERCURRENT to 2 and name the serial number in the consent text, in the same build that first records MsgID 95. Until then the recorder skips MsgID 95.",
+          "Raise CONSENTVERCURRENT to 2 and name the serial number in the consent text, in the same build that first records MsgID 95. Until then the recorder skips MsgID 95, also in the two raw topics BrandSerialNumberhbu8 and BrandSerialNumberlbu...",
           "Give the changed sentences of the consent text new keys in the language packs, so that an older pack shows the approved English sentence and not the old one. The page may load a pack of another release, and a text from a pack goes before...",
-          "Empty the six old HA entities and their topics on the broker (kRetiredSatEntities).",
+          "Keep the six raw HA entities and their topics as they are, with the same names, so that an automation that uses them keeps working.",
           "Keep 93, 94 and 95 out of the probe of ADR-358: one answer at position 0 says nothing about a text."
         ],
         "must_not": [
@@ -27756,6 +27756,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-224",
+      "target": "ADR-440",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-440",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-225",
       "target": "ADR-185",
       "type": "related",
@@ -29708,6 +29720,18 @@
     {
       "source": "ADR-302",
       "target": "ADR-417",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-440",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -31808,6 +31832,12 @@
     {
       "source": "ADR-358",
       "target": "ADR-440",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -32606,6 +32636,12 @@
     {
       "source": "ADR-378",
       "target": "ADR-440",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -32810,6 +32846,18 @@
     {
       "source": "ADR-383",
       "target": "ADR-422",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-440",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -33878,6 +33926,18 @@
     {
       "source": "ADR-422",
       "target": "ADR-383",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-422",
+      "target": "ADR-440",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-422",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },

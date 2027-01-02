@@ -415,6 +415,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-437 | Accepted | - | Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef... |
 | ADR-438 | Accepted | - | The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced. |
 | ADR-439 | Accepted | - | SAT gets an optional confirmation timeout, off by default. |
-| ADR-440 | Proposed | - | OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no longer from its poll table, and shows... |
+| ADR-440 | Accepted | - | OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no longer from its poll table, and shows... |
 | ADR-441 | Accepted | - | The modulation column of a graph history slot stores the raw signed value instead of a clamped percentage: |
 | ADR-442 | Accepted | - | The registration record gets four optional fields, the maker and the name of the boiler or heat pump and of the therm... |

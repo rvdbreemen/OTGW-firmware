@@ -13,6 +13,7 @@ related:
   - "ADR-224"
   - "ADR-333"
   - "ADR-383"
+  - "ADR-440"
 topics:
   - "sat"
   - "ot-direct"
@@ -38,6 +39,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-26.
+
+Amended by ADR-440 (Accepted 2027-01-02): the slot of a supported thermostat question may also carry an own read of an identity MsgID, also while SAT is off; the maximum of two replaced questions per 30 s is shared, and the reads of 25 and 28 go first.
 
 ## Status History
 

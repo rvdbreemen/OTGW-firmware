@@ -43,6 +43,8 @@ format: "canonical"
 
 Accepted, 2026-12-23.
 
+Amended by ADR-440 (Accepted 2027-01-02): the rows of MsgID 3, 127, 93, 94 and 95 leave the poll table; intervals, queue and the order of turns do not change.
+
 ## Status History
 
 ```yaml
