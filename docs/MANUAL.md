@@ -1279,7 +1279,7 @@ When SAT is enabled, the firmware also auto-discovers diagnostic sensor entities
 | `sat/power` | `SAT Power` | Estimated boiler heat output: 0 with the flame off, otherwise between the lowest and the highest burner output, at the position the modulation gives (`satboilerminpower`, `satboilercapacity`, or `satdhwcapacity` as the maximum while hot water runs). 0 while SAT does not control. Not retained | kW | `power` / `measurement` |
 | `sat/energy_total` | `SAT Energy Total` | Cumulative heat output since the counter started. Retained, survives a reboot | kWh | `energy` / `total_increasing` |
 | `sat/energy_estimated_kwh` | `SAT Estimated Gas Input` | Estimated gas input: `sat/power` divided by `satboilerefficiency`, capped by `satboilerratedkw`. Retained. Published only when `satboilerratedkw` is above 0; until then the entity reads `unknown` | kWh | `energy` / `total_increasing` |
-| `sat/consumption` | `SAT CH Gas Consumption` | Gas use for central heating: `satminconsumption` + modulation/100 x (`satmaxconsumption` - `satminconsumption`) while the flame is on, the boiler is in CH mode and not making hot water; else 0. Not retained. Published only when both settings are above 0; until then the entity reads `unknown` | m³/h | `volume_flow_rate` / `measurement` |
+| `sat/consumption` | `SAT CH Gas Consumption` | Gas use for central heating: `satminconsumption` + modulation/100 x (`satmaxconsumption` - `satminconsumption`) while the flame is on, the boiler is in CH mode and not making hot water; else 0. A modulation outside 0 to 100 is not used: the last valid one stays. Not retained. Published only when both settings are above 0; until then the entity reads `unknown` | m³/h | `volume_flow_rate` / `measurement` |
 | `sat/consumption_dhw` | `SAT DHW Gas Consumption` | Gas use for hot water: the same formula while the flame is on and the boiler reports hot-water active; else 0. Not retained. Published under the same condition | m³/h | `volume_flow_rate` / `measurement` |
 
 The entity ids follow the naming of the other SAT sensors, for example `sensor.<device name>_sat_power`. See section 5.20 for the settings.
@@ -5418,7 +5418,7 @@ Data types:
 | 9 | TrOverride | f8.8 | Both | Remote override room setpoint (°C), used by gateway |
 | 14 | MaxRelModLevelSetting | f8.8 | M→S | Maximum relative modulation level setting (%) |
 | 16 | TrSet | f8.8 | M→S | Room setpoint (°C): requested room temperature |
-| 17 | RelModLevel | f8.8 | S→M | Relative modulation level (%) |
+| 17 | RelModLevel | f8.8 | S→M | Relative modulation level (%). Shown as the boiler sends it; a value outside 0 to 100 means unknown |
 | 18 | CHPressure | f8.8 | S→M | CH water system pressure (bar) |
 | 19 | DHWFlowRate | f8.8 | S→M | DHW flow rate (l/min) |
 | 24 | Tr | f8.8 | M→S | Room temperature (°C), measured by thermostat |

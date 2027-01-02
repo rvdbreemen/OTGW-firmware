@@ -5490,5 +5490,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-31T10:25:00+01:00"
+  },
+  {
+    "id": "bug-8750",
+    "timestamp": "2027-01-02T19:33:00+01:00",
+    "error_message": "sat/consumption and sat/consumption_dhw give a negative gas use or more than the maximum when the boiler reports a relative modulation (MsgID 17) of -100 or 126 (GitHub #758)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "The formula used RelModLevel / 100 without a check of the range. f8.8 holds -128 to 128 and some boilers use the values outside 0..100",
+    "fix": "The block keeps the last valid modulation (0..100, also with the flame off) and uses that one; 0 % until there was one. The raw value stays as it is on MQTT, REST, webhook and OLED (TASK-4074)",
+    "tags": [
+      "opentherm",
+      "msgid-17",
+      "gas-consumption",
+      "range"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T19:33:00+01:00"
   }
 ]

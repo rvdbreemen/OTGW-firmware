@@ -11,6 +11,9 @@ TASK-1506 (Sergeant D entries 144, 145): the consumption is split. sat/consumpti
 flame on AND the boiler's CH-mode bit (0x02) set AND the DHW-active bit (0x04) not set. The new
 sat/consumption_dhw is flame on AND the DHW-active bit. Both are 0 with the flame off.
 
+TASK-4074: a modulation outside 0..100 (or NaN) is unknown. It is never used in the formula: the last valid modulation
+stays, and 0 % (the minimum consumption) as long as there was none. Seen in the field (GitHub #758): -100, 105 and 126.
+
 Behaviour part: the test cuts the REAL "Gas consumption m3/h" block out of satPublishMQTT() in
 src/OTGW-firmware/SATcontrol.ino (brace-matched from its comment anchor), wraps it in stubs
 (settings, state, satIsFlameOn, isCentralHeatingActive, OTcurrentSystemState, a publishIfChangedF that records topic and
@@ -75,9 +78,9 @@ static bool publishIfChangedF(const __FlashStringHelper* t, float v, SATShadowF&
 """
 
 MAIN = r"""
-// argv: min max satActive flame mod slaveStatusBits sim
+// argv: min max satActive flame mod slaveStatusBits sim [flame mod slaveStatusBits]...   one line of output per step
 int main(int argc, char** argv) {
-  if (argc != 8) return 2;
+  if (argc < 8 || (argc - 8) % 3) return 2;
   settings.sat.fMinConsumption = (float)atof(argv[1]);
   settings.sat.fMaxConsumption = (float)atof(argv[2]);
   state.sat.bActive = atoi(argv[3]) != 0;
@@ -85,8 +88,14 @@ int main(int argc, char** argv) {
   OTcurrentSystemState.RelModLevel = (float)atof(argv[5]);
   OTcurrentSystemState.SlaveStatus = (unsigned char)atoi(argv[6]);
   settings.sat.bSimulation = atoi(argv[7]) != 0;
-  run_block();
-  printf("pub=%d ch=%s%.4f dhw=%s%.4f\n", g_pub, g_haveCh ? "" : "none:", g_ch, g_haveDhw ? "" : "none:", g_dhw);
+  for (int a = 8; ; a += 3) {
+    run_block();
+    printf("pub=%d ch=%s%.4f dhw=%s%.4f\n", g_pub, g_haveCh ? "" : "none:", g_ch, g_haveDhw ? "" : "none:", g_dhw);
+    if (a >= argc) break;
+    g_flame = atoi(argv[a]) != 0;
+    OTcurrentSystemState.RelModLevel = (float)atof(argv[a + 1]);
+    OTcurrentSystemState.SlaveStatus = (unsigned char)atoi(argv[a + 2]);
+  }
   return 0;
 }
 """
@@ -133,6 +142,25 @@ class ConsumptionPublish(unittest.TestCase):
         return (int(m.group(1)), None if m.group(2) else float(m.group(3)),
                 None if m.group(4) else float(m.group(5)))
 
+    def steps(self, *steps, mn=0.3, mx=2.5):
+        """Steps (flame, modulation, status bits) after each other in one process: [(CH value, DHW value), ...]."""
+        if not self.exe:
+            self.skipTest("no host C++ compiler")
+        (flame, mod, status), rest = steps[0], steps[1:]
+        args = [mn, mx, 1, int(flame), mod, status, 0]
+        for f, m, s in rest:
+            args += [int(f), m, s]
+        out = subprocess.run([str(self.exe)] + [str(a) for a in args], capture_output=True, text=True, check=True).stdout
+        found = re.findall(r"ch=(-?[\d.]+|-?nan\S*) dhw=(-?[\d.]+|-?nan\S*)", out)
+        self.assertEqual(len(found), len(steps), out)
+        return [(float(c.split("(")[0]), float(d.split("(")[0])) for c, d in found]
+
+    def assertFlows(self, got, want):
+        self.assertEqual(len(got), len(want))
+        for i, (g, w) in enumerate(zip(got, want)):
+            for name, a, b in (("CH", g[0], w[0]), ("DHW", g[1], w[1])):
+                self.assertTrue(abs(a - b) < 1e-3, f"step {i + 1} {name}: {a} instead of {b}; all steps {got}")
+
     def flow(self, mod, mn=0.3, mx=2.5):
         return mn + mod / 100.0 * (mx - mn)
 
@@ -178,6 +206,37 @@ class ConsumptionPublish(unittest.TestCase):
     def test_not_published_unless_both_settings_above_zero(self):
         for mn, mx in ((0, 0), (0.3, 0), (0, 2.5)):
             self.assertEqual(self.run_block(mn, mx, True, True, 40)[0], 0, f"min={mn} max={mx} must not publish")
+
+
+    def test_modulation_out_of_range_keeps_the_last_valid_one(self):
+        # -100 gave -1.9 m3/h and 126 gave 3.07 with a maximum of 2.5
+        for before, bad in ((40, -100), (40, 126), (0, 105), (40, 100.01), (40, -0.01), (40, "nan")):
+            with self.subTest(before=before, bad=bad):
+                got = self.steps((True, before, self.CH), (True, bad, self.CH), (True, bad, self.CH), (True, 55, self.CH))
+                self.assertFlows(got, [(self.flow(before), 0), (self.flow(before), 0), (self.flow(before), 0), (self.flow(55), 0)])
+
+    def test_no_valid_modulation_yet_gives_the_minimum(self):
+        # the same as a boiler that never reports MsgID 17; the second recording of #758 holds only 126 and -100
+        for bad in (-100, 126, "nan"):
+            with self.subTest(bad=bad):
+                self.assertFlows(self.steps((True, bad, self.CH), (True, bad, self.DHW)), [(0.3, 0), (0, 0.3)])
+
+    def test_the_kept_modulation_also_counts_for_hot_water(self):
+        got = self.steps((True, 40, self.CH), (True, 126, self.DHW), (True, -100, self.CH | self.DHW))
+        self.assertFlows(got, [(self.flow(40), 0), (0, self.flow(40)), (0, self.flow(40))])
+
+    def test_out_of_range_with_the_flame_off_is_zero(self):
+        got = self.steps((True, 40, self.CH), (False, -100, self.CH), (False, 126, self.DHW))
+        self.assertFlows(got, [(self.flow(40), 0), (0, 0), (0, 0)])
+
+    def test_a_valid_modulation_with_the_flame_off_is_kept_too(self):
+        # the boiler reports 0 between two burns: the next burn does not start with the percentage of the burn before
+        got = self.steps((True, 80, self.CH), (False, 0, self.CH), (True, 105, self.CH))
+        self.assertFlows(got, [(self.flow(80), 0), (0, 0), (0.3, 0)])
+
+    def test_the_ends_of_the_range_are_valid(self):
+        got = self.steps((True, 40, self.CH), (True, 100, self.CH), (True, 126, self.CH), (True, 0, self.CH), (True, -100, self.CH))
+        self.assertFlows(got, [(self.flow(40), 0), (2.5, 0), (2.5, 0), (0.3, 0), (0.3, 0)])
 
 
 class ConsumptionSettings(unittest.TestCase):

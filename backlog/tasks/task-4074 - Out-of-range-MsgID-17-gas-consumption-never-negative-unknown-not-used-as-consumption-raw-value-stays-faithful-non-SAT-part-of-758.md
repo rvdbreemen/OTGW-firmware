@@ -3,10 +3,14 @@ id: TASK-4074
 title: >-
   Out-of-range MsgID 17: gas consumption never negative, unknown not used as
   consumption, raw value stays faithful (non-SAT part of #758)
-status: To Do
+status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T17:35:43Z'
+updated_date: '2027-01-02T18:34:56Z'
+field_updated_at:
+  status: '2027-01-02T18:25:46.430Z'
+  content: '2027-01-02T18:34:56.556Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -17,6 +21,11 @@ ordinal: 3919000
 workflow_history:
   - at: '2027-01-02T17:36:41Z'
     status: To Do
+  - at: '2027-01-02T18:25:46Z'
+    from: To Do
+    status: In Progress
+  - at: '2027-01-02T18:34:49Z'
+    checked: {ac: [1, 3]}
 ---
 
 ## Description
@@ -27,9 +36,21 @@ Split from TASK-4045 on coordinator order (2027-01-02 17:33) after smoth90's cap
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Gas consumption topics sat/consumption and sat/consumption_dhw (SATcontrol.ino:6861-6862) never become negative and never exceed the max consumption setting from an out-of-range RelModLevel: a value outside 0..100 (or NaN) is treated as unknown and not used in the formula (no value computed from it: with no valid modulation 0, otherwise keep the last valid value); host test red on the old code (with -100 the old formula goes negative and 126 goes above max), green after
+- [x] #1 Gas consumption topics sat/consumption and sat/consumption_dhw (SATcontrol.ino:6861-6862) never become negative and never exceed the max consumption setting from an out-of-range RelModLevel: a value outside 0..100 (or NaN) is treated as unknown and not used in the formula (no value computed from it: with no valid modulation 0, otherwise keep the last valid value); host test red on the old code (with -100 the old formula goes negative and 126 goes above max), green after
 - [ ] #2 The raw MsgID 17 value stays faithful everywhere it is displayed or published (OT MQTT topic, HA sensor, REST/otmonitor, web UI, OLED, webhook, graph): -100.00 and 126.00 as received, no clamping there; check graphHistory/OLED/webhook for range assumptions and fix only display corruption without clamping the raw value; docs note that values outside 0..100 mean unknown (SAT meaning per TASK-4045)
-- [ ] #3 No SAT control, self-tune, power/energy, capacity or boiler status behaviour changes here: those uses of RelModLevel (SATcontrol.ino:7104-7107 power clamp, 3790-3794 satGetActualModulation cast, 10221 self-tune input, 7404 reliability, 1165 boiler status, 9177 boiler-does-little, 7957 self-tune min-mod) stay as they are until Sergeant D answers Q-IM17 under TASK-4045
+- [x] #3 No SAT control, self-tune, power/energy, capacity or boiler status behaviour changes here: those uses of RelModLevel (SATcontrol.ino:7104-7107 power clamp, 3790-3794 satGetActualModulation cast, 10221 self-tune input, 7404 reliability, 1165 boiler status, 9177 boiler-does-little, 7957 self-tune min-mod) stay as they are until Sergeant D answers Q-IM17 under TASK-4045
 - [ ] #4 Tests: host tests for the consumption formula and the raw display path red on the old code and green after; evaluate --quick gives no new FAIL; MQTT docs updated where sat/consumption is described
 - [ ] #5 Evidence: host test run and result quoted; no bench needed unless a display path changes on hardware; done only with evidence per criterion
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-02 (claude-dev): plan agreed with OMP-architect (19:20). Gas use: keep the last valid modulation (0..100, also with the flame off), 0 % as long as there was none, so the minimum consumption while the flame is on. Graph history: store the modulation with a sign (-128 is no value), the slot stays 18 bytes, /api/v2/graph/history gives -100 and 126. SAT uses of the modulation stay as they are (TASK-4045).
+
+2027-01-02 19:35 (claude-dev), criterion 1: satPublishMQTT() keeps the last valid modulation in the block of the gas use. tests/test_sat_consumption.py now plays steps after each other in one process. On the old code 6 of 16 tests fail: 40 then -100 gives -1.900 m3/h, 40 then 126 gives 3.072 with a maximum of 2.5, NaN goes out as nan. On the new code 16 of 16 pass. Cases: -100, 126, 105, 100.01, -0.01, NaN, out of range from the start, CH then hot water, flame off, exactly 0 and 100.
+
+Criterion 3: the only change in SATcontrol.ino is inside that block; satUpdatePowerEnergy(), satGetActualModulation(), satUpdateModulationReliability(), satUpdateBoilerStatus() and the self-tune input are the same. Until TASK-4045 is decided sat/power counts 126 as 100 while sat/consumption keeps the last valid value.
+
+Criterion 2, open: tests/test_msgid17_raw_value_4074.py sends the frames of #758 through the real lines of the decoder, the MQTT text, getOTGWValue(), the webhook and both OLED lines: -100.00, 126.00 and 105.00 come out as they came in (also on the old code, so this is a guard). One place does clamp: the graph history makes 0 of -100 and 100 of 126. The fix (int8_t, -128 for no value, slot stays 18 bytes) is written and tested, but ADR-193 (Accepted) fixes uint8_t with 255, so it waits for Robert's choice; it is not in this commit. Not verified yet: build, image size, static RAM (4 bytes expected).
+<!-- SECTION:NOTES:END -->

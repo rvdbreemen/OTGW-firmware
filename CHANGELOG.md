@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Gas use on MQTT** (`sat/consumption` and `sat/consumption_dhw`): a relative modulation outside 0 to 100 is no longer used. Some boilers send such a value; -100 gave a negative gas use and 126 gave more than the maximum. The last valid modulation now stays, and the minimum gas use counts as long as there was none (TASK-4074, GitHub #758).
+
 ## [2.1.0-beta.12] - 2027-01-02
 
 Third public beta of 2.1.0: three small changes on top of 2.1.0-beta.7. See `docs/releases/RELEASE_NOTES_2.1.0-beta.12.md`.
