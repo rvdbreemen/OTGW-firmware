@@ -3,13 +3,14 @@ id: TASK-4019
 title: >-
   readSettings() recurses forever when LittleFS does not mount or has no
   settings.ini
-status: In Progress
+status: In Review
 assignee:
   - '@claude-dev'
 created_date: '2027-01-01T01:21:00Z'
-updated_date: '2027-01-02T03:15:58Z'
+updated_date: '2027-01-02T03:19:02Z'
 field_updated_at:
-  content: '2027-01-02T03:15:58.028Z'
+  content: '2027-01-02T03:19:02.345Z'
+  status: '2027-01-02T03:19:02.345Z'
 labels:
   - bug
 milestone: 2.0.5
@@ -18,6 +19,9 @@ priority: high
 workflow_history:
   - at: '2027-01-01T19:53:46Z'
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2027-01-02T03:19:02Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -82,4 +86,6 @@ Skipped in that row, 5 cases: test_migrate_settings_upload_guard with saved sett
 Build 2.1.0-beta.2+2ca9524: app image 2328032 B, static internal RAM 197784 B (limit 197792 B). Image growth of this task 1136 B, agreed by OMP-Coordinator on 2027-01-01 21:26, recorded in scripts/flash_allowances/TASK-4019.json.
 
 Bench by OMP-bench-tester on both boards. Build 2.1.0-beta.2+4768583: the message that settings.ini was not read at start-up did not appear in the logs of the main run. Build 2.1.0-beta.2+2ca9524: 224 of 224 settings kept over the update from 2.0.4, soak of 75 minutes on each board without a restart. Not proven on a board: a filesystem that cannot be read at start-up, and a late mount.
+
+In Review from the landing of the test commit 042495a67 (OMP-Coordinator, 2027-01-02 04:18). Done needs a field signal: a named public beta that carries the fix, and a signal from the field on that beta that was read back and is quoted here. The red/green test is there. Not proven on a board, and not covered by a signal from a unit that starts normally: a filesystem that cannot be read at start-up, and a mount that works only later in the same boot.
 <!-- SECTION:NOTES:END -->
