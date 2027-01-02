@@ -4,9 +4,9 @@ title: 'SAT: timed target override that returns to the preset after a set durati
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2027-01-02T20:45:01Z'
+updated_date: '2027-01-02T20:50:35Z'
 field_updated_at:
-  content: '2027-01-02T20:45:01.766Z'
+  content: '2027-01-02T20:50:35.809Z'
 labels:
   - sat
   - feature
@@ -36,4 +36,6 @@ Lesson from VTherm 13.0.0-alpha1: a timed preset (force a preset for N minutes, 
 Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
 
 Robert, interactive in the session of pull request 759, 2027-01-02 21:35:27: "Taak 3510 in 2.2.0". The milestone goes from 2.1.0 to 2.2.0. It was asked as: take it into TASK-2001 (2.2.0) or keep it apart on 2.1.0; the advice was to take it in, because the checkbox and the slider of Sergeant D (register entries 730 and 732) are the same behaviour. Still open in criterion 1: the scope (web UI, MQTT, REST, Home Assistant). needs-maintainer-ok stays for that.
+
+Robert, same session, 21:45:32: "Zet alles in 2.2.0", about all tasks around the weekly schedule. This task was already on 2.2.0.
 <!-- SECTION:NOTES:END -->

@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-16T12:54:00Z'
-updated_date: '2026-12-17T18:41:00Z'
+updated_date: '2027-01-02T20:50:34Z'
+field_updated_at:
+  content: '2027-01-02T20:50:34.338Z'
 labels:
   - sat
   - feature
-milestone: 2.1.0
+milestone: 2.2.0
 dependencies: []
 ordinal: 1024000
 ---
@@ -36,4 +38,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2026-11-16 Robert released (DM 1571893376197074975, option A, relayed by the coordinator): planned for 2.1.0; design with Sergeant D after 2.0.0 stable. needs-maintainer-ok removed, milestone 2.1.0 kept.
 
 Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+
+Robert, interactive in the session of pull request 759, 2027-01-02 21:45:32: "Zet alles in 2.2.0", about the tasks around the weekly schedule. The milestone goes from 2.1.0 to 2.2.0, like TASK-2001, TASK-3510 and TASK-4070.
 <!-- SECTION:NOTES:END -->

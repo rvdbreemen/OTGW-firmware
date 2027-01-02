@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T20:44:56Z'
+updated_date: '2027-01-02T20:50:31Z'
 field_updated_at:
-  content: '2027-01-02T20:44:56.196Z'
+  content: '2027-01-02T20:50:31.148Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -19,6 +19,8 @@ workflow_history:
     checked: {ac: [1, 4]}
   - at: '2027-01-02T20:44:49Z'
     checked: {ac: [2, 3]}
+  - at: '2027-01-02T20:50:27Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -33,7 +35,7 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 - [x] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
 - [x] #3 A settings.ini upload works and its values are there after the restart.
 - [x] #4 The number of uploads in 10 minutes is at least 84 % of that of the old code on the same day.
-- [ ] #5 scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B.
+- [x] #5 scripts/check_static_ram.py passes, the change takes about 252 B of free memory at rest (48 B static and about 204 B for the two queues, counted from the image and the code), and the lowest free stack of the writer task is at least 1024 B.
 - [ ] #6 Host test of the hand-over: order, error result, refused while paused, and an early wake-up does not end the wait. Red without the change.
 - [ ] #7 python evaluate.py --quick shows no new FAIL.
 <!-- AC:END -->
@@ -106,4 +108,8 @@ The ticks hold for this code. When the lane lands with a change under src/ other
 Criteria 2 and 3, same visit and same image (2.1.0-beta.13+bebef4f), 2027-01-02 21:27 to 21:37, raw files read by Claude-docs (run.log and one json per case in OTGW-field-data/_evidence/task-4029/c1/). Criterion 2: read back equal, broken upload, two uploads at the same time, full file system (15 uploads refused with an error), restart during an upload, and uploads during a filesystem update (15 refused with code 507, afterwards /version.hash is bebef4f) all passed. Every restart was one the test asked for ("Software reset"); no hang and no watchdog restart. Criterion 3: the settings.ini case passed (settings.json, two restarts asked for by the test). At the end the unit was back on its old image with 0 of 223 settings different.
 
 Criterion 5 stays open. Two parts are good: the lowest free stack of the writer task is 1828 B (at least 1024), read in this visit; and check_static_ram.py on the elf of bebef4f gives total 197840, delta +0, exit 0, as reported by Claude-dev-2. The part about free heap is not met. The 48 B came from Claude-dev-2 and counted static memory only; the two queues in fsWriter.ino come from the heap and take about 204 B more, together about 252 B. Measured after fresh starts, old minus new, as reported by Claude-dev-2: 265 B (five starts per version), 160 B (two per version) and 500 B (one per version). Robert chose the limit of 48 B (DM 1588999025930141847) on that incomplete number, so the question goes to him again. The text of the criterion changes only after his answer.
+
+Criterion 5 changed on 2027-01-02. Robert, Discord DM 1589022142031208561, 21:46: "A", the answer to DM 1589021063151484930 of 21:42, which says: "A (advies): 252 B accepteren; de code blijft zoals hij is gemeten en kan na de hosttests landen." Old text: "scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B."
+
+Criterion 5 ticked with the new text. check_static_ram.py was run again by Claude-docs at 21:50 on the elf of 2.1.0-beta.13+bebef4f: total 197840, baseline 197840, delta +0, OK, exit 0. Lowest free stack of the writer task 1828 B. The 252 B is counted, not measured: single starts differ by 100 to 200 B, so a measurement cannot show it exactly. The measured differences are in the note above.
 <!-- SECTION:NOTES:END -->
