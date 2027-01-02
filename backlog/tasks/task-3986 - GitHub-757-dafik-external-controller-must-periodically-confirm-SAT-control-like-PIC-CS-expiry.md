@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-02T21:35:58Z'
+updated_date: '2027-01-02T21:40:41Z'
 field_updated_at:
   status: '2027-01-02T21:04:36.097Z'
   assignee: '2026-12-31T06:48:38.343Z'
-  content: '2027-01-02T21:35:58.326Z'
+  content: '2027-01-02T21:40:41.236Z'
 labels:
   - sat
 dependencies: []
@@ -161,4 +161,6 @@ Evidence per criterion, names are test cases unless said otherwise. 1: the cases
 Open: criterion 21, a real thermostat and boiler. The public beta 2.1.0-beta.12 carries the code; the reporter of GitHub #757 was asked on 2027-01-02 to test with it. The bench runs of criteria 19 and 20 were with 2.1.0-beta.2 and were not repeated on beta.12. Status In Review until that field report.
 
 Robert on the stable 2.1.0 and the field test of GitHub #757, Discord DM, 2027-01-02. 21:49, 1589022972511784961: "Indien hij niet reageert binnen 24u naar de eerste beta post van 2.1.0 dan publiceren we de release." 22:33, 1589033877891059754 (BlueFlame reports it as a reply to 1589029553597186090, which says that the reporter was asked to test with beta.12): "Als hij niet binnen 24u reageert, gaan we publiceren, en dan horen we wel wat hij ervan vind." Neither message says from which moment the 24 hours count; BlueFlame asked that in 1589023575422279882 and there is no direct answer to it. These words are about the release. They do not waive criterion 21: it stays open until there is a report from a real thermostat and boiler.
+
+The start of the 24 hours is settled. Robert, Discord DM, 2027-01-02: 22:35:56, 1589034535662657638: "beta.12 van vandaag."; 22:36:29, 1589034675513594011: "Om heel eerlijk te zijn, vanaf de laatste update van het issue van Dafik." That update is comment 8314518909 on GitHub #757, 2027-01-02 19:09:51 UTC, so the 24 hours end on 2027-01-03 at 19:09:51 UTC, 20:09:51 local time. This replaces the sentence above that the start is not known.
 <!-- SECTION:NOTES:END -->
