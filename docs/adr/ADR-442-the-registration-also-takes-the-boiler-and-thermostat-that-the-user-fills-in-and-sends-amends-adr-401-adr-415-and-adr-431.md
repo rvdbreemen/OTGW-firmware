@@ -1,7 +1,7 @@
 ---
 id: "ADR-442"
 title: "The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431)"
-status: "Proposed"
+status: "Accepted"
 date: "2027-01-02"
 binding: false
 gate: null
@@ -47,7 +47,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2027-01-02.
+Accepted, 2027-01-02.
 
 ## Status History
 
@@ -58,6 +58,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Robert asked for the card, the fields and the button on 2027-01-02, 20:17 to 20:23; this record writes his words down and works them out"
     changed_via: adr-kit
+  - date: 2027-01-02
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it in two direct messages on Discord, 2027-01-02: \"Ja\" (1589010999246196881, 21:02) to the question whether to accept ADR-442 with the two proposals (1589010091208876193), and \"Ja\" (1589011111267663966, 21:02) to the addition about old values that arrive last (1589010488937947137)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -81,7 +86,7 @@ The registration record gets four optional fields, the maker and the name of the
 | 20:20 | "via de registratie functie, die in principes door ALLE boards wordt ondersteund, mits de gebruiker dat wenst" | Every board, and only with the registration on |
 | 20:23 | "Er moet dus ook een "Insturen" knop op die card zitten voor de gebruiker, zodat deze hem actief kan insturen." | The button |
 
-**Two choices are not in Robert's words.** They are proposals, and accepting this record accepts them:
+**Two choices are not in Robert's words.** They were proposals in the question to Robert, who accepted both on 2027-01-02:
 
 1. **The registration dialog does not come back for these fields** (point 4). ADR-401 and ADR-431 say that it does for a new field.
 2. **The values go along again after every update, without a new press on the button** (point 2).
@@ -99,7 +104,7 @@ The points below work the decision out. They are by Agent: Claude (otgw-architec
 
 - Each field may be empty. A record without them is still valid, so older firmware keeps registering.
 - Each is at most 40 characters. The first is a letter or a digit; after that letters (also with accents), digits, spaces and `. , _ ( ) / + & ' -`. This refuses `<`, `>`, `"`, `@`, `:` and line ends, so no markup, no mail address and no address with `http://`. A bare `www.example.nl` still passes.
-- The page first joins loose accents to their letter (`normalize('NFC')`), as some computers paste them apart. The page and the server use the same rule, and the server decides.
+- The page first joins loose accents to their letter (`normalize('NFC')`, Unicode Normalization Form C), as some computers paste them apart. The page and the server use the same rule, and the server decides.
 - The server checks a maker as text and not against the list, so a longer list needs no change of the database. Where the list comes from is for TASK-4075 and not decided here.
 - The name field shows when the gateway does not recognise the device, and also when it holds a text. Otherwise a user could not remove that text after an update that does recognise the device.
 
@@ -130,9 +135,9 @@ The rule "show the step or card again, once, before a new field is used" gets on
 - Everyone may add a row without a login, so every value is a stranger's text: the dashboard escapes it everywhere.
 - A public page shows at most counts per maker, and only for makers of our own list. It never shows a free text.
 
-### 6. The measured codes: not decided, and not sent
+### 6. The measured codes are not sent
 
-Robert was asked at 20:23 whether the record may also hold the measured member ID and product code, so that an unknown device can be added to the list. **Without his yes they are not in the record.** With his yes this section becomes the following, and the card and the privacy text name it:
+Robert was asked at 20:23 whether the record may also hold the measured member ID and product code, so that an unknown device can be added to the list. **Without his yes they are not in the record.** His answer stands apart from the acceptance of this record. When it is yes, a record that amends this one adds the fields below, and the card and the privacy text name them:
 
 | Field | Content |
 |---|---|
@@ -157,7 +162,7 @@ They would go along only when the user presses "Send", and are stored with the v
 - Use the number of point 2 in the browser and in the gateway. With the key of today (`regAccepted()`, ID and version) the page would skip the sending, store the version and say that it arrived. Comparing the values themselves is not enough: when one browser sends A, another sends B and the first goes back to A, its key fits again and the server keeps B.
 - Send again at once when "Send" is pressed while an attempt is under way.
 - Take the four values in one request and store them with the number as one value in NVS (non-volatile storage), written by the loop task. First forget the reported version, then write the values: a power cut in between then costs one extra report, and never loses one.
-- Give the values a REST route of their own. They do not belong in `/api/v2/settings`: that answer is in every capture, and testers post captures in public. A route of its own also keeps a posted copy of the settings from changing them. Keep the route out of the capture script, or let the script hide the values.
+- Give the values a REST (Representational State Transfer) route of their own. They do not belong in `/api/v2/settings`: that answer is in every capture, and testers post captures in public. A route of its own also keeps a posted copy of the settings from changing them. Keep the route out of the capture script, or let the script hide the values.
 - Keep them out of `settings.ini`: a settings file of another gateway must not bring them along.
 - Write only "set" or "empty" to the debug log and the recordings. A name of digits only would pass the check of today (`diagIsPlainValue()`).
 - Add the four fields to the record after the check for missing values, as `lat` and `lon` are. `regRecord()` gives nothing when one value is empty, so a gateway without a filled in boiler would no longer register at all.
@@ -172,10 +177,10 @@ They would go along only when the user presses "Send", and are stored with the v
 
 - Send or store because the user typed something, left the field or closed the page.
 - Fill in a maker or a name for the user, also not from a measured code.
-- Send the measured codes before Robert has said yes.
-- Put these values in the recordings of remote telemetry, in MQTT or in Home Assistant.
+- Send the measured codes, until a record that amends this one allows it.
+- Put these values in the recordings of remote telemetry, in MQTT (Message Queuing Telemetry Transport) or in Home Assistant.
 - Show a free text, or a value per gateway, in public.
-- Keep a copy of the four texts in static RAM without measuring what it costs (the check of static RAM), or a copy on the stack of the settings answer.
+- Keep a copy of the four texts in static RAM (random-access memory) without measuring what it costs (the check of static RAM), or a copy on the stack of the settings answer.
 
 ### Exceptions
 
@@ -254,7 +259,7 @@ The next report would then repair the case of two browsers that is named under t
 
 ## Open Questions
 
-- [ ] **May the record also hold the measured codes of point 6?** Asked to Robert, 2027-01-02 20:23. Until the answer: no.
+None for this decision. The measured codes of point 6 are left out; Robert was asked about them on 2027-01-02, 20:23.
 
 ## Related Decisions
 

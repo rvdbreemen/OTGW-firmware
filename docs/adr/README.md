@@ -730,26 +730,30 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Carries the ADR-290 data contract into the normal build for the experimental, opt-in, PSRAM-only feature Robert ordered into the next beta: a reviewed field list, a never-collected list (no IP, MAC, SSID, BSSID, names, e-mail, credentials; location rounded to 0.1 degree), a consent text with `consent_ver`, 30-day retention on the self-hosted PocketBase, deletion by telemetry ID within 7 days. Builds on ADR-218, ADR-263, ADR-268 and ADR-299.
   **Amended by ADR-315** (Accepted 2026-12-11): decision 7's "no ring" means the upload buffer; the local heap ring of ADR-268 stays. Amended by ADR-326: the answer to a port 25238 bridge command stays recorded as a named residual until the debug-text whitelist (decision 8). Amended by ADR-328 (Accepted 2026-12-06): rows the dashboard derives from uploads and copies of `pb_data` fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (decisions 4 and 5).
   **Amended by ADR-367** (Accepted 2026-12-23): decision 8 has a named residual on OT-Direct, debug lines with letters and numbers of a port 25238 command.
-  **Amended by ADR-401** (Accepted 2026-12-24): the registration is a separate message that is on unless the user switches it off, also after a No to telemetry; it uses the same ID and does not fall under the 30 days. Removal is asked in a private message on Discord, for recordings too.
+  **Amended by ADR-401** (Accepted 2026-12-24): the registration is a separate message that is on unless the user switches it off, also after a No to telemetry; it uses the same ID and does not fall under the 30 days. Removal is asked in a private message on Discord, for recordings too.  
+  **Amended by ADR-442** (Accepted 2027-01-02): a new telemetry ID also clears the boiler and thermostat that the user filled in for the registration.
 - **[ADR-401: The web page registers a gateway at the collection point once and after every firmware change, on unless the user switches it off (amends ADR-302, ADR-318, ADR-337 and ADR-362)](ADR-401-the-web-page-registers-a-gateway-at-the-collection-point-once-and-after-every-firmware-change-on-unless-the-user-switches-it-off-amends-adr-302-adr-318-adr-337-and-adr-362.md)** *(Accepted 2026-12-24)*
   The browser sends eight values (version, rounded location, board, memory, chip, connection, wired option, telemetry consent) and the telemetry ID. No question for consent (Robert, 2026-12-24); skipping the step switches it off. Remote telemetry itself stays opt-in. A registration stays until 24 months after the last report. A user asks for removal in a private message on Discord.
   **Amended by ADR-407** (Accepted 2026-12-25): after a failed attempt the open page tries again every 5 minutes.
   **Amended by ADR-429** (Accepted 2026-12-27): while remote telemetry is on, the browser always registers the gateway.  
-  **Amended by ADR-431** (Accepted 2026-12-30): the dialog opens by itself, with a green and a grey button, until there is an answer; answers from before 2.0.2 no longer count, and the registrations from before 2.0.2 are removed once.
+  **Amended by ADR-431** (Accepted 2026-12-30): the dialog opens by itself, with a green and a grey button, until there is an answer; answers from before 2.0.2 no longer count, and the registrations from before 2.0.2 are removed once.  
+  **Amended by ADR-442** (Accepted 2027-01-02): four optional fields, the boiler and thermostat that the user fills in, go along, and the "Send" button also gives a report. The step or card is not shown again for these fields.
 - **[ADR-429: A gateway with remote telemetry on is always registered by the browser, and the registration goes first (amends ADR-401)](ADR-429-a-gateway-with-remote-telemetry-on-is-always-registered-by-the-browser-and-the-registration-goes-first-amends-adr-401.md)** 🆕 *(Accepted 2026-12-27)*  
   Turning telemetry on registers first. A gateway that had it on registers at the next visit to the page, also after an earlier no, and the page says so once. The registration switch is locked meanwhile (TASK-3913).
 - **[ADR-431: The registration dialog opens by itself until the user has pressed yes or no on that gateway, and nothing is sent before a yes (amends ADR-401)](ADR-431-the-registration-dialog-opens-by-itself-until-the-user-has-pressed-yes-or-no-on-that-gateway-and-nothing-is-sent-before-a-yes-amends-adr-401.md)** 🆕 *(Accepted 2026-12-30)*  
-  Green stores yes and registers, grey stores no; closing the dialog stores and sends nothing, and it opens again in the next browser session (TASK-3942, TASK-3955).
+  Green stores yes and registers, grey stores no; closing the dialog stores and sends nothing, and it opens again in the next browser session (TASK-3942, TASK-3955).  
+  **Amended by ADR-442** (Accepted 2027-01-02): the dialog does not come again for the boiler and thermostat that the user fills in and sends.
 - **[ADR-437: Every registration has a removal date: 1 February 2027 for those from before 2.0.2, and 24 months after the report for the others (amends ADR-401 and ADR-431)](ADR-437-every-registration-has-a-removal-date-1-february-2027-for-those-from-before-2-0-2-and-24-months-after-the-report-for-the-others-amends-adr-401-and-adr-431.md)** 🆕 *(Accepted 2026-12-30)*  
   Guideline-level (ADR-080). For TASK-3963. Replaces the removal at once of ADR-431 point 9. The server sets the dates, a later registration updates them, and a daily check in PocketBase removes what has expired. A gateway counts again after a registration from 2.0.2 or later. Remote telemetry does not change.
-- **[ADR-442: The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431)](ADR-442-the-registration-also-takes-the-boiler-and-thermostat-that-the-user-fills-in-and-sends-amends-adr-401-adr-415-and-adr-431.md)** 🆕 *(Proposed 2027-01-02)*  
-  Guideline-level (ADR-080). For TASK-4081 and TASK-4082. Four optional fields, sent only with the Send button on a card in Settings, on every board and only with the registration on. Measured codes are not part of it until Robert says yes.
+- **[ADR-442: The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431)](ADR-442-the-registration-also-takes-the-boiler-and-thermostat-that-the-user-fills-in-and-sends-amends-adr-401-adr-415-and-adr-431.md)** 🆕 *(Accepted 2027-01-02)*  
+  Guideline-level (ADR-080). For TASK-4081 and TASK-4082. Four optional fields, sent only with the Send button on a card in Settings, on every board and only with the registration on. Measured codes are not part of it.
 - **[ADR-407: The web page tries a failed registration again every 5 minutes while it is open (amends ADR-401)](ADR-407-the-web-page-tries-a-failed-registration-again-every-5-minutes-while-it-is-open-amends-adr-401.md)** 🆕 *(Accepted 2026-12-25)*  
   After a failure the open page tries again every 5 minutes, until the server accepts the report or sharing is off. It reads the gateway again before every attempt, and it never repeats a report that was accepted.
   **Amended by ADR-415** (Accepted 2026-12-26): the waits are 1, 3, 5, 10 and then 15 minutes instead of 5 each time, and the browser remembers an accepted report, with the ID and the version, before the gateway stores it.
 
 - **[ADR-415: A failed registration is tried again with growing waits, and the browser remembers an accepted one (amends ADR-407)](ADR-415-a-failed-registration-is-tried-again-with-growing-waits-and-the-browser-remembers-an-accepted-one-amends-adr-407.md)** 🆕 *(Accepted 2026-12-26)*  
-  Guideline-level (ADR-080). On a request of Robert of 2026-12-26. Nothing is stored before the server accepted the report. When the gateway did not store it, the browser entry prevents a second report (TASK-3870).
+  Guideline-level (ADR-080). On a request of Robert of 2026-12-26. Nothing is stored before the server accepted the report. When the gateway did not store it, the browser entry prevents a second report (TASK-3870).  
+  **Amended by ADR-442** (Accepted 2027-01-02): the browser remembers an accepted report with the ID, the version and a number that each press on "Send" raises, and the gateway stores the version only when that number is the current one.
 
 - **[ADR-173: Client Poll Pacing, Locally-Ticked Device Clock, and 429 Pause in the v2 Web UI](ADR-173-client-poll-pacing-local-clock-429-rephase.md)** 🆕 *(Accepted)*  
   Rewritten for the v2-only UI (ADR-192). `v2.js` names its poll periods (`OTMON_POLL_MS` 2 s, `DEVTIME_POLL_MS` 10 s) so `check_poll_window_coupling` can pair them with the firmware windows, polls otmonitor only while Monitor > Values is open or the PIC is in PS=1 mode, and routes every caller through one fetcher with an in-flight guard. A 429 pauses all callers for the `retry_after` read from the problem body (3 s fallback). The device clock ticks locally.
@@ -1577,10 +1581,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 412 |
-| Accepted | 344 |
+| Accepted | 345 |
 | Amended | 2 |
 | Deprecated | 2 |
-| Proposed | 5 |
+| Proposed | 4 |
 | Rejected | 6 |
 | Superseded | 53 |
 | Duplicate IDs | 0 |
@@ -2000,5 +2004,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-439 | SAT stops when an outside controller no longer confirms it, if the user asks for that | Accepted | 2026-12-31 | - | ADR-439-sat-stops-when-an-outside-controller-no-longer-confirms-it-if-the-user-asks-for-that.md |
 | ADR-440 | OT-Direct skips string Data-IDs 93, 94 and 95 in its poll and discovery, and never exposes the serial number | Proposed | 2027-01-02 | - | ADR-440-ot-direct-skips-string-data-ids-93-94-and-95-in-its-poll-and-discovery-and-never-exposes-the-serial-number.md |
 | ADR-441 | Graph history stores the raw signed modulation (-100..126), with -128 meaning no value (amends ADR-193) | Accepted | 2027-01-02 | - | ADR-441-graph-history-stores-the-raw-signed-modulation-with-128-meaning-no-value-amends-adr-193.md |
-| ADR-442 | The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431) | Proposed | 2027-01-02 | - | ADR-442-the-registration-also-takes-the-boiler-and-thermostat-that-the-user-fills-in-and-sends-amends-adr-401-adr-415-and-adr-431.md |
+| ADR-442 | The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431) | Accepted | 2027-01-02 | - | ADR-442-the-registration-also-takes-the-boiler-and-thermostat-that-the-user-fills-in-and-sends-amends-adr-401-adr-415-and-adr-431.md |
 <!-- adr-kit-index:end -->

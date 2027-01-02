@@ -54,6 +54,8 @@ Amended by ADR-429 (Accepted 2026-12-27): while remote telemetry is on, the brow
 
 Amended by ADR-407 (Accepted 2026-12-25): after a failed attempt the open page tries again every 5 minutes. "There is no report on a timer", "One attempt per page load" and the ban on trying again within one page load no longer hold after a failure.
 
+Amended by ADR-442 (Accepted 2027-01-02): four optional fields, the boiler and thermostat that the user fills in, go along, and the "Send" button also gives a report. The step or card is not shown again for these fields.
+
 ## Status History
 
 ```yaml

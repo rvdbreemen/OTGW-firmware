@@ -38,6 +38,8 @@ format: "canonical"
 
 Accepted, 2026-12-26.
 
+Amended by ADR-442 (Accepted 2027-01-02): the browser remembers an accepted report with the ID, the version and a number that each press on "Send" raises, and the gateway stores the version only when that number is the current one.
+
 ## Status History
 
 ```yaml

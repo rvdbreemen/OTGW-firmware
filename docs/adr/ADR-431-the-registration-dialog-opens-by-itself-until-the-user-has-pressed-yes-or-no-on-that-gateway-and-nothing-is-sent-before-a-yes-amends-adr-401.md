@@ -39,6 +39,8 @@ format: "canonical"
 
 Accepted, 2026-12-30.
 
+Amended by ADR-442 (Accepted 2027-01-02): the dialog does not come again for the boiler and thermostat that the user fills in and sends.
+
 ## Status History
 
 ```yaml

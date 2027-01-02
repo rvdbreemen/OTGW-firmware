@@ -417,4 +417,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-439 | Accepted | - | SAT gets an optional confirmation timeout, off by default. |
 | ADR-440 | Proposed | - | OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candida... |
 | ADR-441 | Accepted | - | The modulation column of a graph history slot stores the raw signed value instead of a clamped percentage: |
-| ADR-442 | Proposed | - | The registration record gets four optional fields, the maker and the name of the boiler or heat pump and of the therm... |
+| ADR-442 | Accepted | - | The registration record gets four optional fields, the maker and the name of the boiler or heat pump and of the therm... |

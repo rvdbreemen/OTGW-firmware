@@ -20528,7 +20528,7 @@
       "title": "The registration also takes the boiler and thermostat that the user fills in and sends (amends ADR-401, ADR-415 and ADR-431)",
       "path": "ADR-442-the-registration-also-takes-the-boiler-and-thermostat-that-the-user-fills-in-and-sends-amends-adr-401-adr-415-and-adr-431.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2027-01-02",
       "decision_summary": "The registration record gets four optional fields, the maker and the name of the boiler or heat pump and of the therm...",
       "topics": [
@@ -20562,7 +20562,7 @@
           "Use the number of point 2 in the browser and in the gateway. With the key of today (regAccepted(), ID and version) the page would skip the sending, store the version and say that it arrived. Comparing the values themselves is not enough:...",
           "Send again at once when \"Send\" is pressed while an attempt is under way.",
           "Take the four values in one request and store them with the number as one value in NVS (non-volatile storage), written by the loop task. First forget the reported version, then write the values: a power cut in between then costs one extr...",
-          "Give the values a REST route of their own. They do not belong in /api/v2/settings: that answer is in every capture, and testers post captures in public. A route of its own also keeps a posted copy of the settings from changing them. Keep...",
+          "Give the values a REST (Representational State Transfer) route of their own. They do not belong in /api/v2/settings: that answer is in every capture, and testers post captures in public. A route of its own also keeps a posted copy of the...",
           "Keep them out of settings.ini: a settings file of another gateway must not bring them along.",
           "Write only \"set\" or \"empty\" to the debug log and the recordings. A name of digits only would pass the check of today (diagIsPlainValue()).",
           "Add the four fields to the record after the check for missing values, as lat and lon are. regRecord() gives nothing when one value is empty, so a gateway without a filled in boiler would no longer register at all.",
@@ -20576,10 +20576,10 @@
         "must_not": [
           "Send or store because the user typed something, left the field or closed the page.",
           "Fill in a maker or a name for the user, also not from a measured code.",
-          "Send the measured codes before Robert has said yes.",
-          "Put these values in the recordings of remote telemetry, in MQTT or in Home Assistant.",
+          "Send the measured codes, until a record that amends this one allows it.",
+          "Put these values in the recordings of remote telemetry, in MQTT (Message Queuing Telemetry Transport) or in Home Assistant.",
           "Show a free text, or a value per gateway, in public.",
-          "Keep a copy of the four texts in static RAM without measuring what it costs (the check of static RAM), or a copy on the stack of the settings answer."
+          "Keep a copy of the four texts in static RAM (random-access memory) without measuring what it costs (the check of static RAM), or a copy on the stack of the settings answer."
         ],
         "exceptions": [
           "With remote telemetry on, the registration is on (ADR-429), so the card works there too, whatever the own choice is."
@@ -33407,6 +33407,12 @@
     {
       "source": "ADR-401",
       "target": "ADR-442",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-442",
       "type": "related",
       "resolved": true
     },
@@ -33714,6 +33720,12 @@
       "source": "ADR-415",
       "target": "ADR-407",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-415",
+      "target": "ADR-442",
+      "type": "amended-by",
       "resolved": true
     },
     {
@@ -34056,6 +34068,12 @@
       "source": "ADR-431",
       "target": "ADR-437",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-431",
+      "target": "ADR-442",
+      "type": "amended-by",
       "resolved": true
     },
     {
