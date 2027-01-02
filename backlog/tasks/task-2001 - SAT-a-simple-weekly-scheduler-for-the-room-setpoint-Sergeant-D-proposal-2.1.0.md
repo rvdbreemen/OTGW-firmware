@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-02T00:19:00Z'
+updated_date: '2027-01-02T20:45:07Z'
+field_updated_at:
+  content: '2027-01-02T20:45:07.674Z'
 labels:
   - sat
   - feature
@@ -42,4 +44,8 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 2027-01-01 23:39 numbering: week schedule questions WS1-WS4 (TASK-2001); self-tune questions ST1/ST2 (TASK-4053; ST1 only >1 unit, wait for the measurement week; shorter-wait question withdrawn). WS1-WS3 approved by OMP-Coordinator; post after Robert's answer (RELEASE fill-in). TASK-2001: the 2.2.0 quote stands in the task version on PR branch 0744b10ab (not on dev): '2027-01-01 22:20 UTC, Robert in cloud session: R1: dat moet in 2.2.0', with R2 first solve self-tuning; recorded as quote/note (source: PR branch, no message id); milestone changes only after Robert's confirmation.
 
 2027-01-02 00:19 Robert DM 1588712907494006958: '2.2.0' confirms TASK-2001 milestone 2.2.0 (quote R1 from PR branch 0744b10ab; R2 first solve self-tuning). BlueFlame gets the WS questions with RELEASE=2.2.0.
+
+Question 4 of the weekly schedule (WS4, what the self-tune learns from). Robert, interactive in the session of pull request 759, 2027-01-02 21:35:42: "Vraag 4: Nu stellen volgens R2." So it no longer waits for a week of field data. Posted by OMP-BlueFlame at 21:40 in #dev-sat-mqtt (message 1589020553044426946), advice B; register entry 760 and row Q-WS4. Questions 5 and 6 are not released.
+
+The public design page no longer names a tester, but says "a tester's house" (Robert, same session, 21:34:59: "Ja. Akkoord"). TASK-3510 goes to 2.2.0 with this task. Note for the merge of pull request 759: this task file and the one of TASK-3510 differ between dev and the branch (status, file name, milestone note).
 <!-- SECTION:NOTES:END -->

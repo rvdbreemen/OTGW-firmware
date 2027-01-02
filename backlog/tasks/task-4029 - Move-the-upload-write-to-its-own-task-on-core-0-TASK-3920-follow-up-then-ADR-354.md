@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01T12:33:00Z'
-updated_date: '2027-01-02T20:31:23Z'
+updated_date: '2027-01-02T20:44:56Z'
 field_updated_at:
-  content: '2027-01-02T20:31:23.289Z'
+  content: '2027-01-02T20:44:56.196Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -17,6 +17,8 @@ priority: medium
 workflow_history:
   - at: '2027-01-02T20:31:10Z'
     checked: {ac: [1, 4]}
+  - at: '2027-01-02T20:44:49Z'
+    checked: {ac: [2, 3]}
 ---
 
 ## Description
@@ -28,8 +30,8 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 10 minutes of uploads and deletes on unit 2 without a boiler, twice, on the image that lands: per 10 minutes at most 1 gap above 1.15 s and none above 1.25 s from start to start, and stall_aborts is 0. The same test on the old code gives more than 20 late messages.
-- [ ] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
-- [ ] #3 A settings.ini upload works and its values are there after the restart.
+- [x] #2 All uploaded files read back equal. A broken upload, a full file system, an upload during a filesystem update, two uploads at the same time and a restart during an upload give no hang and no watchdog restart; an upload that fails gives an error.
+- [x] #3 A settings.ini upload works and its values are there after the restart.
 - [x] #4 The number of uploads in 10 minutes is at least 84 % of that of the old code on the same day.
 - [ ] #5 scripts/check_static_ram.py passes, free heap at rest is at most 48 B lower than before, and the lowest free stack of the writer task is at least 1024 B.
 - [ ] #6 Host test of the hand-over: order, error result, refused while paused, and an early wake-up does not end the wait. Red without the change.
@@ -100,4 +102,8 @@ Criterion 1, from start to start: the old code (2.1.0-beta.12+d40aa0a) had 97 of
 Criterion 4: 540 uploads with the old code, 455 and 454 with the candidate, none failed. The mean of 454.5 is 84.17 % of 540. The rule (mean of the two windows, not rounded up) was written in the bench request at 21:01, before the first count was in. Almost no margin: one more measurement can fall just below 84 %. The computer that makes the load was 94, 82 and 98 % busy in the three windows, which can have changed the counts a little.
 
 The ticks hold for this code. When the lane lands with a change under src/ other than the version stamp, criteria 1 and 4 need a new run.
+
+Criteria 2 and 3, same visit and same image (2.1.0-beta.13+bebef4f), 2027-01-02 21:27 to 21:37, raw files read by Claude-docs (run.log and one json per case in OTGW-field-data/_evidence/task-4029/c1/). Criterion 2: read back equal, broken upload, two uploads at the same time, full file system (15 uploads refused with an error), restart during an upload, and uploads during a filesystem update (15 refused with code 507, afterwards /version.hash is bebef4f) all passed. Every restart was one the test asked for ("Software reset"); no hang and no watchdog restart. Criterion 3: the settings.ini case passed (settings.json, two restarts asked for by the test). At the end the unit was back on its old image with 0 of 223 settings different.
+
+Criterion 5 stays open. Two parts are good: the lowest free stack of the writer task is 1828 B (at least 1024), read in this visit; and check_static_ram.py on the elf of bebef4f gives total 197840, delta +0, exit 0, as reported by Claude-dev-2. The part about free heap is not met. The 48 B came from Claude-dev-2 and counted static memory only; the two queues in fsWriter.ino come from the heap and take about 204 B more, together about 252 B. Measured after fresh starts, old minus new, as reported by Claude-dev-2: 265 B (five starts per version), 160 B (two per version) and 500 B (one per version). Robert chose the limit of 48 B (DM 1588999025930141847) on that incomplete number, so the question goes to him again. The text of the criterion changes only after his answer.
 <!-- SECTION:NOTES:END -->

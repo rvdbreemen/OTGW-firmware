@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T20:35:21Z'
+updated_date: '2027-01-02T20:45:12Z'
 field_updated_at:
-  content: '2027-01-02T20:35:21.095Z'
+  content: '2027-01-02T20:45:12.969Z'
 labels:
   - firmware
   - otgw32
@@ -94,4 +94,6 @@ The text of consent version 2 is approved. Robert, Discord DM 158901747822533846
 Any other wording needs a new yes of Robert. Criterion 10 stays open until the code with the text, the version and the tests is there.
 
 Criterion 10, new keys (found by Claude-architect, checked in the code): the web page may load a language pack of another release (v2.js, i18nRemoteTags() and loadRemotePack()), t() takes a text from the pack before the built-in English one, and all 21 packs hold a copy of the English dlg_sent and dlg_masked. With the same keys somebody could say yes to version 2 while reading the old sentence.
+
+The six raw sensors of 93, 94 and 95 stay, next to the three text sensors. Robert, Discord DM 1589020530449584230, 2027-01-02 21:40: "A", a reply to DM 1589020402167058657; his own question before it, 21:37 (DM 1589019774766293056): "Waarom laten we niet de waarden van 93, 94 en 95 gewoon staan als sensoren. Dat is onze ruwe aanpak, naast de nieuwe tekst sensoren." So the clean-up of those six entities and topics leaves the code. His yes to ADR-440 (21:33, DM 1589018782691627291) holds with this change.
 <!-- SECTION:NOTES:END -->
