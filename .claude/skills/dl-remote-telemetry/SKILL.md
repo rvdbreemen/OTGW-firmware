@@ -198,6 +198,47 @@ Summarise to Robert in the terminal only, facts first, with what was not verifie
 point `capture_summary.py` at `decoded/` only after testing that it accepts the layout (not verified). Record counts
 (not ids) in the backlog task with `--append-notes` if Robert agrees.
 
+## Sensor statistics (TASK-4047)
+
+`scripts/sensor_stats.py` answers "how quiet is each temperature SAT works with" for one run folder. It reads
+`decoded/frames.csv` (MsgID 24 room, 25 flow, 27 outside, 28 return, at the full f8.8 resolution) and `decoded/sat_ticks.log`
+(`raw=`, what SAT reads, and `room=`, what it regulates on, at 0.01 C) and writes `decoded/sensor_stats.json` and
+`decoded/sensor_stats.md`. No network, standard library only, exclusive create (`--force` to write again).
+
+```
+python -I .claude/skills/dl-remote-telemetry/scripts/sensor_stats.py <run folder>
+python -I .claude/skills/dl-remote-telemetry/scripts/sensor_stats.py --aggregate <run folder> <run folder> ...
+```
+
+Per series: sample count, covered hours, quantisation step, noise, the 95th and 99th percentile and maximum of the
+change between two samples, spikes, jumps, reversals per hour between adjacent codes, and the median and maximum update
+interval. Also what the room filter does (`raw=` against `room=`) and the difference between two sources of the same
+quantity (MsgID 24 against `raw=`, MsgID 27 against the tick `out=`). The method of every figure is in the `methods`
+block of the JSON and at the end of the markdown file.
+
+How to read it:
+
+- **Noise** is the robust standard deviation of the sample-to-sample differences divided by sqrt(2), measured in steps
+  of the sensor, so a slowly drifting room does not count as noise. It is right within about 10 % from half a step
+  upwards. When at least half of the differences are equal the report says "not measurable", never 0 and never a
+  ceiling: either the sensor is quieter than its step, or the source updates slower than it is sampled (a room value
+  that changes every few minutes, read every 30 s), and the repeats cannot tell which.
+- **A spike** is one sample away from its neighbours; **a jump** is a value that moved more than 0.5 C (room) or 1.0 C
+  (outside) between two samples and stayed there. A room cannot do that in 30 s: look for a source change or a
+  thermostat that reports another sensor. Flow and return have no jump limit.
+- For a value that moves about a step per sample (flow and return while the burner runs, a room that warms up on a
+  0.01 C sensor) noise and spikes are an upper bound: they hold that movement too.
+- **The filter ratio** on 30 s ticks is 3.2 for noise that differs per tick, 2.0 for a change that stays and 1 for a
+  steady drift; near 2 or lower says `raw=` mostly moves for real.
+- **A series with fewer than 50 samples is "not enough data"**, never a number. A boiler that answers MsgID 27 with
+  data-invalid has no outside series.
+- The tick does not name the room source (TASK-4048), so the noise of `raw=` cannot be assigned to BLE, areas, external
+  or thermostat. Telemetry gives the difference between two sources, never the absolute error of one.
+
+**The two files hold the figures of one unit: they stay in the run folder.** Only the `--aggregate` table may go into a
+task note: it names the units A, B, C in the order given and prints no id, folder or time. Check the table for anything
+that identifies a unit before you paste it. Test: `tests/test_sensor_stats.py` (synthetic series only).
+
 ## Field proof (TASK-3387, pilot)
 
 `scripts/field_facts.py` turns the local run folders of a unit into `facts.json` (heap block histogram, REST results per route name,

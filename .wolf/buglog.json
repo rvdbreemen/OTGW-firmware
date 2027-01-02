@@ -5490,5 +5490,38 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-31T10:25:00+01:00"
+  },
+  {
+    "id": "bug-8746",
+    "timestamp": "2027-01-02T22:45:00+01:00",
+    "error_message": "sensor_stats.py reported 'noise under 0.006 C' for a source with 0.2 C noise that is read twice per update, and 0.105 C for every 0.1 C sensor",
+    "file": ".claude/skills/dl-remote-telemetry/scripts/sensor_stats.py",
+    "root_cause": "The robust noise estimate took 'at least half of the differences are 0' as 'quieter than its step', while a source that updates slower than it is sampled gives the same zeros; and the median was interpolated in bins of one code (1/256 C) instead of one sensor step.",
+    "fix": "Noise is measured in steps of the sensor (find_grid) and is 'not measurable', without a ceiling, when at least half of the differences are equal. Host tests cover hold 2, 3 and 12 and a 0.1 C sensor in f8.8.",
+    "tags": [
+      "remote-telemetry",
+      "statistics",
+      "quantisation",
+      "TASK-4047"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T22:45:00+01:00"
+  },
+  {
+    "id": "bug-8747",
+    "timestamp": "2027-01-02T22:45:00+01:00",
+    "error_message": "A per-series root mean square of sample-to-sample changes showed 0.09 C 'noise' on a sensor whose robust noise was below its step",
+    "file": ".claude/skills/dl-remote-telemetry/scripts/sensor_stats.py",
+    "root_cause": "Six level jumps of about 3 C carried 88 to 99 % of the sum of squares; a root mean square is not robust.",
+    "fix": "Percentiles of the change (p95, p99, max) and a separate jump count replace the root mean square; the filter comparison runs over quiet ticks only.",
+    "tags": [
+      "remote-telemetry",
+      "statistics",
+      "TASK-4047"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T22:45:00+01:00"
   }
 ]
