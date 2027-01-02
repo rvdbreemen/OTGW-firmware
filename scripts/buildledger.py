@@ -360,7 +360,8 @@ def names(text, githash, ino_sha):
 #   scripts/patch_pio_libs.py         platformio.ini:29 pre: script, patch 4 changes the compiled AsyncTCP (patch_pio_libs.py:12-13, ADR-232)
 #   scripts/asynctcp_patch.py         the stored fix that patch_pio_libs.py applies (patch_pio_libs.py:13)
 # TASK-3896 added the inputs below; they were missing, so a build that differed only there counted as the same binary:
-#   scripts/espasyncws_parse_patch.py, scripts/espasyncws_accept_patch.py, scripts/espasyncws_patch.py   change the compiled ESPAsyncWebServer (patch_pio_libs.py)
+#   scripts/espasyncws_parse_patch.py, scripts/espasyncws_accept_patch.py, scripts/espasyncws_patch.py,
+#   scripts/espasyncws_empty_body_patch.py   change the compiled ESPAsyncWebServer (patch_pio_libs.py)
 #   scripts/patches/                  the patch texts that those scripts and asynctcp_patch.py apply
 #   scripts/platformio_linker_script.py, scripts/ble_iram_ld.py             platformio.ini post: script, the linker script of the app (ADR-373)
 #   scripts/iram_trim.py              platformio_linker_script.py: linker options and the ring buffer object of the app (ADR-392, TASK-3745)
@@ -374,7 +375,8 @@ def names(text, githash, ino_sha):
 SAME_BINARY_PATHS = ("src/", "data/", "i18n/", "platformio.ini", "partitions_otgw_esp32.csv", "build.py", "safeboot/",
                      "scripts/webui_pages.py", "scripts/platformio_webui.py", "scripts/platformio_version.py", "scripts/autoinc-semver.py",
                      "scripts/patch_pio_libs.py", "scripts/asynctcp_patch.py",
-                     "scripts/espasyncws_parse_patch.py", "scripts/espasyncws_accept_patch.py", "scripts/espasyncws_patch.py", "scripts/patches/",
+                     "scripts/espasyncws_parse_patch.py", "scripts/espasyncws_accept_patch.py", "scripts/espasyncws_patch.py",
+                     "scripts/espasyncws_empty_body_patch.py", "scripts/patches/",
                      "scripts/platformio_linker_script.py", "scripts/ble_iram_ld.py", "scripts/iram_trim.py", "include/",
                      "tests/fixtures/otgw_simulation.builtin.log", "config.py", "requirements-build.txt", "build.bat", "build.sh")
 EXIT_ZERO = re.compile(r"\bexit(?:s|ed)?(?:\s+code)?\s*[:=]?\s*0\b", re.I)

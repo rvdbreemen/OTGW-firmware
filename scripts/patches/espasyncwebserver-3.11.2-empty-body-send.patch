@@ -1,0 +1,16 @@
+OTGW-firmware patch on ESPAsyncWebServer 3.11.2 (TASK-4054). Upstream repaired the same fault after 3.12.1, in two commits of 2026-12-06:
+4f8f09ec7 with a send at every poll, and then 142b4e442, which sends only after it has queued something. This one also sends once.
+
+--- a/src/WebResponses.cpp
++++ b/src/WebResponses.cpp
+@@ -312,6 +312,9 @@
+     if (_sentLength >= _content.length()) {
+       // we've just sent all the (remainder) data in current buff, complete the response
+       _state = RESPONSE_END;
+     }
++    if (_content.length() == 0) {
++      request->client()->send();  // OTGW-firmware patch (TASK-4054): write() of nothing returns before it sends the headers
++    }
+   }
+
+   // implicit complete

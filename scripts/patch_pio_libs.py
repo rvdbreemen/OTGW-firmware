@@ -106,3 +106,14 @@ if env.get("PIOENV", "").startswith("esp32"):
     except espasyncws_patch.PatchError as _merr:
         print(f"patch_pio_libs: ESPAsyncWebServer static mutex (ADR-301): FAILED: {_merr}")
         env.Exit(1)
+
+# --- Patch 8: ESPAsyncWebServer 3.11.2 sends an answer without content at once (TASK-4054) ---
+if env.get("PIOENV", "").startswith("esp32"):
+    import espasyncws_empty_body_patch
+    _ecpp = espasyncws_empty_body_patch.libdeps_cpp(env["PROJECT_DIR"], env["PIOENV"])
+    try:
+        _estate = espasyncws_empty_body_patch.ensure_patched(_ecpp)
+        print(f"patch_pio_libs: ESPAsyncWebServer empty answers (TASK-4054): {_estate}")
+    except espasyncws_empty_body_patch.PatchError as _eerr:
+        print(f"patch_pio_libs: ESPAsyncWebServer empty answers (TASK-4054): FAILED: {_eerr}")
+        env.Exit(1)
