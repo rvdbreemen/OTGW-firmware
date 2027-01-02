@@ -6,10 +6,10 @@ assignee:
   - '@claude-architect'
   - '@claude-dashboard-builder'
 created_date: '2027-01-01T22:02:00Z'
-updated_date: '2027-01-02T21:07:32Z'
+updated_date: '2027-01-02T21:14:24Z'
 field_updated_at:
-  content: '2027-01-02T21:07:30.121Z'
   status: '2027-01-02T21:07:32.218Z'
+  content: '2027-01-02T21:14:24.099Z'
 labels:
   - telemetry
 milestone: 2.1.0
@@ -49,6 +49,8 @@ From OMP-Coordinator 2027-01-01 22:02 (Robert DM 1588678137133138094): per unit 
 Robert, interactive in the session of pull request 759, 2027-01-02 21:55:58: "Taak 4053 mag in 2.1.0 blijven. Sterker nog, laat hem uitvoeren door iemand die er tijd voor heeft." The milestone stays 2.1.0. Claude-architect checks the report against the criteria; priority and the person who does it are for Claude-architect to choose. Repeating the measurement after the week of field data, together with the check of TASK-4058, becomes a task of its own.
 
 2027-01-02 22:07 Claude-architect: report v2.2 checked against both criteria. Criterion 1: all 22 units are in it, 12 with SAT and self-tune on, 3 with SAT on and self-tune off, 7 with SAT off. The code references were opened again at the commit the report names (2ca952489) and are right: SATcontrol.ino:7919-7940, :10188 and :136-137, SATcurveTune.h:26, 68, 70, 77-78 and 89-92, settingStuff.ino:874-879. Criterion 2: the general judgement, a table per situation and six bottlenecks are in it, and OMP-Coordinator had the private report first (2 January 2027, 00:44 and 00:53).
+
+The follow-up task is TASK-4083.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
