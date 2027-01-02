@@ -4553,6 +4553,9 @@ void satClearSafetyTrip()
 
 //=== Confirmation timeout of an outside controller (ADR-439) ===
 static SatConfirmTimes _sat_confirm;
+// TASK-4052: setup() starts the web server before initSAT(), so the REST status and MQTT are served while bConfirmWait is not set
+// yet. Until initSAT() has read the settings, a start counts as the wait of ADR-439 (waiting when SAT is on, inactive or off otherwise).
+static bool _sat_confirmBooted = false;
 
 // A confirmation from REST or MQTT, on their task: it only writes the time, the loop task decides. False while SATenabled is off, also
 // during the takeover of SATmqttfallback: a confirmation never switches SAT on.
@@ -4580,7 +4583,7 @@ static bool satConfirmBlocksTakeover() { return settings.sat.iStopReason != 0 &&
 static SatConfirmView satConfirmView()
 {
   if (settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0) return { SAT_CONFIRM_EXPIRED, 0 };
-  return satConfirmDecide(settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, state.sat.bConfirmWait, _sat_confirm, millis);
+  return satConfirmDecide(settings.sat.iConfirmTimeoutMin, settings.sat.bEnabled, state.sat.bConfirmWait || !_sat_confirmBooted, _sat_confirm, millis);
 }
 static const char* satStopReasonName() { return settings.sat.iStopReason != 0 ? "confirmation_missing" : ""; }
 
@@ -7571,6 +7574,7 @@ void initSAT()
   // whether the restored state is valid (takeover on the first tick) or SAT hands back and stays quiet.
   _sat_bootStartMs = millis();
   state.sat.bConfirmWait = settings.sat.bEnabled && settings.sat.iConfirmTimeoutMin != 0;   // ADR-439: only a start with SAT on
+  _sat_confirmBooted = true;   // TASK-4052: from here the wait comes from the settings; before it satConfirmView() counts the start as a wait
 
   // Initialize BLE sensor scanning (Task #20).
   // TASK-742: satBLEInit() is a no-op stub on ESP8266 (no BLE radio).

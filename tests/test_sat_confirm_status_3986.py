@@ -19,7 +19,7 @@ import test_sat_confirm_wait_3986 as W  # noqa: E402
 WRONG = W.WRONG + [
     ("SATcontrol.ino", "  if (settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0) return { SAT_CONFIRM_EXPIRED, 0 };",
      "  if (settings.sat.iStopReason != 0 && settings.sat.iConfirmTimeoutMin != 0 && !@expired_is_gone_after_the_stop@) return { SAT_CONFIRM_EXPIRED, 0 };"),
-    ("SATcontrol.ino", "settings.sat.bEnabled, state.sat.bConfirmWait, _sat_confirm, millis);", "settings.sat.bEnabled, state.sat.bConfirmWait && !@waiting_is_not_shown@, _sat_confirm, millis);"),
+    ("SATcontrol.ino", "settings.sat.bEnabled, state.sat.bConfirmWait || !_sat_confirmBooted, _sat_confirm, millis);", "settings.sat.bEnabled, state.sat.bConfirmWait && !@waiting_is_not_shown@, _sat_confirm, millis);"),
 ]
 DRIVER = W.DRIVER + [
     ("    else if (!strcmp(cmd, \"noout\"))", "    else if (!strcmp(cmd, \"status\")) { const SatConfirmView c = satConfirmView(); ev(\"STATUS\", \"%s %s %u [%s]\", a, satConfirmStateName(c.state), (unsigned)c.remainingS, satStopReasonName()); }\n"
