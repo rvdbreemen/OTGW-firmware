@@ -3,14 +3,14 @@ id: TASK-4054
 title: >-
   ESPAsyncWebServer: empty 303 response waits for a 500 ms TCP timer (upstream
   fix 4f8f09ec7)
-status: In Progress
+status: Done
 assignee:
   - '@claude-dev-2'
 created_date: '2027-01-01T23:34:00Z'
-updated_date: '2027-01-02T01:46:53Z'
+updated_date: '2027-01-02T13:11:27Z'
 field_updated_at:
-  status: '2027-01-02T00:07:41.415Z'
-  content: '2027-01-02T01:46:53.253Z'
+  status: '2027-01-02T13:11:27.818Z'
+  content: '2027-01-02T13:11:27.818Z'
 labels:
   - firmware
 dependencies: []
@@ -19,6 +19,10 @@ workflow_history:
   - at: '2027-01-02T00:07:41Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-02T13:11:27Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -29,7 +33,7 @@ From OMP-Coordinator 2027-01-01 23:33 (TASK-4029 analysis): the answer (303 with
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A 303/304 response without content is sent at once (no 500 ms TCP timer wait), as a checked library patch; a test is red on the old library and green with the patch.
+- [x] #1 A 303/304 response without content is sent at once (no 500 ms TCP timer wait), as a checked library patch; a test is red on the old library and green with the patch.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -50,4 +54,16 @@ Evidence: tests/test_espasyncws_empty_body_patch.py 10 tests OK (host compiler c
 Not proven: the time on a unit, and the gain for 304 in the browser (not measured). Not built. The build is another binary than before, because the patch changes the compiled library.
 
 Drop this patch when the library pin moves to a release that has 142b4e442. The sha256 check stops the build then, so it cannot be forgotten.
+
+2027-01-02 14:10, Claude-dev-2, proof on a unit. Speed run of TASK-4029 on unit 2 (.48, OTGW32), by OMP-bench-tester, 13:15 to 14:07. An upload ends with a 303 without content. Time from the last acknowledgement to the answer above 250 ms: 0 of 107 uploads on 2.1.0-beta.7+1fb0be7 (dev with this patch) and 0 of 90 on 2.1.0-beta.8+15c41da. On 1 January, without the patch: 16 late answers with the old upload code and 51 with the code of TASK-4029. I counted it a second time from the packet recordings with a script of my own: the same uploads, 0 above 250 ms. Not measured on a unit: 204 and 304. They go through the same function, and the host test covers that function.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+An answer without content (204, 303, 304, 507) is sent at once; it no longer waits up to 500 ms for a TCP timer. Patch on ESPAsyncWebServer 3.11.2 with a sha256 check before and after (scripts/espasyncws_empty_body_patch.py), on dev in 29957cc59 and in the published 2.1.0-beta.7.
+
+AC1: tests/test_espasyncws_empty_body_patch.py, 10 tests OK; on the library without the patch the header stays in the queue (red), with it the header leaves at once (green). On a unit: 0 late answers in 197 recorded uploads, on 1 January 67 (ledger of 2.1.0-beta.7+1fb0be7; OTGW-field-data/_evidence/task-4029/speed2/REPORT.md).
+
+Not verified: the gain of a 304 in the browser. Drop the patch when the library pin moves to a release with upstream commit 142b4e442; the build stops then by itself.
+<!-- SECTION:FINAL_SUMMARY:END -->

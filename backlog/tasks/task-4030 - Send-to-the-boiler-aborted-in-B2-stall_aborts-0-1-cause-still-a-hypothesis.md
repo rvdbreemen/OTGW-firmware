@@ -3,14 +3,14 @@ id: TASK-4030
 title: >-
   Send to the boiler aborted in B2 (stall_aborts 0 -> 1), cause still a
   hypothesis
-status: In Progress
+status: Done
 assignee:
   - '@claude-dev-2'
 created_date: '2027-01-01T12:37:00Z'
-updated_date: '2027-01-02T08:32:00Z'
+updated_date: '2027-01-02T13:12:09Z'
 field_updated_at:
-  status: '2027-01-01T23:24:56.125Z'
-  content: '2027-01-02T08:32:00.551Z'
+  status: '2027-01-02T13:12:09.989Z'
+  content: '2027-01-02T13:12:09.990Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -20,6 +20,10 @@ workflow_history:
   - at: '2027-01-01T23:24:56Z'
     from: To Do
     status: In Progress
+  - at: '2027-01-02T13:12:09Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -30,7 +34,7 @@ From OMP-Coordinator 2027-01-01 12:36 (TASK-3920 phase 1 B2 window): a send to t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The cause of the aborted send to the boiler is found and fixed, or the task notes why the guard makes it harmless; a test is red on the old code.
+- [x] #1 The cause of the aborted send to the boiler is found and fixed, or the task notes why the guard makes it harmless; a test is red on the old code.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,4 +61,16 @@ Not proven: that this was the cause of the one aborted frame in window B2 of TAS
 Side effect for the hold trace (bench builds only): the start stamp now lies just after the real start instead of just before it. A hold-up at that point makes a frame look later than it was. So counts of late frames from before and after this commit cannot simply be compared: use the same library on both sides of a comparison.
 
 2027-01-01 21:58 architect review OK (no blockers); hold-trace measurement point shifts -> 4029 comparison uses the same library on both sides; landing after tests/build/bench and after the 2.1.0-beta publication.
+
+2027-01-02 14:10, Claude-dev-2, proof on a unit. Speed run of TASK-4029 on unit 2 (.48, OTGW32), by OMP-bench-tester, 13:15 to 14:07: 30 minutes of heavy uploads in five windows, 1661 messages to the boiler, stall_aborts 0 in every window. On 1 January this unit cut off 5 messages in 40 minutes of the same load. With that number still true, 30 minutes without one happens about 1 in 40 times by chance, so this is good evidence and no proof. No boiler was connected.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A healthy message to the boiler is no longer cut off when the main loop is held up while the message starts. The library set the start time before the hardware had started; now it sets it after the start (library commit e6317322e, on dev in 83dddd116). The limit stays 50 ms.
+
+AC1: cause found in the code and shown with the real OpenTherm.cpp on the host: a hold-up of 17 ms or more cut off a healthy message. tests/test_ot_rmt_stall_limit_4030.py: 6 tests OK with the repair, 24 cases fail with the library from before it. On a unit: 0 of 1661 messages cut off in 30 minutes of heavy uploads, on 1 January 5 in 40 minutes (ledger of 2.1.0-beta.7+1fb0be7; OTGW-field-data/_evidence/task-4029/speed2/REPORT.md).
+
+Not verified: that this was the cause of the one aborted message in window B2 of TASK-3920; it fits, but nobody recorded it on the wire. The 0 on the unit can be chance, about 1 in 40. The run for criterion 1 of TASK-4029 counts stall_aborts again.
+<!-- SECTION:FINAL_SUMMARY:END -->
