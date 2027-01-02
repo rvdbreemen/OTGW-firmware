@@ -374,6 +374,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
 | Release notes 2.1.0-beta.7 (beta) | [docs/releases/RELEASE_NOTES_2.1.0-beta.7.md](docs/releases/RELEASE_NOTES_2.1.0-beta.7.md) and [release v2.1.0-beta.7](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.1.0-beta.7) |
+| Release notes 2.0.5 | [docs/releases/RELEASE_NOTES_2.0.5.md](docs/releases/RELEASE_NOTES_2.0.5.md) and [release v2.0.5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.5) |
 | Release notes 2.0.4 | [docs/releases/RELEASE_NOTES_2.0.4.md](docs/releases/RELEASE_NOTES_2.0.4.md) and [release v2.0.4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4) |
 | Release notes 2.0.3 | [docs/releases/RELEASE_NOTES_2.0.3.md](docs/releases/RELEASE_NOTES_2.0.3.md) and [release v2.0.3](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.3) |
 | Release notes 2.0.2 | [docs/releases/RELEASE_NOTES_2.0.2.md](docs/releases/RELEASE_NOTES_2.0.2.md) and [release v2.0.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) |
