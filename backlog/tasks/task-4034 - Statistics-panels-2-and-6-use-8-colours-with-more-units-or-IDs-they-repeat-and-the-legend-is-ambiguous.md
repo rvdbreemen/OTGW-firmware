@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-01 15:04'
-updated_date: '2027-01-01T16:16:00Z'
+updated_date: '2027-01-02T00:04:00Z'
 labels:
   - ux
 milestone: 0.17.0
@@ -30,4 +30,6 @@ From OMP-Coordinator 2027-01-01 15:03: panels 2 and 6 of the Statistics page use
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-01 16:15 OMP-Coordinator: in panel 9 MQTT down and Crash both have a red swatch in the legend while the mark in the graph differs (dot vs cross) -> include in the solution.
+
+2027-01-02 00:03 OMP-Coordinator approved panel 1 text (20:45): 'a stronger colour means more batches in that hour' instead of 'darker means more'. UX reminds of it.
 <!-- SECTION:NOTES:END -->

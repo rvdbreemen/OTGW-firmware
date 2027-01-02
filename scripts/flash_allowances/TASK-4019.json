@@ -1,6 +1,6 @@
 {
   "task": "TASK-4019",
   "bytes": 1136,
-  "reason": "A settings.ini that was not read at start-up is kept: checks in writeSettings(), the file page, the upload, the settings call and the filesystem update, and four messages for the user. Measured: build 2.0.5-beta.13+7401f0f, app image 2324992 B, against 2.0.5-beta.8+21b9378, 2323856 B, which has the same C++ source as the base 61daae994 apart from the version lines. Static RAM did not grow (197720 B).",
+  "reason": "A settings.ini that was not read at start-up is kept: checks in writeSettings(), the file page, the upload, the settings call and the filesystem update, and four messages for the user. Image growth 1136 B: build 2.0.5-beta.13+7401f0f, app image 2324992 B, against 2.0.5-beta.8+21b9378, 2323856 B, which has the same C++ source as the base 61daae994 apart from the version lines. Static RAM did not grow (197720 B). This file holds its own 1136 B; the total with TASK-3986 (3040 B) is 4176 B.",
   "agreed": "OMP-Coordinator, 2027-01-01 21:26: \"Akkoord: 1136 B groei voor TASK-4019 (controles in writeSettings(), bestandspagina, upload, settings-call en filesystem-update, plus vier meldingen voor de gebruiker), gemeten op basis 61daae994; op dev opnieuw meten.\""
 }

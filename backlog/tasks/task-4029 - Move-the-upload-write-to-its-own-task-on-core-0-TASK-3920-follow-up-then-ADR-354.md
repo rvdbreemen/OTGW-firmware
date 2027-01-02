@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2027-01-01 12:33'
-updated_date: '2027-01-01T18:11:00Z'
+updated_date: '2027-01-02T01:33:00Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -55,4 +55,26 @@ While files are uploaded to an OTGW32, the web server task writes them to flash 
 2027-01-01 17:58 BENCH NOT GOOD (do not land): criterion 1 RED (1,2,1 late + 2,1,1 aborts; old 73), criterion 4 RED (413/543 = 76%, requirement 90%), criteria 2/3/5 PASS. Diagnosis at Claude-dev-2.
 
 2027-01-01 18:10 Claude-dev-2 diagnosis (4 points): loop waits on the file slot probably at refreshLittleFSFileFlags 10 s / checklittlefshash 60 s; async_tcp outside handlers 91-105 of 117 ms at page send; stall_aborts = own TASK-4030, also exists in old code; 24% fewer uploads = ~350 ms extra wait per round, no extra flash work. Plan a-e; coordinator gave GO for TASK-4030 before a new run; (a) short bench measurement (30 min, O/N, no build) planned with OMP-bench-tester (tonight ~20:00 or tomorrow morning); 8c3784d not to land.
+
+2027-01-01 22:42 speed result on .48 (23:03-23:42, 4 windows, 0 errors; report _evidence/task-4029/speed/REPORT.md, 4 ledger rows): (1) delay is real: uploads without wait step 61/67% old vs 4/1% new; (2) cause per fixed rule: type d (unit still working after last byte), 74/76% of the silence (limit 70); nothing resent; answer 3 applies only to type a; criterion 4 STAYS RED (383 vs 490 per 10 min, 78%, requirement 90); type d explains 188 of 348 ms extra; short silences 50-150 ms grew by 219 ms and are not classified; estimate (not measured) with only d solved ~89%. TASK-4029 not to land; 2.1.0-beta.2 stays without (b). (b)-fix adc945e85 + 4030 land after publication; then new measurement.
+
+2027-01-01 23:22 Claude-dev-2 analysis (_evidence/task-4029/speed/ANALYSIS-claude-dev-2.md): extra 348 ms in two places (filling +171 ms, 4kB block ~10 ms extra x15; end +177 ms closing silence 270-450 ms at ~half of uploads); FS does the same work (LittleFS source on real image); waiting for processor or FS slot not proven; estimate: solving 1 of 2 ~88%, both needed for 90%. Coordinator OK to prepare a bench image (timing per part + writer task priority 1 vs 10); build/measure after 2.1.0-beta.2 publication.
+
+2027-01-02 00:26, Claude-dev-2, speed run of 1 January (23:03 to 23:42, unit 2): uploads in 10 minutes 383 with the new code against 490 with the old code, 78 %; criterion 4 stays red. Analysis of the four recordings, no new run: one upload takes 348 ms longer, in two places. Fill, +171 ms: each of the 15 blocks of 4 KB takes about 10 ms longer. End, +177 ms: when the file is closed, about half of the uploads get an extra silence of 270 to 450 ms (silences above 250 ms at the close: old 17 and 17 %, new 70 and 64 % of the uploads).
+
+What it is not: the real LittleFS 2.11 on the filesystem image of the new code does the same number of flash erases with the old and the new steps, so the change does not cause extra flash work. The network timers and the answer of the web server are ruled out from the recordings and the source. What is left is waiting, for the processor (the writer task has priority 1) or for the lock of the file system. Neither is proven. Estimate: repairing one of the two places gives about 88 % of the old speed, both about 100 %; criterion 4 asks 90 %.
+
+Next, agreed with OMP-Coordinator 2027-01-02 00:22: a bench image on the base of step (b) that times each part of an upload and can switch the priority of the writer task (1 or 10), with the rules written before the run; built only after the slot, after the publication of 2.1.0-beta.2. 8c3784d does not land. Evidence: OTGW-field-data/_evidence/task-4029/speed/ANALYSIS-claude-dev-2.md.
+
+RETRACTION: the three paragraphs of 2027-01-02 00:26 above are withdrawn: they named a wrong cause for the end of the upload. Use the three paragraphs of 00:32 below.
+
+2027-01-02 00:32, Claude-dev-2, speed run of 1 January (23:03 to 23:42, unit 2): uploads in 10 minutes 383 with the new code against 490 with the old code, 78 %; criterion 4 stays red. Analysis of the recordings, no new run: one upload takes 348 ms longer, in two places. This replaces an earlier note of 00:26 that named a wrong cause for the end. End of the upload, +177 ms, cause found: the answer (303 without content) is ready but is not sent. ESPAsyncWebServer 3.11.2 does not send the header when the content is empty, so the answer waits for a TCP timer of 500 ms. Evidence: silences above 250 ms in 67 of 97 uploads that end with 1316 bytes left in the window and in 0 of 75 others; the late answers lie on one period of 512 ms. Upstream repaired it on 2026-12-06 (commit 4f8f09ec7), not in a release yet. The old code has the fault too, but meets it half as often.
+
+Fill, +171 ms, cause not found: each block of 4 KB takes about 10 ms longer. It is not flash work: the flash chip holds both cores still for 491 and 517 ms per upload round with the old code and 510 and 513 ms with the new code. Estimate with only the library repaired: 88 to 89 % of the old code, criterion 4 asks 90 %. Proposal to OMP-Coordinator: repair the library, then one run with that image and a second image that shows who uses core 0 during the writes. 8c3784d does not land. Evidence: OTGW-field-data/_evidence/task-4029/speed/ANALYSIS-claude-dev-2.md.
+
+2027-01-02 00:20 measure plan corrected (OMP-Coordinator): R=dev 2.1.0 with 4030+4054 without 4029; K=R+4029; M=measure image; order R,K,M,K,R; criterion 4 against R = A; estimate 82-84% red -> Robert decides afterwards on the trade-off slower uploads vs timely OT frames; 'no flash work while filling' nuanced (wait before/after flash action not measured; M measures). Build after 07:00 + landings; slot via coordinator.
+
+2027-01-02 00:49 commit 46fbdb041 ready on lane/claude-4029b (dev 2.1.0 + 4030 + 4054; do NOT land before the R/K measurement). After the 07:00 publication landing order: repair 3 red tests (wt-claude-4019), 4030, 4054, 4052, docs, 4019 test commit, 3023, 4015 when green; 4029 itself only after the measurement/decision. R/K/M plan (3 builds), estimate 82-84%.
+
+2027-01-02 01:33 measure plan: folder bench-request-4029-speed2, script sha256 53408c89c5817689ef05049e365ca2f76a769c9ae636f1db469b02a385776ff3, RULES sha256 4d5332d2cc27f95ce38267c56f1f89fe4ed206b5224fd5bda986e5103a482885; slot 1u-1u20; M=3b5a58dd5 local.
 <!-- SECTION:NOTES:END -->

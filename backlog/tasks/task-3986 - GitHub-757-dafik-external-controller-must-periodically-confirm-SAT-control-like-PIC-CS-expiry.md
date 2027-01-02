@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-architect'
 created_date: '2026-12-30T21:59:00Z'
-updated_date: '2027-01-01T20:35:00Z'
+updated_date: '2027-01-02T00:10:00Z'
 labels:
   - sat
 dependencies: []
@@ -119,4 +119,8 @@ Open before building: Robert (take it up, which release), Sergeant D (behaviour 
 2027-01-01 14:26 the 2 skipped field replays ran separately green (15/15 windows equal log) -> 655/655 cases on d13667a23; result-3986.txt; raw _comms/open-tests-20270101/raw/. Landing order: 3792 (~17:20 after AC8) -> 3986 -> 3023/3920.
 
 2027-01-01 20:34 Robert chose A on AC19 (DM 1588656314631061646): split AC19 as Claude-architect proposed (bench part .76 loopback hand-back log + .63 simulation trace three commands once + ledger sha256; AC21 extended with frame-log tester: hand-back and then own thermostat values to the boiler). Risk explanation in the note; nothing ticked; 3986 stays In Review until field/real boiler. Open in open_asks: GW=L 1588654428800684185 and ADR-003 details 1588621818938523760.
+
+2027-01-01 21:59 bench RESULT: AC19-bench and AC20 PASS (AC21 field open; web page/HA sensor not shown on a unit); 4 ledger rows + sha256; bench-tester returned .63/.76 to 2.0.4, 224/224 settings. Small bench finding -> TASK-4052 (confirm_state reports 'ok' in the first seconds after a restart while nobody confirmed yet).
+
+2027-01-02 00:07 AC18 static RAM on the release-build ELF 2.1.0-beta.2+2ca9524 (check_static_ram.py): total 197784 B (.iram0.text 92868, .dram0.data 30564, .dram0.bss 74352), limit on dev 197792 B (8 B under), OK. Difference in .bss (baseline 74360 from 2.0.5-beta.8+d13667a), cause not investigated. Land note after publication.
 <!-- SECTION:NOTES:END -->

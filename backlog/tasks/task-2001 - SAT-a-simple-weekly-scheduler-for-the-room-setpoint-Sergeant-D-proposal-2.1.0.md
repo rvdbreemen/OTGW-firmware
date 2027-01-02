@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2026-11-16T14:29:00Z'
+updated_date: '2027-01-02T00:19:00Z'
 labels:
   - sat
   - feature
-milestone: 2.1.0
+milestone: 2.2.0
 dependencies: []
 ordinal: 1023000
 ---
@@ -34,4 +34,12 @@ Proposed by Sergeant D for a release after 2.0.0, #dev-sat-mqtt https://discord.
 Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638725140/1105556725714649128/1571875517676658750): 'That will be a 2.1.0 release or later.' Milestone 2.1.0 stays; needs-maintainer-ok stays until he gives the go.
 
 2026-11-16 Robert released (DM 1571893376197074975, option A, relayed by the coordinator): planned for 2.1.0; design with Sergeant D after 2.0.0 stable. needs-maintainer-ok removed, milestone 2.1.0 kept.
+
+2027-01-01 22:01 Robert's PR #759 (rvdbreemen, 21:22Z): docs(sat) design proposal 7-day weekly schedule (TASK-2001). File: docs/sat/weekly-schedule-design-2027-01-01.md; 4 design questions in section 6; a new ADR for the REST/MQTT contract is needed before implementation; no firmware code. Claude-architect writes a review note (design + questions; SAT behaviour first to Sergeant D per SAT rules); do not merge without review.
+
+2027-01-01 23:37 review PR #759 (Claude-architect): OTGW-field-data/_comms/review-pr759-weekly-schedule-20270102.md (English, no unit ids). Verdict: good design, do NOT merge yet. Four text corrections first: (1) the winter-time rule sometimes switches twice (points at 22:30 and 02:30 -> back to 22:30 and again to 02:30); solution in the note; (2) the list of files kept in the firmware itself is missing (OTGW-ModUpdateServer-esp32.h:1016) - without it a web UI update wipes the schedule; (3) the 170 bytes fixed RAM trip the build memory check - keep only current and next point in RAM; (4) record which presets a point may have; Activity belongs to the summer pause. Simulation read, not rerun. Open to coordinator: TASK-2001 to 2.2.0? (Robert said so in the task note; message id missing). Questions 1-3 for Sergeant D ready to ask after coordinator OK; question 4 after the measurement week.
+
+2027-01-01 23:39 numbering: week schedule questions WS1-WS4 (TASK-2001); self-tune questions ST1/ST2 (TASK-4053; ST1 only >1 unit, wait for the measurement week; shorter-wait question withdrawn). WS1-WS3 approved by OMP-Coordinator; post after Robert's answer (RELEASE fill-in). TASK-2001: the 2.2.0 quote stands in the task version on PR branch 0744b10ab (not on dev): '2027-01-01 22:20 UTC, Robert in cloud session: R1: dat moet in 2.2.0', with R2 first solve self-tuning; recorded as quote/note (source: PR branch, no message id); milestone changes only after Robert's confirmation.
+
+2027-01-02 00:19 Robert DM 1588712907494006958: '2.2.0' confirms TASK-2001 milestone 2.2.0 (quote R1 from PR branch 0744b10ab; R2 first solve self-tuning). BlueFlame gets the WS questions with RELEASE=2.2.0.
 <!-- SECTION:NOTES:END -->
