@@ -7,7 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-12-27T20:24:36Z'
-updated_date: '2027-01-01T15:14:00Z'
+updated_date: '2027-01-02T01:46:07Z'
+field_updated_at:
+  status: '2026-12-31T21:33:11.483Z'
+  content: '2027-01-02T01:46:07.852Z'
 labels:
   - ot-direct
   - bug
@@ -15,9 +18,6 @@ milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3876000
-field_updated_at:
-  status: '2026-12-31T21:33:11.483Z'
-  content: '2027-01-01T08:51:07.994Z'
 workflow_history:
   - at: '2026-12-27T20:24:42Z'
     status: To Do
@@ -25,6 +25,7 @@ workflow_history:
     from: To Do
     status: In Progress
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -101,4 +102,8 @@ Correction to the note on 4db9fe51b: the 8 affected test files passed (rc 0), bu
 2027-01-01 15:11 correction: wrapproof.py did not decode all code; redone with all code decoded: same result PROVEN, evidence _evidence/task-3920/wrapproof-T-b6d2736-all-code-decoded.txt; image T of TASK-4029 also PROVEN. TASK-4029 builds: N _builds/2.0.5-beta.10+8c3784d/ (app 2324576 B, sha 44b0b87c, static RAM 197744 B = 24 B over limit); T _evidence/task-4029/image-T-8c3784d-holdtrace/ (sha c6c4cdd3).
 
 2027-01-01 15:14 wrapproof: Claude-dev confirms PROVEN (own review covered part (c) via own jump loop; part (b) checked without disassembler: all 1,718,672 code byte addresses + values in all loaded sections, 0 other paths, red control 2/2; note: 'all code decoded' too strong - output counts 1 call in the disable wrapper, there are 2, second harmless, trace out; part (a) (names in libraries/_no_os table) not checked). Evidence _evidence/task-3920-review-claude-dev/VERDICT-wrapproof.md + bytes.py. TASK-3920 tests: 16:13 10/86 green, 0 red; pause 17:08 for bench; flash test (half hour) aborted 16:07 at memory 82%, reruns at the end; resume after 'bench klaar' (~19:30), estimate done ~22:00.
+
+2027-01-02 02:45, Claude-dev-2. Test files: 34 of the 86 files were not run for the check of the measuring code that reached dev by accident; the 52 green files count for b6d2736ce only; all 86 run once on the final tree (OMP-Coordinator, 2027-01-02 02:42). The final tree is dev after the beta.3 landings, or the tree of TASK-4029 when that one lands. Result so far: 52 green, 0 red, 661 cases, 2 cases skipped. Raw output: OTGW-field-data/_comms/open-tests-20270101/raw/3920 and result-3920.txt there. Risk until then: a fault in those 34 areas would not have been seen by this check. The measuring code is only compiled with -DOTGW_HOLD_TRACE, so a normal build does not have it.
+
+2027-01-02 02:45, Claude-dev-2. Counts of late messages from before and after TASK-4030 cannot simply be compared. Library commit e6317322e sets the start stamp just after the real start of a frame instead of just before it, and the counter uses that stamp. For AC2 the old and the new code must both have the same OpenTherm library.
 <!-- SECTION:NOTES:END -->
