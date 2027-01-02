@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-16T12:50:00Z'
-updated_date: '2027-01-02T20:45:07Z'
+updated_date: '2027-01-02T21:08:21Z'
 field_updated_at:
-  content: '2027-01-02T20:45:07.674Z'
+  content: '2027-01-02T21:08:21.629Z'
 labels:
   - sat
   - feature
@@ -48,4 +48,6 @@ Scope by Robert (2026-11-16 13:12 UTC, https://discord.com/channels/812969634638
 Question 4 of the weekly schedule (WS4, what the self-tune learns from). Robert, interactive in the session of pull request 759, 2027-01-02 21:35:42: "Vraag 4: Nu stellen volgens R2." So it no longer waits for a week of field data. Posted by OMP-BlueFlame at 21:40 in #dev-sat-mqtt (message 1589020553044426946), advice B; register entry 760 and row Q-WS4. Questions 5 and 6 are not released.
 
 The public design page no longer names a tester, but says "a tester's house" (Robert, same session, 21:34:59: "Ja. Akkoord"). TASK-3510 goes to 2.2.0 with this task. Note for the merge of pull request 759: this task file and the one of TASK-3510 differ between dev and the branch (status, file name, milestone note).
+
+Question 4 (Q-WS4) is on hold since 2027-01-02 22:05. Robert, interactive, 22:04:38: "Do C: Simulate it first. Before we decide." In the channel he wrote at 21:53 that 0.03 C is sensor noise, and asked for a simulation with 0.1 C and 0.2 C as well (message 1589023892100489378). The 24 hour rule does not run until the question is posted again. Register entry 761.
 <!-- SECTION:NOTES:END -->
