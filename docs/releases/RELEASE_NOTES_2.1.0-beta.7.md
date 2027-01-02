@@ -123,7 +123,8 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - The answer when a script changes a SAT setting: only with tests on a computer that run the real source code.
 - The hot water total, the OpenTherm message, the late answers of the web server and the older admin route: only with tests on a computer that run the real source code.
 - The start on the default settings: with tests on a computer that run the real source code.
-- This build (2.1.0-beta.2+2ca9524) on two bench boards: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 76 minutes on each board, 301 of 301 samples good, no restart, no crash log, MQTT connected, lowest free heap 63892 and 109864 bytes.
+- This build (2.1.0-beta.7+1fb0be7) on a Classic with an ESP32-S3 module: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 16.9 minutes, 68 of 68 samples good, no restart, no crash log, MQTT connected, lowest free heap 71904 bytes. The same image ran 15.4 minutes on a new OTGW32 with an N8R8 module (choice A, PSRAM unused): 62 of 62 samples good, no restart, no crash log.
+- The first beta of this release (2.1.0-beta.2+2ca9524) on two bench boards: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 76 minutes on each board, 301 of 301 samples good, no restart, no crash log, MQTT connected, lowest free heap 63892 and 109864 bytes.
 
 ## Not tested
 
