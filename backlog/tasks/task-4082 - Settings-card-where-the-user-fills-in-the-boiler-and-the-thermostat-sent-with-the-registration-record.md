@@ -8,9 +8,9 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T19:21:18Z'
-updated_date: '2027-01-02T19:28:17Z'
+updated_date: '2027-01-02T19:30:58Z'
 field_updated_at:
-  content: '2027-01-02T19:28:17.516Z'
+  content: '2027-01-02T19:30:58.902Z'
 labels: []
 milestone: 2.2.0
 dependencies:
@@ -56,4 +56,6 @@ This answers the open question above: taking part means that the registration is
 Criteria 1, 4 and 5 and the description follow these words. To work out in the ADR, not decided: whether the report after a change of firmware repeats the values that the user sent before. It has to hold them, or the server loses them, because a report replaces the older rows.
 
 Criterion 5, added on 2027-01-02 at 20:26 by OMP-Coordinator: show beforehand what is sent, and confirm the result, also when it was sent too often.
+
+The ADR of criterion 6, agreed with OMP-Coordinator on 2027-01-02 at 20:29: Claude-architect writes it as Proposed, Claude-dev-2 reads it, Claude-docs lands it, Robert accepts it.
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T16:07:00Z'
-updated_date: '2027-01-02T19:26:25Z'
+updated_date: '2027-01-02T19:31:03Z'
 field_updated_at:
-  content: '2027-01-02T19:26:25.528Z'
+  content: '2027-01-02T19:31:03.302Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -46,4 +46,6 @@ Dashboard 0.18.0 (image 9b75d56) is live on the NAS since 2027-01-02 19:40. Firs
 Evidence from Claude-dashboard-builder, run again by Claude-docs on 2027-01-02 at 20:24: tests/test_request_limit.py, 11 tests, old code = app of 2eeb876, new code = tag v0.18.0. Criterion 2: test_a_refused_commit_and_hour_stats_are_tried_again, old FAIL (PocketBase answered 429), new OK. Criterion 3: test_a_failed_run_is_shown_and_stored_later, old FAIL (0 != 2), new OK. In this second run test_every_commit_lands_once gave an ERROR on both, because no PocketBase binary was set there; the builder reports it OK on the new code against PocketBase 0.43.1.
 
 Criterion 1 is not ticked. test_the_calls_together_stay_under_100_a_minute: old FAIL (150 not less than 100), new OK, but that holds for the background work. What a user clicks (delete, pause) and the guard do not wait and do count, so many clicks can pass 100 in 60 s. PocketBase refuses above 120. The criterion says "any 60 s", so either its text changes or the clicks wait too.
+
+Criterion 1, proposal of Claude-docs and OMP-Coordinator of 2027-01-02, 20:29: limit the text to the background work of the dashboard, because PocketBase refuses only above 120. It makes the criterion less strict after the measurement, so it waits for the yes of Robert. Until then text and tick stay as they are.
 <!-- SECTION:NOTES:END -->
