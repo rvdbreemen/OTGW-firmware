@@ -8,9 +8,9 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T19:21:18Z'
-updated_date: '2027-01-02T19:26:16Z'
+updated_date: '2027-01-02T19:28:17Z'
 field_updated_at:
-  content: '2027-01-02T19:26:16.555Z'
+  content: '2027-01-02T19:28:17.516Z'
 labels: []
 milestone: 2.2.0
 dependencies:
@@ -34,7 +34,7 @@ A card in Settings with the maker of the boiler or heat pump, and the maker of t
 - [ ] #2 The values stay after a restart and after an update, and nothing is filled in beforehand
 - [ ] #3 The name is at most 40 characters with the same pattern as the server; the card says what is sent and where it shows, and asks not to enter a name of a person, an address or a serial number
 - [ ] #4 It works on every board, also without PSRAM. With the registration off nothing of this leaves the gateway, and the card says why
-- [ ] #5 A button "Send" on the card sends one complete registration record; nothing is sent by typing alone. The card says whether it arrived, emptying a field and sending removes it, and the limit of 10 registrations per hour per sender gives a clear message
+- [ ] #5 A button "Send" on the card sends one complete registration record; nothing is sent by typing alone. Before sending, the card shows exactly what goes out. After sending it says whether it arrived, also when the limit of 10 registrations per hour per sender refuses it. Emptying a field and sending removes it
 - [ ] #6 An ADR that amends ADR-401 records the new fields, and Robert accepted it before the code lands
 - [ ] #7 The texts are in every language of the web UI; the manual, the privacy text and docs/api/openapi.yaml describe the card and the fields
 - [ ] #8 Tests are red on the old code and green on the change, and a bench run shows the record that is sent
@@ -54,4 +54,6 @@ Robert, Discord DM 1589000487108087960, 2027-01-02 20:20: "Aanvullende specs voo
 This answers the open question above: taking part means that the registration is on. It no longer blocks this task. New open question, asked to Robert at 20:23 (DM 1589001193181421795): may the record also hold the measured codes of IDs 2, 3, 126 and 127, so that an unknown device can be added to the maker table? These are extra data of users who do not share remote telemetry. Without his yes the codes are not sent; with his yes the card, the ADR and the privacy text name them.
 
 Criteria 1, 4 and 5 and the description follow these words. To work out in the ADR, not decided: whether the report after a change of firmware repeats the values that the user sent before. It has to hold them, or the server loses them, because a report replaces the older rows.
+
+Criterion 5, added on 2027-01-02 at 20:26 by OMP-Coordinator: show beforehand what is sent, and confirm the result, also when it was sent too often.
 <!-- SECTION:NOTES:END -->

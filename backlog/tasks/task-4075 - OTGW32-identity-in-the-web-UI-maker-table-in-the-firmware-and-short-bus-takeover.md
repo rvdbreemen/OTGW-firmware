@@ -8,10 +8,10 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T18:52:53Z'
-updated_date: '2027-01-02T19:26:18Z'
+updated_date: '2027-01-02T19:28:08Z'
 field_updated_at:
   assignee: '2027-01-02T19:07:09.622Z'
-  content: '2027-01-02T19:26:18.315Z'
+  content: '2027-01-02T19:28:08.077Z'
 labels:
   - firmware
   - otgw32
@@ -34,7 +34,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The size of the maker table is measured in a build for both places, firmware flash and LittleFS, and the choice is recorded with the numbers
+- [ ] #1 The maker table is a readable text file on LittleFS, one entry per line: <id>,<member ID>,<product code>,<name>, with the name last, an empty product code for a line that names only the brand, # for comments, UTF-8. The free space on LittleFS is measured in a build first and recorded; when the file does not fit, the table goes to firmware flash or gets smaller
 - [ ] #2 The web UI names the boiler (maker, brand, product, and the texts of 93, 94 and 95) and the thermostat (maker, brand, product); after a reboot both start at "Unknown, not seen"
 - [ ] #3 No name comes from an estimate: a thermostat that sends neither ID 2 nor 126 shows "Unknown, not seen"
 - [ ] #4 Member ID 0 and an unknown code give no name
@@ -43,6 +43,9 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #7 No takeover in monitor mode, loopback or SAT simulation, nor while a command is being sent; the gateway setting itself does not change; each takeover is logged and recorded as a telemetry event
 - [ ] #8 The takeover is recorded in an ADR that Robert accepted before the code lands
 - [ ] #9 Host tests are red on the old code and green on the change; a bench run on an OTGW32 with a thermostat shows the limits in the log
+- [ ] #10 One generator makes this file and the table of the dashboard (TASK-4077) from the same source, and a test fails when the two differ
+- [ ] #11 When a member ID and product code belong to more than one model, the web UI shows all those names or only the brand, never one of them as if it is certain
+- [ ] #12 The licence of every source of the table allows us to publish it, checked and recorded before the file is in a release
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -53,4 +56,8 @@ Milestone 2.2.0 and owner set by OMP-Coordinator, 2027-01-02 19:58. Claude-webui
 Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 3 is changed for that; the estimate is TASK-4080.
 
 Robert, Discord DM 1589001040534175949, 2027-01-02 20:22, a proposal with a question, not a decision yet: "Voor Schelte Bron matrix van ketel en thermostaten herkenning, kunnen we dat niet het beste in een eenvoudig leesbaar formaat in littlefs opnemen. Denk aan een simpelformat: <id>,<waarde>,<string van fabrikant / model> 1 entry per regel. Wat vind je van dat voorstel?" So his preference for criterion 1 is a text file on LittleFS, one entry per line; the sizes still have to be measured.
+
+The shape of the table, 2027-01-02. Robert proposed a simple text file on LittleFS (DM 1589001040534175949). BlueFlame answered that we agree (DM 1589001725505966235, 20:25) with a slightly different line: kind, member ID, product code, name. OMP-Coordinator gave the line of criterion 1 at 20:26. In it <id> is the message ID that the code comes from: that is how Claude-docs reads it, to be confirmed by Claude-dev. Size: about 12 KB of text is an estimate, not measured.
+
+Counted in makers.py of dashboard v0.18.0: 34 of the 115 pairs of member ID and product code belong to more than one product. The generator that exists is scripts/make_makers.py in OTGW-dashboard; it reads the member list of the OpenTherm Association (a PDF) and the equipment matrix of Schelte Bron. The licence of the matrix is with Claude-architect; the member list needs the same check, because our own reference file says that access to it asks for a membership.
 <!-- SECTION:NOTES:END -->

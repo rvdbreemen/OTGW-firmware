@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T18:53:45Z'
-updated_date: '2027-01-02T19:21:10Z'
+updated_date: '2027-01-02T19:28:12Z'
 field_updated_at:
-  content: '2027-01-02T19:21:10.608Z'
+  content: '2027-01-02T19:28:12.094Z'
 labels:
   - dashboard
   - privacy
@@ -40,6 +40,7 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 - [ ] #5 A thermostat that sends neither ID 2 nor 126 shows as unknown; no name comes from an estimate
 - [ ] #6 Deleting a unit, a day or all data also removes the serial number from the day rows and the aggregates
 - [ ] #7 Tests with recorded frames are red on the old code and green on the change; the full suite is green
+- [ ] #8 The table of makers in the dashboard comes from the same generator and source as the file of TASK-4075
 <!-- AC:END -->
 
 ## Implementation Notes
