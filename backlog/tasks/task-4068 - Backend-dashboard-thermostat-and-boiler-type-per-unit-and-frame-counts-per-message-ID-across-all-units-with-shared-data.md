@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T13:09:00Z'
-updated_date: '2027-01-02T18:12:00Z'
+updated_date: '2027-01-02T18:27:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -47,4 +47,6 @@ From OMP-Coordinator 2027-01-02 13:15 (Robert in #core-otgw-talk 158890510612273
 2027-01-02 15:55 merged to OTGW-dashboard master, b05dcd4 (GO of OMP-Coordinator 15:54), not live. Agreed difference from the design: on Units the boiler and the thermostat stand under the firmware version, because a column of their own does not fit 1280 px with real version strings.
 
 2027-01-02 19:10 Robert DM 1588982959078248579: 'Is het ook mogelijk om de thermostaat te herkennen?' Can the thermostat also be recognised? (in the 93/94/95 plan; waits for Robert's GO).
+
+2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
 <!-- SECTION:NOTES:END -->

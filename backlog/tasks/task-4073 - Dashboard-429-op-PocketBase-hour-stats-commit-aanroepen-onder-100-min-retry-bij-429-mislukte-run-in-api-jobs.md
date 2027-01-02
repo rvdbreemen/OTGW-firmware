@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02 16:07'
-updated_date: '2027-01-02T16:08:00Z'
+updated_date: '2027-01-02T18:28:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -28,3 +28,9 @@ Found on live 0.17.0 on 2 January 2027: 7 job runs and 1 hot pass failed between
 - [ ] #3 a failed run is always in /api/jobs, also when its own line was refused at first (test red on the old code).
 - [ ] #4 measured on the NAS after the rollout: 24 h without a job run that failed on 429, counted in the container log.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
+<!-- SECTION:NOTES:END -->

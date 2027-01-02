@@ -8,7 +8,7 @@ assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
 created_date: '2027-01-02T13:48:00Z'
-updated_date: '2027-01-02T18:12:00Z'
+updated_date: '2027-01-02T18:28:00Z'
 labels:
   - firmware
 milestone: 2.2.0
@@ -49,4 +49,6 @@ Same rule on unit and dashboard for a complete text (agreed with Claude-dev 16:2
 2027-01-02 19:07: overtaken by Robert's decision (entry 744, DMs 1588981855338893444 and 1588981804784816212): 95 IS wanted too, in remote telemetry, HA and MQTT; nothing is coded around 93/94/95 without his go on a clear plan. AC3 (ID 95 never shown) is withdrawn; the task waits for the plan, no change now.
 
 2027-01-02 19:10 Robert DM 1588982883031449832: 'Het moet ook in het dashboard zichtbaar worden, in de statistieken en ook per unit.' Brand/version must also be visible in the dashboard, in the statistics and per unit.
+
+2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
 <!-- SECTION:NOTES:END -->
