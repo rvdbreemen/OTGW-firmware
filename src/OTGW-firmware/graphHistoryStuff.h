@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.h
-**  Version  : v2.1.0-beta.13
+**  Version  : v2.1.0-beta.14
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -57,9 +57,9 @@
 #define GRAPH_HIST_ACC_SIM     0x80  // only in GraphHistClock::flagsAcc: a simulation ran in this interval, it becomes an empty slot (ADR-405)
 
 static const int16_t GRAPH_HIST_NO_TEMP = INT16_MIN;  // no value for a temperature column
-static const uint8_t GRAPH_HIST_NO_MOD  = 255;        // no value for the modulation column
+static const int8_t  GRAPH_HIST_NO_MOD  = INT8_MIN;   // no value for the modulation column
 
-// One slot. Temperatures are value*10 rounded; mod is 0..100 rounded.
+// One slot. Temperatures are value*10 rounded; mod is the percentage as the boiler sends it, rounded (TASK-4074).
 // TASK-2018 (ADR-256, amends ADR-193/245): satTarget is the SAT target while SAT is enabled, else no value.
 // TASK-3007 (ADR-291): satRoom is the room temperature SAT regulates on while SAT is enabled and its room is not lost, else no value.
 struct GraphHistSlot {
@@ -71,7 +71,7 @@ struct GraphHistSlot {
   int16_t outside;
   int16_t satTarget;
   int16_t satRoom;
-  uint8_t mod;
+  int8_t  mod;
   uint8_t flags;
 };
 static_assert(sizeof(GraphHistSlot) == 18, "GraphHistSlot must stay 18 bytes (ADR-291)");
@@ -131,12 +131,14 @@ inline int16_t graphHistEncTemp(float v, bool present) {
   return (int16_t)x;
 }
 
-// Relative modulation percent to 0..100 rounded. Absent or NaN gives 255.
-inline uint8_t graphHistEncMod(float v, bool present) {
+// Relative modulation percent rounded, not limited to 0..100: some boilers send -100 or 126 and the history shows what came in
+// (TASK-4074). MsgID 17 is f8.8, -128 to just under 128, so only its two ends clamp; INT8_MIN stays reserved for no value.
+inline int8_t graphHistEncMod(float v, bool present) {
   if (!present || isnan(v) || isinf(v)) return GRAPH_HIST_NO_MOD;
-  if (v <= 0.0f)   return 0;
-  if (v >= 100.0f) return 100;
-  return (uint8_t)(v + 0.5f);
+  v = (v < 0.0f) ? (v - 0.5f) : (v + 0.5f);
+  if (v > 127.0f)  return 127;
+  if (v < -127.0f) return -127;
+  return (int8_t)v;
 }
 
 // Room temperature dropout (TASK-1578). Same rule as the live graph (v2.js graphRoomLost, TASK-1546):
@@ -326,7 +328,7 @@ void graphHistEmitJson(W& je, const GraphHistRing& r, const GraphHistSnapshot& s
   if (s.hasSatRoom) graphHistEmitTempColumn(je, F("satRoom"), r, s, &GraphHistSlot::satRoom);
   je.beginArray(F("mod"));
   for (uint16_t i = 0; i < s.n; i++) {
-    uint8_t v = GRAPH_HIST_NO_MOD;
+    int8_t v = GRAPH_HIST_NO_MOD;
     for (uint16_t k = 0; k < s.step && v == GRAPH_HIST_NO_MOD; k++)
       v = r.slot[(graphHistGroupNewest(r, s, i) + r.cap - k) % r.cap].mod;
     if (v == GRAPH_HIST_NO_MOD) je.raw("null");

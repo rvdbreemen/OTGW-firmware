@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T17:35:43Z'
-updated_date: '2027-01-02T18:34:56Z'
+updated_date: '2027-01-02T18:50:07Z'
 field_updated_at:
   status: '2027-01-02T18:25:46.430Z'
-  content: '2027-01-02T18:34:56.556Z'
+  content: '2027-01-02T18:50:07.654Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -26,6 +26,8 @@ workflow_history:
     status: In Progress
   - at: '2027-01-02T18:34:49Z'
     checked: {ac: [1, 3]}
+  - at: '2027-01-02T18:50:07Z'
+    checked: {ac: [2, 4]}
 ---
 
 ## Description
@@ -37,9 +39,9 @@ Split from TASK-4045 on coordinator order (2027-01-02 17:33) after smoth90's cap
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Gas consumption topics sat/consumption and sat/consumption_dhw (SATcontrol.ino:6861-6862) never become negative and never exceed the max consumption setting from an out-of-range RelModLevel: a value outside 0..100 (or NaN) is treated as unknown and not used in the formula (no value computed from it: with no valid modulation 0, otherwise keep the last valid value); host test red on the old code (with -100 the old formula goes negative and 126 goes above max), green after
-- [ ] #2 The raw MsgID 17 value stays faithful everywhere it is displayed or published (OT MQTT topic, HA sensor, REST/otmonitor, web UI, OLED, webhook, graph): -100.00 and 126.00 as received, no clamping there; check graphHistory/OLED/webhook for range assumptions and fix only display corruption without clamping the raw value; docs note that values outside 0..100 mean unknown (SAT meaning per TASK-4045)
+- [x] #2 The raw MsgID 17 value stays faithful everywhere it is displayed or published (OT MQTT topic, HA sensor, REST/otmonitor, web UI, OLED, webhook, graph): -100.00 and 126.00 as received, no clamping there; check graphHistory/OLED/webhook for range assumptions and fix only display corruption without clamping the raw value; docs note that values outside 0..100 mean unknown (SAT meaning per TASK-4045)
 - [x] #3 No SAT control, self-tune, power/energy, capacity or boiler status behaviour changes here: those uses of RelModLevel (SATcontrol.ino:7104-7107 power clamp, 3790-3794 satGetActualModulation cast, 10221 self-tune input, 7404 reliability, 1165 boiler status, 9177 boiler-does-little, 7957 self-tune min-mod) stay as they are until Sergeant D answers Q-IM17 under TASK-4045
-- [ ] #4 Tests: host tests for the consumption formula and the raw display path red on the old code and green after; evaluate --quick gives no new FAIL; MQTT docs updated where sat/consumption is described
+- [x] #4 Tests: host tests for the consumption formula and the raw display path red on the old code and green after; evaluate --quick gives no new FAIL; MQTT docs updated where sat/consumption is described
 - [ ] #5 Evidence: host test run and result quoted; no bench needed unless a display path changes on hardware; done only with evidence per criterion
 <!-- AC:END -->
 
@@ -53,4 +55,6 @@ Split from TASK-4045 on coordinator order (2027-01-02 17:33) after smoth90's cap
 Criterion 3: the only change in SATcontrol.ino is inside that block; satUpdatePowerEnergy(), satGetActualModulation(), satUpdateModulationReliability(), satUpdateBoilerStatus() and the self-tune input are the same. Until TASK-4045 is decided sat/power counts 126 as 100 while sat/consumption keeps the last valid value.
 
 Criterion 2, open: tests/test_msgid17_raw_value_4074.py sends the frames of #758 through the real lines of the decoder, the MQTT text, getOTGWValue(), the webhook and both OLED lines: -100.00, 126.00 and 105.00 come out as they came in (also on the old code, so this is a guard). One place does clamp: the graph history makes 0 of -100 and 100 of 126. The fix (int8_t, -128 for no value, slot stays 18 bytes) is written and tested, but ADR-193 (Accepted) fixes uint8_t with 255, so it waits for Robert's choice; it is not in this commit. Not verified yet: build, image size, static RAM (4 bytes expected).
+
+2027-01-02 19:50 (claude-dev), criteria 2 and 4: the graph history keeps the modulation with its sign as ADR-441 says (int8_t, -128 for no value, slot 18 bytes). tests/test_graph_history.cpp: 7 failures with the old headers, 0 with the new ones; -100, 126, -120, 130 (becomes 127), -128 (becomes -127), NaN and no value are covered, and the JSON gives "mod":[-100,126,null,-127]. The web UI is unchanged: it limits the line to the panel only while it draws.
 <!-- SECTION:NOTES:END -->

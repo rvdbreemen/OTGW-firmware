@@ -207,10 +207,16 @@ static void runCommon() {
   check(graphHistEncTemp(-5000.0f, true) == -32767, "huge negative clamps above the sentinel");
   check(graphHistEncMod(37.4f, true) == 37, "mod 37.4 -> 37");
   check(graphHistEncMod(37.6f, true) == 38, "mod 37.6 -> 38");
-  check(graphHistEncMod(-2.0f, true) == 0, "mod negative -> 0");
-  check(graphHistEncMod(180.0f, true) == 100, "mod above 100 -> 100");
-  check(graphHistEncMod(NAN, true) == GRAPH_HIST_NO_MOD, "mod NaN -> 255");
-  check(graphHistEncMod(10.0f, false) == GRAPH_HIST_NO_MOD, "mod not present -> 255");
+  // TASK-4074: what the boiler sends stays, also outside 0..100
+  check(graphHistEncMod(-100.0f, true) == -100, "mod -100 -> -100");
+  check(graphHistEncMod(126.0f, true) == 126, "mod 126 -> 126");
+  check(graphHistEncMod(-2.6f, true) == -3, "mod -2.6 -> -3");
+  check(graphHistEncMod(0.0f, true) == 0 && graphHistEncMod(-0.3f, true) == 0 && graphHistEncMod(100.0f, true) == 100, "mod 0, -0.3 and 100");
+  check(graphHistEncMod(127.99609375f, true) == 127, "the highest f8.8 value -> 127");
+  check(graphHistEncMod(-128.0f, true) == -127 && GRAPH_HIST_NO_MOD != -127, "the lowest f8.8 value clamps above the sentinel");
+  check(graphHistEncMod(130.0f, true) == 127 && graphHistEncMod(-120.0f, true) == -120, "mod 130 -> 127 and -120 -> -120");
+  check(graphHistEncMod(NAN, true) == GRAPH_HIST_NO_MOD, "mod NaN -> no value");
+  check(graphHistEncMod(10.0f, false) == GRAPH_HIST_NO_MOD, "mod not present -> no value");
   char fb[8];
   check(std::string(graphHistFmtInt(fb, 0)) == "0", "fmt 0");
   check(std::string(graphHistFmtInt(fb, -33)) == "-33", "fmt -33");
@@ -333,6 +339,21 @@ static void runConfig(const char* name, uint16_t CAP, uint16_t IVS) {
     ck(json.find('.') == std::string::npos, "no floats on the wire");
   }
 
+  // ---- a modulation outside 0..100 goes out as it came in (TASK-4074) --
+  {
+    RingBox b(CAP, IVS); GraphHistRing& r = b.r; GraphHistClock& c = b.c;
+    graphHistIntervalsDue(r, c, 1000);
+    const float mods[] = { -100.0f, 126.0f, NAN, -128.0f };
+    for (uint32_t i = 0; i < 4; i++) {
+      GraphHistSlot a = graphHistEmptySlot();
+      a.mod = graphHistEncMod(mods[i], true);
+      graphHistCommit(r, c, graphHistIntervalsDue(r, c, 1000 + (i + 1) * IV), a);
+    }
+    std::string json = emit(r, graphHistMakeSnapshot(r, c, c.lastCommitMs));
+    ck(json.find("\"mod\":[-100,126,null,-127]") != std::string::npos, "mod -100 and 126 in the JSON, null only for no value");
+    if (json.find("\"mod\":[-100,126,null,-127]") == std::string::npos) std::cout << "  got: " << json << "\n";
+  }
+
   // ---- empty ring -----------------------------------------------------
   {
     RingBox b(CAP, IVS);
@@ -367,7 +388,7 @@ static void runConfig(const char* name, uint16_t CAP, uint16_t IVS) {
       v.roomSet = (int16_t)(200 + i % 5);
       v.room = (i % 7 == 0) ? GRAPH_HIST_NO_TEMP : (int16_t)(190 + i % 30);
       v.outside = (int16_t)(-40 + i % 60);
-      v.mod = (i % 5 == 0) ? GRAPH_HIST_NO_MOD : (uint8_t)(i % 101);
+      v.mod = (i % 5 == 0) ? GRAPH_HIST_NO_MOD : (int8_t)(i % 101);
       c.flagsAcc = (uint8_t)(i & 7);
       graphHistCommit(r, c, graphHistIntervalsDue(r, c, now), v);
     }
