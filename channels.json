@@ -6,8 +6,8 @@
     "manifest": "releases/v2.0.5/manifest.json"
   },
   "beta": {
-    "version": "2.1.0-beta.7",
-    "tag": "v2.1.0-beta.7",
-    "manifest": "releases/v2.1.0-beta.7/manifest.json"
+    "version": "2.1.0-beta.12",
+    "tag": "v2.1.0-beta.12",
+    "manifest": "releases/v2.1.0-beta.12/manifest.json"
   }
 }
