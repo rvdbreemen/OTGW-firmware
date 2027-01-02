@@ -5383,5 +5383,41 @@
     ],
     "occurrences": 1,
     "last_seen": "2027-01-02T04:15:00+01:00"
+  },
+  {
+    "id": "bug-8740",
+    "timestamp": "2027-01-02T08:50:00+01:00",
+    "error_message": "The hot water total starts again at zero when the filesystem mounts late in the boot",
+    "file": "src/OTGW-firmware/dhwWaterMeter.ino",
+    "root_cause": "loadDHWWaterMeter() runs once in setup() and returned without a word when LittleFS was not mounted. A later step of the same boot mounted it, and the next save wrote the small total from RAM over the old one. Found by reading, never seen on a unit.",
+    "fix": "The file counts as unread until it was read; every write reads it first and adds the litres since the boot, and no total is published before that (TASK-4056).",
+    "tags": [
+      "littlefs",
+      "mount",
+      "dhw-water",
+      "boot"
+    ],
+    "related_bugs": [
+      "bug-8738"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T08:50:00+01:00"
+  },
+  {
+    "id": "bug-8741",
+    "timestamp": "2027-01-02T08:28:00+01:00",
+    "error_message": "test/host/test_dhw_water_meter.py: 'dhwMeterUnread': undeclared identifier",
+    "file": "test/host/test_dhw_water_meter.py",
+    "root_cause": "The harness cuts named functions and a range of variables out of dhwWaterMeter.ino. The new variable and helper were not in its lists. Only tests/ had been searched for users of the file, not test/host.",
+    "fix": "Slice range and function list extended, the boot helpers set the new flag and load the file like setup() does, one mutant anchor updated.",
+    "tags": [
+      "host-test",
+      "slices"
+    ],
+    "related_bugs": [
+      "bug-8739"
+    ],
+    "occurrences": 1,
+    "last_seen": "2027-01-02T08:28:00+01:00"
   }
 ]

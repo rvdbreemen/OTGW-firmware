@@ -87,7 +87,7 @@ SUMMARY_19_FED = ("      OTcurrentSystemState.DHWFlowRate = fval;\n"
                   "      if (!isOTDirectEnabled()) updateDHWWaterMeter(fval, millis());\n      break;")
 # M6 anchors on the live sensor count, so a new discovery row elsewhere does not break this test (TASK-1880 moved it 399 -> 404).
 HA_COUNT = int(re.search(r"const uint16_t MQTT_HA_SENSOR_COUNT = (\d+);", (REPO / DISC).read_text(encoding="utf-8")).group(1))
-RESET_GATE = "  if (!LittleFSmounted || isFlashing()) return;   // the file cannot be written: the reset waits"
+RESET_GATE = "  if (!LittleFSmounted || isFlashing() || !dhwMeterFileRead()) return;   // the file cannot be written: the reset waits"
 RESET_ZERO = "    dhwWaterTotalL = 0.0;\n    writeDHWWaterMeterFile(millis());\n"
 SKIP_ZERO = "  if (dhwWaterTotalL != 0.0 || dhwMeterSavedL != 0.0) {   // RAM or file not at 0 yet"
 
@@ -318,6 +318,7 @@ METER_FUNCS = [
     r"bool dhwWaterMeterHasData\(\)",
     r"bool dhwWaterMeterSaveDue\(uint32_t nowMs\)",
     r"static bool writeDHWWaterMeterFile\(uint32_t nowMs\)",
+    r"static bool dhwMeterFileRead\(\)",
     r"void saveDHWWaterMeterIfDue\(uint32_t nowMs\)",
     r"void flushDHWWaterMeter\(\)",
     r"void loadDHWWaterMeter\(\)",
@@ -331,7 +332,8 @@ RESET_FUNCS = [
 def meter_slice():
     """dhwWaterMeter.ino: its constants and state, every function, the reset flag and the reset."""
     m = read(METER, None).splitlines()
-    return [slice_range(m, r"^static const uint32_t DHW_METER_MAX_GAP_MS\b", r"^static uint32_t dhwMeterSavedMs\b"),
+    return [slice_range(m, r"^static const uint32_t DHW_METER_MAX_GAP_MS\b", r"^static bool\s+dhwMeterUnread\b"),
+            "void loadDHWWaterMeter();   // the Arduino build adds this prototype; dhwMeterFileRead() comes before it",
             *[construct(m, rf"^{sig}\s*$") for sig in METER_FUNCS],
             line(m, r"^static volatile bool dhwMeterResetPending\b"),
             *[construct(m, rf"^{sig}\s*$") for sig in RESET_FUNCS]]

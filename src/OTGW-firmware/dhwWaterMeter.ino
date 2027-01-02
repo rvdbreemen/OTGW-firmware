@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : dhwWaterMeter.ino
-**  Version  : v2.1.0-beta.6
+**  Version  : v2.1.0-beta.7
 **
 **  Copyright (c) 2026 Robert van den Breemen
 **
@@ -31,6 +31,8 @@
  Unlike the 1.x line, this line keeps the total across a reboot: it lives in its
  own LittleFS file (DHW_METER_FILE, never settings.ini), is restored at boot by
  loadDHWWaterMeter(), and is written under the rule in dhwWaterMeterSaveDue().
+ When the filesystem mounts later in the boot, the file is read then, and the total
+ is neither written nor published before that (TASK-4056).
  It also has a user reset (ADR-176): POST /api/v2/otgw/reset_water_total and the
  MQTT command set/<node>/otgw/reset_water_total. And it does not count a flow an
  f8.8 frame cannot carry (DHW_METER_MAX_FLOW_LPM); no MsgID 19 frame carries one,
@@ -78,6 +80,7 @@ static uint32_t dhwMeterLastMs  = 0;      // millis() of the previous MsgID 19 s
 static bool     dhwMeterSeeded  = false;  // a MsgID 19 sample was taken on this boot
 static double   dhwMeterSavedL  = 0.0;    // the total as last written to (or read from) the file
 static uint32_t dhwMeterSavedMs = 0;      // millis() of that write, 0 = boot
+static bool     dhwMeterUnread  = true;   // the file may hold a total that is not in dhwWaterTotalL yet
 
 //===========================================================================================
 // Fold one MsgID 19 reading into the running total.
@@ -108,10 +111,12 @@ void updateDHWWaterMeter(float flowLitresPerMin, uint32_t nowMs)
 // for it (TASK-1123 AC#2), so a gateway whose bus never carries that id publishes no
 // value. A total restored from the file does not count. The discovery config does not
 // wait: it is queued at boot like the other faux ids (ADR-176).
+// Also false while the file was not read: Home Assistant takes a low value for a new meter,
+// and would then count the whole old total as use (TASK-4056).
 //===========================================================================================
 bool dhwWaterMeterHasData()
 {
-  return dhwMeterSeeded;
+  return dhwMeterSeeded && !dhwMeterUnread;
 }
 
 //===========================================================================================
@@ -154,12 +159,19 @@ static bool writeDHWWaterMeterFile(uint32_t nowMs)
   return true;
 }
 
+// Before every write: reads the file first when that was not possible at boot. False while it still is not.
+static bool dhwMeterFileRead()
+{
+  if (dhwMeterUnread) loadDHWWaterMeter();
+  return !dhwMeterUnread;
+}
+
 //===========================================================================================
 // Called from the 60 s task.
 //===========================================================================================
 void saveDHWWaterMeterIfDue(uint32_t nowMs)
 {
-  if (dhwWaterMeterSaveDue(nowMs)) writeDHWWaterMeterFile(nowMs);
+  if (dhwMeterFileRead() && dhwWaterMeterSaveDue(nowMs)) writeDHWWaterMeterFile(nowMs);
 }
 
 //===========================================================================================
@@ -170,7 +182,7 @@ void saveDHWWaterMeterIfDue(uint32_t nowMs)
 //===========================================================================================
 void flushDHWWaterMeter()
 {
-  if (!LittleFSmounted || isFlashing()) return;
+  if (!LittleFSmounted || isFlashing() || !dhwMeterFileRead()) return;
   const bool unsaved  = (dhwWaterTotalL != dhwMeterSavedL);
   const bool fileGone = (dhwWaterTotalL > 0.0) && !LittleFS.exists(FPSTR(DHW_METER_FILE));
   if (unsaved || fileGone) writeDHWWaterMeterFile(millis());
@@ -178,11 +190,13 @@ void flushDHWWaterMeter()
 
 //===========================================================================================
 // Called from setup(), before any OT frame is decoded. A missing or unreadable file, or a
-// value that is not a number from 0 to DHW_METER_MAX_LITRES, leaves the total at 0.
+// value that is not a number from 0 to DHW_METER_MAX_LITRES, leaves the total at 0. Without a
+// filesystem nothing was read, and dhwMeterFileRead() calls it again later.
 //===========================================================================================
 void loadDHWWaterMeter()
 {
-  if (!LittleFSmounted) return;
+  if (!LittleFSmounted || isFlashing()) return;
+  dhwMeterUnread = false;
   File f = LittleFS.open(FPSTR(DHW_METER_FILE), "r");
   if (!f) return;
   char buf[48];
@@ -198,7 +212,7 @@ void loadDHWWaterMeter()
   const double litres = strtod(p, &end);
   if (end == p || isnan(litres) || litres < 0.0 || litres > DHW_METER_MAX_LITRES) return;
 
-  dhwWaterTotalL = litres;
+  dhwWaterTotalL += litres;   // 0 at boot; later the litres counted since the boot
   dhwMeterSavedL = litres;
   DebugTf(PSTR("DHW water total restored: %.1f L\r\n"), litres);
 }
@@ -238,7 +252,7 @@ void queueDHWWaterMeterReset()
 void handlePendingDHWWaterMeterReset()
 {
   if (!dhwMeterResetPending) return;
-  if (!LittleFSmounted || isFlashing()) return;   // the file cannot be written: the reset waits
+  if (!LittleFSmounted || isFlashing() || !dhwMeterFileRead()) return;   // the file cannot be written: the reset waits
   dhwMeterResetPending = false;   // clear first; a request raised after this line is served next pass
   if (dhwWaterTotalL != 0.0 || dhwMeterSavedL != 0.0) {   // RAM or file not at 0 yet
     dhwWaterTotalL = 0.0;

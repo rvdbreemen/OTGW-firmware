@@ -99,7 +99,7 @@ static bool near(double a, double b, double tol = 1e-6) { return std::fabs(a - b
 
 static void freshBoot() {
   dhwWaterTotalL = 0.0; dhwMeterLastMs = 0; dhwMeterSeeded = false; dhwMeterSavedL = 0.0; dhwMeterSavedMs = 0;
-  dhwMeterResetPending = false;
+  dhwMeterResetPending = false; dhwMeterUnread = true;
   clearMQTTConfigDone(); clearMQTTConfigPending();
   g_pubs.clear();
   settings.mqtt.bEnable = true;
@@ -108,6 +108,7 @@ static void freshBoot() {
   LittleFSmounted = true;
   g_httpStatus = 0; g_httpBody.clear(); g_cors = false;
   g_ms = 5000;
+  loadDHWWaterMeter();                             // setup(): no file yet
 }
 static void takeSamples() {   // a MsgID 19 sample, then 10 s at 6 L/min: 1.0 L
   updateDHWWaterMeter(6.0f, g_ms);
@@ -123,7 +124,7 @@ static void bootWithFile(const char* content) {   // setup(): the file is restor
 // Assistant already received (g_pubs) stay.
 static void powerCutAndBoot() {
   dhwWaterTotalL = 0.0; dhwMeterLastMs = 0; dhwMeterSeeded = false; dhwMeterSavedL = 0.0; dhwMeterSavedMs = 0;
-  dhwMeterResetPending = false;
+  dhwMeterResetPending = false; dhwMeterUnread = true;
   state.flash.bESPactive = state.flash.bPICactive = false;
   LittleFSmounted = true;
   loadDHWWaterMeter();

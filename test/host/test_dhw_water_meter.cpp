@@ -63,7 +63,7 @@ static const char* kFile = "/dhw_water.json";
 // into this translation unit, so the harness can reach them.
 static void rebootMeterRam() {
   dhwWaterTotalL = 0.0; dhwMeterLastMs = 0; dhwMeterSeeded = false;
-  dhwMeterSavedL = 0.0; dhwMeterSavedMs = 0; dhwMeterResetPending = false;
+  dhwMeterSavedL = 0.0; dhwMeterSavedMs = 0; dhwMeterResetPending = false; dhwMeterUnread = true;
 }
 
 static void freshBoot(OTGWHardwareMode mode) {
@@ -74,6 +74,7 @@ static void freshBoot(OTGWHardwareMode mode) {
   LittleFS.files.clear(); LittleFS.writes = 0; LittleFS.failedCommits = 0; LittleFS.failNextCommit = false;
   LittleFSmounted = true;
   g_ms = 5000;
+  loadDHWWaterMeter();                             // setup(): no file yet
 }
 
 static void at(uint32_t ms) { g_ms = ms; }
