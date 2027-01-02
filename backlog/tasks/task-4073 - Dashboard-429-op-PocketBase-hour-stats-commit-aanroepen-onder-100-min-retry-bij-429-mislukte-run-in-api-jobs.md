@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02 16:07'
-updated_date: '2027-01-02T18:28:00Z'
+updated_date: '2027-01-02T18:32:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -33,4 +33,6 @@ Found on live 0.17.0 on 2 January 2027: 7 job runs and 1 hot pass failed between
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
+
+2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
 <!-- SECTION:NOTES:END -->

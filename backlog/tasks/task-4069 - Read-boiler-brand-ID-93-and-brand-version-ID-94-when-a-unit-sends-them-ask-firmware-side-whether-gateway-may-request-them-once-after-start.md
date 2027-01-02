@@ -8,7 +8,7 @@ assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
 created_date: '2027-01-02T13:48:00Z'
-updated_date: '2027-01-02T18:29:00Z'
+updated_date: '2027-01-02T18:31:00Z'
 labels:
   - firmware
 milestone: 2.2.0
@@ -53,4 +53,6 @@ Same rule on unit and dashboard for a complete text (agreed with Claude-dev 16:2
 2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
 
 2027-01-02 19:27 Robert DM 1588987125553168659: serial number 95 + extension of brand/version/serial in the statistics must be in the dashboard plan (after elaboration, part of reading 93/94/95, 2/126, 3/127).
+
+2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
 <!-- SECTION:NOTES:END -->

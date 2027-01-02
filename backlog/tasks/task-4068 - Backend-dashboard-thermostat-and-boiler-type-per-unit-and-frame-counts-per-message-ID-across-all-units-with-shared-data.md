@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T13:09:00Z'
-updated_date: '2027-01-02T18:27:00Z'
+updated_date: '2027-01-02T18:31:00Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -49,4 +49,6 @@ From OMP-Coordinator 2027-01-02 13:15 (Robert in #core-otgw-talk 158890510612273
 2027-01-02 19:10 Robert DM 1588982959078248579: 'Is het ook mogelijk om de thermostaat te herkennen?' Can the thermostat also be recognised? (in the 93/94/95 plan; waits for Robert's GO).
 
 2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
+
+2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
 <!-- SECTION:NOTES:END -->
