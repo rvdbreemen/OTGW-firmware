@@ -6,13 +6,20 @@ title: >-
 status: In Progress
 assignee:
   - '@claude-dashboard-builder'
-created_date: '2027-01-02 13:09'
-updated_date: '2027-01-02T13:48:00Z'
+created_date: '2027-01-02T13:09:00Z'
+updated_date: '2027-01-02T14:53:37Z'
+field_updated_at:
+  content: '2027-01-02T14:53:37.997Z'
 labels:
   - dashboard
 milestone: 2.1.0
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2027-01-02T14:49:43Z'
+    checked: {ac: [1, 2, 3]}
+  - at: '2027-01-02T14:53:37Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -21,8 +28,20 @@ priority: medium
 From OMP-Coordinator 2027-01-02 13:15 (Robert in #core-otgw-talk 1588905106122739885; 1588905452639363227 was a caption): thermostat and boiler (maker) type per unit from MsgID 2/3 (Member-ID list) in the shared data. Scope narrowed: the part 'frame counts per message ID across all units' is out, because map 6 'Frames per message ID' already exists. First step read-only check of the shared data; then design/implementation and an answer to Robert. Owner @claude-dashboard-builder; milestone 2.1.0.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Units, the page of a unit and panel 7 of Statistics name the boiler and the thermostat, 'not reported' when nothing came in
+- [x] #2 A model is named only when maker code and product code together match one known product
+- [ ] #3 Live on the NAS, with the run duration measured before and after
+- [x] #4 Codes in day rows of an older version are read back in small steps; a deleted code is in no stored row after the next run
+<!-- AC:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2027-01-02 13:15 scope change (OMP-Coordinator): only thermostat and boiler (maker) type per unit from ID 2/3 Member-ID list; frame counts per MsgID removed because map 6 'Frames per message ID' already exists (Robert's message 1588905452639363227 was a caption).
+
+2027-01-02 15:49 built on OTGW-dashboard lane/claude-unit-types, 3705112 (0f8e841 plus fixes); not merged, not live. Evidence: full suite 838 tests OK, 3 skipped (0f8e841 was red: 9 failures in 5 page tests, causes fixed); 22 mutants red; a test through a real PocketBase covers keep, show and read back. Local field data, last day kept per unit, 22 units: boiler code at 17, thermostat code at 13, one model at 4. Not verified: run duration on the NAS. AC4 waits for the 24-hour measurement of 0.17.0 and Robert's own yes. IDs 93/94 are TASK-4069.
+
+2027-01-02 15:54 now b05dcd4 (test-only commit on 3705112; the full suite ran on 3705112, the new tests and 24 mutants after it). Delete-all, deregister and delete-day through a real PocketBase leave no code in day rows or aggregates. Known small window: a deregister by the unit itself, exactly between the re-read and the write of one day row, can put that row back until the next run removes it; the normal write path has the same window, and a delete from the dashboard waits for the job. The code of 0.17.0 reads and extends the new day rows without an error, so a rollback is possible. Skipped tests: file rights on Windows (1) and screenshots without OTGW_SHOTS (2).
 <!-- SECTION:NOTES:END -->
