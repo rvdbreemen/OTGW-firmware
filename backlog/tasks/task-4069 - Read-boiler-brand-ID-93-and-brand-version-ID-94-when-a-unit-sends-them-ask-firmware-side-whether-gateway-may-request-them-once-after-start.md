@@ -8,22 +8,21 @@ assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
 created_date: '2027-01-02T13:48:00Z'
-updated_date: '2027-01-02T15:30:52Z'
-field_updated_at:
-  content: '2027-01-02T15:30:52.888Z'
-  status: '2027-01-02T15:30:52.888Z'
+updated_date: '2027-01-02T18:09:00Z'
 labels:
   - firmware
 milestone: 2.2.0
 dependencies: []
 priority: medium
+field_updated_at:
+  content: '2027-01-02T15:30:52.888Z'
+  status: '2027-01-02T15:30:52.888Z'
 workflow_history:
   - at: '2027-01-02T15:30:52Z'
     from: To Do
     status: In Progress
     checked: {ac: [4]}
 ---
-
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -46,4 +45,6 @@ Suggestion of Schelte Bron (#core-otgw-talk 1588915991205781596; OMP-Coordinator
 2027-01-02 16:31 dashboard part built: OTGW-dashboard lane/claude-brand-name, 102f923; not merged, not live, so AC1 stays open. Evidence: full suite on 3e93536 850 tests OK, 3 skipped; after it one test-only commit (a lost request or answer never gives a wrong name). 10 mutants red. Playback on bench unit .63 (firmware 2.1.0-beta.12+d40aa0a, 16:06:34 to 16:10:34): the new code reads brand BenchTest and version V1.0 from the stored records (ID 93: 86 pairs, ID 94: 36 pairs). Evidence: OTGW-field-data/_comms/task4069 and bench-4069. Not proven: that PM=93 asks for all letters, and how a real boiler answers.
 ID 95 on the dashboard (decision of OMP-Coordinator 16:06): value and raw code are hidden on the pages, it is not in the day rows and not in the boiler type. The raw records route on the LAN gives the stored records unchanged. Frames of 95 asked by a thermostat or PM=95 can still be in the raw telemetry until TASK-4071; older firmware keeps sending them. AC3 stays open for the firmware part.
 Same rule on unit and dashboard for a complete text (agreed with Claude-dev 16:22). One difference: with two different letters for one position the unit takes the last, the dashboard the most frequent of that day.
+
+2027-01-02 19:07: overtaken by Robert's decision (entry 744, DMs 1588981855338893444 and 1588981804784816212): 95 IS wanted too, in remote telemetry, HA and MQTT; nothing is coded around 93/94/95 without his go on a clear plan. AC3 (ID 95 never shown) is withdrawn; the task waits for the plan, no change now.
 <!-- SECTION:NOTES:END -->
