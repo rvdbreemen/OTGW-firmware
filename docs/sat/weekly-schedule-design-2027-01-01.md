@@ -1,6 +1,6 @@
 # SAT weekly schedule: market research and design proposal (2027-01-01)
 
-**Status: proposal for TASK-2001; questions 1 to 3 were answered by Sergeant D on 2027-01-02 (register entries 729, 730, 732 and 733), question 4 (self-tune) is still open; no firmware code written.** SAT behaviour is decided by Sergeant D, scope by Robert. Numbers such as "entry 308" refer to the private SAT decision register. Firmware references were opened at commit 2ca9524 (2.1.0-beta.2). Updated 2027-01-02 by otgw-architect after the review of 2 January and the answers of Sergeant D.
+**Status: proposal for TASK-2001; questions 1 to 3 were answered by Sergeant D on 2027-01-02 (register entries 729, 730, 732 and 733), question 4 (self-tune) is still open; no firmware code written.** SAT behaviour is decided by Sergeant D, scope by Robert. Numbers such as "entry 308" refer to the private SAT decision register. Firmware references were opened at commit 2ca9524 (2.1.0-beta.2). Updated 2027-01-02 by otgw-architect after the review of 2 January and the answers of Sergeant D. Early Stop (section 4.6) is a proposal of Sergeant D of 2027-01-02 (entry 735), open in detail.
 
 ## 1. Summary
 
@@ -8,6 +8,7 @@
 - A manual change normally lasts until the next switch point. eTwist, Anna, tado and Honeywell T10 all offer this; evohome asks for an end time. Most also have a longer or permanent hold.
 - Proposal: 7 days, at most 8 switch points per day, steps of 15 minutes, each point a SAT preset (Comfort, Eco, Sleep, Home, Away) or its own temperature, copy a day to other days. A manual change lasts until the next switch point when the checkbox "Keep manual override until next schedule change" is checked, otherwise for the period of the slider "Manual override period" (15 minutes to 12 hours, steps of 15 minutes; Sergeant D entries 729, 730 and 732).
 - SAT already has six presets and a target path. The schedule is a new caller of that path; the control loop does not change.
+- Early Stop (proposal of Sergeant D, 2027-01-02, entry 735): before a scheduled room setpoint drop, skip the final heating cycle when the last heating duty cycle occurred inside a configured Early Stop period; the details are still open (section 4.6).
 - Two existing mechanisms need care: a preset change ends an open-window pause, and every target change of 0.5 C or more costs the curve self-tune 2 to 4 counted hours.
 
 ## 2. What common thermostats do
@@ -91,6 +92,27 @@ The scheduler runs only while SAT is enabled, on the loop task. It is called fro
 - Editor: seven day bars coloured by preset; tapping a day opens its list of points: the point editor offers Comfort, Eco, Sleep, Home, Away or its own temperature (5 to 30 C), not Activity. Buttons: add, delete, copy to workdays, weekend or all days.
 - All texts in every language pack.
 
+### 4.6 Early Stop (proposal of Sergeant D, 2027-01-02)
+
+Sergeant D asked on 2027-01-02 in #dev-sat-mqtt (message [1588923683416703028](https://discord.com/channels/812969634638725140/1105556725714649128/1588923683416703028), 14:15 UTC = 15:15 local; register entry 735; verbatim text in `OTGW-field-data/_comms/sd_early_stop_1588923683416703028_verbatim.txt`) for an **Early Stop** checkbox in 2.2.0. When the next scheduled room setpoint is lower than the current room setpoint, SAT checks whether the last heating duty cycle occurred within the configured Early Stop period; if the condition is met, SAT skips the final heating cycle instead of firing it. Purpose: avoid unnecessary heat input before a scheduled temperature reduction, reducing thermal overshoot and improving overall heating efficiency.
+
+It is a proposal; the details are open and are asked to Sergeant D one question at a time. Nothing is built yet.
+
+Where it sits in our code:
+
+- The next scheduled room setpoint and the scheduled drop are new code of the weekly schedule (sections 4.1 and 4.2).
+- SAT's heating cycles today: in continuous mode a burn from flame-on to flame-off, completed on the flame-off edge in `satCycleOnFlameChange()` (`SATcycles.ino:1073`, `:1143`) and recorded in `_cycleRecord()` (`SATcycles.ino:854-864`, which sets `state.sat.iLastCycleEndMs = millis()` at `:860`; field at `SATtypes.h:209`); in PWM mode an ON phase from `satPwmBeginOn()` to `satPwmEndOn()` (`SATcontrol.ino:1464`, `:1575`), with the duty cycle (`state.sat.fPwmDutyCycle`, `SATtypes.h:245`) and the PWM period from `satGetPwmPeriodSec()` (`SATcontrol.ino:546`). "Last heating duty cycle" therefore needs a definition per mode.
+- Mechanisms that must stay ahead of Early Stop: hot water stays free (ADR-380: SAT refuses outside heating commands, DHW is never blocked), the frost guard keeps acting while SAT asks for no heat (ADR-381), an open-window pause (section 4.3.1), and SAT switched off.
+
+Open points for Sergeant D (Q-ES1 asked first on 2027-01-02):
+
+1. **Q-ES1 - what sets the Early Stop period?** A: user-set minutes before the next switch point, with a slider next to the checkbox (advice: 15 to 120 minutes, step 15, default 60). B: a fixed period in the firmware (advice: 60 minutes), the checkbox alone. C: a fixed clock window chosen by the user, independent of the next switch point.
+2. What counts as "occurred within the period": the flame-off time (end) of the last cycle (advice: it is already stored in `state.sat.iLastCycleEndMs`), the flame-on time (start), or any overlap with the period?
+3. What does "skips the final heating cycle instead of firing it" do: no new heating cycle starts inside the period once a cycle occurred there (the timer keeps the heat request off until the switch point; a running burn is not cut short), or only the next single firing is dropped?
+4. Does it apply to both PWM and continuous mode, and in PWM mode is the "cycle" the ON phase or the PWM period?
+5. Self-tune: a skipped cycle is no cycle record; the scheduled drop is a normal target change (section 4.3.2)?
+6. Defaults and interaction: default of the checkbox; interaction with a manual override (section 4.2), Hold, the window pause, morning preheat (TASK-2002); what happens when the room is already below the new setpoint; does the comparison use presets, own temperatures or both?
+
 ## 5. Not in the first version
 
 - Morning preheat: TASK-2002. The scheduler does supply what it needs: time and target of the next point.
@@ -105,6 +127,7 @@ The scheduler runs only while SAT is enabled, on the loop task. It is called fro
 | 2 | How long does a manual change last? | Checkbox "Keep manual override until next schedule change"; otherwise slider "Manual override period" | **Decided 2027-01-02, Sergeant D entries 730 and 732 (Q-WS2b answer C):** checked = until the next switch point; unchecked = 15 minutes to 12 hours in steps of 15 minutes, 0 hours not possible. Open: default state, reboot survival, schedule off, REST/MQTT fields (entry 732); Hold button and TASK-3510 alignment |
 | 3 | What does a point do during an open-window pause? | A: change only the target that returns at closing. B: end the pause | **Decided 2027-01-02, Sergeant D entry 733: A.** The pause stays; at closing SAT uses the new switch point's temperature |
 | 4 | What should the self-tune do after a scheduled change in a slow house? | A: keep the limit of 4 hours and accept a curve that is too steep. B: learn only after the room has been steady (within 0.1 C for 2 hours). C: another approach | Still open: six waiting rules were tried and none passes both simulations ([sim-2001](sim-2001/README.md)). B is safer than A. Robert decided on 2027-01-01 that this is solved before the schedule ships, in 2.2.0 |
+| 5 | Early Stop: how does the period work and what does skipping do? | open; see section 4.6 | Proposed by Sergeant D on 2027-01-02 (entry 735); first question Q-ES1 asked; no decision yet |
 
 ## 7. Build order
 
@@ -117,6 +140,7 @@ Each step ends in a checkable state.
 5. MQTT and Home Assistant discovery.
 6. Web UI and translations.
 7. Bench run by the bench-tester, API docs and manual. An ADR for the new API contract comes before step 2.
+8. Early Stop (section 4.6), after the schedule and manual override work: the answered rules, trigger and skip logic with host tests, and an ADR for the new setting and interface.
 
 ## Sources
 
