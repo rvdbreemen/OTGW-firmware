@@ -36,15 +36,18 @@ Order: one question per message, the next one when he has answered. The comms se
 
 ## Question 4: what the self-tune learns from with a schedule or a night setback
 
-Robert decided on 2027-01-01 that this must be solved before the schedule ships, the night setback included. Results: [sim-2001](../sim-2001/README.md).
+Robert decided on 2027-01-01 that this must be solved before the schedule ships, the night setback included. Results: [sim-2001](../sim-2001/README.md), section "Fix study".
 
-> After a target change the curve self-tune waits until the room is within 0.3 C, at most 4 hours. In a slow house that is too short: 4 to 5 hours after a rise SAT still asks for water 5 to 9 C above the curve while the room is already at the target, and the self-tune makes a good curve too steep. We tried six variants of the waiting rule. None passes both of our simulations.
+> We found why a slow house gets a wrong curve after target changes. The self-tune signal is almost only the P term of the PID: about 20 C of water per C of room error. An hour in which the room is still 0.35 C below the target reads as a curve that is 7 C too low, and 0.2 C above it as 4 C too high. The rule of today lets hours count once the room is within 0.3 C, and a slow house spends hours in that last stretch. In our model a good curve of 0.8 ended as high as 2.6.
 >
-> A) Keep the rule of today and accept this in slow houses.
-> B) Learn only after the room has stayed within 0.1 C of the target for 2 hours. That stops the wrong learning in our runs, but a slow house then learns little or nothing, and a noisy room sensor blocks it.
-> C) Another approach, for example on the water temperature signal itself, or no learning on days with changes. What would you look at?
+> We tried four kinds of rule on the real control loop, in houses of 20 to 200 hours. A rule that skips the hours in which the room is still moving (the error changed more than 0.03 C in the last hour) stops the drift: 1 of 16 cases against 9 today. It does not make learning work with a busy schedule: hardly any hour is left, and a curve that starts far too high stays there. The rules of Alex's advisor (within 0.2 C, 30 minutes) and of Versatile Thermostat (wait 4.5 to 36 hours) did not pass in the slow houses either.
 >
-> We have no rule to recommend yet; B is safer than A. Which one, or what is your idea for C?
+> A) Add the room-moving rule to the rule of today. The harm stops; with a busy schedule the self-tune mostly pauses.
+> B) A plus a message to the user: "too few steady hours with this schedule", with the advice to tune at a fixed target first.
+> C) Change the signal itself, so that the P term on a moving room is not in it. We did not simulate this; it touches your warm-up and floating design.
+> D) Keep today and accept the drift.
+>
+> We advise B, and we do not advise D. Which one, or do you see a form of C that we should simulate?
 
 ## Question 5: a slow house to test with
 
