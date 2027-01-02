@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@claude-docs'
 created_date: '2027-01-02T18:54:06Z'
-updated_date: '2027-01-02T20:24:54Z'
+updated_date: '2027-01-02T20:33:10Z'
 field_updated_at:
-  content: '2027-01-02T20:24:54.404Z'
+  content: '2027-01-02T20:33:10.013Z'
 labels:
   - docs
   - privacy
@@ -48,4 +48,6 @@ Milestone 2.2.0 by OMP-Coordinator, 2027-01-02 19:58.
 Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 3 is changed for that; the estimate is TASK-4080.
 
 Robert, Discord DM 1589015673135435971, 2027-01-02 21:20: "A", to the question of DM 1589012446469685328. A there is: "het serienummer in de toestemmingstekst noemen en de tekstversie naar 2 ophogen: iedereen die ja zei krijgt de vraag een keer opnieuw en tot het antwoord stuurt die gateway niets (tijdelijk minder units in het dashboard)". Brand and version (93 and 94) were not part of the question. Criterion 2 follows it. The code and the dialog text are in TASK-4071, criterion 10. The release notes of the version that carries it say that the question comes back once, and why.
+
+Robert approved the text of consent version 2 on 2027-01-02 21:28 (DM 1589017478225338460, "Ja"). The two approved sentences are in the notes of TASK-4071; the privacy text, the field list, the guide and the manual follow that wording.
 <!-- SECTION:NOTES:END -->

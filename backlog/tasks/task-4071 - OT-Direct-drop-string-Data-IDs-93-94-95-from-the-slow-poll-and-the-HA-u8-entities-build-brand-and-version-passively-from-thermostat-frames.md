@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T20:24:13Z'
+updated_date: '2027-01-02T20:33:07Z'
 field_updated_at:
-  content: '2027-01-02T20:24:13.000Z'
+  content: '2027-01-02T20:33:07.667Z'
 labels:
   - firmware
   - otgw32
@@ -86,4 +86,10 @@ Claude-dev, 2027-01-02 20:44: answers on the two open points, now in criteria 8 
 Robert, Discord DMs of 2027-01-02, 20:44 and 20:45, on the question about ID 3 and the weekly repeat (DM 1589006052047720619). 1589006474678509770: "het mag vaker dan 1x per week, 1x per dag is just fine." 1589006565078339840: "en ja, de gatway mag ID 3 direct naar de start gelijk opvragen." 1589006649530646720: "zodat je zo snel mogelijk de ketel kan herkennen." So criteria 2, 3 and 8 and the description now say: ID 3 directly after the start, 127 after the 15 minutes, and both again once a day. This closes the point that waited for him.
 
 Robert, Discord DM 1589015673135435971, 2027-01-02 21:20: "A", to the question of DM 1589012446469685328. A there is: "het serienummer in de toestemmingstekst noemen en de tekstversie naar 2 ophogen: iedereen die ja zei krijgt de vraag een keer opnieuw en tot het antwoord stuurt die gateway niets (tijdelijk minder units in het dashboard)". Brand and version (93 and 94) were not part of the question. This is criterion 10. The mechanism exists: RemoteTelemetryPolicy.h consentCurrent() and askAgainForConsent(), so only the number and the text change. The tests test_location_devicerecord_3341.py and test_location_setting_3341.py expect version 1 and change along. The exact wording still goes to Robert.
+
+The text of consent version 2 is approved. Robert, Discord DM 1589017478225338460, 2027-01-02 21:28: "Ja", a reply to DM 1589017138910199892 (the reply field was read through the API by OMP-BlueFlame). Two changes in the English text, the rest stays word for word:
+
+1. dlg_sent, after "flame on or off)": ", the brand, version and serial number of your boiler when it reports them". 2. dlg_masked, last sentence: "The data is pseudonymous, not anonymous: the ID, the serial number of your boiler, the rounded location and the times your heating runs can together point to one household."
+
+Any other wording needs a new yes of Robert. Criterion 10 stays open until the code with the text, the version and the tests is there.
 <!-- SECTION:NOTES:END -->
