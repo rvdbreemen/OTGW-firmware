@@ -8,9 +8,9 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T19:21:18Z'
-updated_date: '2027-01-02T19:21:53Z'
+updated_date: '2027-01-02T19:26:16Z'
 field_updated_at:
-  content: '2027-01-02T19:21:53.237Z'
+  content: '2027-01-02T19:26:16.555Z'
 labels: []
 milestone: 2.2.0
 dependencies:
@@ -25,16 +25,16 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-A card in Settings where the user picks the maker of the boiler and types a free name for it, and the same for the thermostat. What the user fills in goes to the collection point with the registration record, only when the user takes part in sharing data. The gateway reports now after the first setup and after a change of firmware, so a change of these fields needs a report of its own.
+A card in Settings with the maker of the boiler or heat pump, and the maker of the thermostat. When the gateway does not recognise the device, the user gets a free field to tell us what it is. A button "Send" on the card sends it, with the registration record. This works on every board, also without PSRAM, and only when the registration is on. The gateway reports now after the first setup and after a change of firmware, so the button needs a report of its own.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Settings has one card with, for the boiler and for the thermostat, a list of makers from the table of TASK-4075 plus "other", and a free text field for the name
+- [ ] #1 Settings has one card with "boiler / heat pump" and "thermostat": for each a list of makers from the table of TASK-4075 plus "other", and a free text field that shows only when the gateway does not recognise the device
 - [ ] #2 The values stay after a restart and after an update, and nothing is filled in beforehand
 - [ ] #3 The name is at most 40 characters with the same pattern as the server; the card says what is sent and where it shows, and asks not to enter a name of a person, an address or a serial number
-- [ ] #4 Nothing of this leaves the gateway when the user does not take part; what taking part means follows the answer of Robert in the notes
-- [ ] #5 A change sends one complete registration record, several changes together stay under the limit of 10 registrations per hour per sender, and emptying a field is sent too
+- [ ] #4 It works on every board, also without PSRAM. With the registration off nothing of this leaves the gateway, and the card says why
+- [ ] #5 A button "Send" on the card sends one complete registration record; nothing is sent by typing alone. The card says whether it arrived, emptying a field and sending removes it, and the limit of 10 registrations per hour per sender gives a clear message
 - [ ] #6 An ADR that amends ADR-401 records the new fields, and Robert accepted it before the code lands
 - [ ] #7 The texts are in every language of the web UI; the manual, the privacy text and docs/api/openapi.yaml describe the card and the fields
 - [ ] #8 Tests are red on the old code and green on the change, and a bench run shows the record that is sent
@@ -48,4 +48,10 @@ Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "Aanvullend, maak op d
 Open, asked to Robert by OMP-Coordinator: does "meedoet" mean that the registration is on, or only that remote telemetry is on? Also open: without taking part, is the card hidden, or can the user still fill it in for the gateway alone? Do not build this part before his answer.
 
 Design points from Claude-dashboard-builder, passed on by OMP-Coordinator on 2027-01-02 at 20:19, not decided by Robert one by one. (1) New fields need a database migration, with a yes from Robert, and the collection point goes first. (2) The gateway reports only after the first setup and after a change of firmware, so a change needs an extra report; the limit is 10 registrations per hour per sender. (3) A report replaces the older rows of the gateway, so it always holds the complete record. (4) Anyone can write to the free text without a login: at most 40 characters, a safe pattern, always escaped. (5) Maker is a list from the maker table plus "other". (6) The dashboard keeps filled in and measured apart. (7) Kept 24 months (ADR-437); emptying really removes the text.
+
+Robert, Discord DM 1589000487108087960, 2027-01-02 20:20: "Aanvullende specs voor webui, settings: Ketel/warmtepomp fabrikant en Thermostaat fabrikant. Als wij het niet herkennen, dan een vrij veld geven, waarin de gebruiker het zelf aan ons kan doorgeven. Dat doorgeven gaat dan via de registratie functie, die in principes door ALLE boards wordt ondersteund, mits de gebruiker dat wenst." DM 1589001188819345551, 20:23: "Er moet dus ook een "Insturen" knop op die card zitten voor de gebruiker, zodat deze hem actief kan insturen."
+
+This answers the open question above: taking part means that the registration is on. It no longer blocks this task. New open question, asked to Robert at 20:23 (DM 1589001193181421795): may the record also hold the measured codes of IDs 2, 3, 126 and 127, so that an unknown device can be added to the maker table? These are extra data of users who do not share remote telemetry. Without his yes the codes are not sent; with his yes the card, the ADR and the privacy text name them.
+
+Criteria 1, 4 and 5 and the description follow these words. To work out in the ADR, not decided: whether the report after a change of firmware repeats the values that the user sent before. It has to hold them, or the server loses them, because a report replaces the older rows.
 <!-- SECTION:NOTES:END -->

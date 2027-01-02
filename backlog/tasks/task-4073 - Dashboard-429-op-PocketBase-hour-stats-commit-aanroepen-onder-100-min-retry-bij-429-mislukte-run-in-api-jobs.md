@@ -7,14 +7,17 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T16:07:00Z'
-updated_date: '2027-01-02T19:17:31Z'
+updated_date: '2027-01-02T19:26:25Z'
 field_updated_at:
-  content: '2027-01-02T19:17:31.416Z'
+  content: '2027-01-02T19:26:25.528Z'
 labels:
   - dashboard
 milestone: 2.1.0
 dependencies: []
 priority: medium
+workflow_history:
+  - at: '2027-01-02T19:26:21Z'
+    checked: {ac: [2, 3]}
 ---
 
 ## Description
@@ -26,8 +29,8 @@ Found on live 0.17.0 on 2 January 2027: 7 job runs and 1 hot pass failed between
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 hour-stats and commit calls of the dashboard together stay under 100 in any 60 s (test red on the old code).
-- [ ] #2 a call refused with 429 is tried again after a wait, and the run succeeds (test red on the old code).
-- [ ] #3 a failed run is always in /api/jobs, also when its own line was refused at first (test red on the old code).
+- [x] #2 a call refused with 429 is tried again after a wait, and the run succeeds (test red on the old code).
+- [x] #3 a failed run is always in /api/jobs, also when its own line was refused at first (test red on the old code).
 - [ ] #4 measured on the NAS after the rollout: 24 h without a job run that failed on 429, counted in the container log.
 <!-- AC:END -->
 
@@ -39,4 +42,8 @@ Found on live 0.17.0 on 2 January 2027: 7 job runs and 1 hot pass failed between
 2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
 
 Dashboard 0.18.0 (image 9b75d56) is live on the NAS since 2027-01-02 19:40. First 34 minutes: 6 job runs and 26 hot passes, none failed, and no request refused with 429. 0.17.0 had 7 job runs and 1 hot pass refused on 2 January between 15:04 and 17:02. Criterion 4 stays open: the 24 hours run until 2027-01-03 19:41. Source: docs/DEPLOY-0.18.0.md in OTGW-dashboard, commit d6fd529, tag v0.18.0, both pushed on 2027-01-02.
+
+Evidence from Claude-dashboard-builder, run again by Claude-docs on 2027-01-02 at 20:24: tests/test_request_limit.py, 11 tests, old code = app of 2eeb876, new code = tag v0.18.0. Criterion 2: test_a_refused_commit_and_hour_stats_are_tried_again, old FAIL (PocketBase answered 429), new OK. Criterion 3: test_a_failed_run_is_shown_and_stored_later, old FAIL (0 != 2), new OK. In this second run test_every_commit_lands_once gave an ERROR on both, because no PocketBase binary was set there; the builder reports it OK on the new code against PocketBase 0.43.1.
+
+Criterion 1 is not ticked. test_the_calls_together_stay_under_100_a_minute: old FAIL (150 not less than 100), new OK, but that holds for the background work. What a user clicks (delete, pause) and the guard do not wait and do count, so many clicks can pass 100 in 60 s. PocketBase refuses above 120. The criterion says "any 60 s", so either its text changes or the clicks wait too.
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T19:21:15Z'
-updated_date: '2027-01-02T19:21:45Z'
+updated_date: '2027-01-02T19:26:10Z'
 field_updated_at:
-  content: '2027-01-02T19:21:45.937Z'
+  content: '2027-01-02T19:26:10.321Z'
 labels: []
 milestone: 2.2.0
 dependencies: []
@@ -44,4 +44,8 @@ Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "Aanvullend, maak op d
 Open, asked to Robert by OMP-Coordinator: does "meedoet" mean that the registration is on, or only that remote telemetry is on? Also open: without taking part, is the card hidden, or can the user still fill it in for the gateway alone? Do not build this part before his answer.
 
 Design points from Claude-dashboard-builder, passed on by OMP-Coordinator on 2027-01-02 at 20:19, not decided by Robert one by one. (1) New fields need a database migration, with a yes from Robert, and the collection point goes first. (2) The gateway reports only after the first setup and after a change of firmware, so a change needs an extra report; the limit is 10 registrations per hour per sender. (3) A report replaces the older rows of the gateway, so it always holds the complete record. (4) Anyone can write to the free text without a login: at most 40 characters, a safe pattern, always escaped. (5) Maker is a list from the maker table plus "other". (6) The dashboard keeps filled in and measured apart. (7) Kept 24 months (ADR-437); emptying really removes the text.
+
+Robert, Discord DM 1589000487108087960, 2027-01-02 20:20: "Aanvullende specs voor webui, settings: Ketel/warmtepomp fabrikant en Thermostaat fabrikant. Als wij het niet herkennen, dan een vrij veld geven, waarin de gebruiker het zelf aan ons kan doorgeven. Dat doorgeven gaat dan via de registratie functie, die in principes door ALLE boards wordt ondersteund, mits de gebruiker dat wenst." DM 1589001188819345551, 20:23: "Er moet dus ook een "Insturen" knop op die card zitten voor de gebruiker, zodat deze hem actief kan insturen."
+
+This answers the open question above: taking part means that the registration is on. It no longer blocks this task. New open question, asked to Robert at 20:23 (DM 1589001193181421795): may the record also hold the measured codes of IDs 2, 3, 126 and 127, so that an unknown device can be added to the maker table? These are extra data of users who do not share remote telemetry. Without his yes the codes are not sent; with his yes the card, the ADR and the privacy text name them.
 <!-- SECTION:NOTES:END -->

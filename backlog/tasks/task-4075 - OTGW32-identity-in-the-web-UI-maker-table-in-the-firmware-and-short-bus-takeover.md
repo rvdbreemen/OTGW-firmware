@@ -8,10 +8,10 @@ assignee:
   - '@claude-dev'
   - '@claude-webui'
 created_date: '2027-01-02T18:52:53Z'
-updated_date: '2027-01-02T19:21:06Z'
+updated_date: '2027-01-02T19:26:18Z'
 field_updated_at:
   assignee: '2027-01-02T19:07:09.622Z'
-  content: '2027-01-02T19:21:06.087Z'
+  content: '2027-01-02T19:26:18.315Z'
 labels:
   - firmware
   - otgw32
@@ -51,4 +51,6 @@ Part of the plan for reading boiler and thermostat identity that Robert approved
 Milestone 2.2.0 and owner set by OMP-Coordinator, 2027-01-02 19:58. Claude-webui does the web UI part. Criterion 8 stays: the bus takeover does not land before Robert has accepted its ADR.
 
 Robert, Discord DM 1588999759085965457, 2027-01-02 20:17: "A." His answer to the question whether a thermostat without ID 2 gets an estimate (DM 1588996864227807374): A is not to build it now, and to keep it as a separate task for later. Criterion 3 is changed for that; the estimate is TASK-4080.
+
+Robert, Discord DM 1589001040534175949, 2027-01-02 20:22, a proposal with a question, not a decision yet: "Voor Schelte Bron matrix van ketel en thermostaten herkenning, kunnen we dat niet het beste in een eenvoudig leesbaar formaat in littlefs opnemen. Denk aan een simpelformat: <id>,<waarde>,<string van fabrikant / model> 1 entry per regel. Wat vind je van dat voorstel?" So his preference for criterion 1 is a text file on LittleFS, one entry per line; the sizes still have to be measured.
 <!-- SECTION:NOTES:END -->
