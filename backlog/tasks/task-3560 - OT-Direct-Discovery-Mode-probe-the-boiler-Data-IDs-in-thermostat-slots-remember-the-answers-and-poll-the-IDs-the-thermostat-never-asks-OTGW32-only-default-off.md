@@ -7,9 +7,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T07:30:43Z'
-updated_date: '2026-12-25T20:15:16Z'
+updated_date: '2027-01-02T15:05:46Z'
 field_updated_at:
-  content: '2026-12-25T20:15:16.171Z'
+  content: '2027-01-02T15:05:46.442Z'
 labels:
   - needs-maintainer-ok
   - tester-request
@@ -40,6 +40,7 @@ A tester with a Nefit boiler on OT-Direct (OTGW32) reports Data-ID 18 and Data-I
 - [ ] #10 Learning phase, host test red first: no own Data-ID request (discovery probe) before 30 minutes of passive listening in gateway mode with the bus online and a thermostat talking, an own request only after; red on a rule that probes at minute 29 or while the bus is offline or in master mode, green on the rule
 - [ ] #11 Bench on .76 with the real thermostat setup (bench-tester, passive for 30 minutes): the learning status counts up, the discovery sent-frame counter stays 0 during learning, and the recorded frame counts per Data-ID, the boiler answer types (ack, Unknown-DataID, Data-Invalid) and the real thermostat read rate are captured and attached
 - [ ] #12 Host test of an ID that acks 0.0 forever (read-ack with value 0.00, as ID 26 and ID 17 in the first master mode capture): the state machine marks it acked, does not probe it again and does not loop, polls it at the slowest tier, sets the constant-zero mark after N samples, and a later non-zero value clears the mark; a constant zero is never presented as a plain measurement
+- [ ] #13 String Data-IDs 93, 94 and 95 are excluded from the discovery probe candidates and from the seeded poll list: the probe decision rule never selects them and an own probe never marks them supported (ADR-440; host test fails if any of 93/94/95 is chosen)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -78,4 +79,6 @@ Robert, interactive 2026-12-18 09:00 (relayed by the coordinator, verbatim): "Da
 2026-12-18 (otgw-architect): ADR-358 Accepted on dev e8b75a75d. Robert interactive 09:07 "Accepteer ADR 358." and interactive 09:15 "A: accepteren, grens vastleggen (Aanbevolen)" (relayed by the coordinator). Opus second reader found 2 blockers (1 fixed in text, 2 option A: first version works only when the thermostat reads non-mandatory IDs). AC3 ticked on that evidence; the remaining spike items are in the ADR section Spike Gates. Implementation is assigned by the coordinator later, spike first.
 
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2027-01-02 (OMP-architect): ADR-440 (Proposed) amends ADR-358: Data-IDs 93, 94 and 95 are string IDs (request HB = character index, READ-ACK HB = length, LB = character, spec v4.2 5.3.2); discovery skips them and never marks them from an own probe; their text comes passively from thermostat frames and from an optional once-per-boot one-shot read of 93/94 only (default off) in the 2.1.0 task TASK-4071; ID 95 is never requested or exposed. Add the exclusion to the probe decision rule and its host test.
 <!-- SECTION:NOTES:END -->

@@ -20388,6 +20388,86 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-440",
+      "title": "OT-Direct skips string Data-IDs 93, 94 and 95 in its poll and discovery, and never exposes the serial number",
+      "path": "ADR-440-ot-direct-skips-string-data-ids-93-94-and-95-in-its-poll-and-discovery-and-never-exposes-the-serial-number.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2027-01-02",
+      "decision_summary": "OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candida...",
+      "topics": [
+        "brand name",
+        "discovery",
+        "home assistant discovery",
+        "opentherm",
+        "ot-direct",
+        "privacy",
+        "string data-ids"
+      ],
+      "aliases": [
+        "Brand Index",
+        "Brand Serial Number",
+        "Brand Version",
+        "ID 93",
+        "ID 94",
+        "ID 95",
+        "TASK-4069",
+        "TASK-4071"
+      ],
+      "components": [
+        "Home Assistant discovery",
+        "OT-Direct discovery probe",
+        "OT-Direct poll schedule"
+      ],
+      "symbols": [
+        "kRetiredSatEntities",
+        "otdPmOnAnswer",
+        "otdReadRequestData",
+        "R_ENTRY",
+        "scheduleMasterRequest"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The OT-Direct schedule table contains no entry for 93, 94 or 95; the table size constant matches. A host test asserts none of the three is in otSchedule; a request log in master and gateway mode with the default configuration shows no ow...",
+          "Home Assistant discovery has no entity for 95 and none of the six brandhbu8/brandlbu8 entities for 93/94/95. Because a broker keeps retained discovery configs, the six entities and their retained state topics are retired on the discovery...",
+          "Passive build: a boiler READ-ACK for 93 or 94 is paired with the master request (thermostat read) that carried the character index (request HB); a READ-ACK without its paired request is dropped and never fills a position (host test with...",
+          "ID 95 is never requested and never exposed: no schedule entry, no one-shot, PM=95 is refused (no-op with a status reply), no HA entity, and no ID 95 character in MQTT decoded topics, REST, the dashboard API or the remote telemetry record...",
+          "ADR-358's discovery probe (TASK-3560) excludes 93, 94 and 95 from the probe candidates and from the poll list seeded from the probe results: the probe decision rule never selects them and an own probe never marks them supported; its host...",
+          "PM=93 and PM=94 keep working without a table entry through the command queue (OTDirect.ino:5859-5887); tests/testotdpmchaintsp.py stays green and gains cases for 93/94; the chain's stopping point and its missing cap of 50 are either fixe...",
+          "The optional one-shot read (a setting, default off, only after Robert's go) asks only 93 and 94, never 95, once per boot, only in master mode and in gateway free slots (the otdAltSlotTaken rule of TASK-1707; with a thermostat that asks o..."
+        ],
+        "must_not": [
+          "No periodic request for 93, 94 or 95, from the schedule table or from the discovery-then-poll path.",
+          "No request or publication of ID 95 anywhere in the firmware's own outputs (schedule, one-shot, PM=, HA, MQTT, REST, dashboard API, telemetry recorder).",
+          "No string Data-ID in the ADR-358 probe candidate set; no own probe may mark 93, 94 or 95 as supported.",
+          "Do not build a character into the text without its paired request frame; a missing or mismatched request drops the character.",
+          "Do not pre-empt a thermostat frame in gateway mode: own one-shot requests use free turns and free slots only (ADR-378).",
+          "No String class in hot paths, flat JSON, PIC commands only via addCommandToQueue()."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests: otSchedule has no 93/94/95; HA discovery table has no 95 and no brand u8 entities, and the retirement list holds the six entities and their state topics; passive text build from synthetic frames (out-of-order indices, a missi...",
+          "Playback and bench: loopback cannot exercise 93/94 (otLoopbackData[] at OTDirect.ino:2319, 0xFFFF for those IDs; the PM chain is not run in the loopback reply path around :2645); the passive build is tested with a playback file /otgwsimu...",
+          "Field: a tester with a real boiler that supports 93 reports whether the boiler answers 93/94 and whether the optional one-shot causes refusals or bus-load complaints.",
+          "python scripts/adrgovernance.py lint and index-check stay clean."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -22012,6 +22092,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-066",
+      "target": "ADR-440",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-067",
       "target": "ADR-004",
       "type": "related",
@@ -22032,6 +22118,12 @@
     {
       "source": "ADR-068",
       "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-068",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -25818,6 +25910,12 @@
     {
       "source": "ADR-179",
       "target": "ADR-413",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-179",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -31546,6 +31644,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-358",
+      "target": "ADR-440",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-359",
       "target": "ADR-292",
       "type": "related",
@@ -32334,6 +32438,12 @@
     {
       "source": "ADR-378",
       "target": "ADR-410",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-440",
       "type": "related",
       "resolved": true
     },
@@ -34068,6 +34178,36 @@
     {
       "source": "ADR-439",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-066",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-068",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-358",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-378",
       "type": "related",
       "resolved": true
     }

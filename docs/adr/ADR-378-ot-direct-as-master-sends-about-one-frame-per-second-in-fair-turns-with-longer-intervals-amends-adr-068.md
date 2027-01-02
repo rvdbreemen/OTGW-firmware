@@ -16,6 +16,7 @@ related:
   - "ADR-333"
   - "ADR-354"
   - "ADR-410"
+  - "ADR-440"
 topics:
   - "ot-direct"
   - "scheduler"

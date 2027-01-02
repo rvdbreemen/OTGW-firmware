@@ -15,6 +15,7 @@ related:
   - "ADR-248"
   - "ADR-380"
   - "ADR-413"
+  - "ADR-440"
 topics:
   - "control setpoint ownership"
   - "msgid 1 tset"

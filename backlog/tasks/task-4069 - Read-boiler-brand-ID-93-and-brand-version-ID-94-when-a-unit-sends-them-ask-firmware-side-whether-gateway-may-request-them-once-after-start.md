@@ -7,11 +7,13 @@ status: To Do
 assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
-created_date: '2027-01-02 13:48'
-updated_date: '2027-01-02T13:48:00Z'
+created_date: '2027-01-02T13:48:00Z'
+updated_date: '2027-01-02T15:05:44Z'
+field_updated_at:
+  content: '2027-01-02T15:05:44.907Z'
 labels:
   - firmware
-milestone: 2.1.0
+milestone: 2.2.0
 dependencies: []
 priority: medium
 ---
@@ -24,7 +26,14 @@ Suggestion of Schelte Bron (#core-otgw-talk 1588915991205781596; OMP-Coordinator
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The dashboard shows brand and version as soon as a unit delivers them, and keeps the maker code otherwise.
-- [ ] #2 The firmware side answers whether the gateway may ask 93 and 94 once after the start (bus load, boilers that refuse).
-- [ ] #3 ID 95 (serial number) is never shown.
+- [ ] #1 The dashboard shows the boiler brand name and version as soon as the unit passes them from bus frames (passive build from thermostat reads of 93/94, or the firmware text fields) and keeps the maker code otherwise; it never derives text from the removed u8 HB/LB entities
+- [ ] #2 Firmware side answers whether the gateway may ask 93 and 94 once after start: answered in ADR-440 (2027-01-02): default PASSIVE with zero bus load; an optional once-per-boot one-shot read of 93 and 94 only (never 95), default off, in master mode or gateway free slots and only when the thermostat did not ask them, is put to Robert; the 2.1.0 task TASK-4071 implements the poll cleanup, the HA retirement and the passive build
+- [ ] #3 ID 95 (serial number) is never shown: no request (schedule, one-shot, PM=95), no HA entity (retained config cleared), no MQTT/REST/dashboard/telemetry field
+- [ ] #4 Dashboard evidence with recorded frames: text appears when the 93/94 characters for positions 0..n arrive (the index is only in the request, paired with the answer); a missing request frame is dropped and never builds a wrong name; ID 95 is never displayed (test or playback)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-02 (OMP-architect): split. The 10-minute poll is NOT the ADR-358 discovery probe (ADR-358/TASK-3560 is not implemented); it is the slow-poll table (OTDirect.ino:816-819, data 0 via otdReadRequestData :2963-2971, scheduler also in gateway mode :3816-3820). ADR-440 (Proposed) records: skip string IDs 93/94/95 in poll and discovery, no HA u8 entities, never expose 95, passive text build, optional one-shot 93/94 default off. The firmware fix (poll removal, HA retention, passive build, PM= checks) is the new 2.1.0 task TASK-4071. Bench-tester: loopback cannot do 93/94 (otLoopbackData 0xFFFF, PM chain skipped in loopback :2645); passive build is tested with playback /otgw_simulation.log; PM loop host test is tests/test_otd_pm_chain_tsp.py; real bus-load/refusing-boiler evidence needs a tester boiler supporting 93. Claude-dev: request and answer must be paired (index only in request); HB ambiguous (accept position HB if it arrives); 95 also leaks via telemetry recorder and MQTT from thermostat/PM=95 frames - covered by TASK-4071.
+<!-- SECTION:NOTES:END -->

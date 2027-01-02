@@ -13,6 +13,7 @@ related:
   - "ADR-224"
   - "ADR-241"
   - "ADR-355"
+  - "ADR-440"
 topics:
   - "opentherm"
   - "discovery"

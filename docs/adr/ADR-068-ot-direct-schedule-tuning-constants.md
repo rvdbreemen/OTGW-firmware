@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-378"
+  - "ADR-440"
 ---
 # ADR-068: OT-Direct Schedule Tuning Constants
 

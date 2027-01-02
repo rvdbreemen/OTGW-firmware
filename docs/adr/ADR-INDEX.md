@@ -415,3 +415,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-437 | Accepted | - | Every registration on the server has a removal date, and a daily check in PocketBase removes it when that date is bef... |
 | ADR-438 | Accepted | - | The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced. |
 | ADR-439 | Accepted | - | SAT gets an optional confirmation timeout, off by default. |
+| ADR-440 | Proposed | - | OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candida... |
