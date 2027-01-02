@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAT weekly schedule</title>
+<meta name="claude:search" content="Design proposal and simulation report for a 7-day heating schedule in SAT, the thermostat function of the OTGW firmware. It shows an example week, charts of what a schedule does to the heating curve self-tune in three simulated houses, the full result table, the decisions of Sergeant D and Robert, Early Stop, and the open questions for Sergeant D. Also: clock program, switch points, spec, decision paper.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1d24);--ink:light-dark(#12262e,#eaf3f6);--mut:light-dark(#4b626c,#a3b8c1);--line:light-dark(#d5dfe3,#2b414b);--soft:light-dark(#eef4f6,#172a33);
+--old:light-dark(#d9480f,#e8632b);--new:light-dark(#0079a8,#1fa3d6);--comfort:light-dark(#d9480f,#e8632b);--eco:light-dark(#f6c3a6,#8a4a2c);--sleep:light-dark(#cfe0e6,#2d4652);--hero:light-dark(#00bffe,#06394c);--heroink:light-dark(#06222c,#eaf8fd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(16px,calc((100vw - 1160px)/2))}
+.hero{background:var(--hero);color:var(--heroink)}
+.soft{background:var(--soft)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 16px;max-width:20ch;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.12;font-weight:800;margin:0 0 12px;max-width:28ch;text-wrap:balance}
+h3{font-size:18px;line-height:1.3;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 14px}
+ul{padding-left:20px;max-width:68ch;margin:0 0 14px}li{margin-bottom:6px}
+a{color:inherit;text-underline-offset:3px}
+.lead{font-size:18px}.mut{color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 40px}@media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
+.panel{background:var(--bg);color:var(--ink);padding:20px clamp(12px,2vw,26px) 14px;border-radius:6px;margin-top:22px}
+.scroll{overflow-x:auto}
+nav{display:flex;gap:22px;overflow-x:auto;padding-bottom:6px;margin-bottom:26px;font-weight:600;font-size:15px}nav a{flex:none;padding:10px 0}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink);font:13px "Libre Franklin",Arial,sans-serif}svg .m{fill:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:6px 0 10px}.key i{display:inline-block;width:20px;height:4px;border-radius:2px;margin-right:8px;vertical-align:middle}.key i.d{width:10px;height:10px;border-radius:5px}.key i.b{height:12px}
+.day{display:grid;grid-template-columns:44px 1fr;align-items:center;margin-bottom:4px;font-size:14px}
+.bar{display:flex;gap:2px;height:34px}.bar span{display:flex;align-items:center;padding-left:7px;border-radius:3px;white-space:nowrap;font-size:13px;color:light-dark(#12262e,#fff)}.bar .comfort{background:var(--comfort);color:#fff}.bar .eco{background:var(--eco)}.bar .sleep{background:var(--sleep)}
+.hrs{display:flex;justify-content:space-between;margin-left:44px;color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+.q{border-top:2px solid var(--ink);padding:18px 0 22px}.q p{margin-bottom:8px}
+.q ol{list-style:upper-alpha;padding-left:24px;margin:0 0 10px;max-width:72ch}.rec{font-weight:600}
+summary{cursor:pointer;font-weight:600;padding:12px 0}
+:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:4px;font-size:13px;line-height:1.4;max-width:250px;display:none;z-index:9;white-space:pre-line}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mut)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band hero">
+<nav><a href="#answers">Open questions</a><a href="#decided">Decided</a><a href="#early">Early Stop</a><a href="#spec">The schedule</a><a href="#results">Simulation</a><a href="#cause">Cause</a><a href="#rules">Rules tried</a><a href="#limits">Limits</a><a href="#next">Next steps</a></nav>
+<h1>A weekly schedule fits SAT, but self&#8209;tune goes wrong in a slow house</h1>
+<p class="lead">We want to add a 7-day schedule for the room temperature to SAT. In a simulation, a house that reacts fast or normally keeps a good heating curve with it. In a house that warms up and cools down slowly, the self-tune makes a good curve too steep. We found the cause and a rule that stops that drift. With a busy schedule in a slow house the self-tune then mostly pauses.</p>
+<p>This is still a design: no firmware has been written. Sergeant D answered three of the questions on 2 January and added a proposal of his own, Early Stop. Three questions are still open, the self-tune one first. Robert has given his answers: the schedule moves to release 2.2.0, and the self-tune problem must be solved first.</p>
+<div class="panel"><h3>Slow house, 4 switch points a day: heating curve coefficient over 42 days</h3>
+<div class="key"><span><i style="background:var(--old)"></i>Rule of today: hours count once the room is within 0.3 °C</span><span><i style="background:var(--new)"></i>Room-moving rule: hours do not count while the room still moves (tried in the simulation)</span></div>
+<svg id="line" role="img" aria-label="With the rule of today the coefficient climbs from 0.8 to between 1.4 and 1.6 in all three runs. With the room-moving rule it stays at 0.8 in all three: the self-tune made no step."></svg>
+<p class="mut">Simulated. Three runs per rule with the same three weather series (thin lines) and their median (thick line). With the room-moving rule the self-tune made no step in these runs: it counted about 1 hour a day (0.8 to 1.7), so a good curve stays good. A curve that starts far too steep (2.0) stayed at 2.0 in two of three runs and ended at 1.6 in the third. The schedule is 20 °C by day, 18.5 °C while away and 17 °C at night.</p></div>
+</header>
+
+<main>
+<section class="band" id="answers"><h2>Open questions for Sergeant D</h2>
+<p>These are about how SAT behaves. For question 4 a short reply such as "4B" is enough; a reason or another idea is welcome.</p>
+<div id="qs"></div></section>
+
+<section class="band soft" id="decided"><h2>Sergeant D has decided</h2>
+<p>Answers of 2 January 2027.</p><div id="qd"></div></section>
+
+<section class="band" id="early"><h2>Early Stop: no last heating cycle just before a lower setpoint</h2>
+<p>Sergeant D proposed this on 2 January and answered six follow-up questions the same day. It is planned for 2.2.0, after the schedule itself.</p>
+<div class="cols two"><div><h3>The rule</h3><ul><li>A checkbox, off by default. Users opt in.</li><li>The window is the last duty cycle before a scheduled switch point: 15 minutes at 4 cycles per hour, 20 minutes at 3, for a gas boiler. A heat pump or hybrid uses its own cycle period, 30 to 180 minutes. It is not a setting.</li><li>Inside the window SAT starts no new heating cycle when the next scheduled setpoint is lower than the current one and the heating flame is off. It holds until the switch point.</li><li>A cycle that is already burning is not cut short.</li></ul></div>
+<div><h3>The edges</h3><ul><li>It works only while SAT switches the boiler on and off (PWM). When the boiler burns continuously there is no cycle to skip.</li><li>A hot-water burn is not a heating flame. Hot water, the frost guard and the open-window pause keep priority.</li><li>With the schedule off or on hold there is no window. A next setpoint equal to the current one is not lower, so nothing is skipped.</li><li>A skipped cycle counts as a cycle without heat. The self-tune then waits for the room to settle, as after a stop. So the rule chosen in question 4 also decides what the self-tune does after a skip.</li></ul></div></div></section>
+
+<section class="band soft"><h2>Robert has decided</h2>
+<p>Answers of 1 and 2 January 2027 on scope, evidence and release.</p><div id="qr"></div></section>
+
+<section class="band" id="spec"><h2>The schedule: switch points, seven days</h2>
+<p>A switch point is a start time with a preset or a temperature. It stays in force until the next point. This is the example the editor would open with:</p>
+<div class="key"><span><i class="b" style="background:var(--comfort)"></i>Comfort</span><span><i class="b" style="background:var(--eco)"></i>Eco</span><span><i class="b" style="background:var(--sleep)"></i>Sleep</span></div>
+<div id="week"></div><div class="hrs"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<div class="cols two" style="margin-top:32px">
+<div><h3>Making a program</h3><ul><li>Every day has its own program, with 0 to 8 points in steps of 15 minutes. A point is a preset or its own temperature.</li><li>Copy a day to workdays, the weekend or all days.</li><li>A day without points continues with the last point of the day before.</li><li>The schedule is off until the user switches it on.</li></ul></div>
+<div><h3>In daily use</h3><ul><li>The SAT page shows what is active and what comes next, for example "Comfort until 22:30, then Sleep".</li><li>A change by hand stays until the next point, or for a period of 15 minutes to 12 hours, whichever the user has set.</li><li><b>Hold</b> stops the switching and <b>Resume</b> returns to the program at once, if the Hold button stays (question 6).</li><li>Daylight saving is followed. When the clock goes back, a point does not run twice.</li></ul></div>
+<div><h3>After a restart</h3><ul><li>Still in the same switch point: a change made by hand is kept. For a change with a period, see question 6.</li><li>A switch point was missed: it is applied once the clock is set.</li><li>No valid time: nothing switches, the last target stays and the page says so.</li></ul></div>
+<div><h3>With other controls</h3><ul><li>Home Assistant and MQTT can switch the schedule to auto, hold or off, and see the next time and target. Editing over MQTT is not in the first version.</li><li>An automation that sets the temperature counts as a change by hand.</li><li>If SAT follows a room thermostat with its own program, the two programs compete. The page will advise a fixed temperature on that thermostat.</li></ul></div></div>
+<h3 style="margin-top:18px">What other thermostats do</h3>
+<p>We read the manuals or help pages of eight products. All of them work with points or blocks per day. Most let you copy a day, and four end a manual change at the next point.</p>
+<table class="stack"><thead><tr><th>Product</th><th>Points per day</th><th>A point sets</th><th>Manual change lasts</th></tr></thead><tbody>
+<tr><td>Remeha eTwist</td><td>Up to 6</td><td>Named activity with a temperature</td><td>Until the next point, or a set time</td></tr>
+<tr><td>Plugwise Anna</td><td>Up to 50 in the whole schedule, steps of 15 min</td><td>Temperature</td><td>Until the next point</td></tr>
+<tr><td>tado</td><td>No maximum found, blocks of 15 min or more</td><td>Temperature or off</td><td>Until the next block, a timer, or until resumed</td></tr>
+<tr><td>Honeywell T10</td><td>4 named periods</td><td>Temperature</td><td>Next period, a set time, or permanent</td></tr>
+<tr><td>evohome</td><td>4 in the example, no maximum found</td><td>Temperature</td><td>Until a set time, or permanent</td></tr>
+<tr><td>Nest</td><td>No maximum found, 60 min apart</td><td>Preset</td><td>Not found in the page we read</td></tr>
+<tr><td>Home Assistant schedule</td><td>Free blocks</td><td>On or off, with free data</td><td>Does not apply</td></tr>
+<tr><td>scheduler-card (Home Assistant)</td><td>Free slots, steps of 15 min</td><td>Any action</td><td>Does not apply</td></tr></tbody></table>
+<p class="mut" style="margin-top:10px">Sources are listed in the <a href="https://github.com/rvdbreemen/OTGW-firmware/blob/947d2fd81ab0869376a3eda195b698a4ffe544b2/docs/sat/weekly-schedule-design-2027-01-01.md#sources">design document</a>.</p>
+<h3 style="margin-top:24px">Not in the first version</h3>
+<p>Preheating so that the room is warm at the set time (it has its own task), a holiday period, a hot-water program, several week programs, and a program per zone.</p></section>
+
+<section class="band soft" id="results"><h2>Only the slow house loses its curve</h2>
+<p>We ran the real SAT control code against a simulated house and boiler. Every run starts with coefficient 0.8, a good value for this house, and lasts 42 days. Each dot is where one run ended. The closer to the shaded zone, the better.</p>
+<div class="key"><span><i class="d" style="background:var(--old)"></i>4-hour limit (today)</span><span><i class="d" style="background:var(--new)"></i>8-hour limit</span><span><i class="b" style="background:var(--sleep)"></i>0.6 to 1.0, set as acceptable before the first run</span></div>
+<div class="cols" id="dots"></div>
+<p class="mut">Simulated, five runs per row. The fixed temperatures have no 8-hour row, because the limit does nothing when the temperature never changes.</p>
+<div class="cols two" style="margin-top:26px">
+<div><h3>Fast and normal house</h3><p>The median end value stays within 0.2 of the same house at a fixed temperature, with every schedule. Learning takes more time: in the normal house about 22 hours a day count at a fixed 20 °C, about 7 with the mild 4-point schedule and under 2 with 8 points.</p></div>
+<div><h3>Slow house, today's rule</h3><p>With 4 or 8 points a day, a good curve ends at a median of 1.4 to 1.6. With 4 points it is still moving around day 40, so it has not settled. A night setback alone ends at 1.0, and that is possible today without a schedule.</p></div>
+<div><h3>Slow house, 8-hour limit</h3><p>The mild 4-point schedule stays at 0.8. With larger steps (21, 18, 21, 16 °C) it ends at 1.0 instead of 1.6, which is still higher than at a fixed 21 °C. With 8 points the longer limit changes nothing.</p></div>
+<div><h3>A curve that starts too steep</h3><p>From 2.0, the slow house with the mild schedule climbs to 2.8 with today's rule. With 8 hours it comes down to 1.6, with a wide spread (1.0 to 3.0). With larger steps it still climbs, to 2.6 instead of 3.0.</p></div></div>
+<details><summary>All results: 450 runs in one table</summary><p class="mut">Median end value, with the lowest and highest of five runs. "Counts" is the median number of hours per day that the self-tune could use.</p><div class="scroll"><table id="all"><thead><tr><th>House</th><th>Schedule</th><th>Start</th><th>4 h limit</th><th>Counts</th><th>8 h limit</th><th>Counts</th></tr></thead><tbody></tbody></table></div></details></section>
+
+<section class="band" id="cause"><h2>First attempt: a longer wait after a change</h2>
+<p class="mut">This was the first explanation, of 1 January. The section "Rules tried" below has the cause we found later.</p>
+<p>After a change of 0.5 °C or more, the self-tune waits at least 2 hours and until the room is within 0.3 °C of the target. After 4 hours it starts counting again in any case. A slow house is not there yet: SAT still asks for hot water, and the self-tune reads that as "the curve is too low".</p>
+<ul><li><b>Supports this:</b> in the slow house the strongest upward signals come right after the 4-hour limit ends, following the 17:00 and weekend 08:00 switch points. With a limit of 8 hours and nothing else changed, the climb stops for the mild schedule.</li><li><b>Enough at 8:</b> limits of 12 and 24 hours gave practically the same results as 8 in the schedules we tried.</li><li><b>Explained later:</b> why 8 points a day still pushes the curve up. See "Rules tried".</li></ul>
+<h3>The longer limit has a price</h3>
+<p>In the slow house the room was on average 0.15 °C below the target with the mild schedule, against 0.07 °C with today's rule, measured in the comfort periods from 4 hours after the change. With larger steps it was 0.19 against 0.10 °C. The steeper curve was partly helping the room along.</p>
+<p>A longer limit was also <a href="https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/adr/ADR-412-the-self-tune-does-not-count-the-hours-in-which-the-room-settles-after-a-target-change-amends-adr-234.md">rejected before (ADR-412)</a>: in an earlier 120-day simulation with a limit of 6 hours, 6 of 12 slow-house cases made no self-tune step at all. That record also named the slow-house problem as a known weakness of the 4-hour limit. So we looked further than 8 hours.</p></section>
+
+<section class="band soft" id="rules"><h2>Skipping the hours in which the room moves stops the drift, not the lack of learning</h2>
+<p>A breakdown of the signal per hour showed the cause. The self-tune compares the water temperature SAT asks for with the curve. That difference is almost only the P term of the PID: about 20 °C of water per °C of room error. The integral is zero after a target change. So every hour in which the room is still on its way reads as a curve error, upward after a rise and downward after a drop.</p>
+<table class="stack"><thead><tr><th>Hour, slow house</th><th>Room error</th><th>P term</th><th>Signal</th></tr></thead><tbody>
+<tr><td>5 hours after the 17:00 rise (counted)</td><td>+0.35 °C</td><td>+7.0 °C</td><td>+6.9 °C</td></tr>
+<tr><td>5.5 hours after the 08:30 drop (counted)</td><td>−0.21 °C</td><td>−4.1 °C</td><td>−4.0 °C</td></tr>
+<tr><td>Steady hours</td><td>0.01 to 0.02 °C</td><td></td><td>0.1 to 0.3 °C</td></tr></tbody></table>
+<p>The self-tune acts on a signal of 1.0 °C. The rule of today lets hours count once the room is within 0.3 °C, which can still be a signal of 6 °C.</p>
+<h3 style="margin-top:22px">Rules tried on the real control loop</h3>
+<p>Houses of 20, 40, 100 and 200 hours, six schedules, three starting curves, 42 days, three weather series: 72 cases. A case fails when a good curve drifts more than 0.2 away, when a wrong curve is corrected worse than at a fixed temperature, or when a fixed temperature ends differently than with the rule of today.</p>
+<table class="stack"><thead><tr><th></th><th>Rule of today</th><th>Room-moving rule</th></tr></thead><tbody>
+<tr><td>Cases that fail</td><td>27 of 72</td><td>19 of 72</td></tr>
+<tr><td>A good curve drifts away (16 cases with a schedule)</td><td>9</td><td>1</td></tr>
+<tr><td>A wrong curve is not corrected (32 cases)</td><td>18</td><td>17</td></tr>
+<tr><td>A fixed temperature ends differently than today (24 cases)</td><td>0</td><td>1</td></tr>
+<tr><td>Highest end value from a good curve of 0.8</td><td>2.60</td><td>1.00</td></tr>
+<tr><td>Hours counted per day, 100-hour house: night setback / 4 points / 8 points</td><td>10.4 / 5.0 / 1.9</td><td>3.3 / 0.9 / 0.0</td></tr></tbody></table>
+<p>The room-moving rule: an hour does not count while the room error changed more than 0.03 °C in the last hour. Thresholds of 0.02, 0.05 and 0.1 °C were screened and did worse. With a room sensor that rounds to 0.1 °C and has 0.05 °C noise the drift also stopped (two houses, 28 days).</p>
+<p>Two notes on these numbers. Of the 9 drift cases with the rule of today, 2 are in the fast house, where the curve drifts down; the first study, with other weather, did not show that. And the one fixed-temperature failure of the room-moving rule is a cost: in the fast house at a fixed 20 °C a curve that starts at 2.0 stayed there in two of three runs, where the rule of today brings it down.</p>
+<div class="cols two" style="margin-top:22px"><div><h3>What other controllers do</h3><p>Alex Wijn's SAT (develop branch) has an advisor that samples only within 0.2 °C of the target and 30 minutes after a change. Modelled that way it passed every case of the 40-hour house and failed in the 100 and 200-hour houses (14 of 54 in the screening). His advisor also samples at night only, needs five days that agree and does not write the coefficient. Those parts were not modelled. Versatile Thermostat waits 3 closed-loop times and until the room is within 0.3 °C. Modelled as 4.5 to 36 hours it failed 14 and 17 of 54.</p></div>
+<div><h3>What this means</h3><p>The drift can be stopped. Learning with a busy schedule cannot be rescued by choosing hours: in a slow house with 8 points a day no steady hour is left. A curve that starts too low still moves up in most cases. One that starts far too high (2.0) stays there. With the rule of today it does come down in the faster houses, but through the same tainted hours after a drop.</p></div></div></section>
+<section class="band" id="limits"><h2>What this simulation cannot tell</h2>
+<div class="cols"><ul><li>It is one model house with one boiler, at three reaction speeds: time constants of 20, 40 and 100 hours (the rule study added 200).</li><li>There is no sun, no hot water and no cooking or visitors.</li><li>The average outside temperature is 5 °C. The boiler cannot go below 7.2 kW, so it mostly switches on and off.</li></ul><ul><li>No data from a real house was used.</li><li>The limits for "acceptable" were strict: some runs at a fixed temperature also ended just outside 0.6 to 1.0. The slow-house result does not depend on that, because the medians are far outside.</li><li>The rule study has 2 to 3 weather series per case, so a single case can flip. Nothing was run on a device.</li><li>The 8-hour variant was chosen after seeing the first result. Rules with an 8-hour wait later failed in the cases of the earlier 120-day study.</li></ul></div></section>
+
+<section class="band" id="next"><h2>Next steps</h2>
+<ol style="max-width:68ch;padding-left:22px"><li>Sergeant D answers questions 4 and 6. Every answer is recorded before any code is written.</li><li>Build in small steps: calculating the active point, storage and REST, switching, MQTT and Home Assistant, then the web page and translations, and Early Stop last. Each step has its own tests.</li><li>Bench test, then a public beta with data from a slow house before the stable release.</li></ol>
+<p class="mut">Report of 1 January 2027, updated 2 January. Planned for 2.2.0 (TASK-2001). Scripts, raw results and design: <a href="https://github.com/rvdbreemen/OTGW-firmware/pull/759">pull request 759</a>.</p></section>
+</main><div id="tip"></div>
+<script>{
+const R=/*DATA*/;
+const $=i=>document.getElementById(i),med=a=>[...a].sort((x,y)=>x-y)[a.length>>1],f=(x,n=2)=>x.toFixed(n);
+const D=[["1","What should a switch point hold?","",[],"A preset or its own temperature (option B, as we advised). The presets are Comfort, Eco, Sleep, Home and Away. A point with its own temperature does not follow when a preset temperature changes. Activity is left out on our advice, because the open-window pause uses it."],
+["2","The schedule is on and somebody changes the temperature by hand. How long does that stay?","We had advised \"until the next switch point, plus a Hold button\". Sergeant D chose a model of his own. Our reading of it: when a period ends, SAT takes the switch point that is in force at that moment.",[],"A checkbox \"Keep manual override until next schedule change\". Checked: the change stays until the next switch point. Unchecked: it lasts the period of a slider \"Manual override period\", from 15 minutes to 12 hours in steps of 15 minutes. Zero is not possible."],
+["3","A window is open, SAT has paused the heating, and a switch point comes. What should happen?","",[],"The pause stays (option A, as we advised). When the window closes, SAT takes the temperature of the new switch point."]];
+const Q=[["4","What should the self-tune learn from in a house with a schedule or a night setback?","We found the cause. The self-tune signal is almost only the P term of the PID: about 20 °C of water per °C of room error. An hour in which the room is still 0.35 °C below the target reads as a curve that is 7 °C too low. A slow house spends hours in that last stretch. The numbers are under \"Rules tried\".",["Add a room-moving rule to the rule of today: an hour does not count while the room error changed more than 0.03 °C in the last hour. The drift stops. With a busy schedule the self-tune mostly pauses.","A, plus a message to the user: \"too few steady hours with this schedule\", with the advice to tune at a fixed target first.","Change the signal itself, so that the P term on a moving room is not in it. We did not simulate this. It touches your warm-up and floating design.","Keep the rule of today and accept the drift."],"B. It stops the harm and is honest about what the self-tune can do with a busy schedule. We do not advise D. Do you see a form of C that we should simulate?"],
+["5","Do you know a house that reacts slowly and could test this?","For example underfloor heating in a well-insulated house, which takes more than 4 hours to warm up after the night. Robert suggests gruijter's house. A capture with a night setback and self-tune on would show whether the simulation is right.",[],""],
+["6","Four details of the manual override are still open","",["The default for a new installation: checkbox on, or off with a period, and which period?","A restart during a period: does the rest of the period continue, or does SAT return to the schedule?","The schedule is switched off: does the period still end a change by hand?","Is a separate Hold button (no switching until Resume) still wanted next to the checkbox and the slider?"],"A: checkbox on. B: the rest of the period continues. C: with the schedule off a change by hand simply stays. D: keep Hold, for a day at home."]];
+const P=[["R1","The schedule is planned for release 2.2.0","It was 2.1.0. Building starts after Sergeant D has answered.",[],""],
+["R2","The self-tune problem must be solved before the schedule ships","That includes the night setback without a schedule, and a curve that drifts down as well as up.",[],""],
+["R3","Evidence: simulation first, then a public beta with data from a slow house","Robert names gruijter's house as a good candidate.",[],""],
+["R4","No holiday period in the first version","Switching the schedule off covers a holiday for now.",[],""],
+["R5","Early Stop ships switched off","Existing installations do not change. A next setpoint equal to the current one does not count as lower.",[],""]];
+const qh=(q,lab='Our advice: ')=>q.map(([n,t,x,o,r])=>`<div class="q" id="q${n.toLowerCase()}"><h3>${n}. ${t}</h3>${x?`<p>${x}</p>`:''}${o.length?`<ol>${o.map(v=>`<li>${v}</li>`).join('')}</ol>`:''}${r?`<p><span class="rec">${lab}</span>${r}</p>`:''}</div>`).join('');
+$('qs').innerHTML=qh(Q);$('qd').innerHTML=qh(D,'Decided: ');$('qr').innerHTML=qh(P);
+const wd=[[0,'sleep'],[6.5,'comfort'],[8.5,'eco'],[17,'comfort'],[22.5,'sleep']],we=[[0,'sleep'],[8,'comfort'],[23,'sleep']],hm=h=>String(h|0).padStart(2,'0')+':'+(h%1?'30':'00');
+$('week').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>{const p=i<5?wd:we;return`<div class="day"><span>${d}</span><div class="bar">${p.map(([h,k],j)=>{const e=p[j+1]?.[0]??24;return`<span class="${k}" style="flex:${e-h} 1 0;${e-h<5?'padding:0':''}" data-t="${d} ${hm(h)} to ${hm(e)}\n${k[0].toUpperCase()+k.slice(1)}">${e-h>=5&&h?hm(h):''}</span>`}).join('')}</div></div>`}).join('');
+const at=(r,d)=>{let v=r.s;for(const[x,y]of r.t)if(x<=d)v=y;return v};
+const sel=(l,n,t,s)=>R.filter(r=>r.l===l&&r.n===n&&r.h===t&&r.s===s);
+const C={4:'var(--old)',8:'var(--new)',40:'var(--old)',3:'var(--new)'};
+const draw=()=>{const el=$('line'),W=el.clientWidth,H=Math.min(340,Math.max(250,W*.42)),L=34,T=12,B=30,RR=54,X=d=>L+d/42*(W-L-RR),Y=v=>T+(1.8-v)/1.4*(H-T-B);
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.style.height=H+'px';
+ let o='';for(const v of[.4,.8,1.2,1.6])o+=`<line x1="${L}" x2="${W-RR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="0" y="${Y(v)+4}">${f(v,1)}</text>`;
+ for(const d of[0,7,14,21,28,35,42])o+=`<text class="m" x="${X(d)}" y="${H-6}" text-anchor="middle">${d?d:'Day 0'}</text>`;
+ const path=g=>{let p=`M${X(0)} ${Y(g(0))}`,v=g(0);for(let d=.1;d<=42;d+=.1){const n=g(d);if(n!==v){p+=`H${X(d)}V${Y(n)}`;v=n}}return p+`H${X(42)}`};
+ for(const l of[40,3]){const s=sel(l,'4 points mild',100,.8);for(const r of s)o+=`<path d="${path(d=>at(r,d))}" fill="none" stroke="${C[l]}" stroke-width="1.2" opacity=".4"/>`;
+  const e=med(s.map(r=>at(r,42)));o+=`<path d="${path(d=>med(s.map(r=>at(r,d))))}" fill="none" stroke="${C[l]}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="${X(42)}" cy="${Y(e)}" r="5" fill="${C[l]}"/><text x="${X(42)+11}" y="${Y(e)+5}" style="font-weight:800;font-size:16px">${f(e,1)}</text>`}
+ o+=`<line id="ch" y1="${T}" y2="${H-B}" stroke="var(--mut)" visibility="hidden"/>`;el.innerHTML=o;
+ el.onpointermove=e=>{const d=Math.max(0,Math.min(42,Math.round((e.clientX-el.getBoundingClientRect().left-L)/(W-L-RR)*42))),c=$('ch');c.setAttribute('x1',X(d));c.setAttribute('x2',X(d));c.setAttribute('visibility','visible');
+  tip(e,`Day ${d}, median\n`+[40,3].map(l=>f(med(sel(l,'4 points mild',100,.8).map(r=>at(r,d))))+(l>9?'  rule of today':'  room-moving rule')).join('\n'))};
+ el.onpointerleave=()=>{$('ch').setAttribute('visibility','hidden');$('tip').style.display='none'}};
+const tip=(e,t)=>{const b=$('tip');b.textContent=t;b.style.display='block';b.style.left=Math.min(e.clientX+14,innerWidth-b.offsetWidth-8)+'px';b.style.top=Math.max(8,e.clientY-b.offsetHeight-12)+'px'};
+const N={'constant 20':'Fixed 20 °C','constant 21':'Fixed 21 °C','night 20/17':'Night 20 / 17 °C','4 points mild':'4 points, 20 / 18.5 / 20 / 17','4 points presets':'4 points, 21 / 18 / 21 / 16','8 points':'8 points, 20 and 18, night 17'},HS={20:'Fast house (20 h)',40:'Normal house (40 h)',100:'Slow house (100 h)'};
+$('dots').innerHTML=[20,40,100].map(h=>`<div><h3>${HS[h]}</h3><svg id="d${h}" role="img" aria-label="End values per schedule; the same numbers are in the table below"></svg></div>`).join('');
+const dots=()=>{for(const h of[20,40,100]){const el=$('d'+h),W=el.clientWidth,X=v=>10+(v-.3)/1.8*(W-20),row=48,K=Object.keys(N),H=K.length*row+26;el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.style.height=H+'px';
+ let o=`<rect x="${X(.6)}" y="0" width="${X(1)-X(.6)}" height="${H-24}" fill="var(--sleep)"/>`;for(const v of[.4,.8,1.2,1.6,2])o+=`<text class="m" x="${X(v)}" y="${H-5}" text-anchor="middle">${f(v,1)}</text>`;
+ K.forEach((n,i)=>{const y=i*row;o+=`<text x="0" y="${y+14}">${N[n]}</text>`;[4,8].forEach((l,j)=>{const s=sel(l,n,h,.8);if(!s.length)return;const c={};s.forEach(r=>{const e=at(r,42);c[e]=(c[e]||0)+1});const yy=y+24+j*12;
+  for(const e in c)for(let k=0;k<c[e];k++)o+=`<circle cx="${X(+e)+(k-(c[e]-1)/2)*3}" cy="${yy}" r="4.5" fill="${C[l]}" stroke="var(--bg)" stroke-width="1"/>`;
+  const a=s.map(r=>at(r,42));o+=`<rect x="0" y="${yy-6}" width="${W}" height="12" fill="transparent" data-t="${f(med(a))} median (${f(Math.min(...a))} to ${f(Math.max(...a))})\n${l}-hour limit"/>`})});el.innerHTML=o}};
+document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-t]');if(t)tip(e,t.dataset.t);else if(!e.target.closest?.('#line'))$('tip').style.display='none'});
+const cell=s=>{if(!s.length)return'<td>not run</td><td></td>';const a=s.map(r=>at(r,42));return`<td>${f(med(a))} (${f(Math.min(...a))} to ${f(Math.max(...a))})</td><td>${f(med(s.map(r=>r.c)),1)} h</td>`};
+document.querySelector('#all tbody').innerHTML=[20,40,100].flatMap(h=>Object.keys(N).flatMap(n=>[.8,2,.4].map(s=>`<tr><td>${HS[h].split(' ')[0]}</td><td>${N[n]}</td><td>${f(s,1)}</td>${cell(sel(4,n,h,s))}${cell(sel(8,n,h,s))}</tr>`))).join('');
+const ro=new ResizeObserver(()=>{draw();dots()});ro.observe(document.body);draw();dots();
+}</script></body></html>

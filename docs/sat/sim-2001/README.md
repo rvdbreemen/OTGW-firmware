@@ -106,3 +106,14 @@ Not run on a device. The C2 criterion compares with a fixed target, and that ref
 2. Option 1 plus telling the user: "self-tune has too few steady hours with this schedule", and advise to tune with a fixed target first.
 3. Change the signal so that it does not contain the P term on a moving room. Not simulated; it changes the warm-up versus floating design.
 4. Keep today and accept the drift. Not advised: up to 2.6 from a right 0.8 in the model.
+
+## The report page
+
+The shareable report ("SAT weekly schedule") is built from this folder: `page/tpl.html` holds text, style and chart code, and `page/build.py` fills in the runs from `results.csv`, `results-limit8.csv` and the top-chart runs of `fix/final.csv`.
+
+```
+python docs/sat/sim-2001/page/build.py            # writes page/index.html (not committed)
+node docs/sat/sim-2001/page/shot.js docs/sat/sim-2001/page/index.html <out dir>   # layout check, needs playwright
+```
+
+The output is one self-contained file. The template was taken back from the published page on 2027-01-02; a rebuild gave the same 639 lines, with the first and last data line equal to the published ones.
