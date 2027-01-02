@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Web server**: an older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before (TASK-4055).
+
 ## [2.0.4] - 2027-01-01
 
 Patch release on top of 2.0.3 (ESP32-S3 only): the web UI shows clearly when the gateway overrides a value, and the USB flash tools keep the settings by default. Changes in the web pages, the flash tools and the capture tool; the firmware itself behaves as in 2.0.3. See `docs/releases/RELEASE_NOTES_2.0.4.md`.

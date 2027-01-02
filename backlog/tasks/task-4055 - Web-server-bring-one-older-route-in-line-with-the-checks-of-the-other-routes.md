@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude-dev-22'
 created_date: '2027-01-02T00:08:00Z'
-updated_date: '2027-01-02T07:51:58Z'
+updated_date: '2027-01-02T08:27:11Z'
 field_updated_at:
   status: '2027-01-02T07:51:58.828Z'
-  content: '2027-01-02T07:51:58.828Z'
+  content: '2027-01-02T08:27:11.767Z'
 labels:
   - firmware
 milestone: 2.1.0
@@ -37,4 +37,6 @@ Details are with the coordinator. Check the 1.x line too. Owner @claude-dev-22; 
 2027-01-02: fix this first (Robert); own task for the water total (TASK-4056); beta.2 publication goes on; backports still open (option A).
 
 2027-01-02 fix ready for this line as 2.0.5-beta.2, same change as on dev (030887732). Host test red on the old code and green with the fix. Not built yet and not run on a unit. The stable release waits for the maintainer. Evidence is with the coordinator.
+
+2027-01-02 CHANGELOG line added for this line, text agreed with OMP-Coordinator as neutral.
 <!-- SECTION:NOTES:END -->
