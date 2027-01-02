@@ -1,6 +1,6 @@
 # SAT weekly schedule: market research and design proposal (2027-01-01)
 
-**Status: proposal for TASK-2001; questions 1 to 3 were answered by Sergeant D on 2027-01-02 (register entries 729, 730, 732 and 733), question 4 (self-tune) is still open; no firmware code written.** SAT behaviour is decided by Sergeant D, scope by Robert. Numbers such as "entry 308" refer to the private SAT decision register. Firmware references were opened at commit 2ca9524 (2.1.0-beta.2). Updated 2027-01-02 by otgw-architect after the review of 2 January and the answers of Sergeant D. Early Stop (section 4.6) is a proposal of Sergeant D of 2027-01-02 (entry 735); Q-ES1 to Q-ES6 are answered (entries 736 to 741; no Early Stop question remains open).
+**Status: proposal for TASK-2001; questions 1 to 3 were answered by Sergeant D on 2027-01-02 (register entries 729, 730, 732 and 733), question 4 (self-tune) is still open; no firmware code written.** SAT behaviour is decided by Sergeant D, scope by Robert. Numbers such as "entry 308" refer to the private SAT decision register. Firmware references were opened at commit 2ca9524 (2.1.0-beta.2). Updated 2027-01-02 by otgw-architect after the review of 2 January and the answers of Sergeant D. Early Stop (section 4.6) is a proposal of Sergeant D of 2027-01-02 (entry 735); Q-ES1 to Q-ES6 are answered (entries 736 to 741) and the five policy readings are decided by Robert (entry 742); no Early Stop question remains open.
 
 ## 1. Summary
 
@@ -133,12 +133,12 @@ Where it sits in our code (lines at 2.2.0 dev, commit 2ca9524):
 6. **Guards that stay ahead:** hot water is free (ADR-380), the frost guard acts while SAT asks for no heat (ADR-381), an open-window pause (section 4.3.1), and SAT off.
 7. **Consequence of ADR-305:** a heating run starts in continuous mode and PWM only begins on a sustained overshoot (flow at least setpoint + 3.0 C for 60 s) or an OVERSHOOT end-of-cycle, so Early Stop can only act once PWM is active.
 
-**Remaining policy readings for Robert (advice):**
-- Checkbox default: off; users opt in, no change for existing installations.
-- Next setpoint equal to the current one: not lower, so no Early Stop window (follows his words).
+**Policy readings decided by Robert (DM message 1588951899963527420, 2027-01-02 17:07 local, verbatim "Akkoord"):**
+- Checkbox default: off; Early Stop ships off and users opt in (no change for existing installations).
+- Next setpoint equal to the current one: not lower, so no Early Stop window.
 - Presets and own temperatures: a point yields one target, so the comparison works the same for both.
 - Room measured already below the new setpoint: the trigger compares the next scheduled room setpoint with the current room setpoint (both targets); the PID handles a satisfied room normally.
-- No point following within the week: no window (already part of the Q-ES4 answer A).
+- No point following within the week: no window.
 
 ## 5. Not in the first version
 
@@ -154,7 +154,7 @@ Where it sits in our code (lines at 2.2.0 dev, commit 2ca9524):
 | 2 | How long does a manual change last? | Checkbox "Keep manual override until next schedule change"; otherwise slider "Manual override period" | **Decided 2027-01-02, Sergeant D entries 730 and 732 (Q-WS2b answer C):** checked = until the next switch point; unchecked = 15 minutes to 12 hours in steps of 15 minutes, 0 hours not possible. Open: default state, reboot survival, schedule off, REST/MQTT fields (entry 732); Hold button and TASK-3510 alignment |
 | 3 | What does a point do during an open-window pause? | A: change only the target that returns at closing. B: end the pause | **Decided 2027-01-02, Sergeant D entry 733: A.** The pause stays; at closing SAT uses the new switch point's temperature |
 | 4 | What should the self-tune do after a scheduled change in a slow house? | A: keep the limit of 4 hours and accept a curve that is too steep. B: learn only after the room has been steady (within 0.1 C for 2 hours). C: another approach | Still open: six waiting rules were tried and none passes both simulations ([sim-2001](sim-2001/README.md)). B is safer than A. Robert decided on 2027-01-01 that this is solved before the schedule ships, in 2.2.0 |
-| 5 | Early Stop: how does the period work and what does skipping do? | open; see section 4.6 | **Proposed by Sergeant D on 2027-01-02 (entry 735). Q-ES1 answered (entry 736): period fixed = duty cycle, 15 minutes at 4x, 20 minutes at 3x. Q-ES2 answered with A (entry 737): the last 15/20 minutes before the next scheduled switch point are the Early Stop window; inside it no cycle when the next setpoint is lower and the flame is off, until the switch point. Q-ES3 answered with A (entry 738): only the live CH heating flame counts, a DHW burn is not a heating flame. Q-ES4 answered with A (entry 739): the window runs back from the next scheduled switch point as planned, also during an open-window pause or a keep-until override; no window with the schedule off, held or no next point. Q-ES5 answered with C (entry 740): only PWM mode; continuous mode does nothing. Q-ES6 answered with B (entry 741): a skipped cycle is a no-heat cycle and starts the self-tune settle wait like after a stop. All six questions answered; remaining policy readings for Robert are listed in section 4.6** |
+| 5 | Early Stop: how does the period work and what does skipping do? | open; see section 4.6 | **Proposed by Sergeant D on 2027-01-02 (entry 735). Q-ES1 answered (entry 736): period fixed = duty cycle, 15 minutes at 4x, 20 minutes at 3x. Q-ES2 answered with A (entry 737): the last 15/20 minutes before the next scheduled switch point are the Early Stop window; inside it no cycle when the next setpoint is lower and the flame is off, until the switch point. Q-ES3 answered with A (entry 738): only the live CH heating flame counts, a DHW burn is not a heating flame. Q-ES4 answered with A (entry 739): the window runs back from the next scheduled switch point as planned, also during an open-window pause or a keep-until override; no window with the schedule off, held or no next point. Q-ES5 answered with C (entry 740): only PWM mode; continuous mode does nothing. Q-ES6 answered with B (entry 741): a skipped cycle is a no-heat cycle and starts the self-tune settle wait like after a stop. All six questions answered; the five policy readings are decided by Robert (entry 742) and listed in section 4.6** |
 
 ## 7. Build order
 
