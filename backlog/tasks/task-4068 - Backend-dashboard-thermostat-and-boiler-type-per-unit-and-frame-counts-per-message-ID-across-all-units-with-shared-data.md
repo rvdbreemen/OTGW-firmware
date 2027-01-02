@@ -7,20 +7,21 @@ status: In Progress
 assignee:
   - '@claude-dashboard-builder'
 created_date: '2027-01-02T13:09:00Z'
-updated_date: '2027-01-02T18:31:00Z'
+updated_date: '2027-01-02T19:17:28Z'
+field_updated_at:
+  content: '2027-01-02T19:17:28.210Z'
 labels:
   - dashboard
 milestone: 2.1.0
 dependencies: []
 priority: medium
-field_updated_at:
-  content: '2027-01-02T14:54:45.489Z'
 workflow_history:
   - at: '2027-01-02T14:49:43Z'
     checked: {ac: [1, 2, 3]}
   - at: '2027-01-02T14:53:37Z'
     checked: {ac: [4]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -51,4 +52,6 @@ From OMP-Coordinator 2027-01-02 13:15 (Robert in #core-otgw-talk 158890510612273
 2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
 
 2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
+
+Dashboard 0.18.0 (image 9b75d56) is live on the NAS since 2027-01-02 19:40. Run duration, first 34 minutes: 6 job runs, none failed: 115, 175, 115, 109, 113 and 91 s. 0.17.0 took mostly 45 to 90 s that afternoon, so the runs are longer now; why is not measured, reading older data back is the likely part. At 20:14, of 24 units: boiler 16 known, 6 being read back, 2 none; thermostat 11, 4 and 9. Source: docs/DEPLOY-0.18.0.md in OTGW-dashboard, commit d6fd529, tag v0.18.0, both pushed on 2027-01-02.
 <!-- SECTION:NOTES:END -->

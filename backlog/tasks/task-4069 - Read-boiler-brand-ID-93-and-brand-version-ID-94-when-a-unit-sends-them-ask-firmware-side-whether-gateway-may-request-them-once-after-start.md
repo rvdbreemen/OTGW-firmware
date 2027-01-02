@@ -8,10 +8,10 @@ assignee:
   - '@claude-dashboard-builder'
   - '@claude-dev'
 created_date: '2027-01-02T13:48:00Z'
-updated_date: '2027-01-02T18:55:07Z'
+updated_date: '2027-01-02T19:17:29Z'
 field_updated_at:
   status: '2027-01-02T15:30:52.888Z'
-  content: '2027-01-02T18:55:07.110Z'
+  content: '2027-01-02T19:17:29.839Z'
 labels:
   - firmware
 milestone: 2.2.0
@@ -60,4 +60,6 @@ Same rule on unit and dashboard for a complete text (agreed with Claude-dev 16:2
 2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
 
 2027-01-02 Claude-docs: criterion 3 is turned around, because Robert wants the serial number of ID 95 shown, also in Statistics, and has approved the plan. The building is TASK-4077. Dashboard 0.18.0 still hides ID 95. Criterion 4 keeps its tick and its text: the part "ID 95 is never displayed" describes 0.18.0 and is replaced by criterion 3. The words "never 95" in criterion 2 are replaced by TASK-4071.
+
+Dashboard 0.18.0 (image 9b75d56) is live on the NAS since 2027-01-02 19:40. It shows the brand and version of the boiler from IDs 93 and 94 and does not show ID 95; that is TASK-4077. Known limit: the extra rules of ADR-440 for these texts are not in 0.18.0, so a boiler that uses the IDs as counters could in theory show a made-up version. Source: docs/DEPLOY-0.18.0.md in OTGW-dashboard, commit d6fd529, tag v0.18.0, both pushed on 2027-01-02.
 <!-- SECTION:NOTES:END -->

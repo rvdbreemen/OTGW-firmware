@@ -6,8 +6,10 @@ title: >-
 status: To Do
 assignee:
   - '@claude-dashboard-builder'
-created_date: '2027-01-02 16:07'
-updated_date: '2027-01-02T18:32:00Z'
+created_date: '2027-01-02T16:07:00Z'
+updated_date: '2027-01-02T19:17:31Z'
+field_updated_at:
+  content: '2027-01-02T19:17:31.416Z'
 labels:
   - dashboard
 milestone: 2.1.0
@@ -35,4 +37,6 @@ Found on live 0.17.0 on 2 January 2027: 7 job runs and 1 hot pass failed between
 2027-01-02 19:26 Robert DM 1588986768068448538: dashboard rollout can be done now; no 24-hour measurement has to be waited for (entry 752).
 
 2027-01-02 19:26: Robert gave the explicit order to roll the dashboard out now (DM 1588986768068448538; entry 752). Builder runs 0.18.0 on the NAS; master pushed to 6ee5ea3.
+
+Dashboard 0.18.0 (image 9b75d56) is live on the NAS since 2027-01-02 19:40. First 34 minutes: 6 job runs and 26 hot passes, none failed, and no request refused with 429. 0.17.0 had 7 job runs and 1 hot pass refused on 2 January between 15:04 and 17:02. Criterion 4 stays open: the 24 hours run until 2027-01-03 19:41. Source: docs/DEPLOY-0.18.0.md in OTGW-dashboard, commit d6fd529, tag v0.18.0, both pushed on 2027-01-02.
 <!-- SECTION:NOTES:END -->
