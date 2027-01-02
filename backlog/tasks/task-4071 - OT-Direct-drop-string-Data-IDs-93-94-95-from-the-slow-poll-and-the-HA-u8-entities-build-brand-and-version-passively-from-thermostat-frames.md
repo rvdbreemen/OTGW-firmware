@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev'
 created_date: '2027-01-02T15:04:53Z'
-updated_date: '2027-01-02T18:06:00Z'
+updated_date: '2027-01-02T18:08:00Z'
 labels:
   - firmware
   - otgw32
@@ -56,4 +56,6 @@ Privacy and bus-waste fix for the OpenTherm string Data-IDs 93 (brand name), 94 
 2027-01-02 18:03 Robert DM 1588980988887830570 (19:03 local): 'Akkoord met deze verdeelregel. Je mag er ook langer dan 30min over doen. Het proces moet na 30min van de reboot starten.' Agreed with the distribution rule; the read may take longer than 30 minutes; the process must START within 30 minutes after the reboot.
 
 2027-01-02 19:04 Robert DMs (BlueFlame): (1) 1588981284300922914: 'De uitkomsten van 93 + 94 MOET wel degelijk in remote telemetry, home assitant, etc. komen.' (93/94 do go into remote telemetry, HA, etc.; 95 never); (2) 1588981319067639866 'Ja, dat klopt.' (process starts within 30 min after reboot; reading may take longer); (3) 1588981418057400351 'Ja, mee eens.' (cache answer route for the 2 of 7 without a free turn, only for this read after start).
+
+2027-01-02 19:05-19:07 Robert DMs (BlueFlame): (1) 1588981634592538737: design for reading 93/94/95 as a whole conform the OpenTherm spec requested; (2) 1588981804784816212: 'Je mag niets coden rond msgid 93/94/95 zonder mijn go. Ik wil eerst een duidelijk plan.' Nothing may be coded around 93/94/95 without his go; plan first; (3) 1588981855338893444: 'Ja, ik wil 95, ook in remote telemetry, home assistant en MQTT.' 95 IS wanted everywhere; '95 never' is withdrawn; (4) 1588982126886391871: OTGW32 first; taking over the bus as Master to speed up is allowed.
 <!-- SECTION:NOTES:END -->
