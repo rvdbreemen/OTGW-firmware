@@ -20559,12 +20559,18 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Count a report as accepted only when the ID, the version and these values are equal. With the key of today (regAccepted(), ID and version) the page would skip the sending, store the version and say that it arrived.",
+          "Use the number of point 2 in the browser and in the gateway. With the key of today (regAccepted(), ID and version) the page would skip the sending, store the version and say that it arrived. Comparing the values themselves is not enough:...",
+          "Send again at once when \"Send\" is pressed while an attempt is under way.",
+          "Take the four values in one request and store them with the number as one value in NVS (non-volatile storage), written by the loop task. First forget the reported version, then write the values: a power cut in between then costs one extr...",
+          "Give the values a REST route of their own. They do not belong in /api/v2/settings: that answer is in every capture, and testers post captures in public. A route of its own also keeps a posted copy of the settings from changing them. Keep...",
+          "Keep them out of settings.ini: a settings file of another gateway must not bring them along.",
+          "Write only \"set\" or \"empty\" to the debug log and the recordings. A name of digits only would pass the check of today (diagIsPlainValue()).",
+          "Add the four fields to the record after the check for missing values, as lat and lon are. regRecord() gives nothing when one value is empty, so a gateway without a filled in boiler would no longer register at all.",
           "Build the record from the values that are read back from the gateway, and use the same function for the preview.",
-          "Accept the four values over REST only with a source, as ADR-401 asks for the switch, and store them in NVS (non-volatile storage), not in settings.ini: a settings file of another gateway must not bring them along.",
-          "Let the worker pass on the status code, so that the card can tell 429 from no answer. Today it passes only good or not good.",
+          "Let the worker pass on the status code, so that the card can tell 400 and 429 from no answer. Today it passes only good or not good.",
           "Ask on the card not to enter a name of a person, an address or a serial number.",
           "Have the server live before a release carries the card. An older server could accept the record and drop the unknown fields, and the card would then say that they arrived.",
+          "Make the rule of the server for these texts only wider later, never stricter. Every report repeats the values, so a text that is refused later would stop all reports of that gateway.",
           "Name the fields in docs/telemetry/registration-fields.md, the privacy text, the manual and docs/api/openapi.yaml in the same change."
         ],
         "must_not": [
@@ -20573,19 +20579,25 @@
           "Send the measured codes before Robert has said yes.",
           "Put these values in the recordings of remote telemetry, in MQTT or in Home Assistant.",
           "Show a free text, or a value per gateway, in public.",
-          "Keep a copy of the four texts in static RAM without measuring what it costs (ADR-390 and the check of static RAM)."
+          "Keep a copy of the four texts in static RAM without measuring what it costs (the check of static RAM), or a copy on the stack of the settings answer."
         ],
         "exceptions": [
           "With remote telemetry on, the registration is on (ADR-429), so the card works there too, whatever the own choice is."
         ],
         "verification": [
           "A browser that had already registered this version presses \"Send\": one record goes out, with the values. Red with the key of today.",
+          "A gateway without values registers, and its record is accepted.",
+          "Browser 1 sends A, browser 2 sends B, browser 1 goes back to A: the server ends with A. Red with a key of ID, version and values.",
+          "Browser 2 is still sending the old values while browser 1 sends new ones, and the old record arrives last: after the next attempt the server holds the new values.",
+          "\"Send\" during an attempt under way: the new values go out.",
+          "A new telemetry ID: the four values are empty.",
+          "A capture, /api/v2/settings, the debug log and a recording hold none of the texts, also not a name of digits only.",
           "\"Send\" fails, the page is closed and another browser opens it: the record still goes out.",
           "Typing, leaving the field and closing the page: no request to the gateway or the server.",
           "The preview equals the record that the server gets, field by field.",
           "Registration off: no record, also after an update. On again: the values go along.",
           "After an update the record still holds the values. After emptying and sending, the server has no row or derived value with the old text.",
-          "Code 429, no answer and a good answer give three different texts.",
+          "Codes 400 and 429, no answer and a good answer give four different texts.",
           "On a real PocketBase: 40 accented characters are accepted and 41 refused; a text with <, @ or a line end is refused; a record without the fields is accepted.",
           "A settings file of another gateway brings no values along.",
           "On the bench: an OTGW32 without PSRAM and an Original OTGW (OpenTherm Gateway) send the record."
@@ -29690,6 +29702,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-442",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -34408,6 +34426,12 @@
     {
       "source": "ADR-442",
       "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-442",
+      "target": "ADR-302",
       "type": "related",
       "resolved": true
     },

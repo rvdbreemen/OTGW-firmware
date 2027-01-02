@@ -15,6 +15,7 @@ related:
   - "ADR-431"
   - "ADR-437"
   - "ADR-429"
+  - "ADR-302"
 topics:
   - "registration"
   - "statistics"
@@ -80,7 +81,12 @@ The registration record gets four optional fields, the maker and the name of the
 | 20:20 | "via de registratie functie, die in principes door ALLE boards wordt ondersteund, mits de gebruiker dat wenst" | Every board, and only with the registration on |
 | 20:23 | "Er moet dus ook een "Insturen" knop op die card zitten voor de gebruiker, zodat deze hem actief kan insturen." | The button |
 
-The points below work this out. They are by Agent: Claude (otgw-architect), with the design points of Claude-dashboard-builder and OMP-Coordinator in TASK-4081 and TASK-4082.
+**Two choices are not in Robert's words.** They are proposals, and accepting this record accepts them:
+
+1. **The registration dialog does not come back for these fields** (point 4). ADR-401 and ADR-431 say that it does for a new field.
+2. **The values go along again after every update, without a new press on the button** (point 2).
+
+The points below work the decision out. They are by Agent: Claude (otgw-architect), with the design points of Claude-dashboard-builder and OMP-Coordinator in TASK-4081 and TASK-4082, and a review by Claude-dev-2.
 
 ### 1. The fields
 
@@ -92,7 +98,8 @@ The points below work this out. They are by Agent: Claude (otgw-architect), with
 | `thermostat_name` | Name or type, in the words of the user | Free text |
 
 - Each field may be empty. A record without them is still valid, so older firmware keeps registering.
-- Each is at most 40 characters. The first is a letter or a digit; after that letters (also with accents), digits, spaces and `. , _ ( ) / + & ' -`. This refuses `<`, `>`, `"`, `@`, `:` and line ends, so no markup, mail address or web address. The page and the server use the same rule, and the server decides.
+- Each is at most 40 characters. The first is a letter or a digit; after that letters (also with accents), digits, spaces and `. , _ ( ) / + & ' -`. This refuses `<`, `>`, `"`, `@`, `:` and line ends, so no markup, no mail address and no address with `http://`. A bare `www.example.nl` still passes.
+- The page first joins loose accents to their letter (`normalize('NFC')`), as some computers paste them apart. The page and the server use the same rule, and the server decides.
 - The server checks a maker as text and not against the list, so a longer list needs no change of the database. Where the list comes from is for TASK-4075 and not decided here.
 - The name field shows when the gateway does not recognise the device, and also when it holds a text. Otherwise a user could not remove that text after an update that does recognise the device.
 
@@ -100,11 +107,13 @@ The points below work this out. They are by Agent: Claude (otgw-architect), with
 
 - Typing stores nothing and sends nothing. Nothing is filled in beforehand.
 - Before the button the card shows the whole record that goes out, not only the four fields.
-- "Send" stores the four values on the gateway and then sends one complete record, in the same way as every registration: by the browser, from the `data:` worker.
-- Storing new values makes the gateway forget which version it reported (`statisticsreported`). So a record that did not arrive is due again, at the waits of ADR-415 and at the next visit, without a second list of things to do.
-- After that the card says one of three things: it arrived; the server received too many registrations from this connection, try again later (code 429, at most 10 per hour); or it did not arrive and the page tries again while it is open.
+- "Send" stores the four values on the gateway and then sends one complete record, in the same way as every registration: by the browser, from the `data:` worker. Every press gives a report, also when nothing changed.
+- **The gateway keeps a number with the values.** Each press raises it, and makes the gateway forget which version it reported (`statisticsreported`). So a record that did not arrive is due again, at the waits of ADR-415 and at the next visit.
+- **The browser works with that number.** It remembers an accepted report by ID, version and number, and names the number when it tells the gateway that the version is registered. When that is not the current number, another browser sent older values. The gateway then does not store the version and raises the number once more, so that every browser sends the current values again.
+- After that the card says one of four things: it arrived; the server received too many registrations from this connection (code 429, at most 10 per hour) and the page tries again by itself while it is open; the server refuses the text (code 400), change it; or it did not arrive and the page tries again while it is open.
 - **Later reports repeat the values,** after an update and after a change of remote telemetry (ADR-429). A report replaces the older ones, so without them the server would lose them. The card says so.
 - Emptying a field and pressing "Send" removes the value on the gateway and, with the next accepted record, on the server.
+- A new telemetry ID (ADR-302) clears the four values on the gateway. Otherwise the same free text would tie the old ID to the new one. The text beside that button says so.
 
 ### 3. With the registration off
 
@@ -138,18 +147,25 @@ They would go along only when the user presses "Send", and are stored with the v
 
 - **ADR-401 point 1:** besides the first report and a change of version, "Send" also gives a report. "Small, fixed record" gets four optional fields.
 - **ADR-401 and ADR-431, asking again before a new field:** the exception of point 4. Their rule stays for every value that the gateway collects by itself.
-- **ADR-415 points 3 and 4:** the browser remembers an accepted report by ID and version. That is no longer enough: see the first Must below.
+- **ADR-415 points 3 and 4:** the browser remembers an accepted report by ID and version. The number of point 2 comes with it.
+- **ADR-302, a new telemetry ID:** it also clears these four values.
 
 ## Decision Contract
 
 ### Must
 
-- Count a report as accepted only when the ID, the version **and these values** are equal. With the key of today (`regAccepted()`, ID and version) the page would skip the sending, store the version and say that it arrived.
+- Use the number of point 2 in the browser and in the gateway. With the key of today (`regAccepted()`, ID and version) the page would skip the sending, store the version and say that it arrived. Comparing the values themselves is not enough: when one browser sends A, another sends B and the first goes back to A, its key fits again and the server keeps B.
+- Send again at once when "Send" is pressed while an attempt is under way.
+- Take the four values in one request and store them with the number as one value in NVS (non-volatile storage), written by the loop task. First forget the reported version, then write the values: a power cut in between then costs one extra report, and never loses one.
+- Give the values a REST route of their own. They do not belong in `/api/v2/settings`: that answer is in every capture, and testers post captures in public. A route of its own also keeps a posted copy of the settings from changing them. Keep the route out of the capture script, or let the script hide the values.
+- Keep them out of `settings.ini`: a settings file of another gateway must not bring them along.
+- Write only "set" or "empty" to the debug log and the recordings. A name of digits only would pass the check of today (`diagIsPlainValue()`).
+- Add the four fields to the record after the check for missing values, as `lat` and `lon` are. `regRecord()` gives nothing when one value is empty, so a gateway without a filled in boiler would no longer register at all.
 - Build the record from the values that are read back from the gateway, and use the same function for the preview.
-- Accept the four values over REST only with a `source`, as ADR-401 asks for the switch, and store them in NVS (non-volatile storage), not in `settings.ini`: a settings file of another gateway must not bring them along.
-- Let the worker pass on the status code, so that the card can tell 429 from no answer. Today it passes only good or not good.
+- Let the worker pass on the status code, so that the card can tell 400 and 429 from no answer. Today it passes only good or not good.
 - Ask on the card not to enter a name of a person, an address or a serial number.
 - Have the server live before a release carries the card. An older server could accept the record and drop the unknown fields, and the card would then say that they arrived.
+- Make the rule of the server for these texts only wider later, never stricter. Every report repeats the values, so a text that is refused later would stop all reports of that gateway.
 - Name the fields in `docs/telemetry/registration-fields.md`, the privacy text, the manual and `docs/api/openapi.yaml` in the same change.
 
 ### Must Not
@@ -159,7 +175,7 @@ They would go along only when the user presses "Send", and are stored with the v
 - Send the measured codes before Robert has said yes.
 - Put these values in the recordings of remote telemetry, in MQTT or in Home Assistant.
 - Show a free text, or a value per gateway, in public.
-- Keep a copy of the four texts in static RAM without measuring what it costs (ADR-390 and the check of static RAM).
+- Keep a copy of the four texts in static RAM without measuring what it costs (the check of static RAM), or a copy on the stack of the settings answer.
 
 ### Exceptions
 
@@ -170,12 +186,18 @@ They would go along only when the user presses "Send", and are stored with the v
 Nothing is built yet. TASK-4081 and TASK-4082 hold the full list. Each test is red without the rule it checks. These decide:
 
 - A browser that had already registered this version presses "Send": one record goes out, with the values. Red with the key of today.
+- A gateway without values registers, and its record is accepted.
+- Browser 1 sends A, browser 2 sends B, browser 1 goes back to A: the server ends with A. Red with a key of ID, version and values.
+- Browser 2 is still sending the old values while browser 1 sends new ones, and the old record arrives last: after the next attempt the server holds the new values.
+- "Send" during an attempt under way: the new values go out.
+- A new telemetry ID: the four values are empty.
+- A capture, `/api/v2/settings`, the debug log and a recording hold none of the texts, also not a name of digits only.
 - "Send" fails, the page is closed and another browser opens it: the record still goes out.
 - Typing, leaving the field and closing the page: no request to the gateway or the server.
 - The preview equals the record that the server gets, field by field.
 - Registration off: no record, also after an update. On again: the values go along.
 - After an update the record still holds the values. After emptying and sending, the server has no row or derived value with the old text.
-- Code 429, no answer and a good answer give three different texts.
+- Codes 400 and 429, no answer and a good answer give four different texts.
 - On a real PocketBase: 40 accented characters are accepted and 41 refused; a text with `<`, `@` or a line end is refused; a record without the fields is accepted.
 - A settings file of another gateway brings no values along.
 - On the bench: an OTGW32 without PSRAM and an Original OTGW (OpenTherm Gateway) send the record.
@@ -216,6 +238,9 @@ Unknown devices stay unknown, and boards without PSRAM tell nothing about the bo
 - A full erase of the flash loses the values on the gateway.
 - The limit of 10 per hour counts per connection, so several gateways in one home share it.
 
+- When a browser sends old values last and is closed before it tells the gateway, the server keeps those old values until the next press or update.
+- NVS has 20 KB on every board and is shared. Four texts of 40 accented letters take about 320 bytes. How much is free has not been measured yet; TASK-4082 has to do that.
+
 **Risks and mitigations**
 
 - *Risk:* a user types personal data. *Mitigation:* the text on the card, the characters that are refused, no free text in public, and removal by emptying and sending. A serial number of only letters and digits is not stopped.
@@ -238,7 +263,8 @@ Unknown devices stay unknown, and boards without PSRAM tell nothing about the bo
 - TASK-4081 (server and dashboard), TASK-4082 (card), TASK-4075 (list of makers).
 - Robert's messages: Discord 1588999759085965457 (20:17), 1589000487108087960 (20:20), 1589001188819345551 (20:23). The open question: 1589001193181421795.
 - `src/OTGW-firmware/data/v2.js`, origin/dev 4a2ffc51a: `regAccepted()` and `regKeep()` (key of ID and version), `regRecord()` (the record), `regSend()` (passes only good or not good), `REG_ITEMS` (the list in the dialog).
-- `src/OTGW-firmware/StatisticsShare.h`: what the gateway keeps in NVS, and `sourceOk()`.
+- `src/OTGW-firmware/StatisticsShare.h`: what the gateway keeps in NVS, and `forgetReported()`. `restAPI.ino`, `postStatistics()`: compares only the version.
+- `localRecording.h`: `diagIsPlainValue()`. `scripts/otgw_capture.py`: `SWEEP_ENDPOINTS`, with `/api/v2/settings`.
 - OTGW-dashboard d6fd529: `pb_migrations/1764800008_registrations.js` (fields, limit of 10 per hour), `pb_hooks/otgw_dash_lib.js`, `replaceRegistrations()`.
 - `docs/opentherm specification/member-ids/README.md`: which Data-IDs hold the member ID and the product code.
 
