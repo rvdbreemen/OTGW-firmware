@@ -1,0 +1,39 @@
+---
+id: TASK-4077
+title: >-
+  Backend dashboard: serial number, identity in Statistics and two tiles for
+  boilers and thermostats
+status: To Do
+assignee:
+  - '@claude-dashboard-builder'
+created_date: '2027-01-02T18:53:45Z'
+labels:
+  - dashboard
+  - privacy
+dependencies:
+  - TASK-4068
+  - TASK-4069
+  - TASK-4071
+priority: medium
+ordinal: 3922000
+workflow_history:
+  - at: '2027-01-02T18:54:04Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Part of the plan for reading boiler and thermostat identity that Robert approved on 2 January 2027 (message IDs 2, 3, 93, 94, 95, 126 and 127). TASK-4071 is the first part. This part is the dashboard (private repository OTGW-dashboard). It extends TASK-4068 and TASK-4069 and follows after the firmware part. Version 0.18.0 still hides ID 95. The telemetry protocol does not change.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The page of a unit shows the serial number (ID 95) of the boiler next to brand and version
+- [ ] #2 Statistics show brand, version and serial number of the boiler per unit, next to the identity of boiler and thermostat
+- [ ] #3 There is an extra tile with boiler statistics and an extra tile with thermostat statistics, the second with the number of recognised and unknown thermostats
+- [ ] #4 Without data the pages say "Unknown, not seen"
+- [ ] #5 A thermostat named from the pattern estimate is marked as an estimate
+- [ ] #6 Deleting a unit, a day or all data also removes the serial number from the day rows and the aggregates
+- [ ] #7 Tests with recorded frames are red on the old code and green on the change; the full suite is green
+<!-- AC:END -->
