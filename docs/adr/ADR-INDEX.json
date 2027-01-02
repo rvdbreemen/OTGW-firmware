@@ -20476,7 +20476,7 @@
       "title": "Graph history stores the raw signed modulation (-100..126), with -128 meaning no value (amends ADR-193)",
       "path": "ADR-441-graph-history-stores-the-raw-signed-modulation-with-128-meaning-no-value-amends-adr-193.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2027-01-02",
       "decision_summary": "The modulation column of a graph history slot stores the raw signed value instead of a clamped percentage:",
       "topics": [

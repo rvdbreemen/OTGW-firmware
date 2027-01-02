@@ -416,3 +416,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-438 | Accepted | - | The list of overrides holds, for every MsgID, the value that the gateway put in, and never the value that it replaced. |
 | ADR-439 | Accepted | - | SAT gets an optional confirmation timeout, off by default. |
 | ADR-440 | Proposed | - | OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candida... |
+| ADR-441 | Accepted | - | The modulation column of a graph history slot stores the raw signed value instead of a clamped percentage: |

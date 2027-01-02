@@ -1,7 +1,7 @@
 ---
 id: "ADR-441"
 title: "Graph history stores the raw signed modulation (-100..126), with -128 meaning no value (amends ADR-193)"
-status: "Proposed"
+status: "Accepted"
 date: "2027-01-02"
 binding: false
 gate: null
@@ -46,7 +46,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2027-01-02. Not yet accepted; Robert accepts by the coordinator. Amends ADR-193 (Accepted) in its Storage rule for the modulation column; ADR-193's ring sizes, slot layout contract and REST shape otherwise stay as amended by ADR-245, ADR-256, ADR-291 and ADR-420.
+Accepted, 2027-01-02 (Robert, DM 1588990386410487923; option A chosen). Amends ADR-193 (Accepted) in its Storage rule for the modulation column; ADR-193's ring sizes, slot layout contract and REST shape otherwise stay as amended by ADR-245, ADR-256, ADR-291 and ADR-420.
 
 ## Status History
 
@@ -56,6 +56,11 @@ status_history:
     status: Proposed
     changed_by: "Agent: OMP-architect"
     reason: "TASK-4074 point 2: raw modulation (-100..126) from the boiler must survive in the graph history; ADR-193 pins uint8_t 0..100 with 255 = no value"
+    changed_via: adr-kit lifecycle
+  - date: 2027-01-02
+    status: Accepted
+    changed_by: "Robert van den Breemen (via coordinator DM 1588990386410487923)"
+    reason: "Robert chose option A: a new ADR with the signed slot (-128 = no value, slot 18 bytes), the API returns -100 and 126 faithfully"
     changed_via: adr-kit lifecycle
 ```
 
