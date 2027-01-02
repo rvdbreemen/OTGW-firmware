@@ -12,7 +12,7 @@ This is for a home where another controller, for example Home Assistant or a zon
 - **The confirmation**: send `1`, not retained, to the MQTT command `sat/confirm`, or use `POST /api/v2/sat/confirm`. Nothing else counts: no new target, no room temperature, no repeated `sat/enabled`.
 - **The stop**: SAT hands the boiler back to the thermostat, as when you switch SAT off yourself. The SAT page shows the reason and a button to switch SAT on. MQTT has the new topics `sat/confirm_state` and `sat/stop_reason`, and Home Assistant gets a problem sensor.
 - **On again**: SAT stays off until somebody switches it on, also after a restart. While the setting is on, a retained `sat/enabled` does not switch SAT on. A controller that repeats `sat/enabled` by itself does, so let it send that only when you want SAT on.
-- **After a restart of the gateway** with SAT on, SAT hands the boiler back and waits for the first confirmation. Without one within the set time, SAT switches itself off.
+- **After a restart of the gateway** with SAT on, SAT hands the boiler back and waits for the first confirmation. Without one within the set time, SAT switches itself off. Until then `sat/confirm_state` says `waiting`, from the first second.
 
 Before you use it:
 
@@ -74,6 +74,22 @@ This is only for your own scripts that use `POST /api/v2/sat/settings/<name>`. T
 
 What the gateway stores has not changed, and the web pages do not use this value. More is in the [API description](https://github.com/rvdbreemen/OTGW-firmware/blob/main/docs/api/README.md).
 
+## Fixed: the hot water total after a start with filesystem trouble
+
+The gateway keeps the total of your hot water use (`dhw_water_total`) in a file. When it could not read its filesystem at the start, but could later in the same start, it began again at 0 and wrote that over the stored total. Now it reads the stored total first and adds the water counted since the start. Until then it publishes no total. We found this by reading the code; nobody has reported it.
+
+## Fixed: a cut-off OpenTherm message on a gateway without a PIC
+
+This is for the OTGW32 and for DIYLESS boards, where the ESP32 itself sends the OpenTherm messages. When something held the gateway up for more than 16 ms at the start of a message, for example a write to its flash memory, it could cut off a good message halfway. That no longer happens. In one of our measurements 1 of 5019 messages was cut off; we have not proven that this was the cause.
+
+## Fixed: some answers of the web server came up to half a second late
+
+An answer without content, for example after the upload of a file, could wait up to half a second before it left the gateway. It now leaves at once. In one measurement, 67 of 172 uploads got their answer more than a quarter of a second late.
+
+## Changed: an older admin route of the web server
+
+An older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before.
+
 ## Fixed: Statistics after an error answer
 
 After an error answer, **Boiler unsupported messages** in **Monitor > Statistics** keeps the last list, or says Unknown when there was no list yet. Before, it then said that the boiler supports all observed messages, which was not known.
@@ -104,6 +120,7 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - Remote SAT control: with tests on a computer that run the real source code, and the SAT page in Chrome with a simulated gateway. On two bench boards (one with an ESP32-S3 module, one OTGW32): the stop 120 s after the last confirmation, the hand-back of the thermostat and the silent period PASS; the restart check PASS (longest time to an accepted confirmation 26.5 s and 48.5 s, limit 90 s).
 - The flash tool with a fixed IP address, on Windows and with the shell script: only with a simulated gateway.
 - The answer when a script changes a SAT setting: only with tests on a computer that run the real source code.
+- The hot water total, the OpenTherm message, the late answers of the web server and the older admin route: only with tests on a computer that run the real source code.
 - The start on the default settings: with tests on a computer that run the real source code.
 - This build (2.1.0-beta.2+2ca9524) on two bench boards: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 76 minutes on each board, 301 of 301 samples good, no restart, no crash log, MQTT connected, lowest free heap 63892 and 109864 bytes.
 
@@ -115,5 +132,6 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 - A real thermostat, a real boiler, and commands to a real PIC (the SAT simulation and loopback were used on the bench boards).
 - A real gateway whose filesystem does not mount.
 - The flash tool on a real gateway with a fixed IP address, and the new answer for SAT settings on a real gateway.
+- The fixes for the hot water total, the OpenTherm message, the web server and the older admin route, on a real gateway.
 - Other browsers than Chrome.
 - The translations: no native speaker has read them.

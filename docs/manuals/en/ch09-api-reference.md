@@ -668,18 +668,19 @@ Returns the current weather data used by the SAT heating curve (outside temperat
 
 Update a named SAT setting. Authentication required.
 
-**Parameters:** `{name}` is the setting name. The handler accepts the full SAT setting vocabulary, including:
+**Parameters:** `{name}` is the setting name. The gateway accepts these names:
 
-`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `min_start_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `curve_self_tune`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `after_stop`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
-`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `min_start_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `after_stop`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
+`after_stop`, `ble_enable`, `ble_failover`, `ble_interval`, `ble_mac`, `boiler_capacity`, `boiler_min_power`, `control_mode`, `curve_self_tune`, `cycles_per_hour`, `dhw_capacity`, `dhw_enable`, `dhw_enabled`, `dhw_setpoint`, `error_monitoring`, `external_temp`, `fireplace_mode`, `flame_off_offset`, `flow_offset`, `follow_thermostat`, `heating_curve_coeff`, `heating_mode`, `heating_system`, `interval`, `manufacturer`, `max_modulation`, `max_pressure`, `max_pressure_drop`, `max_setpoint`, `min_pressure`, `min_start_setpoint`, `mod_sup_delay`, `mod_sup_offset`, `mqtt_fallback`, `multi_area`, `multi_area_count`, `overshoot_protection`, `preset`, `preset_activity`, `preset_away`, `preset_comfort`, `preset_eco`, `preset_home`, `preset_sleep`, `preset_sync`, `preset_sync_topic`, `push_setpoint`, `pv_surplus_max_age`, `pwm_switch_margin`, `reset_integral`, `room_source`, `sensor_max_age`, `simulation`, `solar_freeze_integral`, `solar_gain`, `summer_min_hours`, `summer_simmer`, `summer_threshold`, `target_temp_step`, `valve_offset`, `window_detection`.
 
 **Request body:** New value as plain string or JSON `{"value": "..."}`. The `reset_integral` setting name takes no value (the action is implicit).
 
 **Response (HTTP 200):**
 
 ```json
-{"status": "ok", "setting": "heating_curve", "value": "1.8"}
+{"status": "ok", "setting": "heating_curve_coeff", "value": "1.8"}
 ```
+
+`value` is the value that is stored now, always as text, so it can differ from what you sent. A value outside the range is limited (`99` for `flow_offset` answers `10.0`), and an unknown word for `room_source` or `preset` changes nothing. Up to and including 2.1.0-beta.2, the answer repeated the text that you sent.
 
 Unknown setting names return HTTP 404. Setting `simulation` to `true` while a real boiler answers on the bus is refused with HTTP 409 and the body `{"error":{"status":409,"message":"simulation unavailable: boiler hardware detected"}}` (TASK-795); the SAT simulation is a bench mode for a unit without a boiler. This endpoint mirrors the full MQTT `sat/<setting>` command vocabulary, providing parity between REST and MQTT configuration.
 
