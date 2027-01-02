@@ -20391,72 +20391,79 @@
     },
     {
       "id": "ADR-440",
-      "title": "OT-Direct skips string Data-IDs 93, 94 and 95 in its poll and discovery, and never exposes the serial number",
-      "path": "ADR-440-ot-direct-skips-string-data-ids-93-94-and-95-in-its-poll-and-discovery-and-never-exposes-the-serial-number.md",
+      "title": "OT-Direct reads the boiler identity outside its poll table and shows brand, version and serial number as text (amends ADR-224, ADR-302, ADR-358, ADR-378, ADR-383 and ADR-422)",
+      "path": "ADR-440-ot-direct-reads-the-boiler-identity-outside-its-poll-table-and-shows-brand-version-and-serial-number-as-text-amends-adr-224-adr-302-adr-358-adr-378-adr-383-and-adr-422.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2027-01-02",
-      "decision_summary": "OT-Direct removes the string Data-IDs 93, 94 and 95 from its periodic poll table and from its discovery probe candida...",
+      "decision_summary": "OT-Direct asks MsgID 3, 127, 93, 94 and 95 from one own read after a start, no longer from its poll table, and shows...",
       "topics": [
-        "brand name",
-        "discovery",
+        "boiler identity",
         "home assistant discovery",
         "opentherm",
         "ot-direct",
-        "privacy",
-        "string data-ids"
+        "remote telemetry",
+        "serial number",
+        "string data-ids",
+        "thermostat identity"
       ],
       "aliases": [
-        "Brand Index",
         "Brand Serial Number",
-        "Brand Version",
+        "ID 126",
+        "ID 127",
+        "ID 2",
+        "ID 3",
         "ID 93",
         "ID 94",
         "ID 95",
-        "TASK-4069",
         "TASK-4071",
-        "TASK-4072"
+        "TASK-4072",
+        "Unknown, not seen"
       ],
       "components": [
         "Home Assistant discovery",
         "OT-Direct discovery probe",
-        "OT-Direct poll schedule"
+        "OT-Direct own reads",
+        "OT-Direct poll schedule",
+        "REST API"
       ],
       "symbols": [
-        "kRetiredSatEntities",
-        "otdPmOnAnswer",
-        "otdReadRequestData",
-        "R_ENTRY",
+        "otBoilerCacheStore",
+        "OtBrandRead",
+        "OtBrandString",
+        "otdAltSlotTaken",
+        "otdRetSlotTaken",
+        "otSchedule",
         "scheduleMasterRequest"
       ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "The OT-Direct schedule table contains no entry for 93, 94 or 95; the table size constant matches. A host test asserts none of the three is in otSchedule; a request log in master and gateway mode with the default configuration shows no ow...",
-          "Home Assistant discovery has no entity for 95 and none of the six brandhbu8/brandlbu8 entities for 93/94/95. Because a broker keeps retained discovery configs, the six entities and their retained state topics are retired on the discovery...",
-          "Passive build: a boiler READ-ACK for 93 or 94 is paired with the master request that carried the character index, whether that request was a thermostat read or the gateway's own request (R-frame, for example PM=93/94); a READ-ACK without...",
-          "ID 95 is never exposed in automatic outputs: no schedule entry, no boot-read request, no HA entity, and no ID 95 character in any structured output: MQTT decoded topics and the raw otmessage topic, REST, the dashboard API, HA or the remo...",
-          "ADR-358's discovery probe (TASK-3560) excludes 93, 94 and 95 from the probe candidates and from the poll list seeded from the probe results: the probe decision rule never selects them and an own probe never marks them supported; its host...",
-          "PM=93 and PM=94 keep working without a table entry through the command queue (OTDirect.ino:5859-5887) and build the brand text through the pairing above; tests/testotdpmchaintsp.py stays green and gains cases for 93/94; the chain's cap o...",
-          "Boot read (Robert, entry 743, DM 1588960385300561994): after every boot, ID 93 and 94 are read actively at least once and within 30 minutes after boot when the complete texts are not already present from passive frames (a text completed..."
+          "Keep exactly one frame to the boiler per frame of the thermostat in gateway mode.",
+          "Use one function that says which own question is due, for the turn as master, the free slot and the route of point 9.",
+          "Give a character only to the position of the question that it answers; an answer without its question is dropped.",
+          "Keep what used the repeated answer of 3 and 127 working: the make detection of SAT, the pump line in the SAT status (ADR-251), the hot water tank bit, otDirectBoilerPresent(), the faster poll of MsgID 70 and 71 for a ventilation unit, MQ...",
+          "Publish the kept values of 3 and 127 again when MQTT connects for the first time, when Home Assistant says \"online\" and after a long outage of the broker. They are not retained.",
+          "Empty the six old HA entities and their topics on the broker (kRetiredSatEntities).",
+          "Keep 93, 94 and 95 out of the probe of ADR-358: one answer at position 0 says nothing about a text."
         ],
         "must_not": [
-          "No periodic request for 93, 94 or 95, from the schedule table or from the discovery-then-poll path; no second boot read in the same boot after both texts are complete or refused.",
-          "No automatic request or publication of ID 95 in the firmware's own structured outputs (schedule, one-shot, HA, MQTT decoded topics and the raw otmessage topic, REST, dashboard API, remote telemetry recorder). Raw pass-through streams are...",
-          "No string Data-ID in the ADR-358 probe candidate set; no own probe may mark 93, 94 or 95 as supported.",
-          "Do not build a character into the text without its paired request frame; a missing or mismatched request drops the character.",
-          "Do not drop an ID 95 frame after the recorder has assigned its sequence number; mask it or skip it before numbering.",
-          "Do not pre-empt a thermostat frame in gateway mode: own boot-read requests use free turns and free slots only (ADR-378).",
-          "No String class in hot paths, flat JSON, PIC commands only via addCommandToQueue()."
+          "Ask for 127, 93, 94 or 95 in the first 15 minutes after a start.",
+          "Ask anything in monitor mode, or while SAT simulation or a replayed recording keeps frames off the bus. In loopback mode only 3 and 127 are asked, of the simulated boiler: the value cache, MQTT, REST and the web page use them there too.",
+          "Replace a write, or a question for another ID than 25 and 28, for an own read on the route of point 9. Answer the thermostat on that route with a value older than 15 s.",
+          "Let the route of point 9 bring SAT to its limit of 60 s without a flow temperature. A replaced question for MsgID 25 counts as a question of the thermostat (satPm25NoteFrame()), so the gateway would not step in by itself for 45 s.",
+          "Show a text that is not complete, or a text with a character outside printable ASCII."
         ],
         "exceptions": [
-          "A manual PM=95 request typed by the local user keeps working as on the PIC. Raw pass-through streams are the exception for every 95 frame on the bus: the local OT log (raw frame lines in hex and the character log line) and the legacy por..."
+          "PM= by hand keeps working at any time, also in the first 15 minutes, and its answers fill the same texts.",
+          "The handshake as master at the start reads MsgID 3 as it does now.",
+          "The raw stream on port 25238 is not touched."
         ],
         "verification": [
-          "Host tests: otSchedule has no 93/94/95; HA discovery table has no 95 and no brand u8 entities, and the retirement list holds the six entities and their state topics; passive text build from synthetic frames (out-of-order indices, a missi...",
-          "Playback and bench: loopback cannot exercise 93/94 (otLoopbackData[] at OTDirect.ino:2319, 0xFFFF for those IDs; the PM chain is not run in the loopback reply path around :2645); the passive build is tested with a playback file /otgwsimu...",
-          "Field: a tester with a real boiler that supports 93 reports whether the boiler answers 93/94, whether the boot read causes refusals or bus-load complaints and whether the 30-minute deadline is met in the field.",
-          "python scripts/adrgovernance.py lint and index-check stay clean."
+          "tests/testotbrandtext4071.py: the texts from frames, every output, the tables.",
+          "tests/testotdbrandbootread4071.py: the own read with a simulated boiler and thermostat, as master and gateway: order, start, patience, two equal answers, once a day, no free slot. With SAT on and a thermostat that asks MsgID 25 every 12,...",
+          "tests/testotdslowsending3774.py: the longest times of ADR-378 with the smaller table.",
+          "Not covered by a host test: a real boiler. That is for the field."
         ]
       },
       "scope": {
@@ -34402,6 +34409,24 @@
     },
     {
       "source": "ADR-440",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-251",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
       "target": "ADR-358",
       "type": "related",
       "resolved": true
@@ -34409,6 +34434,18 @@
     {
       "source": "ADR-440",
       "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-383",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-440",
+      "target": "ADR-422",
       "type": "related",
       "resolved": true
     },
