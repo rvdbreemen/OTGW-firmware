@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **REST API**: `POST /api/v2/sat/settings/<name>` answers the value that is stored, not the posted text. A value that was limited or ignored is now visible in the answer, and a long text or a text with a quote no longer gives broken JSON (TASK-3023).
+
 ## [2.1.0-beta.2] - 2027-01-02
 
 First public beta of the minor release 2.1.0, on top of 2.0.4 (ESP32-S3 only): SAT can switch itself off when an outside controller goes silent, corrections in the web pages, a fix for the start-up, and less memory use for SAT over MQTT. See `docs/releases/RELEASE_NOTES_2.1.0-beta.2.md`.

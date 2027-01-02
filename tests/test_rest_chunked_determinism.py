@@ -87,6 +87,15 @@ LIVE = re.compile(r"\b(heap_caps_get_free_size|heap_caps_get_largest_free_block|
                   r"platformFreeHeap|platformMaxFreeBlock|millis)\s*\(")
 
 
+def with_list(src, closure):
+    """The settings answer hands its list to a plain function (TASK-3023): read that body in the place of the call."""
+    m = re.search(r"^ *(emit\w+)\(je, live\.get\(\), nullptr\);\n", closure, re.M)
+    if not m:
+        return closure
+    a = src.index("{\n", src.index("static void %s(" % m[1])) + 2
+    return closure[:m.start()] + "const char* only = nullptr;\n" + src[a:src.index("\n}", a) + 1] + closure[m.end():]
+
+
 def chunked_closures(src):
     out, i = [], 0
     while True:
@@ -94,7 +103,7 @@ def chunked_closures(src):
         if a < 0:
             return out
         b = src.find("\n  });", a)
-        out.append((src.count("\n", 0, a) + 1, src[a:b]))
+        out.append((src.count("\n", 0, a) + 1, with_list(src, src[a:b])))
         i = b
 
 
@@ -276,7 +285,7 @@ PURE = set("""
 CCONOFF CSTR F PSTR dBmtoQuality dtostrf fabsf isnan linkDeadChipText linkDeadEntryText linkDeadRecordValid ethLogLinkText
 ethLogRegisterText ethLogCableText ethLogTrafficText platformModuleKindFrom platformModuleKindSlug platformModuleNameFrom platformResetRawLabel roundf
 satConfirmStateName satFrostRoomSourceName satFrostStateName satPowerSrcName satPrimaryRoomSourceName satReportedLastCycleClass satSunElevationSource satTuneConfidence satTuneHistAt
-satTuneReasonName signal_quality_perc_quad snprintf_P strcmp_P strlcpy strnlen verifyOutcomeLabel
+satTuneReasonName signal_quality_perc_quad snprintf_P strcasecmp_P strcmp_P strlcpy strnlen verifyOutcomeLabel
 satBLESendStatusJSON satEmitStatusLive satEmitStatusZones
 """.split())   # the result follows from the arguments (the last three also read settings.*)
 PER_BOOT = {
@@ -298,7 +307,7 @@ OPEN = {
     "satSendStatusJSON": {"settings"},
 }
 WORDS = set("""if else for return const auto bool char int float double long unsigned static true false nullptr sizeof void
-static_cast while do switch case default break continue struct uint8_t uint16_t uint32_t int8_t int16_t int32_t size_t JsonEmit __FlashStringHelper je NAN f UL""".split())
+static_cast reinterpret_cast while do switch case default break continue struct uint8_t uint16_t uint32_t int8_t int16_t int32_t size_t JsonEmit __FlashStringHelper je NAN f UL""".split())
 
 
 def strip(code):

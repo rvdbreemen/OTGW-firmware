@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.1.0-beta.4
+**  Version  : v2.1.0-beta.5
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1789,7 +1789,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     // All remaining commands require a value
     if (!val) { sendApiError(400, F("Missing value")); return; }
     // TASK-3733: the names here are those of the MQTT table, which knows the setting behind each name
-    const char* const settingKey = satMqttSettingKey(settingName);
+    const char* settingKey = satMqttSettingKey(settingName);
     if (settingKey != nullptr && refuseSettingValue(settingKey, val)) return;
     if (strcasecmp_P(settingName, PSTR("heating_mode")) == 0 && strcasecmp_P(val, PSTR("eco")) != 0 &&
         strcasecmp_P(val, PSTR("comfort")) != 0 && !isWholeNumberText(val)) {   // TASK-3782: has its own handler, so no setting key
@@ -1805,7 +1805,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       handled = true;
     } else if (strcasecmp_P(settingName, PSTR("heating_mode")) == 0) {
       satHandleHeatingMode(val);
-      handled = true;
+      settingKey = "SATheatingmode"; handled = true;   // no setting key in the MQTT table: it has a handler there
     // Direct updateSetting() calls
     } else if (strcasecmp_P(settingName, PSTR("pwm_switch_margin")) == 0) {   // TASK-1888
       updateSetting("SATpwmswitchmargin", val); handled = true;
@@ -1871,7 +1871,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     } else if (strcasecmp_P(settingName, PSTR("ble_enable")) == 0) {
       updateSetting("SATbleenable", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("bleriskack")) == 0) {
-      updateSetting("SATbleriskack", val); handled = true;
+      updateSetting("SATbleriskack", val); settingKey = "SATbleriskack"; handled = true;   // REST only: not in the MQTT table
     } else if (strcasecmp_P(settingName, PSTR("ble_failover")) == 0) {
       updateSetting("SATblefailover", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("ble_mac")) == 0) {
@@ -1941,9 +1941,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       sendApiError(404, F("Unknown setting name"));
       return;
     }
-    char respBuf[96];
-    snprintf_P(respBuf, sizeof(respBuf), PSTR("{\"status\":\"ok\",\"setting\":\"%s\",\"value\":\"%s\"}"), settingName, val);
-    webSend(200, F("application/json"), respBuf);
+    sendStoredSatSetting(settingName, settingKey);
   }
   // --- TASK-586: Heating curve calibration markers ---
   // GET  /api/v2/sat/markers           — return all markers as JSON array
@@ -4937,33 +4935,20 @@ struct DeviceSettingsLive {
   const int     ventSetpoint    = settings.otd.iVentSetpoint;
   const statshare::Live stats{_SEMVER_FULL};
 };
+// TASK-3023: explicit prototype after the type, for the .ino auto-prototype gate (test_ino_prototype_hoisting.py, TASK-3494):
+// the builder's own prototype stands above the struct and names DeviceSettingsLive before it is declared.
+static void emitDeviceSettings(JsonEmit& je, const struct DeviceSettingsLive* live, const char* only);
 
-void sendDeviceSettings()
+// Writes the settings of GET /api/v2/settings (TASK-3023). only = nullptr: all of them. only = a setting key, in any case: nothing but the
+// value of that setting, as text, for sendStoredSatSetting() below. One function for both, so that the list is in flash once.
+// "const struct", because the generated prototype of this function stands above the struct.
+static void emitDeviceSettings(JsonEmit& je, const struct DeviceSettingsLive* live, const char* only)
 {
-  const uint32_t startMs = millis();
-  restPerfBegin(REST_PERF_SETTINGS);
-
-  // ADR-141 / TASK-885: streaming JsonEmit replaces the JsonDocument path. Each
-  // setting becomes a typed sub-object, mirroring the four sendJsonSettingObj
-  // overloads:
-  //   addStr  -> {"value":"<escaped>","type":"s","maxlen":N}
-  //   addInt  -> {"value":<int>,"type":"i","min":N,"max":N}
-  //   addNum  -> {"value":<number>,"type":"f","min":N,"max":N}  (float/string source)
-  //   addBool -> {"value":<bool>,"type":"b"}
-  // addNum injects the dtostrf token verbatim via fieldRaw() so the exact digits
-  // (and the int-truncated min/max, matching the old overload) are preserved. The
-  // streaming key/value emit immediately, so block-scoped sources (ssidBuf, the
-  // tmpBuf blocks) are written before they go out of scope - no copy needed.
-  // TASK-883: true chunked/pull streaming (no whole-response cbuf). What the
-  // firmware changes by itself comes from the block above; the other settings are
-  // read live, and a save during the answer breaks it off (jsonChunked.h, CHECK).
-  // This is the biggest response (~8.6 KB) and the main driver of the under-flood
-  // cbuf resize storm.
-  auto live = std::make_shared<const DeviceSettingsLive>();
-  restSendChunked("application/json", [live](JsonEmit& je) {
-    je.beginObject();                 // root {
-    je.beginObject(F("settings"));    // "settings":{
+    auto justValue = [&](const __FlashStringHelper* name, const char* text) {
+      if (strcasecmp_P(only, reinterpret_cast<PGM_P>(name)) == 0) je.field(F("value"), text);
+    };
     auto addStr = [&](const __FlashStringHelper* name, const char* value, const char* type, int maxlen) {
+      if (only) { justValue(name, value); return; }
       je.beginObject(name);
       je.field(F("value"),  value);
       je.field(F("type"),   type);
@@ -4971,6 +4956,7 @@ void sendDeviceSettings()
       je.endObject();
     };
     auto addInt = [&](const __FlashStringHelper* name, int32_t value, const char* type, int minValue, int maxValue) {
+      if (only) { char b[12]; snprintf_P(b, sizeof(b), PSTR("%ld"), (long)value); justValue(name, b); return; }
       je.beginObject(name);
       je.field(F("value"), value);
       je.field(F("type"),  type);
@@ -4988,6 +4974,7 @@ void sendDeviceSettings()
       }
     };
     auto addNum = [&](const __FlashStringHelper* name, const char* numStr, const char* type, float minValue, float maxValue) {
+      if (only) { justValue(name, numStr); return; }
       je.beginObject(name);
       je.fieldRaw(F("value"), numStr);  // raw number token, exact digits
       je.field(F("type"),  type);
@@ -4996,6 +4983,7 @@ void sendDeviceSettings()
       je.endObject();
     };
     auto addBool = [&](const __FlashStringHelper* name, bool value, const char* type) {
+      if (only) { justValue(name, value ? "true" : "false"); return; }
       je.beginObject(name);
       je.field(F("value"), value);
       je.field(F("type"),  type);
@@ -5333,7 +5321,34 @@ void sendDeviceSettings()
              PSTR("password=%u"),
              static_cast<unsigned>(strnlen(settings.sHTTPpasswd, sizeof(settings.sHTTPpasswd))));
   addStr(F("httppasswd"), httpPasswordPlaceholder, "p", 40);
+} // emitDeviceSettings()
 
+void sendDeviceSettings()
+{
+  const uint32_t startMs = millis();
+  restPerfBegin(REST_PERF_SETTINGS);
+
+  // ADR-141 / TASK-885: streaming JsonEmit replaces the JsonDocument path. Each
+  // setting becomes a typed sub-object, mirroring the four sendJsonSettingObj
+  // overloads:
+  //   addStr  -> {"value":"<escaped>","type":"s","maxlen":N}
+  //   addInt  -> {"value":<int>,"type":"i","min":N,"max":N}
+  //   addNum  -> {"value":<number>,"type":"f","min":N,"max":N}  (float/string source)
+  //   addBool -> {"value":<bool>,"type":"b"}
+  // addNum injects the dtostrf token verbatim via fieldRaw() so the exact digits
+  // (and the int-truncated min/max, matching the old overload) are preserved. The
+  // streaming key/value emit immediately, so block-scoped sources (ssidBuf, the
+  // tmpBuf blocks) are written before they go out of scope - no copy needed.
+  // TASK-883: true chunked/pull streaming (no whole-response cbuf). What the
+  // firmware changes by itself comes from the block above; the other settings are
+  // read live, and a save during the answer breaks it off (jsonChunked.h, CHECK).
+  // This is the biggest response (~8.6 KB) and the main driver of the under-flood
+  // cbuf resize storm.
+  auto live = std::make_shared<const DeviceSettingsLive>();
+  restSendChunked("application/json", [live](JsonEmit& je) {
+    je.beginObject();                 // root {
+    je.beginObject(F("settings"));    // "settings":{
+    emitDeviceSettings(je, live.get(), nullptr);
     je.endObject();                   // close "settings"
     je.endObject();                   // close root
   });
@@ -5346,6 +5361,28 @@ void sendDeviceSettings()
               (unsigned long)state.restperf.settings.iLastChunkCount);
 
 } // sendDeviceSettings()
+
+// The answer of POST /api/v2/sat/settings/<name>: the value that is stored now (TASK-3023). A setter can limit the posted value or ignore it.
+// Without a setting key or an entry in the settings above there is no "value" in the answer, never the posted text; the host test fails on such a name.
+static void sendStoredSatSetting(const char* name, const char* settingKey)
+{
+  AsyncResponseStream* strm = restBeginStream("application/json");
+  if (strm) {
+    JsonEmit je(*strm);
+    je.beginObject();
+    je.field(F("status"),  F("ok"));
+    je.field(F("setting"), name);
+    if (strcasecmp_P(name, PSTR("room_source")) == 0)       je.field(F("value"), satPrimaryRoomSourceName(settings.sat.iRoomSource));   // the name, as in the status
+    else if (strcasecmp_P(name, PSTR("preset")) == 0)       je.field(F("value"), satGetPresetName(state.sat.eActivePreset));
+    else if (strcasecmp_P(name, PSTR("control_mode")) == 0) je.field(F("value"), satRequestedControlModeName());   // the command itself is ignored (ADR-305)
+    else if (settingKey) {
+      const DeviceSettingsLive live;
+      emitDeviceSettings(je, &live, settingKey);
+    }
+    je.endObject();
+  }
+  restFinalize();
+}
 
 
 // ---- statistics post begin ----

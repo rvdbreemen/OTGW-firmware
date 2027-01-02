@@ -52,6 +52,7 @@ struct { String SSID() const { return String(WIFI_NAME_TEXT); } } WiFi;
 #define CSTR(x) (x)
 static size_t host_strlcpy(char* d, const char* s, size_t n) { if (n) snprintf(d, n, "%s", s); return strlen(s); }
 #define strlcpy host_strlcpy
+static int strcasecmp_P(const char*, const char*) { return 1; }      // only for the answer of one setting (TASK-3023)
 static void filler(JsonEmit& je) {        // the other settings: fixed text, about 8 KB
   for (int i = 0; i < 110; i++) {
     char k[24]; snprintf(k, sizeof(k), "setting_%03d", i);
@@ -137,6 +138,10 @@ def once(text, old, new, what):
 def settings_head(rest):
     """The settings answer from its first line up to the WiFi name, then the fixed settings and the end."""
     body = function(rest, "void sendDeviceSettings()\n{")
+    call = "    emitDeviceSettings(je, live.get(), nullptr);\n"
+    if call in body:                                                                           # TASK-3023: the list is a function of its own
+        lines = function(rest, "static void emitDeviceSettings(JsonEmit& je, const struct DeviceSettingsLive* live, const char* only)\n{")
+        body = body.replace(call, "    const char* only = nullptr;\n" + lines[lines.index("{\n") + 2:lines.rindex("}")])
     live = "  auto live = std::make_shared<const DeviceSettingsLive>();\n"
     b = body.index(live) if live in body else body.index('  restSendChunked("application/json", [](JsonEmit& je) {')
     m = re.search(r'^.*addStr\(F\("ssid"\).*\n', body[b:], re.M)

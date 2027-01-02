@@ -2338,6 +2338,14 @@ static const char* satGetPresetName(SATPreset p)
   }
 }
 
+// The requested control mode by name: the topic sat/control_mode and the answer of POST /sat/settings/control_mode (TASK-3023)
+static const char* satRequestedControlModeName()
+{
+  static const char* const names[] = { "auto", "continuous", "pwm" };
+  const uint8_t idx = state.sat.iRequestedControlMode;
+  return names[idx < 3 ? idx : 0];
+}
+
 // Sync the preset name to the secondary entity topic (Task #46)
 static void satSyncPresetTopic(SATPreset p)
 {
@@ -6245,9 +6253,7 @@ static void satPublishCoreState()
   uint8_t modeIdx = (uint8_t)state.sat.eControlMode;
   if (!satIsEnabled() || state.sat.bSafetyTripped) modeIdx = 0;   // disabled or tripped: off, whatever a late command did
   publishIfChangedS(F("sat/mode"), modeNames[modeIdx < 3 ? modeIdx : 0], s_core_mode, true);
-  static const char* const reqNames[] = { "auto", "continuous", "pwm" };
-  uint8_t reqIdx = state.sat.iRequestedControlMode;
-  publishIfChangedS(F("sat/control_mode"), reqNames[reqIdx < 3 ? reqIdx : 0], s_core_control_mode, true);
+  publishIfChangedS(F("sat/control_mode"), satRequestedControlModeName(), s_core_control_mode, true);
   publishIfChangedS(F("sat/preset"), satGetPresetName(state.sat.eActivePreset), s_core_preset, true);
   // TASK-3011: the primary room source setting (the state of the MQTT command sat/room_source). In the core set so the
   // retained value is on the broker after every boot and reconnect, also while SAT is off or not yet controlling.

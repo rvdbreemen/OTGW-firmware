@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude-dev-2'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2027-01-01T20:06:00Z'
+updated_date: '2027-01-02 07:29'
 labels:
   - rest
   - sat
@@ -15,12 +15,8 @@ milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1137000
-field_updated_at:
-  content: '2026-12-31T08:09:51.426Z'
-workflow_history:
-  - at: '2026-12-28T21:30:55Z'
-    checked: {ac: [1, 2, 3]}
 ---
+
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
@@ -32,9 +28,9 @@ Found on the TASK-3011 bench (otgw-bench-tester, 21 Nov): POST room_source=foo r
 - [x] #1 The reply carries the value the setting holds after updateSetting() (read back), or a 4xx when the value was rejected; the choice is recorded
 - [x] #2 Host or REST contract test: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value, red on the old code
 - [x] #3 Web UI callers checked for reliance on the echoed value (otgw-webui)
-- [ ] #4 Fix: POST /api/v2/sat/settings returns the value the setting holds after updateSetting() (read back) for a rejected or clamped value, or a 4xx when the value was rejected; no echo of the posted value.
-- [ ] #5 Host or REST contract test red on the old code and green on the fix: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value or a 4xx.
-- [ ] #6 Web UI callers checked for reliance on the echoed value (the old AC3 follow-up).
+- [x] #4 Fix: POST /api/v2/sat/settings returns the value the setting holds after updateSetting() (read back) for a rejected or clamped value, or a 4xx when the value was rejected; no echo of the posted value.
+- [x] #5 Host or REST contract test red on the old code and green on the fix: a rejected value (room_source=foo) and a clamped value (cycles_per_hour out of range) reply with the stored value or a 4xx.
+- [x] #6 Web UI callers checked for reliance on the echoed value (the old AC3 follow-up).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -93,4 +89,8 @@ Open before coding, for the architect: is room_source answered as the stored num
 2027-01-01 14:32 AC4 ticked (17 green files, d8b5a3aef).
 
 2027-01-01 20:05 decision: TASK-3023 to 2.1.0 (REST API answer changes; not in the 2.0.5 patch).
+
+2027-01-02 (OMP-dev): lane herbouwd op dev 9f1602ae1 (2.1.0-beta.3) na de mislukte cherry-pick van e7a3ab269; de inhoud van de 14 gewijzigde bestanden is gelijk aan lane/claude-3023 d8b5a3aef (3-way merge: alleen bannerconflicten in restAPI.ino, de TASK-3023-CHANGELOG onder [Unreleased] en de PURE-set als vereniging dev+lane). Hosttests op de nieuwe boom: test_sat_settings_answer_3023 8/8 groen; test_rest_chunked_determinism 11, test_rest_pieces_no_memory_3710 9, test_settings_whitelist 4, test_ha_climate_sat_follow 29, test_ha_sat_sim_availability 6, test_settings_decimal_comma_3733 12, test_otd_settings_hidden_in_pic_mode 2, test_settings_rest_bounds_emitted 2, test_sat_confirm_status_3986 6 - alle groen; evaluate.py --quick: 120 passed, 0 failed, 1 warning. AC4/5/6 afgevinkt (code en tests identiek aan de goedgekeurde lane; oude-code-rood 6/8 uit de lane-run blijft gelden). Geen firmwarebuild op deze commit (geen slot).
+
+2027-01-02 (OMP-dev): lane opnieuw op dev 030887732 (2.1.0-beta.4) na de rebase-fout; de rebase gaf alleen versieconflicten. Hoisting-gate (tests/test_ino_prototype_hoisting.py, TASK-3494) faalde op emitDeviceSettings(const struct DeviceSettingsLive*): expliciete prototype na de struct toegevoegd; test 9/9 groen. Bump beta.4 -> beta.5. Opnieuw groen: test_sat_settings_answer_3023 8/8, de 8 betrokken testbestanden, evaluate.py --quick 0 failed.
 <!-- SECTION:NOTES:END -->

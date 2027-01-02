@@ -1270,6 +1270,31 @@ or:
 
 A decimal comma is refused with `400`, as plain text and as a quoted value in JSON: use `20.5`. The same holds for the routes `externaltemp`, `externaloutdoor`, `pvsurplus` and `area`. Before beta.825 a quoted value was cut off at the comma: `{"value": "20,5"}` was stored as 20. An unquoted `20,5` is not valid JSON and is still read as 20. On all SAT routes a quoted value without its closing quote is refused with `400` (TASK-3782).
 
+#### `POST /api/v2/sat/settings/{name}` | `PUT`
+
+Set one SAT setting. `{name}` is the name of the MQTT command `sat/<name>`, such as `flow_offset` or `room_source` (list: `MQTT.md`, SAT section).
+
+**Authentication**: Required (when password is configured)
+
+**Request**: the value as plain text, as `{"value": "10"}`, or in the path (`/api/v2/sat/settings/flow_offset/10`).
+
+**Response** `200 OK`:
+```json
+{"status": "ok", "setting": "flow_offset", "value": "10.0"}
+```
+
+`value` is the value that is stored now, always as text, so it can differ from the posted value (TASK-3023):
+- a value outside the range is limited: `99` for `flow_offset` answers `10.0`;
+- an unknown word for `room_source` or `preset` changes nothing, and the answer is the value that was stored before;
+- the text is the one of `GET /api/v2/settings`: a decimal setting with its decimals (`5` answers `5.0`), a switch as `true` or `false`. One exception: `room_source` answers the name (`ble`), where that GET has the number (`3`);
+- `heating_mode` answers `0` (comfort) or `1` (eco), and `control_mode` always answers `auto`: that command is ignored (ADR-305).
+
+Before this, `value` was the posted text, also when it was limited or ignored, and a long text or a text with a quote gave an answer that is not JSON.
+
+`reset_integral` takes no value and answers `{"status": "ok"}`.
+
+**Error responses**: `400` for a value that is refused (see `POST /api/v2/settings`), `404` for an unknown name, `409` for `simulation` while a real boiler answers. Nothing is stored then.
+
 #### `POST /api/v2/sat/externaltemp`
 
 Push an external indoor temperature reading (e.g., from a more accurate room sensor). The reading expires after the configured `sensor_max_age` (default 300 s, 5 minutes); SAT then takes the next room source. Every accepted reading starts the time again, so repeat the value, for example every minute, also when it did not change.

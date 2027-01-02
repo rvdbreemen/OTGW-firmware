@@ -54,7 +54,7 @@ def _source():
 
 
 def _get_body(src):
-    start = src.index("void sendDeviceSettings()")
+    start = src.index("static void emitDeviceSettings(")   # the list of the GET, since TASK-3023 a function of its own
     end = src.index("} // sendDeviceSettings()", start)
     return src[start:end]
 

@@ -56,6 +56,7 @@ struct SATShadowS { char last[24]; bool valid; };
 static uint8_t g_satShadowEpoch = 0;
 enum SATPreset { SAT_PRESET_NONE = 0 };
 static const char* satGetPresetName(SATPreset) { return "none"; }
+static const char* satRequestedControlModeName() { return "auto"; }
 struct MqttS { bool bEnable = true; };
 struct SatS { bool bEnabled = false, bUseExternalTemp = false, bSimulation = false; uint8_t iRoomSource = 0, iStopReason = 0; };
 static const char* satPrimaryRoomSourceName(uint8_t) { return "auto"; }   // TASK-3011: sat/room_source in the core set

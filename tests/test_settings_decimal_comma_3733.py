@@ -138,6 +138,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] = { @@NAMES@@ { nullptr, nullptr } }
 static void satHandleControlMode(const char*) {}
 static void satHandlePreset(const char*) {}
 static void satHandleHeatingMode(const char*) {}
+static void sendStoredSatSetting(const char*, const char*) { g_status = 200; g_answer = "stored"; }   // its text: test_sat_settings_answer_3023.py
 static void postSat(const char* settingName, const char* val) {
   bool handled = false;
 @@SAT@@

@@ -4685,11 +4685,14 @@ paths:
               example: "1.5"
       responses:
         '200':
-          description: Setting updated
+          description: |
+            The request is handled. `value` is the value that is stored now, so it
+            differs from the posted one when that was limited or ignored (TASK-3023).
+            `reset_integral` answers `status` only.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StatusOk'
+                $ref: '#/components/schemas/SatSettingStored'
         '400':
           $ref: '#/components/responses/BadRequestJson'
         '405':
@@ -4822,6 +4825,30 @@ components:
           enum: [ok]
       example:
         status: ok
+
+    SatSettingStored:
+      type: object
+      description: Answer of `POST /v2/sat/settings/{name}`
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        setting:
+          type: string
+          description: The name from the URL
+        value:
+          type: string
+          description: |
+            The value that is stored now, as the text of `GET /v2/settings`: `10.0`,
+            `4`, `true`. `room_source` answers the name (`auto`, `thermostat`,
+            `external`, `ble`, `areas`), where that GET has the number 0 to 4.
+            `heating_mode` answers `0` (comfort) or `1` (eco). `control_mode` always
+            answers `auto`, because that command is ignored (ADR-305).
+      example:
+        status: ok
+        setting: flow_offset
+        value: "10.0"
 
     SatStatus:
       type: object
