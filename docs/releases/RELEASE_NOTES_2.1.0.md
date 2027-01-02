@@ -1,8 +1,8 @@
 # OTGW-firmware v2.1.0
 
-<!-- DRAFT for the stable release, not released. The public beta has its own file, RELEASE_NOTES_2.1.0-beta.2.md. BEFORE PUBLICATION: (1) check the scope again; (2) fill "Tested" and "Not tested" from the build that is released; (3) remove this comment. -->
+<!-- DRAFT for the stable release, not released. Written against 2.1.0-beta.12 (TASK-4079). BEFORE PUBLICATION: (1) check the scope again when other firmware goes along; (2) fill "Tested" and "Not tested" from the ledger of the build that is released; (3) a field report on #757, when there is one, changes the block "Not yet seen on a real installation"; (4) remove this comment. -->
 
-**OTGW-firmware v2.1.0** is a minor release on top of v2.0.4 (ESP32-S3 only). New is remote SAT control: when another controller decides for SAT, SAT can switch itself off when that controller goes silent. This is off by default. There are also corrections in the web pages, a fix for a gateway that cannot read its filesystem, and less memory use for SAT over MQTT. When you leave the new setting at 0, SAT controls the heating as in v2.0.4. Existing MQTT topics work as before. Over USB, the flash tool can now follow a gateway that has a fixed IP address. The REST API now answers the value of a SAT setting that is really stored. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
+**OTGW-firmware v2.1.0** is a minor release on top of v2.0.5 (ESP32-S3 only). New is remote SAT control: when another controller decides for SAT, SAT can switch itself off when that controller goes silent. This is off by default. There are also corrections in the web pages and the web server, a fix for a gateway that cannot read its filesystem, and less memory use for SAT over MQTT. When you leave the new setting at 0, SAT controls the heating as in v2.0.5, with one correction for when frost protection ends. Existing MQTT topics work as before. Over USB, the flash tool can now follow a gateway that has a fixed IP address. The REST API now answers the value of a SAT setting that is really stored. For the main features of the 2.x firmware, see the [v2.0.0 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0).
 
 ## New: remote SAT control
 
@@ -14,23 +14,37 @@ This is for a home where another controller, for example Home Assistant or a zon
 - **On again**: SAT stays off until somebody switches it on, also after a restart. While the setting is on, a retained `sat/enabled` does not switch SAT on. A controller that repeats `sat/enabled` by itself does, so let it send that only when you want SAT on.
 - **After a restart of the gateway** with SAT on, SAT hands the boiler back and waits for the first confirmation. Without one within the set time, SAT switches itself off. Until then `sat/confirm_state` says `waiting`, from the first second.
 
+> **Not yet seen on a real installation.** We tested the stop on two test gateways, with SAT in simulation. Nobody has reported yet that a real boiler follows the thermostat again after such a stop. Try it once while you are at home: stop your controller, and check that SAT goes off after the set time and that the boiler follows your thermostat. Tell us the result in [#757](https://github.com/rvdbreemen/OTGW-firmware/issues/757).
+
 Before you use it:
 
 - **Keep a thermostat connected.** Without one, nobody asks for heat after a stop, and only the frost guard is left. The frost guard needs a room temperature.
 - A restart or an outage of the broker, the controller or the network that lasts longer than the setting switches SAT off.
 - Let the controller send its target to `sat/target`, not to `sat/climate_target`. With SAT off, the second one goes to the thermostat.
 
-More is in section 5.21 of the [manual](https://github.com/rvdbreemen/OTGW-firmware/blob/main/docs/manuals/en/ch05-sat-thermostat.md).
+More is in section 5.21 of the [manual](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.1.0/docs/manuals/en/ch05-sat-thermostat.md).
 
 ## Fixed: the outside temperature on Home while SAT is on
 
-While SAT controls the heating, Home shows the outside temperature that SAT uses. In v2.0.4, on an Original OTGW, an override with `OT=` took its place, also when SAT used another value, for example from a sensor. Now:
+While SAT controls the heating, Home shows the outside temperature that SAT uses. Until now, on an Original OTGW, an override with `OT=` took its place, also when SAT used another value, for example from a sensor. Now:
 
 - The tile always shows the value that SAT uses, or a dash when SAT has none.
 - The label **Override** is there only when SAT uses the value of the override.
 - When SAT uses another value, you still find the override through the badge, in the panel with all overrides.
 
 When SAT is off, nothing changes.
+
+## Fixed: frost protection that ends during a heating pause of SAT
+
+This is only for an Original OTGW on which the setpoint of SAT did not reach the boiler earlier. In a heating pause, SAT then sends the calculated setpoint with the heating off. When frost protection ended in such a pause, SAT sent 10 °C instead, until its next control step. If the thermostat stopped sending its setpoint at that moment, the boiler could stay at 10 °C. SAT now switches the heating off and sends the calculated setpoint at once. We found this in a review of the code; nobody has reported it.
+
+## Changed: Home says when ΔT is measured
+
+ΔT on Home is the flow temperature minus the return temperature, as the boiler measured them. That is also so while **Flow** or **Return** shows an override. The three numbers then do not add up, and nothing told you why. Home now shows the word "measured" with ΔT while one of the two has an override. You see it in At a glance and Mission control, and in the System view on a screen of 720 px or wider. The calculation of ΔT has not changed.
+
+## Changed: larger numbers in the matrix of OT Support
+
+The numbers in the matrix of **Monitor > OT Support** are now 12 px on every screen. They were 8.8 px, and 8 px on a phone. The cells keep their size.
 
 ## Changed: the list with the overrides
 
@@ -72,7 +86,7 @@ This is only for your own scripts that use `POST /api/v2/sat/settings/<name>`. T
 - The form can differ from what you sent: `5` comes back as `5.0`. Does your script compare the answer with what it sent? Then compare the numbers, not the text.
 - A long text, or a text with a quote, no longer gives broken JSON.
 
-What the gateway stores has not changed, and the web pages do not use this value. More is in the [API description](https://github.com/rvdbreemen/OTGW-firmware/blob/main/docs/api/README.md).
+What the gateway stores has not changed, and the web pages do not use this value. More is in the [API description](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.1.0/docs/api/README.md).
 
 ## Fixed: the hot water total after a start with filesystem trouble
 
@@ -85,10 +99,6 @@ This is for the OTGW32 and for DIYLESS boards, where the ESP32 itself sends the 
 ## Fixed: some answers of the web server came up to half a second late
 
 An answer without content, for example after the upload of a file, could wait up to half a second before it left the gateway. It now leaves at once. In one measurement, 67 of 172 uploads got their answer more than a quarter of a second late.
-
-## Changed: an older admin route of the web server
-
-An older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before.
 
 ## Fixed: Statistics after an error answer
 
@@ -103,11 +113,13 @@ The names in the list with the overrides come from the language packs. Remote SA
 - The gateway does not tell the web page which source SAT uses for the outside temperature. The page compares the two values: when the override is less than 0.25° from the value that SAT uses, the label is there, also when that is a coincidence.
 - On an Original OTGW, a value that you can override only with a stored answer (`SR=`) keeps its English name in the list.
 - A window that is open while a language pack is still loading can keep the old language until you open it again.
+- With a browser font that is set about 17 percent larger or more, a number of three digits in the matrix of OT Support can lose its edges on some screen widths. We calculated this and did not measure it. Zooming the page does not cause it.
+- A screen reader does not read the word "measured" in the System view.
 - The limits in the [v2.0.4 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4) still apply.
 
 ## Upgrade
 
-Upgrade from v2.0.2, v2.0.3 or v2.0.4 via `http://<device-ip>/update`; your settings stay. Install both files, the firmware and the filesystem: the changes are in both, and both must have the same version. From v2.0.1 or older, read the [v2.0.2 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) first: the first start resets the heating curve slope to 2.0, and the gateway asks the registration question again.
+Upgrade from v2.0.2 to v2.0.5, or from a beta of v2.1.0, via `http://<device-ip>/update`; your settings stay. Install both files, the firmware and the filesystem: the changes are in both, and both must have the same version. From v2.0.1 or older, read the [v2.0.2 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) first: the first start resets the heating curve slope to 2.0, and the gateway asks the registration question again.
 
 **DIYLESS board mode: update over USB only, not via `/update`.** This has not changed. In the flash tool, use choice 1, and remove the power for 10 seconds when the tool asks for it. The reason is in the [v2.0.4 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4).
 
@@ -115,23 +127,30 @@ Assets: the `esp32-combo` flash zip and filesystem are in the release assets.
 
 ## Tested
 
-- The changes in the web pages, in Chrome with a simulated gateway. The change in Boiler unsupported messages was tested without a browser.
-- The smaller bookkeeping for SAT values over MQTT: 77 minutes on an Original OTGW with an ESP32-S3 module, with a test version of the firmware and SAT in simulation. Unchanged values came again after 7 to 11 minutes. Only the first repeat of a new value can come sooner, by design.
-- Remote SAT control: with tests on a computer that run the real source code, and the SAT page in Chrome with a simulated gateway. On two bench boards (one with an ESP32-S3 module, one OTGW32): the stop 120 s after the last confirmation, the hand-back of the thermostat and the silent period PASS; the restart check PASS (longest time to an accepted confirmation 26.5 s and 48.5 s, limit 90 s).
-- The flash tool with a fixed IP address, on Windows and with the shell script: only with a simulated gateway.
-- The answer when a script changes a SAT setting: only with tests on a computer that run the real source code.
-- The hot water total, the OpenTherm message, the late answers of the web server and the older admin route: only with tests on a computer that run the real source code.
-- The start on the default settings: with tests on a computer that run the real source code.
-- This build (2.1.0-beta.2+2ca9524) on two bench boards: update over the network from 2.0.4 of app and filesystem, 224 of 224 settings kept; soak of 76 minutes on each board, 301 of 301 samples good, no restart, no crash log, MQTT connected, lowest free heap 63892 and 109864 bytes.
+<!-- FILL from the ledger of the released build. Nothing from an earlier build goes in without the name of that build. -->
+
+With earlier builds of 2.1.0, and named so:
+
+- **Remote SAT control**, with 2.1.0-beta.2 on two test gateways (an Original OTGW with an ESP32-S3 module, and an OTGW32), SAT in simulation: with a timeout of 2 minutes the stop came 120 to 121 s after the last confirmation, the thermostat was in control again, and SAT sent nothing more. After a restart the first confirmation was accepted within 26.5 s and 48.5 s.
+- **The status after a restart**, with 2.1.0-beta.7 on a test gateway: `waiting` in the first answer, 8 seconds after the start, and in every answer after it.
+- **The smaller bookkeeping for SAT values over MQTT**, with a test version on an Original OTGW for 77 minutes: unchanged values came again after 7 to 11 minutes.
+- **The late answers and the cut-off messages**, with 2.1.0-beta.7 on an OTGW32, 10 minutes of uploads one after the other: none of 107 answers was late, and none of 541 OpenTherm messages was cut off. The second is good evidence and no proof, because it was rare before.
+- **Update over the network**, from v2.0.5 to 2.1.0-beta.12 on an Original OTGW: all 224 settings were the same before and after.
+
+On a computer only:
+
+- The web pages, in Chrome with a simulated gateway.
+- The corrections of frost protection, the hot water total, the start on the default settings and the answer for a SAT setting: with tests that run the real source code.
+- The flash tool with a fixed IP address, on Windows and with the shell script: with a simulated gateway.
 
 ## Not tested
 
-- Remote SAT control on a real gateway, with a real controller and a real thermostat.
-- The field part of remote SAT control (a public beta on a real gateway): still open.
-- The web pages and the Home Assistant sensor of remote SAT control on a real unit (seen in Chrome with a simulated gateway only).
-- A real thermostat, a real boiler, and commands to a real PIC (the SAT simulation and loopback were used on the bench boards).
+<!-- CHECK against the ledger of the released build. -->
+
+- Remote SAT control with a real controller, a real thermostat and a real boiler.
 - A real gateway whose filesystem does not mount.
-- The flash tool on a real gateway with a fixed IP address, and the new answer for SAT settings on a real gateway.
-- The fixes for the hot water total, the OpenTherm message, the web server and the older admin route, on a real gateway.
-- Other browsers than Chrome.
+- The flash tool on a real gateway with a fixed IP address.
+- The corrections of the hot water total and of frost protection on a real gateway. Our test gateways cannot show the situation of frost protection.
+- The word "measured" with ΔT on a gateway while an override is active.
+- The web pages on a real phone, and in other browsers than Chrome.
 - The translations: no native speaker has read them.
