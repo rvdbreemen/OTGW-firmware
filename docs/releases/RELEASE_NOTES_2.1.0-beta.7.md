@@ -21,7 +21,7 @@ Before you use it:
 - A restart or an outage of the broker, the controller or the network that lasts longer than the setting switches SAT off.
 - Let the controller send its target to `sat/target`, not to `sat/climate_target`. With SAT off, the second one goes to the thermostat.
 
-More is in section 5.21 of the [manual](https://github.com/rvdbreemen/OTGW-firmware/blob/main/docs/manuals/en/ch05-sat-thermostat.md).
+More is in section 5.21 of the [manual](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.1.0-beta.7/docs/manuals/en/ch05-sat-thermostat.md).
 
 ## Fixed: the outside temperature on Home while SAT is on
 
@@ -73,7 +73,7 @@ This is only for your own scripts that use `POST /api/v2/sat/settings/<name>`. T
 - The form can differ from what you sent: `5` comes back as `5.0`. Does your script compare the answer with what it sent? Then compare the numbers, not the text.
 - A long text, or a text with a quote, no longer gives broken JSON.
 
-What the gateway stores has not changed, and the web pages do not use this value. More is in the [API description](https://github.com/rvdbreemen/OTGW-firmware/blob/main/docs/api/README.md).
+What the gateway stores has not changed, and the web pages do not use this value. More is in the [API description](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.1.0-beta.7/docs/api/README.md).
 
 ## Fixed: the hot water total after a start with filesystem trouble
 
