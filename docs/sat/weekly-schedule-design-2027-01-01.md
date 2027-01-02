@@ -54,18 +54,23 @@ What we take from it:
 
 ### 4.2 Switching
 
-Each minute the scheduler determines which point is in force and gives it an id (local day number x 1440 + minute). **It applies a point only when its id differs from the last applied id.** That single rule gives:
+Each minute the scheduler determines which point is in force and gives it an id (local day number x 1440 + minute). **Two rules decide:**
+
+1. While a timed manual override runs (the checkbox is off and the stored end has not passed), the scheduler applies no point. At the end it clears the stored id.
+2. Otherwise it applies a point only when its id differs from the last applied id.
+
+Rule 2 alone is not enough for the period of entry 732. With a period of 12 hours a new point passes, its id differs, and it would overwrite the manual value. With a period of 15 minutes often no point passes, the id stays equal, and the schedule would not come back at the end. Clearing the id solves the second case. The two rules give:
 
 | Situation | Result |
 |---|---|
-| Manual change by web UI, MQTT, Home Assistant or thermostat | With the checkbox "Keep manual override until next schedule change" checked (Sergeant D entry 730): stays until the next point, with no hook in those paths. Unchecked: lasts the period of the slider "Manual override period", 15 minutes to 12 hours in steps of 15 minutes (Sergeant D entry 732, Q-WS2b answer C; 0 hours is not possible); when the period ends SAT takes the switch point that is in force at that moment |
-| Restart within the same point | The stored id is equal: a manual change survives |
-| Power cut across a point | The id differs: the right point is applied as soon as the clock is set |
+| Manual change by web UI, MQTT, Home Assistant or thermostat | With the checkbox "Keep manual override until next schedule change" checked (Sergeant D entry 730): stays until the next point, with no hook in those paths. Unchecked: lasts the period of the slider "Manual override period", 15 minutes to 12 hours in steps of 15 minutes (Sergeant D entry 732, Q-WS2b answer C; 0 hours is not possible); a point that passes meanwhile is not applied (rule 1); when the period ends SAT takes the switch point that is in force at that moment, also when that is the same point as before the change. A new manual change starts a new period |
+| Restart within the same point | The stored id is equal: a manual change survives. For a timed override see the open point below the table |
+| Power cut across a point, no timed override | The id differs: the right point is applied as soon as the clock is set |
 | No valid time | Nothing switches, the last target stays, the web UI says so |
-| Schedule saved, switched on, or "Resume schedule" | The stored id is cleared, so the current point applies at once |
+| Schedule saved, switched on, or "Resume schedule" | The stored id and the end of a timed override are cleared, so the current point applies at once |
 | Clock back in autumn | An older id is ignored while the local time is less than 2 hours before the last applied id, so nothing switches twice. Comparing two ids by their age is wrong: with points at 22:30 and 02:30 it switched at 03:00 back to 22:30, and at 02:30 once more. Host test case for that night |
 
-"Hold" is a flag that stops switching until the user resumes. Sergeant D's model replaces the timed hold of TASK-3510 (entries 730 and 732): the checkbox and the period above are that timed behaviour. Whether the existing Hold button stays next to them, and the other open points of entry 732 (default state of the checkbox and slider, whether the remaining period survives a reboot, what the period does with the schedule off, the REST and MQTT fields for the end), are still open. Our reading, not his answer: the period counts from the manual change and also runs past a switch point.
+"Hold" is a flag that stops switching until the user resumes. Sergeant D's model replaces the timed hold of TASK-3510 (entries 730 and 732): the checkbox and the period above are that timed behaviour. Whether the existing Hold button stays next to them, and the other open points of entry 732 (default state of the checkbox and slider, whether the remaining period survives a reboot, what the period does with the schedule off, the REST and MQTT fields for the end), are still open. Our reading, not his answer: the period counts from the manual change and also runs past a switch point. Our advice for the reboot: store the end as UTC time (section 4.4), so a restart does not lengthen the period and a clock change does not move it. A period that ends during an open-window pause changes only the values that return at closing, as in section 4.3, point 1.
 
 The scheduler runs only while SAT is enabled, on the loop task. It is called from `doTaskMinuteChanged()` and does not call `minuteChanged()` itself (ADR-086).
 
@@ -108,7 +113,7 @@ Sergeant D asked on 2027-01-02 in #dev-sat-mqtt (message [1588923683416703028](h
 
 Read from them:
 
-- The Early Stop period is not a user setting. It is fixed and equal to the duty cycle: 15 minutes at 4x, 20 minutes at 3x. In our code that is the PWM period of a gas boiler: `satGetMaxCyclesPerHour()` returns 4 when `settings.sat.iCyclesPerHour >= 4`, else 3 (`SATcontrol.ino:519-527`); `satGetPwmPeriodSec()` returns `3600UL / satGetMaxCyclesPerHour()` (`SATcontrol.ino:550-559`, at `:558`), 900 s (15 min) or 1200 s (20 min). For a heat pump or hybrid the period is `iHpCycleSeconds` (1800, 2400, 3600 or 10800 s; hybrid 1800 or 2400, `SATcontrol.ino:551-557`); whether his duty cycle applies there too is Q-ES5.
+- The Early Stop period is not a user setting. It is fixed and equal to the duty cycle: 15 minutes at 4x, 20 minutes at 3x. In our code that is the PWM period of a gas boiler: `satGetMaxCyclesPerHour()` returns 4 when `settings.sat.iCyclesPerHour >= 4`, else 3 (`SATcontrol.ino:519-527`); `satGetPwmPeriodSec()` returns `3600UL / satGetMaxCyclesPerHour()` (`SATcontrol.ino:550-559`, at `:558`), 900 s (15 min) or 1200 s (20 min). For a heat pump or hybrid the period is `iHpCycleSeconds` (1800, 2400, 3600 or 10800 s; hybrid 1800 or 2400, `SATcontrol.ino:551-557`) in PWM mode (Q-ES5, entry 740).
 - Q-ES2 is answered with A: the Early Stop window is the last one duty cycle (15 or 20 minutes) before the next scheduled switch point. Inside that window, when the next scheduled room setpoint is lower than the current room setpoint and the flame is off, SAT fires no heating cycle; the skip holds until the switch point (22:20 stays off until 22:30). The threshold reading (B) and the literal off-duration < time-left reading (C) are rejected.
 - Q-ES3 is answered with A: "flame is off" means the live CH heating flame (`satIsFlameOn() && !state.sat.bDhwActive`), not any boiler flame and not the cycle statistics; a DHW burn does not block the skip; a short CH ignition counts as flame on while it burns.
 - Q-ES4 is answered with A: the window is counted back from the next scheduled switch point the scheduler will apply, also during an open-window pause (the point applies at closing, entry 733) and a keep-until override (ends at that point, entry 730); with the schedule off, held or no point following within the week there is no window. An override period end before the next switch point is not a change (our reading against option B).
@@ -128,7 +133,7 @@ Where it sits in our code (lines at 2.2.0 dev, commit 2ca9524):
 1. **Checkbox and mode:** the Early Stop checkbox switches the rule on; it works only in PWM mode (`state.sat.eControlMode == SAT_MODE_PWM`). In continuous mode it does nothing: there is no cycle to skip (entry 740).
 2. **Window:** the last one duty cycle before the next scheduled switch point: 15 minutes at 4x, 20 minutes at 3x for a gas boiler (duty cycle = `satGetPwmPeriodSec()`, `SATcontrol.ino:550-559`); in PWM a heat pump or hybrid uses its `iHpCycleSeconds` period (30 to 180 minutes). The period is not a user setting (entry 736).
 3. **Trigger:** the next scheduled room setpoint is lower than the current room setpoint and the live CH heating flame is off (`satIsFlameOn() && !state.sat.bDhwActive`, `SATcontrol.ino:3762-3766` and `:1600`, `:1649`, `:1807`; a DHW burn is not a heating flame and does not block the skip; a very short CH ignition counts as flame on while it burns; the cycle statistics do not decide it, entry 738). SAT starts no new PWM ON phase inside the window and holds until the switch point; a running PWM ON phase is not cut short (entry 737).
-4. **Next change:** the next scheduled switch point as planned, also during an open-window pause (the point applies at closing, entry 733) or a keep-until manual override (ends at that point, entry 730). With the schedule off or held, or no point following within the week, there is no window. An override period end before the next switch point is not a change (entry 739).
+4. **Next change:** the next scheduled switch point as planned, also during an open-window pause (the point applies at closing, entry 733) or a keep-until manual override (ends at that point, entry 730). With the schedule off or held, or no point following within the week, there is no window. An override period end before the next switch point is not a change (entry 739). Not in his answer: a timed override that runs past the next switch point. The target does not change at that point (section 4.2, rule 1), so our reading is that there is no window then. To confirm before step 8 of section 7.
 5. **Self-tune:** a skipped cycle counts as a no-heat cycle and starts the existing settling wait of TASK-3575 (ADR-412, entry 707): no tuning hours until the room is within 0.3 C of the target and at least 2 tuner hours passed, at most 4 (`SATcurveTune.h:89-95`, `satTuneSettling()` `SATcontrol.ino:7974-7990`); the constants stay as they are and the target change at the switch point still applies its normal 0.5 C rule (entry 741).
 6. **Guards that stay ahead:** hot water is free (ADR-380), the frost guard acts while SAT asks for no heat (ADR-381), an open-window pause (section 4.3.1), and SAT off.
 7. **Consequence of ADR-305:** a heating run starts in continuous mode and PWM only begins on a sustained overshoot (flow at least setpoint + 3.0 C for 60 s) or an OVERSHOOT end-of-cycle, so Early Stop can only act once PWM is active.
@@ -162,12 +167,12 @@ Each step ends in a checkable state.
 
 1. Point calculation as a pure function with host tests: week boundary, empty days, both clock changes (including the autumn night with points at 22:30 and 02:30, where the clock-based rule applies each point once), restart, clock jump.
 2. Storage and REST, with tests for invalid input; the files in the survive lists of section 4.4.
-3. Connection to the target path, with tests for window (a switch point during the pause and the temperature after closing), manual change (checkbox and period), hold, SAT off and no time.
+3. Connection to the target path, with tests for window (a switch point during the pause and the temperature after closing), manual change (checkbox and period), hold, SAT off and no time. For the period: a point passes while it runs (not applied), it ends without a point in between (the schedule comes back), it ends after a point (the new point applies), and it ends during an open-window pause.
 4. Self-tune: the chosen rule through this simulation (first run done, [sim-2001](sim-2001/README.md)) and the 120-day cases of ADR-412.
 5. MQTT and Home Assistant discovery.
 6. Web UI and translations.
 7. Bench run by the bench-tester, API docs and manual. An ADR for the new API contract comes before step 2.
-8. Early Stop (section 4.6), after the schedule and manual override work: the answered rules, trigger and skip logic with host tests, and an ADR for the new setting and interface.
+8. Early Stop (section 4.6), after the schedule and manual override work: the answered rules, trigger and skip logic with host tests (among them a timed override that runs past the switch point), and an ADR for the new setting and interface.
 
 ## Sources
 
