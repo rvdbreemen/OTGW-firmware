@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.5] - 2027-01-02
+
 ### Fixed
 
 - **Web server**: an older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before (TASK-4055).
