@@ -1,4 +1,4 @@
-# OTGW-firmware v2.0.4
+# OTGW-firmware v2.0.5
 
 [![Join the Discord chat](https://img.shields.io/discord/812969634638725140.svg?style=flat-square)](https://discord.gg/zjW3ju7vGQ)
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
@@ -6,9 +6,9 @@
 
 **Which firmware do you need?**
 
-- Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0), the latest stable 1.x release, and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/release/1.x) (the `release/1.x` branch; `otgw-1.x.x` is the 1.x maintenance line).
+- Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take [v1.8.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.2), the latest stable 1.x release, and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/release/1.x) (the `release/1.x` branch; `otgw-1.x.x` is the 1.x maintenance line).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.4 is the current stable release (v2.0.4); read the [release notes of v2.0.4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4).
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.5 is the current stable release (v2.0.5); read the [release notes of v2.0.5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.5).
 
 > **v2.0.0 is the first stable release of the 2.x firmware.** It runs on the ESP32-S3 only. It has had alpha and beta testing on a group of units, a full evaluation of the release candidate and, before the publication, a 75-minute soak on the release binary and field proof on beta.1044. Save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of v2.0.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0) first, including the known issues. The release notes are also in [docs/releases/RELEASE_NOTES_2.0.0.md](docs/releases/RELEASE_NOTES_2.0.0.md), and the whole 2.0.0 line is in [docs/releases/CHANGELOG_2.0.0.md](docs/releases/CHANGELOG_2.0.0.md).
 >
@@ -64,6 +64,12 @@ MQTT is how the gateway talks to Home Assistant. The "broker" is the add-on in H
 Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with its entities already created and ready to use.
 
 ---
+
+## What's New in v2.0.5
+
+Version 2.0.5 is a patch release on top of v2.0.4 with one fix in the web server. See [docs/releases/RELEASE_NOTES_2.0.5.md](docs/releases/RELEASE_NOTES_2.0.5.md).
+
+- **Web server**: an older admin route makes the same checks as the other admin routes. Without a web password the admin routes stay open, as before.
 
 ## What's New in v2.0.4
 
@@ -371,6 +377,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
+| Release notes 2.0.5 | [docs/releases/RELEASE_NOTES_2.0.5.md](docs/releases/RELEASE_NOTES_2.0.5.md) and [release v2.0.5](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.5) |
 | Release notes 2.0.4 | [docs/releases/RELEASE_NOTES_2.0.4.md](docs/releases/RELEASE_NOTES_2.0.4.md) and [release v2.0.4](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.4) |
 | Release notes 2.0.3 | [docs/releases/RELEASE_NOTES_2.0.3.md](docs/releases/RELEASE_NOTES_2.0.3.md) and [release v2.0.3](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.3) |
 | Release notes 2.0.2 | [docs/releases/RELEASE_NOTES_2.0.2.md](docs/releases/RELEASE_NOTES_2.0.2.md) and [release v2.0.2](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.2) |
